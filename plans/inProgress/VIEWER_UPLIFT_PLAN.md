@@ -1,13 +1,15 @@
 # Plan: the world in Godot, the brain in q (viewer uplift)
 
-**Status (2026-12-13):** not started. Rewritten from scratch: the KX Dashboards / Vega approach (2026-11-03) is dropped. The world moves into a 2D game built in Godot; the q process becomes only a brain that meets the world through senses and moves. The viewer is that game. Next: the decisions in §9 that are still open (D1 to D7, D9), then G0.
+**Status (2026-12-13):** in progress, on branch `godot-world`. The world moves into a 2D game built in Godot; the q process becomes only a brain that meets the world through senses and moves; the viewer is that game; rewards don't change (D1). The Godot world becomes the default as soon as it runs. Decisions D1, D2, D6–D9 answered (§9); D3–D5 before G3. Now: G0.2 (the spike).
 
 **Why it exists.**
 - The user (2026-11-03) on today's dashboards: "way too simplistic. It needs a massive uplift. … the cat and the mouse and everything else is just a dot. … I can't even see input or output factors here."
 - The user (2026-12-13), on dropping Dashboards: "KX dashboards is not the place for this viewing system … the best way to do this is to build a video game." Dashboards polls about 4 times a second, can't animate, and needed every drawing shoehorned into chart widgets.
 - The user (2026-12-13), on who owns the world: "Godot owns the world. The system that we build in KDB is a brain … in the same way a brain only interacts with the world through inputs and outputs. That's the same division here … the division between the two tech stacks is also the division between the two realms, i.e. the reality, the physical world, here represented by this 2D world we're going to build, and the mental world of the brain as represented by Q processes."
 
-That last point is a **design principle**, not a viewer feature. It goes into the default once parity is shown (§6 G3), not behind a flag (CLAUDE.md, "What NOT to do").
+That last point is a **design principle**, not a viewer feature. Following CLAUDE.md ("What to do"), it goes into the default **as soon as the Godot world runs** (user, 2026-12-13, resolving the conflict flagged that day), and is then measured against the old q world (G3), not held back until it passes.
+
+**An exception to the catch-rate-first rule** (user, 2026-12-13): this plan goes ahead before the catch rate improves, because "it's not really touching the essence of the functionality of the brain, just how its activity is influenced and interpreted".
 
 The obstacles plan's I.5 ("watch it") and the vision plan's checks by eye wait on this plan.
 
@@ -58,10 +60,11 @@ And it should be good to look at and to use: a dark-themed game with drawn anima
 **Where things go:**
 - **The world goes to Godot:** everything now in `q/modules/world/` (walls, line of sight, whiskers, blocked moves, clear spawns, layouts, planner, scripted policies), the geometry in `.vision` (slices, toroidal deltas, path distance, catch test), the mouse, the dog, extra mice, blink, respawns, and the world side of `--relearn-schedule` (legs and eyes rotated, goal flipped). Logged world truth (positions, alignment, catches, `world_log.csv`) is measured there.
 - **The body goes to Godot as well:** sensors (eyes, whiskers) and effectors (legs) are physical. The eye and leg permutations of the re-learning worlds are body changes, so the world applies them.
-- **The brain stays in q:** propagation, all synapse rules, history, the satiety store (interoception: Godot sends "ate", q keeps the leaky store and its 200-bar decay), the rate counter, the strategic gate, the derived constants (`.scale`), weights files.
+- **The brain stays in q:** propagation, all synapse rules and every reward rule, unchanged (D1), history, the rate counter, the strategic gate, the derived constants (`.scale`), weights files.
+- **Satiety belongs to the body** (D9: it decays on world time, because hunger is the body's): the world keeps the leaky food store (+1 per catch, a 200-tick decay at the default speed) and sends its level as an interoceptive sense, which the brain turns into the reward brain's input cell as today.
 - **Scripted baselines become controllers in Godot** (`random greedy reactive persist planner`, plus a **keyboard controller** so a person can play the cat or the mouse). They are other "brains" for the same body; the q brain is one controller among them.
 
-**The open boundary question is reward (decision D1).** Several of today's learning rules read world truth that a brain doesn't sense: the direction reward uses the true vector to the mouse; the adaptive threshold compares the true distance with the best distance; the dog-approach punishment uses the true vector to the dog; the FLEE goal flips the reward's sign. Under the split, either the world sends these as reward signals (a teacher signal from the environment), or the brain derives its rewards from its own senses. §2 is written for D1(a) and marks the fields that would change under D1(b).
+**Rewards don't change in this plan (decision D1, settled 2026-12-13).** The user: "this plan should have nothing to do with touching rewards. The rewards, as they currently stand, should not change with this plan. Godot should only be reporting metrics that the brain needs and uses already. Any modification to the reward system should be made in the credit trace plan." Several of today's learning rules read world truth (the cosine of the move to the mouse, the distance to it, the vector to the dog, the goal sign). The world reports exactly those values, and the brain applies its rules unchanged. Deriving rewards from the brain's own senses, and the user's reward from closing in and being close, are in CREDIT_TRACE_PLAN.md §2a (main).
 
 ## 2. The interface (the nervous system)
 
@@ -80,11 +83,11 @@ brain → world   move(bar, from tick)    direction, distance [, brain state for
 | `dogVision` | `dogSlice` (label 6) | Only with a dog |
 | `whiskers` | `.world.whiskers` (8, MEDIUM within range) | |
 | `blocked` | `lastBlockedDir` (HIGH next bar) | The direction the last move was blocked in |
-| `ate` | a catch this bar | q adds 1 to satiety and runs the catch boost; the rate counter and strategic gate count these |
+| `ate` | a catch this tick | q runs the catch boost; the rate counter and strategic gate count these |
+| `satiety` | `satiety` (the leaky food store) | Kept by the body in the world (D9); the brain maps it to the reward brain's input cell |
 | `bitten` | a dog contact this bar | q runs the inverse catch boost |
-| `goalCos` *(D1a)* | `dotP` (cosine of the move against the true direction to the goal) | Judges a move after it is applied, so it arrives in a later snapshot, tagged with that move's bar; the brain applies it to that bar's routes through its history buffer (as the catch boost already does). The world applies the FLEE sign. Not sent when the mouse is hidden and `--hidden-reward none` (the default) |
-| `goalDist` *(D1a)* | `currDist` (feeds the adaptive threshold) | |
-| `dogApproach` *(D1a)* | the dog-approach test | Only with a dog |
+| `judged` | `dotP` (the move's cosine to the mouse it was aimed at), `currDist` (for the adaptive threshold), `dogCos` and `dogDist` (the dog-approach test), all for the move applied this tick | The values today's reward rules read, measured by the world when it applies a move, tagged with that move's bar. The brain applies its rules unchanged to that bar's routes (through the history buffer when it arrives late, as the catch boost already does). `visible` says whether the direct reward applies (`--hidden-reward none`, the default) |
+| `goal` | `goalSign` (re-learning worlds) | +1 chase, −1 flee; gates the catch boost and strategic reinforcement and signs the direct reward, as today |
 | `reset` | a world switch or layout redraw | For the brain's logs; the brain is not told the world changed in the re-learning tests (today it isn't either) |
 
 **Brain → world, at the end of every bar:** the bar number, the tick of the snapshot it used, the move direction (0–7, after the output wiring, which belongs to the brain's configuration) and its distance (today: the winning slot's output count; ×5 units per count, a world setting). Zero distance means no move. Ticks in which no new move arrives: the cat doesn't move.
@@ -110,7 +113,7 @@ brain → world   move(bar, from tick)    direction, distance [, brain state for
 
 - **Two clocks.** The world advances in **ticks**: a fixed timestep at a set rate (ticks per second) and a speed factor tying world time to wall-clock time. The brain advances in **bars**: one decision each, as fast as the machine runs it. Neither waits for the other.
 - **Each tick** the world moves the mouse, the dog and anything else that moves, applies a move if one has arrived since the last tick, checks catches and bites, and sends a snapshot of the senses.
-- **Each bar** the brain takes the **newest** snapshot (older ones it never got to are dropped, as a retina doesn't queue frames), runs its steps and learning, and sends a move stamped with the bar number and the snapshot's tick.
+- **Each bar** the brain takes the **newest** snapshot (older ones it never got to are dropped, as a retina doesn't queue frames), runs its steps and learning, and sends a move stamped with the bar number and the snapshot's tick. **The brain asks:** its move (or `ready`, at the start) is the request for senses, and the world answers with its newest snapshot at once, or at the next tick if it has already sent this one. (Found in G0.2: pushing a snapshot every tick let them queue behind a busy brain, and q handed them over oldest first, so a slow brain fell further and further behind.)
 - **No output, no movement.** A tick with no new move leaves the cat where it is. One move covers one bar's distance (today 5 units per output count) and is applied once.
 - **Rewards are tagged.** Signals that judge a move (`goalCos`, `goalDist`, `ate` …) arrive in a later snapshot, stamped with the bar of the move they judge, and the brain applies them to that bar's routes from its history buffer. Today they land in the same bar; under real time they land a few bars late, and that delay is itself something to measure.
 - **Headless is real time too.** `godot --headless --path godot/ -- --seed S --speed F ...` runs the same clocks without a window. An experiment is a world speed on a machine; the machine is always recorded.
@@ -198,27 +201,27 @@ A **recording** is the world's own record of a run (positions, walls, events) pl
 ## 6. Tasks
 
 ### G0 — Spec, spike, mock-up
-- [ ] **G0.1** Interface note (`researchNotes/BRAIN_WORLD_INTERFACE.md`): every value that crosses between world and brain today, from `bar_loop.q` and BAR_STRUCTURE.md, which side owns it, and the message schema (versioned). *Accept:* every read of a world variable in `bar_loop.q`'s brain and reward code is listed; the user has answered D1.
-- [ ] **G0.2** Spike: a Godot 4.7 project in `godot/` and a q WebSocket server exchange dummy senses and moves in lockstep, headless. The world runs on its own ticks and never waits; the brain takes the newest snapshot. *Accept:* brain compute time and message time per bar (median, 99th percentile, maximum) recorded here with the machine, against today's q-only bar rate, for the default brain and `--central-rows 6` and 9; with a dummy brain that sleeps longer than a tick, the cat stands still on idle ticks and the idle and dropped-snapshot counts are right; a disconnect on either side stops both cleanly.
+- [x] **G0.1** Interface note (`researchNotes/BRAIN_WORLD_INTERFACE.md`): every value that crosses between world and brain today, from `bar_loop.q` and BAR_STRUCTURE.md, which side owns it, and the message schema (versioned), with the values today's reward rules read reported by the world unchanged. Analysis only, no new runs. *Accept:* every read of a world variable in the brain and reward code is listed and has a field in the schema. *(2026-12-13: done. [researchNotes/BRAIN_WORLD_INTERFACE.md](../../researchNotes/BRAIN_WORLD_INTERFACE.md): 24 rows of the bar loop, each with its owner and its field in schema v1 (`senses`, `move`, `hello`); the values today's rewards read are reported by the world as `judged`, `goal`, `dist`, `visible`. Checked row by row against the schema)*
+- [x] **G0.2** Spike: a Godot 4.7 project in `godot/` and a q WebSocket server exchange dummy senses and moves, headless. The world runs on its own ticks and never waits; the brain takes the newest snapshot. *Accept:* brain compute time and message time per bar (median, 99th percentile, maximum) recorded here with the machine, against today's q-only bar rate, for the default brain and `--central-rows 6` and 9; with a dummy brain that sleeps longer than a tick, the cat stands still on idle ticks and the idle and dropped-snapshot counts are right; a disconnect on either side stops both cleanly. *(2026-12-13: done. `godot/` (project, `spike/spike.gd`), `q/programs/godot/spike_brain.q`, `scripts/godot/spike.sh`, and `--timing-log` in the simulator. Results in §10.1)*
 - [ ] **G0.3** Static mock-up of the screen (§5.1) in Godot, drawn from one recorded bar's real data, for the user to react to. *Accept:* the user's comments recorded in §11.
 
 ### G1 — q becomes a brain
 - [ ] **G1.1** Split `bar_loop.q` into a brain part and a world part that talk only through the §2 messages, still all in q (an "internal world"). *Accept:* the golden digest is unchanged and all tests pass; no brain or reward code reads a world variable directly.
 - [ ] **G1.2** Sense tape: `--record-senses FILE` writes every `senses` message; `--senses-from FILE` runs the brain from a tape with no world. *Accept:* a run replayed from its own tape gives identical weights and brain logs.
-- [ ] **G1.3** External world: `--world-port N` makes the brain serve WebSocket and wait for senses from outside instead of the internal world. *Accept:* a q test client that plays back a tape over the socket gives the same result as G1.2.
+- [ ] **G1.3** External world: the brain serves WebSocket and takes its senses from outside instead of the internal world (the port a flag with a documented default). Until G2.1 runs, the internal world is still the default; from G2.1 on it is the baseline `--internal-world`. *Accept:* a q test client that plays back a tape over the socket gives the same result as G1.2.
 
 ### G2 — The world in Godot
-- [ ] **G2.1** Open world: wrapped field, the cat's body, the mouse's random step, catch test, respawn ring, seeded RNG, settings for every constant. Godot tests for geometry (ported from `test_geometry.q`).
+- [ ] **G2.1** Open world: wrapped field, the cat's body, the mouse's random step, catch test, respawn ring, seeded RNG, settings for every constant. Godot tests for geometry (ported from `test_geometry.q`). **When it runs, the Godot world becomes the default** for the open world (decision of 2026-12-13): `cat_mouse.q` and the run scripts start Godot, the internal q world becomes the baseline `--internal-world`, the golden test moves to a sense tape, and the revival plan's §2 records the principle. The obstacle worlds follow as each of G2.2–G2.5 runs.
 - [ ] **G2.2** Obstacle worlds: walls and layouts (`pillars wall rooms random`), line of sight, see-through, whiskers, blocked moves, clear spawns, layout redraws. Godot tests ported from `test_world.q`.
 - [ ] **G2.3** Blink and hidden mouse, the dog, several mice, the evasive mouse.
 - [ ] **G2.4** Controllers: the q brain, the scripted policies (`random greedy reactive persist planner`) and the keyboard.
 - [ ] **G2.5** Re-learning worlds: the schedule, eye and leg rotations, the FLEE goal; per-switch metrics.
 - [ ] **G2.6** Headless runner and logs: `simulation_log.csv`, `world_log.csv` and the relearn metrics in today's formats, plus a timing log (§4.1) and the world tape (§4.2); `--lockstep` for the baseline; `run_trials.sh`, `world_experiment.sh` and `relearn_experiment.sh` start Godot + q per seed and record the machine. *Accept (tapes):* a real-time run replayed from its world tape and sense tape gives identical logs on both sides. *Accept (G2):* the ported tests pass; for each scripted policy, which needs no brain, Godot and the q internal world give matching catch rates within noise over 16 seeds in every world; the analysis programs run unchanged on Godot runs.
 
-### G3 — Parity: the brain learns as well in the Godot world
-- [ ] **G3.1** Predictions written here before any run: arms, measures, seeds (fresh: 49–64) and the pass criterion (decision D4).
-- [ ] **G3.2** Paired experiment: default brain, internal q world against the Godot world **in lockstep** (so the port is tested apart from latency), in the open world (alignment, catches, seeds ≥ 0.7) and in pillars, rooms and blink (`world_report.q` measures). *Accept:* the criterion of D4 is met; results in §10 and a note in OBSTACLES_RESULTS or a new results note.
-- [ ] **G3.3** If parity holds: the Godot world in real time becomes the default (its effect against lockstep is G7's first result); the golden test moves to a sense tape; the revival plan's §2 gets the world/brain split as a principle. If it fails: record why, find the difference (the G0.1 note is the checklist), don't retire anything.
+### G3 — Parity: measured, not a gate
+- [ ] **G3.1** Predictions written here before any run: arms, measures, seeds (fresh, the next unused block at the time) and the pass criterion (decision D4).
+- [ ] **G3.2** Paired experiment: default brain, the Godot world (the default) against the baseline `--internal-world`, **in lockstep** (so the port is measured apart from latency), in the open world (alignment, catches, seeds ≥ 0.7) and in pillars, rooms and blink (`world_report.q` measures). *Accept:* the criterion of D4 is met; results in §10 and a note in OBSTACLES_RESULTS or a new results note.
+- [ ] **G3.3** If the worlds differ beyond D4's margin, find why (G0.1's inventory is the checklist) and fix the Godot world; the Godot world stays the default throughout. Real time becomes the default as soon as G2.6 runs (its effect against lockstep is G7's first result).
 
 ### G4 — The viewer (first release)
 - [ ] **G4.1** Brain-state stream (§5.2) from q, opt-in, versioned. *Accept:* `test_viz.q`: stream off and on give byte-identical brain results; a dead viewer is tolerated.
@@ -245,19 +248,19 @@ A **recording** is the world's own record of a run (positions, walls, events) pl
 
 ## 7. Order and size
 
-G0 first: the interface note, the spike and the mock-up, so the user can say yes to the boundary and the look before the build. Then G1 (q becomes a brain while still in q, so nothing breaks), G2 (the world in Godot, checked with scripted controllers before any brain is attached), G3 (the parity gate, in lockstep), then G7 (latency, which decides whether real time can be the default as it stands) alongside G4 (the viewer the user asked for), then G5 and G6. G1 and G2 are the bulk of the work. Nothing is retired before G3 passes.
+G0 first: the interface note, the spike and the mock-up, so the user can say yes to the boundary and the look before the build. Then G1 (q becomes a brain while still in q, so nothing breaks), G2 (the world in Godot, checked with scripted controllers before any brain is attached, and the default as soon as it runs), G3 (parity measured, in lockstep), then G7 (latency, which decides whether real time can be the default as it stands) alongside G4 (the viewer the user asked for), then G5 and G6. G1 and G2 are the bulk of the work. The q world is kept as the baseline `--internal-world` until G3 is measured; D3 decides its fate after that.
 
 G4 can start in parallel with G2 against the internal world (via G1.3 and a pass-through mode), if the user wants to watch sooner. That is decision D5.
 
 ## 8. Risks
 
-- **The world port changes behaviour by accident.** Small differences (catch radius, respawn rule, wrap, order of mouse step and catch test) change learning. Mitigation: the G0.1 checklist, ported tests, scripted controllers compared before the brain (G2), the parity gate (G3).
+- **The world port changes behaviour by accident,** and with the Godot world the default from G2.1, any such change reaches every run at once. Small differences (catch radius, respawn rule, wrap, order of mouse step and catch test) change learning. Mitigation: the G0.1 checklist, ported tests, scripted controllers compared before the brain (G2), the parity measurement (G3) against `--internal-world`, and no other plan's experiments compared across the switch.
 - **The round trip slows experiments.** Each bar waits for a socket exchange. Measured in G0.2; if too slow, a binary message, batching of the brain-state stream, or both.
 - **Results depend on the machine.** In real time a slower machine (or a busy one) hunts worse. That is the point of G7, but it means every result records its machine and world speed, comparisons are made on one machine, and the lockstep baseline stays as the machine-free reference.
 - **Learning may suffer from late rewards.** Rewards arriving bars after the move they judge could weaken credit assignment, and so the north star. G7.2 measures it against lockstep; if real time costs learning, the user decides whether that is a finding or a problem to fix.
 - **The brain can't keep up** on a smaller machine, with the brain-state stream on, or once the brain grows (cell network, 3D). The cat then stands still more often. §4.1 says how much brain fits a given machine at a given speed.
 - **Two stacks to maintain** (GDScript and q). Mitigation: the interface is small and versioned, and the brain is testable alone from sense tapes.
-- **Reward signals look like senses.** Under D1(a) the world tells the brain how good its move was, which no animal gets directly. That is today's behaviour made visible, not a new cheat; D1(b) is the experiment that removes it.
+- **Reward timing in real time.** The rules are unchanged, but in real time a move's judged values arrive a few bars after the bar that made it, and are applied to that bar's routes from the history buffer. In lockstep (one tick per bar) this is exactly today's timing; G7 measures what the delay does.
 - **Too much on one screen.** §5.1 is dense; G0.3's mock-up is where to cut, and panels can be toggled.
 - **Looks like evidence.** The viewer builds intuition; claims still need paired multi-seed experiments.
 - **Recordings are large** at full fidelity; ranges and sampling settings (§5.3).
@@ -265,16 +268,17 @@ G4 can start in parallel with G2 against the internal world (via G1.3 and a pass
 ## 9. Decisions for the user
 
 **Open:**
-1. **D1 — Reward at the boundary.** (a) The world sends the reward signals the brain uses today (`goalCos`, `goalDist`, `dogApproach`), and the brain applies its rules unchanged; (b) the brain derives its rewards from its own senses (for example, from the vision slice before and after a move), which changes behaviour. **Recommendation: (a) for the port and parity, and (b) later as a measured experiment.**
-2. **D2 — Transport.** WebSocket with JSON (q `.z.ws`, Godot `WebSocketPeer`), binary later if G0.2 shows it's needed; or kdb's own IPC protocol written in GDScript. **Recommendation: WebSocket + JSON.**
 3. **D3 — The q world after parity.** Retire it (one world, in Godot; the brain-only tests use sense tapes), or keep it as a fast reference world. **Recommendation: retire**, which follows the split.
-4. **D4 — The parity criterion.** **Recommendation:** on seeds 49–64, the paired difference (Godot − q world) in open-world alignment and catches, and in the pillars, rooms and blink measures, has a 95% CI that includes 0 and a point estimate within ±10%; and the open world still has at least 14/16 seeds ≥ 0.7.
+4. **D4 — The parity criterion.** **Recommendation:** on fresh seeds, the paired difference (Godot − q world, same brain and rewards) in open-world alignment and catches, and in the pillars, rooms and blink measures, has a 95% CI that includes 0 and a point estimate within ±10%; and the open world keeps the share of seeds ≥ 0.7 that the q world has.
 5. **D5 — Watch early?** Build the viewer only after parity (G4 after G3), or start it against the internal world while the port goes on. **Recommendation: after parity**, unless you want to watch sooner.
-6. **D6 — The world's tick.** The world runs on a fixed timestep (§4). How fine: one tick per today's bar at the default speed (closest to today; simplest parity), or finer ticks with smoother mouse motion. **Recommendation: start at one tick per today's bar at the default speed,** then make ticks finer only if G7 shows it matters.
-7. **D7 — Where and in what.** A `godot/` folder at the repo root, Godot 4.7, GDScript (no C#), the same repo and branch. **Recommendation: yes.**
-9. **D9 — Which timers run on world time (§4.1).** World timers (mouse step, blink, layout redraws, re-learning schedule) on ticks; the brain's memory (history, lookback, weight decay, rate window) on bars; satiety decay on world time, since hunger belongs to the body, so a slow brain that eats less often goes hungry. **Recommendation: as written.**
 
 **Answered (2026-12-13):**
+- **Conflict with CLAUDE.md resolved: (b).** The Godot world becomes the default as soon as it runs; parity is measured against the q world kept as a baseline, not a gate. The plan is an exception to the catch-rate-first rule.
+- **D1 — Reward at the boundary: rewards don't change in this plan.** First answered (b), the brain derives its rewards from its senses; then the user took every reward change out of this plan: the world reports the values today's rules read, the rules stay as they are, and reward changes (sense-derived rewards, the proximity-and-approach reward) go to CREDIT_TRACE_PLAN.md §2a. D10 (which sense-derived rewards) moved there as its decisions 7–10.
+- **D2 — Transport: WebSocket with JSON** (q `.z.ws`, Godot `WebSocketPeer`); binary only if G0.2 shows JSON costs reaction time.
+- **D6 — The world's tick: one tick per today's bar** at the default speed; finer ticks later only if G7 shows it matters.
+- **D7 — `godot/` at the repo root, Godot 4.7, GDScript,** on branch `godot-world` (the user: do all the work on a branch).
+- **D9 — Timers:** world time for the mouse step, blink, layout redraws, the re-learning schedule and satiety decay (hunger belongs to the body); brain bars for history, lookback, weight decay and the rate window.
 - **D8 — Latency in real time.** The world never waits; with no output, the cat does nothing; latency is studied, not hidden (the user: "this is kind of important … understanding the limitations of this system computationally and in a time per information perspective"). Lockstep stays only as a baseline (§4, G3, G7).
 
 **Carried from the 2026-11-03 version (answered then; say if any no longer holds):**
@@ -285,7 +289,33 @@ G4 can start in parallel with G2 against the internal world (via G1.3 and a pass
 
 ## 10. Results
 
-None yet.
+### 10.1 G0.2 spike: timing (2026-12-13)
+
+Machine: Intel i9-9900K, 3.6 GHz, 16 threads, load ≈ 1.5; kdb-x 5 (`.z.K` 5), Godot 4.7.2 headless. Message: JSON over a local WebSocket.
+
+**The brain alone** (`--timing-log`, seed 1, 5,000 bars, statistics over bars 1,001–5,000; the whole bar in the simulator, so today's internal world is included):
+
+| Central rows | Steps per bar | Median ms | p99 ms | Max ms | Mean ms |
+|---|---|---|---|---|---|
+| 3 (default) | 12 | 1.02 | 23.4 | 26.1 | 1.39 |
+| 6 | 21 | 1.64 | 35.3 | 39.4 | 2.13 |
+| 9 | 29 | 1.98 | 50.1 | 54.5 | 2.64 |
+
+**The p99 is one periodic bar, not noise:** every slow bar (> 10 ms) is bar ≡ 1 (mod 100), Phase D recomputing each row's signal strength from all the weights (`--depth-update`, default 100). Without it the 98th percentile at depth 3 is 2.35 ms. In real time it is a hiccup of one to three ticks every 100 bars.
+
+**World and brain together** (the stand-in brain replays the real per-bar times above; the world at 40 ticks a second, a 25 ms budget, 2,000 ticks):
+
+| Central rows | Round trip median / p99 / max ms | Brain median / p99 / max ms | Idle ticks | Snapshots never used | Reaction ticks median / max |
+|---|---|---|---|---|---|
+| 3 | 1.54 / 23.7 / 32.3 | 1.06 / 23.4 / 31.9 | 0.5% | 0.1% | 1 / 2 |
+| 6 | 2.28 / 35.8 / 42.0 | 1.75 / 35.3 / 41.7 | 1.1% | 0.1% | 1 / 2 |
+| 9 | 2.68 / 51.5 / 55.3 | 2.08 / 51.1 / 55.0 | 2.0% | 1.1% | 1 / 3 |
+
+- **Message time** (round trip minus brain): about **0.5 ms** a bar, with an instant stand-in brain 0.54 ms median, 0.81 max.
+- **Headroom** at 40 ticks a second (25 ms): about 16× at the median for depth 3, 9× for depth 9; Phase D's recompute is the only thing that misses the budget.
+- **A brain slower than a tick** (120 ms bars against 50 ms ticks, 400 ticks): idle ticks 58.8% (165 moves; expected about 59%), counted the same from the per-move log; reaction time steady at 3–4 ticks.
+- **Disconnects:** killing the brain stops the world with an error (exit 1); killing the world stops the brain (exit 0).
+- **Found and fixed during the spike:** (1) headless Godot sleeps 6.9 ms between frames, which added up to a frame to every round trip; the world sets the sleep (`--frame-sleep-us`, default 250 µs, about 4,000 frames a second). (2) Pushing a snapshot every tick let them queue behind a busy brain (reaction time grew to 234 ticks in 400); the brain now asks for senses (§4).
 
 ## 11. Progress Log
 
@@ -304,3 +334,33 @@ None yet.
 ### 2026-12-13 — the world doesn't wait (D8 answered)
 - The user: the world keeps happening; if there's no output, the cat does nothing; latency becomes a measurement of the system's limits "in a time per information perspective".
 - Rewrote §4 (two clocks: world ticks, brain bars; newest snapshot; no output, no movement; rewards tagged by bar), §4.1 (the timing measures), new §4.2 (world and sense tapes, so real-time runs replay exactly). Lockstep kept only as the baseline (`--lockstep`) for the parity gate and the latency control arm. New phase G7 (speed sweep, time per information, a second machine); new decision D9 (which timers run on world time); D6 reworded to the world's tick.
+
+### 2026-12-13 — started; decisions D1, D2, D6, D7, D9 answered
+- The user committed the plan and asked to start, on a branch: `godot-world` created, the plan moved to `plans/inProgress/`.
+- Answers: D1 (b), the brain derives its rewards from its senses (my recommendation was (a)); D2 WebSocket + JSON; D6 one tick per today's bar; D7 `godot/`, GDScript; D9 as recommended.
+- D9 moves the satiety store to the body (the world), sending its level as a sense. D1 (b) changes the structure: G0.1 now includes the reward analysis (sense-derived candidates for each world-truth rule), new decision D10 picks the candidates, and new task G1.4 builds and measures the brain-derived reward in q's internal world before the port, so the parity gate (G3) compares worlds with the same brain rules. Fixed seeds in G3/D4 changed to "fresh at the time" (49–64 were used by Phase D).
+
+### 2026-12-13 — bug found and fixed during G0.1: catch bars' direction reward
+- Reading the bar loop for the interface inventory: on a catch bar the mouse respawns (bar_loop.q, catch block) before the direction reward is computed, so the catching move was judged against the respawned mouse, in a random direction. Catches are ≈ 0.13 per bar, so about one direct reward in eight was a random reward or punishment (the PG update had the same fault). Shown with the greedy policy (seed 5, 400 bars): 22 of 400 straight-at-the-mouse moves counted as "away" before, 0 after.
+- Fixed (CLAUDE.md: fix bugs when found): the reward now uses `targetPos`, the mouse the move was aimed at. Test added to `test_weights.q` (greedy: every move counts as towards, catch bars included). With direct rewards off (`--meta-only`, seed 42, 2000 bars) weights and log are byte-identical before and after; the three golden digests changed and were updated. All tests pass.
+- Affected results: every arm with direct rewards in the revival, obstacles and catch-rate plans and OBSTACLES_RESULTS (a note added to each results section, and to CLAUDE.md's status). Not re-measured: arms were always compared under the same bug, but absolute numbers may move.
+
+### 2026-12-13 — G0.1 written; main merged; plan/CLAUDE.md conflicts flagged
+- G0.1 note written (`researchNotes/BRAIN_WORLD_INTERFACE.md`). Main finding: today's direction reward can be recovered exactly from two senses (distance to what is seen just before and after a move, and how far the body moved) by the law of cosines (candidate R-B), which keeps re-learning working; the no-new-sense candidates either build the answer into the reward (R-A, breaks re-learning) or can't tell towards from away (R-D); consumption only (R-C) is the known −49.5%. FLEE needs the world to change (§3.5). Waiting on D10.
+- Merged main (fast-forward to `11dcf2e`, CLAUDE.md's "What to do" with the new rule to flag plan/CLAUDE.md conflicts). Tests pass. CLAUDE.md docs layout, README and PROJECT_STRUCTURE updated for the plan's move to `inProgress/` and the new note.
+- Checked the plan against CLAUDE.md as the new rule asks. Conflict found and flagged to the user, work stopped: CLAUDE.md says a user-stated design principle goes into the default first and is then measured against the old behaviour, but this plan holds two of the user's principles (the world/brain split; the world never waits) behind opt-in modes (`--world-port`, the internal world as default) until the parity gate G3, and G3.3 keeps the old default if parity fails.
+
+### 2026-12-13 — conflict resolved: the Godot world is the default as soon as it runs
+- The user chose (b): following CLAUDE.md, the Godot world becomes the default when it runs (G2.1 for the open world), the internal q world becomes the baseline `--internal-world`, and G3 measures parity rather than gating the switch. Edited the top of the plan, G1.3, G2.1, G3, §7 and §8.
+- The user also made this plan an exception to the catch-rate-first rule ("not really touching the essence of the functionality of the brain, just how its activity is influenced and interpreted").
+- Still waiting on D10 (the brain-derived rewards).
+
+### 2026-12-13 — rewards taken out of this plan
+- The user: this plan must not touch rewards; Godot reports only what the brain already uses; every reward change belongs to CREDIT_TRACE_PLAN.md. The user's reward idea (dR/dt = −dS/dt + g(S): the meta-brain spiking on closing in and being close, eating the big reward) and the sense-derived reward analysis were added to that plan on main (§2a, C.8–C.10, decisions 7–10; commit `fedfee3`, pushed) and merged here.
+- Here: D1 settled as "rules unchanged, the world reports the values they read" (`judged`, `goal` in §2); G1.4 and D10 removed; the parity measure compares worlds with today's rules; a risk entry on reward timing in real time. The interface note's reward section replaced by a pointer.
+
+### 2026-12-13 — G0.1 and G0.2 done
+- G0.1 ticked: the interface note's 24 inventory rows each have a field in schema v1.
+- G0.2: the Godot project (`godot/`, a headless spike world), a stand-in q brain (`q/programs/godot/spike_brain.q`), `scripts/godot/spike.sh`, and `--timing-log` in the simulator (per-bar compute time; reads the clock only, test in `test_weights.q`, golden unchanged). Results in §10.1: message time ≈ 0.5 ms; brain 1–2 ms median at depths 3–9; Phase D's recompute every 100 bars (22–55 ms) is the only thing that misses a 25 ms tick. Two design fixes from the spike: the world's frame sleep, and the brain asking for senses instead of the world pushing them (§4).
+- Next: G0.3 (the mock-up), or G1.1 (split the bar loop into brain and world parts in q).
+

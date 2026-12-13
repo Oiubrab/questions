@@ -29,6 +29,7 @@ show ""
 
 bar: 1i
 while[bar<=MAX_BARS;
+  barT0: .z.p;   / --timing-log (viewer plan §4.1)
 
   / ---- RE-LEARNING WORLD (G.4) ----
   if[relearn;
@@ -469,6 +470,8 @@ while[bar<=MAX_BARS;
   if[logState;
     if[visible; lastSeenSlice: visionSlice];
     stBr[bar-1]: raze prim`br; stInc[bar-1]: raze prim`inc0; stSeen[bar-1]: lastSeenSlice];
+
+  if[timingLog; barMicros[bar-1]: 1e-3*`long$.z.p-barT0];   / everything above: world, brain, learning
 
   / ---- APPEND TO LOG TABLE ----
   alignSlot: (bar-1i) mod 500i;

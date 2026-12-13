@@ -50,6 +50,8 @@
 │   │   │   ├── lesion_report.q  # I.4: lesion maps (written by scripts/probes/lesion_map.sh)
 │   │   │   ├── trace.q          # Energy-lineage probe: replays a brain, follows every unit to its exit slot (CREDIT_ASSIGNMENT.md)
 │   │   │   └── theory_checks.q  # Reproduces every verified number in THEORY.md
+│   │   ├── godot/
+│   │   │   └── spike_brain.q    # Viewer plan G0.2: a stand-in brain for the Godot world (WebSocket, JSON)
 │   │   ├── lab/
 │   │   │   ├── substrate_lab.q  # Substrate lab: the energy rule alone, with dynamics metrics
 │   │   │   └── lab_report.q     # Averages a lab sweep's runs per configuration
@@ -88,19 +90,23 @@
 │   │   └── trace_depth.sh       # Energy-lineage probe on trained and untrained brains, depths 3, 6, 9 (CREDIT_ASSIGNMENT.md)
 │   ├── model/                   # Python mean-field and kinematic models behind CATCH_RATE_ANALYSIS.md, the
 │   │                            #   weight export, the spontaneity measure and the reward ledger (see its README)
+│   ├── godot/
+│   │   └── spike.sh             # Viewer plan G0.2: start the stand-in brain and the headless world; timing summary
 │   └── lab/
 │       └── lab_sweep.sh         # Named substrate-lab sweeps → results/lab/<sweep>/
+├── godot/                       # The Godot 4.7 project: the world (and viewer); the brain is the q process
+│   └── spike/                   # G0.2 spike: a headless world that ticks in real time and applies the brain's moves
 ├── dashboards/                  # KX Dashboards definitions (Cat Brain live, Cat Brain Compare), connection,
 │   │                            #   builder and install script
 │   ├── start.sh                 # Start the viewer, the Dashboards server and (live) a simulation; prints the address
 │   └── e2e/                     # Firefox end-to-end tests; run_e2e.sh starts everything (live, or `compare`)
 ├── results/                     # Run outputs (gitignored)
 ├── plans/
-│   ├── inProgress/              # (none active)
+│   ├── inProgress/
+│   │   └── VIEWER_UPLIFT_PLAN.md  # The world in Godot (also the viewer), the brain in q, meeting at senses and moves
 │   ├── future/
 │   │   ├── METRONOME_PLAN.md    # A sparse clock-like internal input at a fixed spot (replaces --spontaneous)
 │   │   ├── EVOLUTION_PLAN.md    # An evolutionary search over the setup: genome of settings, then structure; fitness on shared seeds
-│   │   ├── VIEWER_UPLIFT_PLAN.md  # The world in Godot (also the viewer), the brain in q, meeting at senses and moves
 │   │   ├── PARAMETERS_PLAN.md   # Removing hard-coded values: a parameter registry with defaults in config files
 │   │   ├── VISION_PLAN.md       # Seeing walls and other objects (colour, depth, motion) without flooding the sight brain
 │   │   ├── CELL_NETWORK_PLAN.md # Today's grid as one cell; a brain of ~100 such cells joined by links that learn
@@ -113,6 +119,7 @@
 │   ├── OBSTACLES_RESULTS.md     # The obstacles plan's results and verdicts: what to keep, what to do next
 │   ├── THEORY.md                # Mathematical model, verified results, predictions
 │   ├── BAR_STRUCTURE.md         # One decision cycle step by step
+│   ├── BRAIN_WORLD_INTERFACE.md # What crosses between world and brain, and the message schema (viewer plan G0.1)
 │   ├── CROSS_FLOW_ARCHITECTURE.md  # Brain edges and pressure mechanisms
 │   ├── OPTIMIZATION_NOTES.md    # Runtimes and implementation notes
 │   └── PROJECT_STRUCTURE.md     # This file

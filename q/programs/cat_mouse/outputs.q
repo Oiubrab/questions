@@ -126,6 +126,9 @@ if[DEPTH_ACTIVE & count depthLog;
   depthT: update `int$bar from depthT;
   saveCsv[outputDir;"depth_log.csv";depthT]]
 
+/ Viewer plan §4.1: per-bar compute time (the whole bar in this process: today's internal world, the brain and learning)
+if[timingLog; saveCsv[outputDir;"timing_log.csv";([] bar:1i+til MAX_BARS; micros:barMicros)]]
+
 / G.4 re-learning outputs: the per-bar goal-alignment log and one metrics row per block
 / (row 0 = learning the first world from scratch; later rows = each switch)
 if[relearn;

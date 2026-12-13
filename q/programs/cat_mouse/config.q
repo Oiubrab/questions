@@ -11,7 +11,7 @@ KNOWN_FLAGS: ("--seed";"--bars";"--output-dir";"--load-weights";
               "--raw-dot-reward";"--walled-world";"--random-tie";"--mice";"--sat-edges";"--evasive";"--distractor";"--layout-every";"--lesion";"--log-state";"--single-brain";"--central-rows";"--no-touch";"--meta-entry";"--mouse-step";"--field-size";
               "--two-timescale";"--tau-fast";"--tau-slow";"--viz-port";"--viz-delay-ms";
               "--punish-calls";"--strategic-gate";"--floor";"--decay-mult";"--steps-per-bar";"--separation-margin";"--hebb-margin";"--catch-ref";
-              "--depth-scaling";"--depth-gamma";"--depth-update")
+              "--depth-scaling";"--depth-gamma";"--depth-update";"--timing-log")
 / Fail on typos: a misspelt ablation flag would otherwise silently run the control arm
 badFlags: (args where args like "--*") except KNOWN_FLAGS
 if[count badFlags; -2 "Unknown flag(s): ",", " sv badFlags; exit 1]
@@ -77,6 +77,8 @@ distractor: hasFlag "--distractor"; DOG_LABEL: 6i; DOG_NEAR: 25f
 LAYOUT_EVERY: $[count flagVal "--layout-every"; "I"$flagVal "--layout-every"; 0Ni]
 lesionSpec: flagVal "--lesion"
 logState: hasFlag "--log-state"
+/ Viewer plan §4.1: each bar's compute time (wall clock, microseconds) to timing_log.csv; reads the clock only
+timingLog: hasFlag "--timing-log"
 / O.4: satiety scale edges between the 5 meta input cells (starving .. full)
 if[count flagVal "--sat-edges";
   .brain.SAT_EDGES: "F"$"," vs flagVal "--sat-edges";

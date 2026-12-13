@@ -199,6 +199,10 @@ run "--seed 5 --bars 400 --distractor --depth-scaling off --output-dir ",dir,"do
 run "--seed 5 --bars 400 --evasive --policy greedy --output-dir ",dir,"ev1";
 run "--seed 5 --bars 400 --policy greedy --output-dir ",dir,"ev0";
 .t.ok["--evasive with one mouse: no faster catching than a mouse that doesn't flee";sumOf["ev1";`catches]<=sumOf["ev0";`catches]];
+run "--seed 5 --bars 200 --timing-log --output-dir ",dir,"tim";
+tl: ("IF";enlist ",") 0: hsym `$dir,"tim/timing_log.csv";
+.t.eq["--timing-log: one positive time per bar";(count tl;all 0<tl`micros);(200;1b)];
+.t.ok["--timing-log reads the clock only: the run is unchanged";(get hsym `$dir,"tim/weights_seed5.bin")~get hsym `$dir,"a/weights_seed5.bin"];
 run "--seed 5 --bars 300 --blink 20:20 --log-state --output-dir ",dir,"st";
 sl: get hsym `$dir,"st/state_log.bin";
 .t.eq["--log-state: one brain state (9 rows x 12) per bar";(count sl`br;count first sl`br);300 108];

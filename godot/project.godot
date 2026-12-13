@@ -1,0 +1,15 @@
+; Engine configuration file (Godot 4). The world of the cat-and-mouse simulation; the brain is the q process.
+; See plans/inProgress/VIEWER_UPLIFT_PLAN.md.
+
+config_version=5
+
+[application]
+
+config/name="Cat and Mouse"
+config/description="The world for the q/kdb-x cat brain: senses out, moves in."
+run/main_scene="res://spike/spike.tscn"
+config/features=PackedStringArray("4.7")
+
+[debug]
+
+gdscript/warnings/untyped_declaration=1

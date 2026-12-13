@@ -107,6 +107,7 @@ barsSinceProgress: 0i; PROGRESS_INTERVAL: 50i
 catchesCount: 0i
 / Phase W per-bar record (always kept; world_log.csv is written only when a W flag is on)
 wActive: worldOn | blink | scripted | (NMICE>1i) | evasive | distractor
+barMicros: MAX_BARS#0n   / --timing-log: each bar's wall-clock time
 wVis: MAX_BARS#1b; wSince: MAX_BARS#0i; wBlocked: MAX_BARS#0b; wCaught: MAX_BARS#0b
 sinceSeen: 0i; lastSeenDir: 0Ni; visible: 1b; blocked: 0b
 lastMoveSlot: 0Ni                             / for --efference

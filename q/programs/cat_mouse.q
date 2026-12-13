@@ -74,6 +74,8 @@
 /   --layout-every N      with --world random: draw a new random layout every N bars (training on many)
 /   --lesion R:C[,R:C..]  no route leads into stacked cell (R,C) (needs --no-learning; I.4)
 /   --log-state           save each bar's brain state with what was last seen (state_log.bin; I.2)
+/   --timing-log          write each bar's wall-clock compute time in microseconds to timing_log.csv (viewer plan §4.1);
+/                         reads the clock only, so the run is unchanged
 /   --sat-edges a,b,c,d   satiety scale edges (default 0.5,2,5,10; obstacles plan O.4)
 /   --random-tie          ties between output slots are broken at random, not towards slot 0 (G.3c, F11)
 /   --mouse-step S        the mouse's random step, every 10 bars (default 2.0; G.5)
