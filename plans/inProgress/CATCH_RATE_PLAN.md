@@ -134,6 +134,45 @@ Same course as before: analysis, write-up, plan, execute, test. No simulator run
   - **PR6.** Re-learning after the leg reversal is no worse for derived than for fixed at each size.
 - [x] **R.4** Execute: compute the constants at start-up from the configuration, print and record them in summary.csv; explicit flags still override. Tests: the rules give the expected values on today's brain and on hand-worked cases. *(2026-11-08: done. `q/modules/brain/scaling.q` (`.scale`): a cell-level bias-only chain (`exitCdf`) and the rules; `params.q` derives steps per bar, punish calls, Hebb and decay unless their flags are given, prints them and records `stepsPerBar` in summary.csv. New flags `--steps-per-bar`, `--separation-margin`, `--hebb-margin`, `--catch-ref`. The meta-brain keeps its own clock (24 cycles a bar spread over the steps; reward step count 12); the strategic and catch-window literals are named constants. **Refactor check:** with `--hebb 250` the new code reproduces the previous default byte for byte (seed 1, 20k bars), so the only change to today's default is Hebb 250 → 252 (new golden digest 3521e4e0…; legacy flags still give the old one). Tests: `test_scaling.q` (15: the exit chain equals `.theory`'s to 1e-12 for modular and single brains; S = 12, 10, 15, 21, 29 and 15 single; P, C, n, h by hand) and 9 more in test_weights.q (derived values recorded, central rows 6 gives 21 / 3 / 332, overrides, margin 2 gives 7 calls, bad values rejected). All 49 test files pass. `scripts/model/spont_any.py` measures spontaneity at any depth)*
 - [~] **R.5** Test on other brain sizes (e.g. `--central-rows 6`, `--single-brain`, and any larger brain the infrastructure allows): derived constants against today's fixed ones, fresh seeds. Success: the derived constants keep the §0 conditions where fixed ones lose them, or match them where nothing should change. *(2026-11-09: run and scored, §6.7. Met at 6 central rows (derived 16/16 against fixed 9/16, re-learning far better); **not met at 9**, where the derived punishment (2 calls) loses to scaling the steps alone and no arm reaches 0.7. Open: the depth-9 failure, §6.7 candidates 1–3)*
+- [x] **R.6** Analysis: why the rules fail at 9 central rows. *(2026-12-04: done, CONSTANT_SCALING §9. Learning separates slices' paths at depths 3 and 6 (conflicted traffic 0.12–0.15) but not at 9 (0.56–0.68, every arm). Cause: the learning signal a choice receives falls as (rows below + 1)^−0.83, measured exactly on untrained brains, while Hebb, the strategic term and step noise don't fade, so upper choices lock in at random. The punish rule assumed one slice per route; an attenuation-corrected rule gives 4 calls at every depth but can't reach 0.7 alone. Options in §9.5; measurements only, from R.5's weights and bar-0 brains)*
+- [x] **R.7** Plan the scalable fix, once the user picks a route (§7 decision 7). *(2026-12-04: the user chose options 1 and 3 with 2 as tuning; derivation in CONSTANT_SCALING §10; plan below as Phase D)*
+
+### Phase D: learning that scales from the output (user, 2026-12-04)
+
+> **The user:** "As the network becomes larger and larger, the correlation between input and output becomes smaller and smaller … Learning from the bottom up really it kind of solidifies this idea of output is most important. And learning should scale from there."
+
+**Design (CONSTANT_SCALING §10).** Every DEPTH_UPDATE bars, compute each primary row's signal strength a_r ∈ (0, 1] live from the current weights (sensitivity of its choices to where units exit, relative to the bottom central row). For routes in row r:
+- direct rewards and punishments use reward scale λ · a_r^γ;
+- the strategic term and catch boost use their log-steps × a_r^(1+γ);
+- Hebb, decay, floor and cap are unchanged; punish calls n are derived as in Phase R (at the bottom row, where a = 1).
+
+It is a design principle the user stated, so it is **built into the default** (CLAUDE.md), with `--depth-scaling off` restoring today's behaviour exactly as the baseline. New flags: `--depth-scaling on|off` (on), `--depth-gamma γ` (1, derived), `--depth-update N` (100 bars). a_r per row is recorded (mean over the run and at the end) in a new `depth_log.csv`.
+
+**Tasks:**
+- [ ] **D.1** `.scale.sensitivity`: per-row a_r from weights (joint sight-central chain; touch rows from touch-central). Acceptance: on untrained brains at depths 3, 6 and 9 its row profile correlates ≥ 0.95 with the measured signal attenuation (CONSTANT_SCALING §9.2), bottom central row = 1, all values in (0, 1]; agrees with a Python reference in `depth.py` to 1e-9. Also report a_r on the trained depth-3 brains of R.5, before anything runs (the open check of §10.2).
+- [ ] **D.2** Per-index reward scaling: the reward functions take a per-route reward-scale vector; the bar loop rebuilds the row vectors every DEPTH_UPDATE bars. Acceptance: `--depth-scaling off` reproduces the current golden digest byte for byte; on changes learning; tests for the flags and their bad values; revival §2 gets point 11; the golden digest is updated for the new default.
+- [ ] **D.3** Driver `scripts/experiments/depth_experiment.sh` and smoke run.
+- [ ] **D.4** Run, fresh seeds 49–64. Open world and re-learning (`A:10000,L180:5000,A:5000`) at each depth; depth 9 open-world also to 20,000 bars, scored at 10k and 20k (smaller steps learn more slowly). Guard worlds (pillars, rooms, blink 20:20) at depth 3.
+
+  | Arm | Depths | Flags |
+  |---|---|---|
+  | off | 3, 6, 9 | `--depth-scaling off` (the Phase R default) |
+  | γ1 (default) | 3, 6, 9 | none |
+  | γ0 | 9 | `--depth-gamma 0` (option 1 + 3 without the step-size change) |
+  | γ0.5 | 9 | `--depth-gamma 0.5` |
+  | steps4 | 9 | `--depth-scaling off --punish-calls 4` (R.5's best depth-9 arm) |
+
+- [ ] **D.5** Score against the predictions; write results; report to the user.
+
+**Predictions (fixed 2026-12-04, before any run):**
+- **PD1.** Depth 9: γ1 beats off on alignment at 10k bars (paired CI excluding 0) and conflicted traffic (CONSTANT_SCALING §9.1) falls below off's (0.67).
+- **PD2.** Depth 9 at 20,000 bars: γ1 reaches ≥ 14/16 seeds ≥ 0.7. This is the scalability target; it may fail, and I'm not confident it will pass.
+- **PD3.** Depth 9: γ1 learns more slowly than γ0 early (epoch 1 alignment lower) but ends higher at 20k.
+- **PD4.** Depths 3 and 6: γ1 is no worse than off (alignment CI lower bound above −0.03, ≥ 14/16 seeds ≥ 0.7, catches not significantly lower).
+- **PD5.** Re-learning after the leg reversal is no worse for γ1 than off at any depth; spontaneity (deviation) at depth 3 not below off's.
+- **PD6.** Guard worlds at depth 3: no significant loss in pillars, rooms or blink.
+
+If PD4–PD6 hold and PD1 holds, the new default stays even if PD2 fails, and the remaining depth gap goes back to analysis (option 4, skip routes, is the structural fallback). If PD4 or PD6 fails, that's a decision for the user.
 
 ## 6. Results
 
@@ -255,7 +294,9 @@ Learning curves (mean alignment by epoch 1→5): at 6 rows, derived 0.67 → 0.8
 3. **Decay ×0.5 on the primary brain only.** I applied it to the primary brain only, to match the model, which has no meta-brain. Should the meta-brain's decay follow?
 4. ~~If the guard worlds show a loss~~: moot, none did (§6.4).
 5. ~~The gate arm's re-learning failure~~ **Answered (user, 2026-11-08): investigate (R.2).**
-6. **Depth 9 (§6.7):** should the next step be an analysis of why the derived rule fails at 9 central rows (candidates 1–3), before anything else changes? Until then, `--central-rows 9` runs with derived constants that are worse than steps-only.
+6. ~~Depth 9 (§6.7): analyse first?~~ **Answered (user, 2026-12-04): yes, "this needs to be scalable".** Done as R.6 (CONSTANT_SCALING §9).
+7. ~~Which route for a scalable fix?~~ **Answered (user, 2026-12-04): 1 and 3, with 2 as tuning.** Plan: Phase D.
+8. **Phase D** builds the user's principle into the default with `--depth-scaling off` as the baseline (CLAUDE.md: principles aren't opt-in flags), so today's depth-3 brain changes too. PD4–PD6 guard against that. Hebb is left unscaled for the re-learning limit (CONSTANT_SCALING §10.1).
 
 ## 8. Progress log
 
@@ -267,3 +308,5 @@ Learning curves (mean alignment by epoch 1→5): at 6 rows, derived 0.67 → 0.8
 - **2026-11-08.** R.4 done (details on the task). R.5 started: `scripts/experiments/scaling_experiment.sh r5` (central rows 3, 6, 9; seeds 33–48; reports `results/cr_report_r5_c*/`).
 
 - **2026-11-09.** R.5 run and scored (§6.7): derived constants keep the §0 target at 6 central rows where fixed ones lose it (16/16 vs 9/16; re-learning 4/16 vs 16/16 missing). At 9 rows they fail: 2 punish calls plateau at 0.35 while steps-only climbs to 0.47. PR1 refuted at face value (+0.033 from hebb 252 vs 250, likely chance). Waiting on the user (§7 decision 6).
+- **2026-12-04.** R.6 done (CONSTANT_SCALING §9, `scripts/model/depth.py`): depth-9 failure traced to a learning signal that fades with depth below each choice, against undirected reinforcement that doesn't. Waiting on the user for §7 decision 7.
+- **2026-12-04.** The user chose options 1 and 3, with 2 as tuning. Derivation (CONSTANT_SCALING §10): all three become per-row scaling by a live signal strength a_r (directed steps × a^γ, undirected × a^(1+γ), γ = 1 derived; Hebb unchanged). Phase D planned with predictions PD1–PD6, fixed before any run; seeds 49–64.

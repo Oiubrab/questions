@@ -100,6 +100,7 @@
 │   │   ├── VIEWER_UPLIFT_PLAN.md  # A purpose-built web viewer: world, brain modules and flow, senses and motor, learning
 │   │   ├── PARAMETERS_PLAN.md   # Removing hard-coded values: a parameter registry with defaults in config files
 │   │   ├── VISION_PLAN.md       # Seeing walls and other objects (colour, depth, motion) without flooding the sight brain
+│   │   ├── CELL_NETWORK_PLAN.md # Today's grid as one cell; a brain of ~100 such cells joined by links that learn
 │   │   └── 3D_PLAN.md           # A 3D world and brain, plus the carried substrate research
 │   └── completed/
 │       ├── OBSTACLES_PLAN.md    # Harder worlds, the hidden mouse, internal-structure probes (2026-10-29 to 11-03)
