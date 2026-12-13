@@ -27,6 +27,25 @@ From CREDIT_ASSIGNMENT.md, measured by replaying trained brains with an energy-l
 - **Hebb stays unconditional** (revival §2 point 7): every use is reinforced whatever the trace says. The trace changes only the outcome-dependent rewards (direct, catch boost, strategic).
 - **Constants come from the equations** (revival §2 point 10): the history's reach and fading are derived (from the catch interval and the history depth), not hand-tuned; any new number is a flag with a documented default.
 - **The meta-brain's drive is satiety** (revival §2 point 9). The trace sees its energy; what that energy is allowed to do is §7 decision 4.
+- **Rewards come from the brain's own senses, never from world truth** (user, 2026-12-13, while planning the Godot world: "a brain only interacts with the world through inputs and outputs"). Today's direct reward reads the true direction and distance to the mouse; §2a replaces that. The Godot world plan (VIEWER_UPLIFT_PLAN.md, branch `godot-world`) leaves rewards exactly as they are and only reports what the brain already uses; every reward change is made here.
+
+## 2a. The reward from closing in and being close (user, 2026-12-13)
+
+The user: "The cat's meta-brain should spike on proximity to the mouse as well as on movement … The big reward comes at eating, but that's going to need some modification to the historical record of the brain as it exists", which is this plan's history (C.2, C.4).
+
+With S the separation between cat and mouse, a reward signal R that changes as
+
+  **dR/dt = −dS/dt + g(S)**, with g larger the closer the cat is
+
+(the user confirmed the signs: closing in and being near are rewarded). Over one move the first term is the distance closed, S before − S after; the second makes the same approach worth more near the mouse than far from it. **Eating stays the big reward**, and the history (C.4) carries it back over the approach that led to it. **Learning from eating stays** in every arm.
+
+**What the brain needs to sense.** S is world truth unless the cat senses it: "how far away the mouse looks", sent by the world while the mouse is visible (in the Godot world, a sense in its snapshot). Analysis done while planning the Godot world (2026-12-13), carried here:
+- With S sensed just before and after a move (S₀, S₁) and the distance the body moved (m), the law of cosines gives the move's exact cosine to the mouse, cos θ = (S₀² + m² − S₁²)/(2·S₀·m): today's direct-reward signal recovered from senses. It judges the move's consequence, so rotated legs or eyes (the re-learning worlds) are read correctly. The −dS/dt term needs only S₀ − S₁.
+- Rejected alternatives: building the slice-to-move mapping into the reward (the brain is meant to learn it; re-learning becomes impossible); rewarding the mouse staying in the same slice (a 5-unit move at distance 30 turns the bearing by at most 9.5°, so it can't tell towards from away); eating only (removing tactical rewards measured at −49.5%, revival plan §6).
+- Without a sensed S: no reward while the mouse is hidden (today's default, `--hidden-reward none`, already does this).
+- The FLEE re-learning world flips the reward's sign with no change the cat can sense; under sense-derived rewards the world has to change instead (e.g. the mouse looks like a threat and bites), or FLEE is dropped. The dog's approach punishment becomes the same rule with an innate negative sign for the dog's label.
+
+**Order of work.** Analysis and a write-up first (§7 decisions 7–10 answered), then predictions added to §3, then C.8–C.10. It builds on C.2's history; it doesn't wait for the rest of the trace.
 
 ## 3. Pre-registered predictions (written 2026-12-13, before any run)
 
@@ -59,6 +78,11 @@ Open world (depth 9 to 20,000 bars, scored at 10k and 20k), re-learning `A:10000
 - [ ] **C.4** Catch boost and strategic on the history: on a catch, every stored bar's winning set within reach is strengthened by the boost × w(age) × max(0, q_b); strategic the same over its scope. w(age) fades over the reach; reach and fading derived from the history depth and the catch interval (C.4 derives them and writes them into CONSTANT_SCALING; no hand-tuned value). Acceptance: tests that an away move (q_b < 0) in the window gets no catch boost, and that the boost reaching back k bars equals the formula; derived constants printed and recorded.
 - [ ] **C.5** Flags and default: `--credit usage|trace` (default trace once C.6 passes its guards; usage restores today's rewards), `--credit-history on|off`, plus any derived constant's override. Outputs: per bar the three sets' sizes and the vision/meta shares in a `credit_log.csv`. Tests for flags and bad values; revival §2 point 12; golden digest updated with the reason.
 
+### The proximity-and-approach reward (§2a)
+- [ ] **C.8** Analysis and write-up (no runs): what R does to learning at depth 3 against today's direct reward (expected sizes of the two terms per bar, on existing logs), where R enters (§7 decision 7), the form of g and dt (decisions 8–9), the sensed separation (decision 10), FLEE and the dog. Then predictions added to §3 before any run.
+- [ ] **C.9** Build: the sensed separation as an input from the world; R and its use as decided; flags for every constant (documented defaults); the old direct reward kept as the baseline arm. Acceptance: tests for the rule's terms on hand-made moves (approach, retreat, sideways, near and far), and that the baseline arm reproduces the golden digest.
+- [ ] **C.10** Test against today's reward and against the trace arms of §4 on fresh seeds; results in §6.
+
 ### Test
 - [ ] **C.6** Driver `scripts/experiments/credit_experiment.sh` (as `depth_experiment.sh`), smoke run, then the arms of §4 on seeds 65–80.
 - [ ] **C.7** Score against PC1–PC6, and report depth 9's level without the latch (base arm) against the latched D.4 arms; results in §6; re-run the probe (`scripts/probes/trace_depth.sh`) on the new brains to show the rewarded share and conflicted traffic; report to the user.
@@ -75,8 +99,13 @@ Open world (depth 9 to 20,000 bars, scored at 10k and 20k), re-learning `A:10000
 4. **The meta-brain's energy can move the cat on its own** in 3–20% of bars at depths 6–9 (it reaches a slot and wins the tie). The trace will stop rewarding its routes for moves it didn't cause, but should it be able to drive the cat at all? Options: leave it (the trace handles the credit); enter it where it can't reach the outputs directly (`--meta-entry top|none` exist as experiments); or another design. This touches revival §2 point 9.
 5. **Phase D (CATCH_RATE_PLAN §7 decision 9, carried here)**: it stays on as the default during this plan unless you say otherwise; the extra depth-9 arm shows whether it still helps once rewards follow the energy.
 6. **Default**: this is your principle for how rewards should work, so by CLAUDE.md it becomes the default once built, with `--credit usage` as the baseline. Confirm, or keep it as an experiment until C.7.
+7. **Where R goes.** The user said the meta-brain should *spike* on it. (a) R is an input to the reward (meta) brain, as satiety is now, and learning in the primary brain is shaped by the meta-brain's output; (b) R is the direct teaching signal that strengthens or weakens the primary brain's routes each bar, replacing today's threshold-and-count rule; (c) both.
+8. **The shape of g(S)**: for example 1/S, or rising linearly as S shrinks; and whether it applies only while the mouse is visible.
+9. **The time step**: per brain bar, or per world time (in the Godot world's real time a slower brain covers less ground per bar, which ties R to latency).
+10. **The sensed separation**: a new sense (how far away the mouse looks), reported by the world only while the mouse is visible; whether it also enters the neurons (the vision plan's question) or only the reward.
 
 ## 8. Progress log
 
 - **2026-12-13.** The user proposed the idea after Phase D's results and asked for the analysis, a write-up and a plan. Analysis done (CREDIT_ASSIGNMENT.md; probe `q/programs/analysis/trace.q`, driver `scripts/probes/trace_depth.sh`): credit within a bar is nearly exact at depth 3, diluted by the meta-brain's energy at depths 6–9; the catch boost rewards away moves at depth 9; the meta latch bug found. Plan written with predictions PC0–PC6. Waiting on the user for §7 decisions and the go-ahead for C.1.
 - **2026-12-13.** At the user's request (new rule: fix bugs when found, don't defer them to a plan) the meta latch was fixed directly (`bar_loop.q`: merge the meta output only after a step in which the meta-brain ran) and task C.0 and prediction PC0 removed. Checks: depth 6 byte-identical over 3,000 bars, golden digests unchanged, depth-9 output energy 1.8 a bar instead of 3.4 (as the probe's no-latch mode predicted), new regression test in `test_weights.q` (fails with the bug). The plan moved to `plans/future/` (not started).
+- **2026-12-13.** Added §2a, tasks C.8–C.10 and decisions 7–10: the user's reward from closing in and being close (dR/dt = −dS/dt + g(S), the meta-brain spiking on it, eating the big reward carried back by the history), and the principle that rewards come from the brain's senses. Moved here from the Godot world plan, which now leaves rewards unchanged (the user: "any modification to the reward system should be made in the credit trace plan"). The sense-derived reward analysis (law of cosines, rejected alternatives, FLEE) came from that plan's G0.1 work. Not started.
