@@ -121,6 +121,54 @@ applySparsePunishNL:{[syns;usage;numSteps;calls;lam]
 / Deterministic multiplier m scaled in log space by lam (lam=1 returns m unchanged)
 scaleMult:{[m;lam] $[1f=lam; m; m xexp lam]}
 
+/ ---- Phase D: learning that scales from the output (CONSTANT_SCALING.md §10; CATCH_RATE_PLAN.md D.2) ----
+/ The same updates as above with a log-step scale per row of the brain: lamR[r] (or eR[r]) for synapses in row r
+/ (row of flat index i = i div 64*cols). They draw the same random numbers as the versions above. Rows far from
+/ the output get a weaker learning signal (a_r, .scale.rowSignal), so their directed steps are scaled by a_r^gamma
+/ and their undirected boosts (strategic, catch boost) by a_r^(1+gamma). Hebb is not scaled.
+rowOf:{[syns;idx] idx div 64*count first syns}
+applySparseReinforceNR:{[syns;usage;numSteps;calls;lamR]
+  if[calls<=0i; :syns];
+  flat: raze raze raze syns;
+  idx: usageIndices usage;
+  old: flat[idx];
+  mult: (`float$REINF_MULT%STEP_MULT xexp numSteps) xexp calls;
+  noise: 0.9 + 0.2*(calls*count idx)?1.0;
+  noise:prd each flip (`int$(calls;count idx))#noise;
+  updated: .syn.MAX_STRENGTH & `int$`float$old*(mult*noise) xexp lamR rowOf[syns;idx];
+  flat:@[flat;idx;:;updated];
+  shape:`int$(count syns;count first syns;8i;8i);
+  shape#flat}
+applySparsePunishNR:{[syns;usage;numSteps;calls;lamR]
+  if[calls<=0i; :syns];
+  flat: raze raze raze syns;
+  idx: usageIndices usage;
+  old: flat[idx];
+  mult: (`float$PUNISH_MULT*STEP_MULT xexp numSteps) xexp calls;
+  noise: 0.9 + 0.2*(calls*count idx)?1.0;
+  noise:prd each flip (`int$(calls;count idx))#noise;
+  updated: .syn.MIN_STRENGTH | `int$`float$old*(mult*noise) xexp lamR rowOf[syns;idx];
+  flat:@[flat;idx;:;updated];
+  shape:`int$(count syns;count first syns;8i;8i);
+  shape#flat}
+/ As applySparseScale and applySparseLookbackScale, with the multiplier's exponent scaled by eR[row]
+applySparseScaleR:{[syns;usage;mult;eR]
+  flat: raze raze raze syns;
+  idx: usageIndices usage;
+  flat:@[flat;idx;:;.syn.MAX_STRENGTH & `int$`float$flat[idx]*mult xexp eR rowOf[syns;idx]];
+  shape:`int$(count syns;count first syns;8i;8i);
+  shape#flat}
+applySparseLookbackScaleR:{[syns;usages;mult;eR]
+  allIdx:raze usageIndices each usages;
+  grouped:group allIdx;
+  idx:key grouped;
+  nUsed:count each value grouped;
+  flat:raze raze raze syns;
+  scaled:.syn.MAX_STRENGTH & `int$`float$flat[idx]*mult xexp nUsed*eR rowOf[syns;idx];
+  flat:@[flat;idx;:;scaled];
+  shape:`int$(count syns;count first syns;8i;8i);
+  shape#flat}
+
 / G.R2 policy-gradient update in log space (REINFORCE for the softmax route choice at T=1).
 / Route choice is p_s(o) = bias_o*W_s,o / sum bias*W_s for a directed state s = (cell, inDir),
 / i.e. a softmax over theta = ln W, so d ln p_s(c) / d theta_s,o = 1[o=c] - p_s(o).

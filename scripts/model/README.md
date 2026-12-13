@@ -13,6 +13,7 @@ Python 3 with numpy. Inputs and outputs live under `results/model/` (gitignored;
 | `export.q` | Exports trained weights for the model: `q scripts/model/export.q results/model/w ARM [ARM ...] < /dev/null` |
 | `spont_arm.py` | Weights-only spontaneity of any exported arm, paired against the first: `python3 scripts/model/spont_arm.py ARM [ARM ...]` (plan task T.3) |
 | `spont_any.py` | The same measure for a modular brain of any central depth (Phase R): reproduces `spont_arm.py`'s deviation exactly on today's brains; alt. share agrees within 1% |
+| `depth.py` | Depth analysis of trained or untrained brains (CONSTANT_SCALING §9): path decisiveness, slice information, merges (default); conflicted route traffic (`share ARM:S:n:catches1k`); per-row profile (`rows ARM:S`); learning-signal strength per row (`signal ARM:S:n`); Phase D signal strength a_r per row, the Python reference for `.scale.rowSignal` (`sens ARM[:S:n]`, CONSTANT_SCALING §10; `SENS_DUMP=1` prints every run) |
 
 ## What produced which table
 

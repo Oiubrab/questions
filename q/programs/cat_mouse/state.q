@@ -132,6 +132,14 @@ acquisitionTime: 0Ni
 
 brainPressure: 0.0
 
+/ Phase D (CONSTANT_SCALING.md §10): each primary row's signal strength a_r and the scales it gives, measured in the
+/ bar loop every DEPTH_UPDATE bars from bar 1. depthLamR: directed reward scale per row (REWARD_SCALE x a^gamma);
+/ depthER: exponent on the strategic and catch-boost multipliers per row (a^(1+gamma)). depthLog: bar, a_r per row.
+DEPTH_ACTIVE: DEPTH_ON & not noLearning
+DEPTH_LAB: `vision`sight`touch!(VISION_LABEL;SIGHT_LABEL;TOUCH_LABEL)
+depthA: ROWS#1f; depthLamR: ROWS#REWARD_SCALE; depthER: ROWS#1f
+depthLog: ()
+
 / ================================================================
 / CSV LOG: use kdb-x tables for simulation log
 / ================================================================

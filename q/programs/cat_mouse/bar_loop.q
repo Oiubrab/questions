@@ -62,6 +62,16 @@ while[bar<=MAX_BARS;
   / ---- MEASURE DISTANCE BEFORE ACTION ----
   prevDist: .vision.toroidalDist[catPos;mousePos;FIELD_SIZE];
 
+  / ---- PHASE D: each row's signal strength from the current weights (CONSTANT_SCALING.md §10) ----
+  / A choice far from the output barely changes where a unit exits, so its learning signal is weak (§9.2). Rows learn
+  / in proportion: directed rewards x a^gamma, strategic and catch boost x a^(1+gamma); Hebb unchanged. As the rows
+  / below a row become decisive its a rises, so learning climbs from the output upwards.
+  if[DEPTH_ACTIVE & 0i=(bar-1i) mod DEPTH_UPDATE;
+    depthA: .scale.rowSignal[SCALE_GEOM;prim`syns;.dirs.vBias;DEPTH_LAB];
+    depthLamR: REWARD_SCALE*depthA xexp DEPTH_GAMMA;
+    depthER: depthA xexp 1f+DEPTH_GAMMA;
+    depthLog,: enlist (`float$bar),depthA];
+
   / ---- RESET SYNAPSE USAGE ----
   prim[`su]: .syn.emptySparseUsage[];
   / Modular brain: split the stacked state into the sight, touch and central brains for this bar;
@@ -221,7 +231,9 @@ while[bar<=MAX_BARS;
     / used magnitude*1.1 (x2.2) — restored to Fortran (REVIVAL_PLAN.md F17)
     mag: STRAT_MULT xexp magnitude;
     lookbackSlots: .syn.histSlot[histIdx;bar;lookback;HISTORY_SIZE];
-    prim[`syns]: .syn.applySparseLookbackScale[prim`syns;hist[lookbackSlots];.syn.scaleMult[mag;REWARD_SCALE]]];
+    prim[`syns]: $[DEPTH_ACTIVE;
+      .syn.applySparseLookbackScaleR[prim`syns;hist[lookbackSlots];.syn.scaleMult[mag;REWARD_SCALE];depthER];
+      .syn.applySparseLookbackScale[prim`syns;hist[lookbackSlots];.syn.scaleMult[mag;REWARD_SCALE]]]];
 
   / ---- META-BRAIN REWARD (every bar): be full, not starving ----
   / User, 2026-10-29: "the motivation should be to ... change the system so that energy comes in on
@@ -328,7 +340,7 @@ while[bar<=MAX_BARS;
         prim[`syns]: ({[histBuf;hi;syns;j]
           / j is slots back from the write head (1 = current bar); q's mod is floored
           i: `int$(hi-j) mod HISTORY_SIZE;
-          .syn.applySparseScale[syns;histBuf[i];CATCH_MULT]
+          $[DEPTH_ACTIVE; .syn.applySparseScaleR[syns;histBuf[i];CATCH_MULT;depthER]; .syn.applySparseScale[syns;histBuf[i];CATCH_MULT]]
         }[hist;histIdx]/)[prim`syns;1i+til CATCH_WINDOW]];
 
       / Respawn mouse 30-45 units from cat
@@ -351,12 +363,14 @@ while[bar<=MAX_BARS;
       if[2f>.vision.pathDist[oldCat;oldCat+actualMove;oldCat+dogV];
         dogContacts+:1i;
         if[not noLearning;
-          prim[`syns]: ({[histBuf;hi;syns;j] .syn.applySparseScale[syns;histBuf[`int$(hi-j) mod HISTORY_SIZE];1f%CATCH_MULT]}[hist;histIdx]/)[prim`syns;1i+til CATCH_WINDOW]];
+          prim[`syns]: ({[histBuf;hi;syns;j] u: histBuf[`int$(hi-j) mod HISTORY_SIZE];
+            $[DEPTH_ACTIVE; .syn.applySparseScaleR[syns;u;1f%CATCH_MULT;depthER]; .syn.applySparseScale[syns;u;1f%CATCH_MULT]]}[hist;histIdx]/)[prim`syns;1i+til CATCH_WINDOW]];
         dogPos: $[worldOn; .world.clearPos[WT;2f;ringPos[(newX;newY);FIELD_SIZE]]; ringPos[(newX;newY);FIELD_SIZE;0]]];
       dn: .vision.norm dogV;
       if[(not noLearning) & (dn<DOG_NEAR) & (dn>0.001) & dogSlice>=0i;
         if[0.5<.vision.dot[actualMove%.vision.norm actualMove;dogV%dn];
-          prim[`syns]: .syn.applySparsePunishNL[prim`syns;prim`su;STEPS_PER_BAR;1i;REWARD_SCALE]]]];
+          prim[`syns]: $[DEPTH_ACTIVE; .syn.applySparsePunishNR[prim`syns;prim`su;STEPS_PER_BAR;1i;depthLamR];
+            .syn.applySparsePunishNL[prim`syns;prim`su;STEPS_PER_BAR;1i;REWARD_SCALE]]]]];
 
     / Update cat position
     catPos: (newX;newY);
@@ -421,18 +435,21 @@ while[bar<=MAX_BARS;
         $[goalDot>adaptThresh;
           [reinforceCalls:`int$`float$dirMult*2.0;
            reinforceCalls+:momBonus-1i;
-           prim[`syns]: .syn.applySparseReinforceNL[prim`syns;prim`su;STEPS_PER_BAR;reinforceCalls;REWARD_SCALE];
+           prim[`syns]: $[DEPTH_ACTIVE; .syn.applySparseReinforceNR[prim`syns;prim`su;STEPS_PER_BAR;reinforceCalls;depthLamR];
+             .syn.applySparseReinforceNL[prim`syns;prim`su;STEPS_PER_BAR;reinforceCalls;REWARD_SCALE]];
            lastRewDir: outAction;
            ];
           / Bad move. --punish-calls N (catch-rate plan): N calls from bar 1, so a wrong route's punishment
           / can beat the reinforcement every used route gets (nP > C, CATCH_RATE_ANALYSIS.md §3.1)
           goalDot<-0.01;
           [punishCalls:$[null PUNISH_CALLS; `int$1.0+epochProg*2.0; PUNISH_CALLS];
-           prim[`syns]: .syn.applySparsePunishNL[prim`syns;prim`su;STEPS_PER_BAR;punishCalls;REWARD_SCALE];
+           prim[`syns]: $[DEPTH_ACTIVE; .syn.applySparsePunishNR[prim`syns;prim`su;STEPS_PER_BAR;punishCalls;depthLamR];
+             .syn.applySparsePunishNL[prim`syns;prim`su;STEPS_PER_BAR;punishCalls;REWARD_SCALE]];
            lastRewDir: 0i; momStreak: 0i];
           / Neutral move: 1 call from bar 2,001 by default; with --punish-calls, N calls from bar 1
           (currentEpoch>0i)|not null PUNISH_CALLS;
-          [prim[`syns]: .syn.applySparsePunishNL[prim`syns;prim`su;STEPS_PER_BAR;$[null PUNISH_CALLS;1i;PUNISH_CALLS];REWARD_SCALE];
+          [prim[`syns]: $[DEPTH_ACTIVE; .syn.applySparsePunishNR[prim`syns;prim`su;STEPS_PER_BAR;$[null PUNISH_CALLS;1i;PUNISH_CALLS];depthLamR];
+             .syn.applySparsePunishNL[prim`syns;prim`su;STEPS_PER_BAR;$[null PUNISH_CALLS;1i;PUNISH_CALLS];REWARD_SCALE]];
            lastRewDir: 0i; momStreak: 0i];
           0]]]];
 

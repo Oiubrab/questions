@@ -52,3 +52,5 @@ simulation_log.csv
 
 # Ignore local environment files
 .env
+# Python bytecode (scripts/model)
+__pycache__/

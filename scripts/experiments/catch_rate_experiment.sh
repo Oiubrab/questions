@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# plans/inProgress/CATCH_RATE_PLAN.md tasks E.3-E.4: the catch-rate arms on fresh seeds, then every report.
+# plans/completed/CATCH_RATE_PLAN.md tasks E.3-E.4: the catch-rate arms on fresh seeds, then every report.
 #
 #   open:    each arm, open world, BARS bars          -> target_report.q, compare.q, weights-only spontaneity
 #   relearn: each arm, A:10000,L180:5000,A:5000       -> relearn_report.q (paired against the first arm)

@@ -10,7 +10,8 @@ KNOWN_FLAGS: ("--seed";"--bars";"--output-dir";"--load-weights";
               "--meta-only";"--no-direct-rewards";"--no-meta-rewards";"--ablate-meta";"--no-learning";"--cos-reward";"--reward-scale";"--pg-update";"--pg-eta";"--rpe";"--rpe-rate";"--hebb";"--relearn-schedule";"--wrap-world";"--weight-ratio";"--wiring";"--world";"--see-through";"--blink";"--hidden-reward";"--policy";"--efference";
               "--raw-dot-reward";"--walled-world";"--random-tie";"--mice";"--sat-edges";"--evasive";"--distractor";"--layout-every";"--lesion";"--log-state";"--single-brain";"--central-rows";"--no-touch";"--meta-entry";"--mouse-step";"--field-size";
               "--two-timescale";"--tau-fast";"--tau-slow";"--viz-port";"--viz-delay-ms";
-              "--punish-calls";"--strategic-gate";"--floor";"--decay-mult";"--steps-per-bar";"--separation-margin";"--hebb-margin";"--catch-ref")
+              "--punish-calls";"--strategic-gate";"--floor";"--decay-mult";"--steps-per-bar";"--separation-margin";"--hebb-margin";"--catch-ref";
+              "--depth-scaling";"--depth-gamma";"--depth-update")
 / Fail on typos: a misspelt ablation flag would otherwise silently run the control arm
 badFlags: (args where args like "--*") except KNOWN_FLAGS
 if[count badFlags; -2 "Unknown flag(s): ",", " sv badFlags; exit 1]
@@ -94,6 +95,7 @@ if[(count lesionSpec) & not noLearning; -2 "--lesion needs --no-learning (learni
 if[(not MODULAR) & any hasFlag each ("--central-rows";"--no-touch";"--meta-entry"); -2 "--central-rows, --no-touch and --meta-entry need the modular brain (not --single-brain)"; exit 1]
 WHISKER: 3f                                   / touch range in field units
 SIGHT_LABEL: 7i; TOUCH_LABEL: 6i; META_LABEL: 8i   / incoming-direction labels into the central brain
+VISION_LABEL: 7i                              / label of vision entering the top row (.brain.copyInputToTopRow)
 / G.5 generalisation: mouse speed and field size
 MOUSE_STEP: $[count flagVal "--mouse-step"; "F"$flagVal "--mouse-step"; 2f]
 if[(null MOUSE_STEP)|MOUSE_STEP<0f; -2 "--mouse-step must be a non-negative number"; exit 1]
@@ -109,7 +111,7 @@ if[((hasFlag "--tau-fast")|hasFlag "--tau-slow") & not twoTS; -2 "--tau-fast/--t
 / G.R4 bounded weights (MAX-MIN Ant System): cap/floor ratio. With the default 80,000:1 a floor route
 / next to a capped one is chosen ~0.001% of the time, so old habits are slow to un-learn. Lowering R
 / guarantees every route a minimum chance. Initial weights are 25-1000, so R must be >= 40.
-/ Catch-rate plan (plans/inProgress/CATCH_RATE_PLAN.md; default since 2026-11-08): the weight floor, 100 (original 25).
+/ Catch-rate plan (plans/completed/CATCH_RATE_PLAN.md; default since 2026-11-08): the weight floor, 100 (original 25).
 / A higher floor keeps punished routes more available (spontaneity), but re-learning needs
 / ln(1 + hebb/floor) > punish log-step per bar (CATCH_RATE_ANALYSIS.md §3.2): 100 is about half that limit at hebb 250
 / and 4 punish calls. Initial weights stay 25-1000 (.syn.INIT_MIN); the floor applies from the first decay.
@@ -174,6 +176,20 @@ CATCH_REF: $[count flagVal "--catch-ref"; "F"$flagVal "--catch-ref"; 0.1265]   /
 if[(null SEP_MARGIN)|SEP_MARGIN<=0f; -2 "--separation-margin must be a positive number"; exit 1]
 if[(null HEBB_MARGIN)|HEBB_MARGIN<=0f; -2 "--hebb-margin must be a positive number"; exit 1]
 if[(null CATCH_REF)|CATCH_REF<0f; -2 "--catch-ref must be a non-negative number (catches per bar)"; exit 1]
+/ Phase D (CATCH_RATE_PLAN.md; CONSTANT_SCALING.md §10): learning scales from the output. Every DEPTH_UPDATE bars
+/ each primary row's signal strength a_r in (0,1] is measured from the current weights (.scale.rowSignal); directed
+/ rewards in row r use reward scale x a_r^gamma, the strategic term and catch boost their log-steps x a_r^(1+gamma).
+/ User, 2026-12-04: "Learning from the bottom up ... output is most important. And learning should scale from there."
+/ A principle the user stated, so on by default; --depth-scaling off restores the Phase R behaviour exactly.
+DEPTH_ON: $[count flagVal "--depth-scaling"; flagVal "--depth-scaling"; "on"]
+if[not any DEPTH_ON~/:("on";"off"); -2 "--depth-scaling must be on or off"; exit 1]
+DEPTH_ON: DEPTH_ON~"on"
+/ gamma 1: the largest step a row can take before noise beats its signal scales with a_r (drift against diffusion, §10.1)
+DEPTH_GAMMA: $[count flagVal "--depth-gamma"; "F"$flagVal "--depth-gamma"; 1f]
+if[(null DEPTH_GAMMA)|DEPTH_GAMMA<0f; -2 "--depth-gamma must be a non-negative number"; exit 1]
+/ 100 bars: weights change little in 100 bars; a measurement costs about 0.03 s at 9 central rows (6% of the run)
+DEPTH_UPDATE: $[count flagVal "--depth-update"; "I"$flagVal "--depth-update"; 100i]
+if[(null DEPTH_UPDATE)|DEPTH_UPDATE<1i; -2 "--depth-update must be a positive integer (bars)"; exit 1]
 .brain.hebbEnabled: not noLearning
 outputDir: flagVal "--output-dir"
 if[0=count outputDir; outputDir: "results/seed",string userSeed]

@@ -1,7 +1,8 @@
 / North-star target report (REVIVAL_PLAN.md §0, CATCH_RATE_PLAN.md §0): per arm, alignment and catches in the LAST
 / epoch of each run (bars 8,001-10,000 for a 10k-bar run), how many seeds reach the target, and paired differences
 / against the first arm (matched by brain id) with bootstrap 95% CIs.
-/ Usage (repo root): q q/programs/analysis/target_report.q results/REF results/ARM ... [--target 0.7] < /dev/null
+/ Usage (repo root): q q/programs/analysis/target_report.q results/REF results/ARM ... [--target 0.7] [--epoch N] < /dev/null
+/   --epoch N scores epoch N (1-based) instead of the last, e.g. --epoch 5 = bars 8,001-10,000 of a longer run
 
 \c 60 250
 system "S 42"     / fixed seed: reproducible bootstrap CIs
@@ -9,16 +10,21 @@ system "S 42"     / fixed seed: reproducible bootstrap CIs
 a: .z.x
 ti: first where a~\:"--target"
 TARGET: $[null ti; 0.7; "F"$a ti+1]
-dirs: .arm.strip each a where not (til count a) in $[null ti; `long$(); ti+0 1]
+ei: first where a~\:"--epoch"
+EPOCH: $[null ei; 0Ni; "I"$a ei+1]
+if[(not null ei) & (null EPOCH)|EPOCH<1i; -2 "--epoch must be a positive integer"; exit 1]
+opt: raze {[i] $[null i; `long$(); i+0 1]} each (ti;ei)
+dirs: .arm.strip each a where not (til count a) in opt
 if[0=count dirs; -2 "usage: q q/programs/analysis/target_report.q results/REF [results/ARM ...] [--target 0.7]"; exit 1]
 
 ET: `epoch`bars`catches`towards`away`perp`meanAlignment!"IIIIIIF"
-lastEpoch:{[d;s] f: hsym `$d,"/",s,"/epoch_summary.csv"; r: last (value ET;enlist ",") 0: f;
+lastEpoch:{[d;s] f: hsym `$d,"/",s,"/epoch_summary.csv"; t: (value ET;enlist ",") 0: f;
+  r: $[null EPOCH; last t; first select from t where epoch=EPOCH];
   `arm`id`epoch`align`c1k!(`$last "/" vs d;"I"$1_s;r`epoch;r`meanAlignment;1000f*r[`catches]%r`bars)}
 T: raze {[d] lastEpoch[d] each .arm.runs[d;"epoch_summary.csv"]} each dirs
 arms: distinct T`arm
 
--1 "=== LAST EPOCH PER ARM (target: alignment >= ",(string TARGET),") ===";
+-1 "=== ",$[null EPOCH; "LAST EPOCH"; "EPOCH ",string EPOCH]," PER ARM (target: alignment >= ",(string TARGET),") ===";
 show select n:count i, epoch:max epoch, meanAlign:avg align, medAlign:med align, minAlign:min align, atTarget:sum align>=TARGET,
   catches1k:avg c1k by arm from T;
 

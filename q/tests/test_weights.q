@@ -30,7 +30,7 @@ wf: get hsym `$dir,"frozen/weights_seed5.bin";
 / Defaults since 2026-10-29: cosine reward, reward scale 0.25, hebb 250, wrapped world, angle wiring.
 / Each restore flag is recorded and changes learning (same seed, same bars).
 run "--seed 5 --bars 200 --raw-dot-reward --output-dir ",dir,"cos";
-SUM_TYPES:`seed`bars`directRewards`metaRewards`ablateMeta`noLearning`weightFile`catches`totalMoves`towards`away`perp`meanPressure`meanAlignment`acquisitionTime`cosReward`rewardScale`pgUpdate`pgEta`rpe`rpeRate`hebb`relearnSchedule`wrapWorld`weightRatio`wiring`wiringPerm`world`blink`policy`hiddenReward`seeThrough`visibleFrac`alignVisible`alignHidden`blockedFrac`catchTimeMed`efference`spontaneous`meanSatietyCell`randomTie`mouseStep`fieldSize`twoTimescale`tauFast`tauSlow`architecture`centralRows`touch`metaEntry`mice`evasive`distractor`dogContacts`layoutEvery`satEdges`punishCalls`strategicGate`floor`decayMult`stepsPerBar!"IIBBBBSIIIIIFFIBFBFBFISBFSSSSSSBFFFFFBFFBFFBFFSIBSIBBIISIIIFI"
+SUM_TYPES:`seed`bars`directRewards`metaRewards`ablateMeta`noLearning`weightFile`catches`totalMoves`towards`away`perp`meanPressure`meanAlignment`acquisitionTime`cosReward`rewardScale`pgUpdate`pgEta`rpe`rpeRate`hebb`relearnSchedule`wrapWorld`weightRatio`wiring`wiringPerm`world`blink`policy`hiddenReward`seeThrough`visibleFrac`alignVisible`alignHidden`blockedFrac`catchTimeMed`efference`spontaneous`meanSatietyCell`randomTie`mouseStep`fieldSize`twoTimescale`tauFast`tauSlow`architecture`centralRows`touch`metaEntry`mice`evasive`distractor`dogContacts`layoutEvery`satEdges`punishCalls`strategicGate`floor`decayMult`stepsPerBar`depthScaling`depthGamma!"IIBBBBSIIIIIFFIBFBFBFISBFSSSSSSBFFFFFBFFBFFBFFSIBSIBBIISIIIFIBF"
 logOf:{[d] read0 hsym `$dir,d,"/simulation_log.csv"}
 sumOf:{[d;c] f:hsym `$dir,d,"/summary.csv"; first ((SUM_TYPES `$"," vs first read0 f;enlist ",") 0: f) c}
 .t.eq["summary records cosReward=1 by default";sumOf["a";`cosReward];1b];
@@ -184,7 +184,8 @@ run "--seed 5 --bars 400 --world rooms --policy greedy --output-dir ",dir,"greed
 
 / W.5 harder goals, W.6 layout redraws, I.2 state log, I.4 lesions
 run "--seed 5 --bars 400 --mice 3 --evasive --output-dir ",dir,"mice";
-run "--seed 5 --bars 400 --distractor --output-dir ",dir,"dog";
+/ a mechanism test: pinned to the Phase R learning rule, whose seed-5 run meets the dog (about one contact in 400 bars)
+run "--seed 5 --bars 400 --distractor --depth-scaling off --output-dir ",dir,"dog";
 .t.eq["summary records mice, evasive, distractor defaults";(sumOf["a";`mice];sumOf["a";`evasive];sumOf["a";`distractor]);(1i;0b;0b)];
 .t.eq["summary records --mice 3 --evasive";(sumOf["mice";`mice];sumOf["mice";`evasive]);(3i;1b)];
 .t.ok["--distractor: the dog is met and counted";(sumOf["dog";`distractor])&0<sumOf["dog";`dogContacts]];
@@ -212,7 +213,7 @@ run "--seed 5 --bars 300 --sat-edges 1,4,10,20 --output-dir ",dir,"sat";
 .t.eq["summary records satiety edges (default and --sat-edges)";(sumOf["a";`satEdges];sumOf["sat";`satEdges]);`$("0.5|2|5|10";"1|4|10|20")];
 .t.ok["--sat-edges 3,2,1,4 exits non-zero";`failed~@[run;"--seed 5 --bars 1 --sat-edges 3,2,1,4 --output-dir ",dir,"sat0";{`failed}]];
 
-/ Catch-rate plan flags (plans/inProgress/CATCH_RATE_PLAN.md): recorded, change the run, keep their bounds, validated.
+/ Catch-rate plan flags (plans/completed/CATCH_RATE_PLAN.md): recorded, change the run, keep their bounds, validated.
 / Their defaults reproducing the original run exactly is test_golden.q's job.
 .t.eq["summary records the catch-rate defaults (4 calls, gate 3, floor 100, decay x0.5)";sumOf["a"] each `punishCalls`strategicGate`floor`decayMult;(4i;3i;100i;0.5)];
 run "--seed 5 --bars 300 --punish-calls legacy --floor 25 --decay-mult 1 --output-dir ",dir,"legacy";
@@ -245,6 +246,19 @@ run "--seed 5 --bars 50 --separation-margin 2 --output-dir ",dir,"sm2";
 .t.eq["--separation-margin 2 needs 7 calls (7 x 0.2097 >= 2 x 0.733)";sumOf["sm2";`punishCalls];7i];
 bad2:("--steps-per-bar 0";"--separation-margin 0";"--hebb-margin -1";"--catch-ref -0.1");
 {[b] .t.ok[b," exits non-zero";`failed~@[run;"--seed 5 --bars 1 ",b," --output-dir ",dir,"prbad";{`failed}]]} each bad2;
+
+/ Phase D: learning that scales from the output (on by default; CONSTANT_SCALING.md §10)
+.t.eq["Phase D is on by default with gamma 1";sumOf["a"] each `depthScaling`depthGamma;(1b;1f)];
+.t.ok["depth_log.csv is written by default";not ()~key hsym `$dir,"a/depth_log.csv"];
+run "--seed 5 --bars 250 --depth-gamma 0.5 --depth-update 50 --output-dir ",dir,"dg";
+dl: ("IFFFFFFFFF";enlist ",") 0: hsym `$dir,"dg/depth_log.csv";
+.t.eq["--depth-update 50: measured at bars 1, 51, ... 201";dl`bar;1 51 101 151 201i];
+.t.ok["every logged a_r is in (0,1], the bottom central row 1";(all 1f=dl`a8)&all raze {(x>0f)&x<=1f} each dl `$"a",/:string til 9];
+.t.eq["--depth-gamma 0.5 is recorded";sumOf["dg";`depthGamma];0.5];
+run "--seed 5 --bars 50 --depth-scaling off --output-dir ",dir,"doff";
+.t.ok["--depth-scaling off: recorded off, no depth log";(not sumOf["doff";`depthScaling])&()~key hsym `$dir,"doff/depth_log.csv"];
+bad3:("--depth-scaling maybe";"--depth-gamma -1";"--depth-update 0");
+{[b] .t.ok[b," exits non-zero";`failed~@[run;"--seed 5 --bars 1 ",b," --output-dir ",dir,"dbad";{`failed}]]} each bad3;
 
 / A misspelt flag must abort, not silently run the control condition
 .t.ok["unknown flag exits non-zero";`failed~@[run;"--seed 5 --bars 1 --output-dir ",dir,"c --ablate_meta";{`failed}]];

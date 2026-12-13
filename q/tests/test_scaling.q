@@ -39,4 +39,39 @@ C: .scale.commonMode[0.25;20;1;1.1;20;0.1265;1.5]
 .t.eq["hebb for today's brain: 252";.scale.hebb[100;4*P;1.5];252i];
 .t.ok["hebb meets the re-learning limit with the margin";(log 1+252%100)>=1.5*4*P];
 .t.eq["hebb at central rows 6 and 9: 332 and 261";(.scale.hebb[100;3*.scale.punishStep[21;0.25];1.5];.scale.hebb[100;2*.scale.punishStep[29;0.25];1.5]);332 261i];
+
+/ ---- Phase D: each row's signal strength (.scale.rowSignal; CONSTANT_SCALING.md §10) ----
+/ A fixed, uneven brain (weights 25..985 from a formula of r, c, d, o). The reference values come from
+/ scripts/model/depth.py row_signal, independent code (Python, numpy), on the same weights.
+fw:{[nR] i:til nR*768; (nR;12;8;8)#`int$25+10*((7*i div 768)+(3*(i div 64) mod 12)+(5*(i div 8) mod 8)+11*i mod 8) mod 97}
+LAB: `vision`sight`touch!7 7 6i
+G3: R
+A9: .scale.rowSignal[G3;fw 9;.dirs.vBias;LAB]
+.t.near["signal strength per row matches the Python reference (fixed brain, central rows 3)";A9;0.189114574859 0.167400959671 0.247270447315 0.137712021224 0.162242273477 0.250840660572 0.375644559153 0.473354594596 1;1e-9];
+uni:{[nR] nR#enlist 12#enlist 8 8#500i}
+prof:{[c] .scale.rowSignal[@[R;`centRows;:;c];uni 6+c;.dirs.vBias;LAB]}
+P369: prof each 3 6 9
+.t.ok["bottom central row is 1, every row in (0,1] (central rows 3, 6, 9)";all {(1f=last x)&all (x>0f)&x<=1f} each P369];
+/ (the top central row sits slightly above the one below it: vision traffic is concentrated where it enters)
+.t.ok["untrained (equal weights): from the second central row down, rows strengthen towards the output";all {all 0<1_deltas 7_x} each P369];
+.t.ok["untrained: the top central row is weaker the deeper the brain";(>/) {x 6} each P369];
+AS: .scale.rowSignal[@[R;`modular`centRows;:;(0b;6)];uni 6;.dirs.vBias;LAB]
+.t.ok["single 6x12 brain: 6 rows, bottom 1, all in (0,1]";(6=count AS)&(1f=last AS)&all (AS>0f)&AS<=1f];
+
+/ Per-row reward updates (.syn ...NR / ...R): with the same scale in every row they equal the uniform versions,
+/ drawing the same random numbers
+W9: fw 9; U: .syn.sparseUsage 3 77 700 1500 3000 5000 6911
+system "S 11"; a: .syn.applySparseReinforceNL[W9;U;12;3i;0.25]
+system "S 11"; b: .syn.applySparseReinforceNR[W9;U;12;3i;9#0.25]
+.t.ok["reinforce: equal row scales give the uniform update";a~b];
+system "S 11"; a: .syn.applySparsePunishNL[W9;U;12;4i;0.25]
+system "S 11"; b: .syn.applySparsePunishNR[W9;U;12;4i;9#0.25]
+.t.ok["punish: equal row scales give the uniform update";a~b];
+.t.ok["catch boost: exponent 1 in every row gives the uniform update";.syn.applySparseScale[W9;U;1.5]~.syn.applySparseScaleR[W9;U;1.5;9#1f]];
+HU: (U;.syn.sparseUsage 3 900;U)
+.t.ok["strategic: exponent 1 in every row gives the uniform update";.syn.applySparseLookbackScale[W9;HU;1.1]~.syn.applySparseLookbackScaleR[W9;HU;1.1;9#1f]];
+eR: 0.5+til[9]%16
+Sc: .syn.applySparseLookbackScaleR[W9;HU;1.1;eR]
+.t.eq["strategic: a synapse used k times in row r moves by 1.1^(k x eR[r])";Sc[0;0;0;3];`int$W9[0;0;0;3]*1.1 xexp 3*eR 0];
+.t.eq["strategic: the last row (index 6911: row 8, col 11) uses its own exponent";Sc[8;11;7;7];`int$W9[8;11;7;7]*1.1 xexp 2*eR 8];
 .t.done[];

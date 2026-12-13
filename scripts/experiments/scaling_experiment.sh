@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# plans/inProgress/CATCH_RATE_PLAN.md task R.5: derived constants against today's fixed ones at several brain sizes.
+# plans/completed/CATCH_RATE_PLAN.md task R.5: derived constants against today's fixed ones at several brain sizes.
 # One catch_rate_experiment.sh run per size (open world + re-learning), each paired against its own fixed arm.
 # Usage: [IDS="33 ... 48"] [SIZES="3 6 9"] scripts/experiments/scaling_experiment.sh [TAG]
 # Reports: results/cr_report_<TAG>_c<rows>/

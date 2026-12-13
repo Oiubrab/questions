@@ -1,6 +1,8 @@
 # Plan: raise the catch rate without losing spontaneity or re-learning
 
-**Status (2026-11-08): in progress.** Stage 3 of the user's catch-rate course (analysis → assessment → **plan** → execute → test at 0.7). The analysis and assessment are [researchNotes/CATCH_RATE_ANALYSIS.md](../../researchNotes/CATCH_RATE_ANALYSIS.md): read its §1, §3.1–3.4 and §4.2 first.
+**Status (2026-12-13): completed, wrapped up as research at the user's request.** The main arm met the goal for today's brain (§6.6: 16/16 seeds ≥ 0.7) and is the default; Phase R (constants from the equations) and Phase D (learning that scales from the output) are built and on by default. Depth 9 stayed far from the target (§6.7, §6.8), and **every depth-9 level here ran with a bug** found afterwards: above 24 steps per bar the meta-brain's output latches on (researchNotes/CREDIT_ASSIGNMENT.md §2). Comparisons between arms at depth 9 are fair (all had it); the levels aren't. Open decisions 2, 3 and 9 carry to [CREDIT_TRACE_PLAN.md](../inProgress/CREDIT_TRACE_PLAN.md), which continues the depth goal with the user's next idea: rewards that follow the energy.
+
+**Original status (2026-11-08):** Stage 3 of the user's catch-rate course (analysis → assessment → **plan** → execute → test at 0.7). The analysis and assessment are [researchNotes/CATCH_RATE_ANALYSIS.md](../../researchNotes/CATCH_RATE_ANALYSIS.md): read its §1, §3.1–3.4 and §4.2 first.
 
 **The user's choice (2026-11-08):** take the recommended route, raised punishment with the spontaneity controls (**P4 + floor 100 + decay ×0.5**), as the main candidate, with the performance gate (**G20 + P3 + floor 100 + decay ×0.5**) as a second arm. The model scripts go into the repo (`scripts/model/`).
 
@@ -149,10 +151,12 @@ Same course as before: analysis, write-up, plan, execute, test. No simulator run
 It is a design principle the user stated, so it is **built into the default** (CLAUDE.md), with `--depth-scaling off` restoring today's behaviour exactly as the baseline. New flags: `--depth-scaling on|off` (on), `--depth-gamma γ` (1, derived), `--depth-update N` (100 bars). a_r per row is recorded (mean over the run and at the end) in a new `depth_log.csv`.
 
 **Tasks:**
-- [ ] **D.1** `.scale.sensitivity`: per-row a_r from weights (joint sight-central chain; touch rows from touch-central). Acceptance: on untrained brains at depths 3, 6 and 9 its row profile correlates ≥ 0.95 with the measured signal attenuation (CONSTANT_SCALING §9.2), bottom central row = 1, all values in (0, 1]; agrees with a Python reference in `depth.py` to 1e-9. Also report a_r on the trained depth-3 brains of R.5, before anything runs (the open check of §10.2).
-- [ ] **D.2** Per-index reward scaling: the reward functions take a per-route reward-scale vector; the bar loop rebuilds the row vectors every DEPTH_UPDATE bars. Acceptance: `--depth-scaling off` reproduces the current golden digest byte for byte; on changes learning; tests for the flags and their bad values; revival §2 gets point 11; the golden digest is updated for the new default.
-- [ ] **D.3** Driver `scripts/experiments/depth_experiment.sh` and smoke run.
-- [ ] **D.4** Run, fresh seeds 49–64. Open world and re-learning (`A:10000,L180:5000,A:5000`) at each depth; depth 9 open-world also to 20,000 bars, scored at 10k and 20k (smaller steps learn more slowly). Guard worlds (pillars, rooms, blink 20:20) at depth 3.
+- [x] **D.1** `.scale.sensitivity`: per-row a_r from weights (joint sight-central chain; touch rows from touch-central). Acceptance: on untrained brains at depths 3, 6 and 9 its row profile correlates ≥ 0.95 with the measured signal attenuation (CONSTANT_SCALING §9.2), bottom central row = 1, all values in (0, 1]; agrees with a Python reference in `depth.py` to 1e-9. Also report a_r on the trained depth-3 brains of R.5, before anything runs (the open check of §10.2).
+  **Done 2026-12-13** as `.scale.rowSignal` (`q/modules/brain/scaling.q`; Python reference `depth.py sens`). Central rows' profile against the §9.2 attenuation on the untrained brains: correlation 0.999 / 0.996 / 0.994 at depths 3 / 6 / 9; bottom central row 1, all values in (0, 1]; q and Python agree on all 24 untrained brains to the 12 digits printed. One design fix on the way: a route leaving the sight or touch brain was first scored as a point mass on its own slot (which gave their bottom rows a ≈ 1); it now leads to the central brain's exit distribution from the entry state (CONSTANT_SCALING §10.2). The exact chain is solved by block elimination over rows (`.scale.btSolve`, same answer as the matrix inverse; a depth-9 measurement takes about 0.03 s instead of 0.9 s). **Trained brains (the open check):** depth 3 (R.5 derived) sight rows 0.68–0.76, touch 0.21–0.35, central 0.80 / 0.78 / 1; depth 9 central 0.52 … 0.70 / 1. Untrained depth 3 starts at 0.19–0.47. So the default changes today's brain: about 20–30% smaller directed steps in its upper rows once trained, and 2–5× slower learning there at first. Reported to the user; PD4 tests it.
+- [x] **D.2** Per-index reward scaling: the reward functions take a per-route reward-scale vector; the bar loop rebuilds the row vectors every DEPTH_UPDATE bars. Acceptance: `--depth-scaling off` reproduces the current golden digest byte for byte; on changes learning; tests for the flags and their bad values; revival §2 gets point 11; the golden digest is updated for the new default.
+  **Done 2026-12-13.** `.syn` gained per-row versions of the reinforce, punish, catch-boost and strategic updates (same random draws; tests show they equal the uniform versions when every row has the same scale). The bar loop measures a_r every DEPTH_UPDATE bars from bar 1 and uses it at every primary reward site (direct, neutral and bad moves, strategic, catch boost, the dog's contact and near-miss punishments). The policy-gradient update (`--pg-update`) and the meta-brain are not scaled. `--depth-scaling off` reproduces the previous golden digest (3521e4e0…) and a seed-1 20k-bar run byte for byte (weights and simulation log); the legacy flags with `--depth-scaling off` still give 3e7bda69…; new golden digest 29e19186…. Tests: `test_scaling.q` (+11), `test_weights.q` (flags, depth log, bad values), `test_golden.q`. One test changed for chance, not a break: the distractor mechanism test's seed-5 run meets the dog once in 400 bars under Phase R and not under Phase D (seeds 6 and 7 meet it 3 and 2 times), so that run is pinned to `--depth-scaling off`. Revival §2 point 11 added. `target_report.q --epoch N` scores an epoch other than the last.
+- [x] **D.3** Driver `scripts/experiments/depth_experiment.sh` and smoke run. **Done 2026-12-13:** smoke on seeds 1–2 with shortened stages (2,000 bars; depth 9 to 10,000; re-learning A:600,L180:300,A:300; guard 400 bars): every report written (target, compare, spontaneity, re-learning, guard; depth 9 also scored at epoch 5). Smoke results deleted; no conclusions drawn from them.
+- [x] **D.4** Run, fresh seeds 49–64. Open world and re-learning (`A:10000,L180:5000,A:5000`) at each depth; depth 9 open-world also to 20,000 bars, scored at 10k and 20k (smaller steps learn more slowly). Guard worlds (pillars, rooms, blink 20:20) at depth 3.
 
   | Arm | Depths | Flags |
   |---|---|---|
@@ -162,7 +166,7 @@ It is a design principle the user stated, so it is **built into the default** (C
   | γ0.5 | 9 | `--depth-gamma 0.5` |
   | steps4 | 9 | `--depth-scaling off --punish-calls 4` (R.5's best depth-9 arm) |
 
-- [ ] **D.5** Score against the predictions; write results; report to the user.
+- [x] **D.5** Score against the predictions; write results; report to the user.
 
 **Predictions (fixed 2026-12-04, before any run):**
 - **PD1.** Depth 9: γ1 beats off on alignment at 10k bars (paired CI excluding 0) and conflicted traffic (CONSTANT_SCALING §9.1) falls below off's (0.67).
@@ -256,6 +260,8 @@ Catches per 1,000 bars; paired difference in catches per run against base (CI).
 
 ### 6.7 Phase R: derived against fixed constants at three brain sizes (R.5)
 
+> **Note (2026-12-13):** the depth-9 arms here ran with the meta-brain's output latched on (CREDIT_ASSIGNMENT.md §2); depths 3 and 6 were not affected.
+
 **Run 2026-11-08/09**, fresh seeds 33–48, open world 10,000 bars and re-learning `A:10000,L180:5000,A:5000`, each size paired against its own fixed arm (`--steps-per-bar 12 --punish-calls 4 --hebb 250`). Reports in `results/cr_report_r5_c3/`, `_c6/`, `_c9/`; spontaneity from `scripts/model/spont_any.py`.
 
 | Central rows | Arm | S / n / h | Alignment (epoch 5) | Seeds ≥ 0.7 | Catches/1k | Δ alignment vs fixed (CI) | Deviation (median) | L180 missing 0.6 | L180 recovered, Δ vs fixed (CI) |
@@ -287,6 +293,50 @@ Learning curves (mean alignment by epoch 1→5): at 6 rows, derived 0.67 → 0.8
 2. **One reward call's size grows with steps per bar** (P = λ(ln 1.25 + S ln(1/0.95))): at 29 steps a call is 2.0× today's, like doubling the reward scale, which the original analysis found noisier.
 3. **10,000 bars may be too short** for a 9-row brain: two arms are still climbing.
 
+### 6.8 Phase D: learning that scales from the output (D.4, seeds 49–64, 2026-12-13)
+
+> **Note (2026-12-13, after this section was written):** the depth-9 runs here (and in §6.7) ran with the meta-brain's output latched on (CREDIT_ASSIGNMENT.md §2): five extra units entered the central brain every bar. Depths 3 and 6 were not affected.
+
+Reports: `results/cr_report_d4_c{3,6,9}/`. Each depth is paired against its own `--depth-scaling off` arm (the Phase R default). Alignment is the last-epoch mean (bars 8,001–10,000; depth 9 also at 18,001–20,000); bootstrap 95% CIs.
+
+**Open world.**
+
+| Depth | Arm | Alignment | Paired vs off (CI) | Seeds ≥ 0.7 | Catches /1k |
+|---|---|---|---|---|---|
+| 3 | off | 0.831 | | 16 | 106 |
+| 3 | γ1 (default) | 0.863 | +0.032 (+0.013, +0.052) | 16 | 116 |
+| 6 | off | 0.810 | | 16 | 110 |
+| 6 | γ1 | 0.856 | +0.046 (+0.026, +0.068) | 16 | 118 |
+| 9, 10k | off | 0.377 | | 0 | 37 |
+| 9, 10k | γ1 | 0.452 | +0.076 (+0.022, +0.129) | 0 | 45 |
+| 9, 10k | γ0 | 0.487 | +0.110 (+0.070, +0.147) | 0 | 50 |
+| 9, 10k | γ0.5 | 0.490 | +0.113 (+0.065, +0.165) | 0 | 53 |
+| 9, 10k | steps4 | 0.462 | +0.086 (+0.030, +0.139) | 0 | 51 |
+| 9, 20k | off | 0.403 | | 0 | 39 |
+| 9, 20k | γ1 | 0.512 | +0.109 (+0.070, +0.150) | 0 | 53 |
+| 9, 20k | γ0 | 0.495 | +0.092 (+0.061, +0.126) | 0 | 50 |
+| 9, 20k | γ0.5 | 0.490 | +0.087 (+0.035, +0.140) | 0 | 53 |
+| 9, 20k | steps4 | 0.464 | +0.062 (+0.003, +0.124) | 0 | 53 |
+
+Depth 9, alignment by epoch (2,000 bars each): off 0.25 0.36 0.39 0.37 0.38 0.39 0.42 0.40 0.41 0.40; γ1 0.26 0.43 0.47 0.46 0.45 0.48 0.49 0.50 0.51 0.51; γ0 0.27 0.44 0.47 0.49 0.49 0.47 0.49 0.49 0.49 0.50. γ1 minus γ0: epoch 1 −0.007 (−0.065, +0.048), epoch 5 −0.034 (−0.079, +0.006), epoch 10 +0.017 (−0.035, +0.070). Conflicted traffic (CONSTANT_SCALING §9.1) at 20k: off 0.60, γ1 0.37, γ0 0.41, steps4 0.62. Trained a_r at depth 9 (γ1): sight 0.56–0.61, central 0.49–0.66 above the bottom row.
+
+**Spontaneity** (weights-only deviation, mean; paired vs off): depth 3 0.355 → 0.216 (−0.139; −0.197, −0.081); depth 6 0.530 → 0.298 (−0.232; −0.327, −0.119); depth 9 0.882 → 0.701 (−0.182; −0.249, −0.113). Phase D brings depth 3 back to about the pre-catch-rate base (median 0.207, §6.2).
+
+**Re-learning** (A:10,000 → L180:5,000 → A:5,000): runs missing 0.6 after the leg reversal: depth 3 off 11/16, γ1 12/16; depth 6 off 6/16, γ1 11/16; depth 9 16/16 in every arm. Recovered level after L180, paired: depth 3 −0.048 (−0.233, +0.138); depth 6 −0.209 (−0.477, +0.097); depth 9 −0.037 (−0.093, +0.029). Back in world A: depth 6 +0.035 (+0.008, +0.068), depth 9 +0.113 (+0.055, +0.177).
+
+**Guard worlds, depth 3** (catches in 10k bars, paired vs off): pillars 157 → 133 (−15%; CI −62.5, +15.7), rooms 23 → 28 (+19%; −3.7, +12.3), blink 527 → 513 (−3%; −47, +18.6). Alignment: pillars −0.030 (−0.100, +0.040), rooms −0.033 (−0.062, −0.003), blink −0.077 (−0.141, −0.018).
+
+| Prediction | Result |
+|---|---|
+| PD1 Depth 9: γ1 beats off at 10k; conflicted traffic below off's | **Confirmed**: +0.076 (CI excludes 0); conflicted 0.37 against 0.60 |
+| PD2 Depth 9 at 20k: ≥ 14/16 seeds ≥ 0.7 | **Refuted**: 0/16 (mean 0.512, still climbing about 0.01 per 2,000 bars) |
+| PD3 γ1 slower than γ0 early, higher at 20k | **Refuted**: no difference at any point (all CIs include 0) |
+| PD4 Depths 3 and 6 no worse | **Confirmed**, and better: +0.032 and +0.046, 16/16, catches up |
+| PD5 Re-learning no worse; spontaneity at depth 3 not below off | **Refuted** for spontaneity (−0.139 at depth 3, down at every depth); re-learning not significantly worse, but worse in direction at depth 6 (11/16 against 6/16 missing 0.6) |
+| PD6 Guard worlds: no significant loss | **Mixed**: catches, no significant loss in any world; alignment significantly lower in rooms (−0.033) and blink (−0.077) |
+
+**Verdict.** Phase D does what it was built for in the open world: better alignment and catches at every depth and much less conflicted traffic at depth 9, but depth 9 stays far from the target (0.51). It costs spontaneity at every depth, back to about the level before the catch-rate plan, and somewhat re-learning and alignment in rooms and blink. That fails the plan's own condition (§0: "without losing spontaneity or re-learning"). Why spontaneity falls isn't established. A hypothesis, untested: in the upper rows the directed and strategic steps shrink while Hebb doesn't, so Hebb's rich-get-richer share grows there and routes lock in harder. Whether the default stays on is the user's decision (§7 decision 9).
+
 ## 7. Decisions for the user
 
 1. ~~If main or gate passes, does it become the default?~~ **Answered (user, 2026-11-08): yes, main is the default (R.0), and its constants should come from the equations and scale with the brain (Phase R).**
@@ -297,6 +347,7 @@ Learning curves (mean alignment by epoch 1→5): at 6 rows, derived 0.67 → 0.8
 6. ~~Depth 9 (§6.7): analyse first?~~ **Answered (user, 2026-12-04): yes, "this needs to be scalable".** Done as R.6 (CONSTANT_SCALING §9).
 7. ~~Which route for a scalable fix?~~ **Answered (user, 2026-12-04): 1 and 3, with 2 as tuning.** Plan: Phase D.
 8. **Phase D** builds the user's principle into the default with `--depth-scaling off` as the baseline (CLAUDE.md: principles aren't opt-in flags), so today's depth-3 brain changes too. PD4–PD6 guard against that. Hebb is left unscaled for the re-learning limit (CONSTANT_SCALING §10.1).
+9. **Phase D's cost (§6.8): does it stay the default?** It raises open-world alignment at depths 3, 6 and 9 but lowers spontaneity at every depth (depth 3 back to about the pre-catch-rate level), with weaker re-learning at depth 6 and lower alignment in rooms and blink. Options: keep it on and analyse the spontaneity loss; turn it off by default until that's understood (the code stays); or keep it on and accept the cost.
 
 ## 8. Progress log
 
@@ -310,3 +361,6 @@ Learning curves (mean alignment by epoch 1→5): at 6 rows, derived 0.67 → 0.8
 - **2026-11-09.** R.5 run and scored (§6.7): derived constants keep the §0 target at 6 central rows where fixed ones lose it (16/16 vs 9/16; re-learning 4/16 vs 16/16 missing). At 9 rows they fail: 2 punish calls plateau at 0.35 while steps-only climbs to 0.47. PR1 refuted at face value (+0.033 from hebb 252 vs 250, likely chance). Waiting on the user (§7 decision 6).
 - **2026-12-04.** R.6 done (CONSTANT_SCALING §9, `scripts/model/depth.py`): depth-9 failure traced to a learning signal that fades with depth below each choice, against undirected reinforcement that doesn't. Waiting on the user for §7 decision 7.
 - **2026-12-04.** The user chose options 1 and 3, with 2 as tuning. Derivation (CONSTANT_SCALING §10): all three become per-row scaling by a live signal strength a_r (directed steps × a^γ, undirected × a^(1+γ), γ = 1 derived; Hebb unchanged). Phase D planned with predictions PD1–PD6, fixed before any run; seeds 49–64.
+- **2026-12-13.** The user said "run it". D.1–D.3 done (details on each task). Before any training run: trained depth-3 brains reach only 0.7–0.8 in their upper rows, so the default changes today's brain (told the user; PD4 tests it). D.4 started: `scripts/experiments/depth_experiment.sh d4` (seeds 49–64; reports `results/cr_report_d4_c*/`).
+- **2026-12-13.** D.4 and D.5 done (§6.8). PD1 and PD4 confirmed; PD2, PD3 and PD5 refuted; PD6 mixed. Open world better at every depth, depth 9 still 0.51 (0/16). Spontaneity lower at every depth. Waiting on the user (§7 decision 9).
+- **2026-12-13.** The user judged the depth-9 gain too small and proposed rewards that follow the energy (a profile of where each unit goes, and its history). Analysis: researchNotes/CREDIT_ASSIGNMENT.md, which also found the meta latch bug behind every depth-9 level here. Plan closed as research and moved to `plans/completed/`; the work continues in `plans/inProgress/CREDIT_TRACE_PLAN.md` (decisions 2, 3 and 9 carried there; Phase D stays on by default meanwhile).

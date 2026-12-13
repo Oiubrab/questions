@@ -28,7 +28,7 @@
 /   --weight-ratio R      synapse cap = R x floor (G.R4). Without it the cap is 2,000,000 whatever the floor
 /                         (ratio 20,000 at the default floor 100; 80,000 at the original 25). Lower R keeps
 /                         every route explorable (MAX-MIN Ant System); R x floor >= 1000 so initial weights fit
-/ Catch-rate defaults (since 2026-11-08, plans/inProgress/CATCH_RATE_PLAN.md §6): 4 punish calls from bar 1, floor 100,
+/ Catch-rate defaults (since 2026-11-08, plans/completed/CATCH_RATE_PLAN.md §6): 4 punish calls from bar 1, floor 100,
 / primary decay x0.5. Restore the originals with --punish-calls legacy --floor 25 --decay-mult 1.
 /   --punish-calls N      neutral and bad moves both get N punish calls, from bar 1 (derived; 4). legacy: the
 /                         original rule (bad moves 1 + 2 x epoch/numEpochs calls, neutral 1 call from bar 2,001)
@@ -44,7 +44,16 @@
 /   --separation-margin M punish calls: the fewest with n x P >= M x common mode (default 1.1)
 /   --hebb-margin M       hebb = floor x (exp(M x n x P) - 1), the re-learning limit kept by factor M (default 1.5)
 /   --catch-ref C         catch rate (per bar) behind the common mode's catch-boost term (default 0.1265, reactive cat)
-/ Restore everything before 2026-11-08 with --punish-calls legacy --floor 25 --decay-mult 1 --steps-per-bar 12.
+/ Phase D (since 2026-12-13; CONSTANT_SCALING.md §10, CATCH_RATE_PLAN.md): learning scales from the output. Every
+/ --depth-update bars each primary row's signal strength a_r (how much its route choices change where a unit exits,
+/ relative to the bottom central row) is measured from the current weights; directed rewards in row r use reward
+/ scale x a_r^gamma, the strategic term and catch boost their log-steps x a_r^(1+gamma). Hebb is unchanged.
+/ a_r per row is written to depth_log.csv.
+/   --depth-scaling on|off  on (default); off restores the Phase R behaviour exactly
+/   --depth-gamma G       gamma (default 1, derived: drift against diffusion; 0 scales only the undirected boosts)
+/   --depth-update N      bars between measurements (default 100)
+/ Restore everything before 2026-11-08 with --depth-scaling off --punish-calls legacy --floor 25 --decay-mult 1
+/ --steps-per-bar 12.
 /   --wiring W            output slot -> move direction: angle (default; slot s -> direction at 45s degrees,
 /                         the vision slices' order), grid (the original NW N NE W E SW S SE)
 /                         or random (a fixed permutation per seed). REVIVAL_PLAN.md §7 decision 6

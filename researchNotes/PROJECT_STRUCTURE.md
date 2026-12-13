@@ -48,6 +48,7 @@
 │   │   │   ├── structure.q      # I.1/I.3: carry-over and dominant-route loops from saved weights
 │   │   │   ├── decode.q         # I.2: decode the last-seen slice from logged brain states (--log-state)
 │   │   │   ├── lesion_report.q  # I.4: lesion maps (written by scripts/probes/lesion_map.sh)
+│   │   │   ├── trace.q          # Energy-lineage probe: replays a brain, follows every unit to its exit slot (CREDIT_ASSIGNMENT.md)
 │   │   │   └── theory_checks.q  # Reproduces every verified number in THEORY.md
 │   │   ├── lab/
 │   │   │   ├── substrate_lab.q  # Substrate lab: the energy rule alone, with dynamics metrics
@@ -78,11 +79,13 @@
 │   │   ├── relearn_experiment.sh   # G.4 re-learning experiment (schedule + fresh controls + report)
 │   │   ├── catch_rate_experiment.sh # Catch-rate plan: open world, re-learning and guard worlds on seeds 17-32
 │   │   ├── scaling_experiment.sh    # Phase R.5: derived vs fixed constants at central rows 3, 6, 9 (seeds 33-48)
+│   │   ├── depth_experiment.sh      # Phase D.4: learning scaled from the output vs off, central rows 3, 6, 9 (seeds 49-64)
 │   │   ├── world_experiment.sh     # Obstacle worlds: brain arms vs scripted baselines, per world
 │   │   ├── obstacles_closeout.sh   # Obstacles plan close-out batch (resumable; skips finished arms)
 │   │   └── META_EXPERIMENT_README.md
 │   ├── probes/
-│   │   └── lesion_map.sh        # I.4: freeze each trained brain of an arm, lesion one cell at a time
+│   │   ├── lesion_map.sh        # I.4: freeze each trained brain of an arm, lesion one cell at a time
+│   │   └── trace_depth.sh       # Energy-lineage probe on trained and untrained brains, depths 3, 6, 9 (CREDIT_ASSIGNMENT.md)
 │   ├── model/                   # Python mean-field and kinematic models behind CATCH_RATE_ANALYSIS.md, the
 │   │                            #   weight export, the spontaneity measure and the reward ledger (see its README)
 │   └── lab/
@@ -97,7 +100,7 @@
 │   ├── future/
 │   │   ├── METRONOME_PLAN.md    # A sparse clock-like internal input at a fixed spot (replaces --spontaneous)
 │   │   ├── EVOLUTION_PLAN.md    # An evolutionary search over the setup: genome of settings, then structure; fitness on shared seeds
-│   │   ├── VIEWER_UPLIFT_PLAN.md  # A purpose-built web viewer: world, brain modules and flow, senses and motor, learning
+│   │   ├── VIEWER_UPLIFT_PLAN.md  # The world in Godot (also the viewer), the brain in q, meeting at senses and moves
 │   │   ├── PARAMETERS_PLAN.md   # Removing hard-coded values: a parameter registry with defaults in config files
 │   │   ├── VISION_PLAN.md       # Seeing walls and other objects (colour, depth, motion) without flooding the sight brain
 │   │   ├── CELL_NETWORK_PLAN.md # Today's grid as one cell; a brain of ~100 such cells joined by links that learn

@@ -1,8 +1,8 @@
 # Constants from the equations: how they scale with the brain
 
-**What this is.** Tasks R.1 and R.2 of [CATCH_RATE_PLAN.md](../plans/inProgress/CATCH_RATE_PLAN.md) Phase R (2026-11-08): the analysis behind the user's principle that "the equations that created what is possible here should be built into any future runs of the brain … if I request a larger brain, some of these constants … should scale based on the mathematics automatically" (revival plan §2 point 10).
+**What this is.** Tasks R.1 and R.2 of [CATCH_RATE_PLAN.md](../plans/completed/CATCH_RATE_PLAN.md) Phase R (2026-11-08): the analysis behind the user's principle that "the equations that created what is possible here should be built into any future runs of the brain … if I request a larger brain, some of these constants … should scale based on the mathematics automatically" (revival plan §2 point 10).
 
-**Tested 2026-11-09** ([CATCH_RATE_PLAN.md](../plans/inProgress/CATCH_RATE_PLAN.md) §6.7, seeds 33–48): at 6 central rows the derived constants keep the 0.7 target (16/16 seeds) where today's fixed ones lose it (9/16), and re-learn far better. **At 9 rows the rules fail**: the derived 2 punish calls lock in at 0.35, worse than scaling the steps alone (0.47), and no arm reaches 0.7. Steps per bar (§2) is confirmed as the main size effect; the punish rule (§3) doesn't hold at that depth, for reasons not yet established.
+**Tested 2026-11-09** ([CATCH_RATE_PLAN.md](../plans/completed/CATCH_RATE_PLAN.md) §6.7, seeds 33–48): at 6 central rows the derived constants keep the 0.7 target (16/16 seeds) where today's fixed ones lose it (9/16), and re-learn far better. **At 9 rows the rules fail**: the derived 2 punish calls lock in at 0.35, worse than scaling the steps alone (0.47), and no arm reaches 0.7. Steps per bar (§2) is confirmed as the main size effect; the punish rule (§3) doesn't hold at that depth, for reasons not yet established.
 
 **What this is not.** Not a test. Nothing here ran the simulator with a new setting. The only runs are existing configurations with learning off (`--central-rows N --no-learning`), to check the geometry calculation in §2.
 
@@ -229,4 +229,17 @@ $$\sigma_k = \frac{\sum_{o \ne o'} b_o b_{o'}\, \mathrm{TV}(h_o, h_{o'})}{\sum_{
 
 It depends on the rows below, not on how decided state k itself is. So it measures readiness, unlike the signal spread of §9.2, which collapses once a state is decided. a_r is σ averaged over the row, weighted by the current traffic from vision (touch rows: evenly over their states), and divided by the same quantity for the bottom central row. The sight rows sit above the central brain in the joint chain, so they get the smallest a_r.
 
-Open checks for R.7 (not yet done): that a_r at bar 0 reproduces the measured attenuation shape of §9.2, and what a_r a trained depth-3 brain reaches (if well below 1 in its upper rows, today's brain changes noticeably).
+For the sight and touch brains, a route that leaves the brain leads to the central brain's exit distribution from the state it enters (not a point mass on the sensory brain's own slot, which would give their bottom rows a ≈ 1).
+
+**The two open checks (Measured, 2026-12-13; `.scale.rowSignal`, `depth.py sens`):**
+- At bar 0, a_r reproduces the §9.2 attenuation: the central rows' profile correlates 0.999, 0.996 and 0.994 with it at depths 3, 6 and 9 (8 untrained brains each).
+- Trained brains (R.5, 16 each) don't reach 1 in their upper rows:
+
+| Brain | Sight rows | Touch rows | Central rows, top → bottom |
+|---|---|---|---|
+| Depth 3, untrained | 0.21, 0.19, 0.25 | 0.16, 0.17, 0.23 | 0.38, 0.47, 1 |
+| Depth 3, derived (trained) | 0.75, 0.68, 0.76 | 0.21, 0.23, 0.35 | 0.80, 0.78, 1 |
+| Depth 6, derived | 0.71, 0.66, 0.69 | 0.19, 0.21, 0.32 | 0.73, 0.75, 0.73, 0.74, 0.74, 1 |
+| Depth 9, derived | 0.47, 0.45, 0.47 | 0.16, 0.17, 0.26 | 0.55, 0.52, 0.52, 0.52, 0.55, 0.62, 0.65, 0.70, 1 |
+
+So with γ = 1 today's brain changes noticeably: about 20–30% smaller directed steps in its upper rows once trained (35–50% smaller undirected boosts), and 2–5× slower learning there at first. The touch rows stay low because in the open world they carry no input.
