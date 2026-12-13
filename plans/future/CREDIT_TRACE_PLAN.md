@@ -1,6 +1,6 @@
 # Plan: rewards that follow the energy (the brain's profile and its history)
 
-> **Status (2026-12-13): planned, not started.** Analysis done: [CREDIT_ASSIGNMENT.md](../../researchNotes/CREDIT_ASSIGNMENT.md). Nothing in §5 is built. The predictions in §3 were written before any run; tick a task only when its acceptance check passes, and add to the progress log (§8). Decisions in §7 belong to the user.
+> **Status (2026-12-13): planned, not started (in `plans/future/`; it moves to `inProgress/` when work begins).** Analysis done: [CREDIT_ASSIGNMENT.md](../../researchNotes/CREDIT_ASSIGNMENT.md). Nothing in §5 is built. The predictions in §3 were written before any run; tick a task only when its acceptance check passes, and add to the progress log (§8). Decisions in §7 belong to the user.
 
 ## 0. Goal
 
@@ -18,7 +18,7 @@ From CREDIT_ASSIGNMENT.md, measured by replaying trained brains with an energy-l
 - **Today's rewards strengthen every synapse used, wherever its energy went.** In today's 3-row brain that's nearly right: one vision unit crosses the brain each bar and moves the cat, and 93–97% of what a bar's reward strengthens carried it.
 - **In deeper brains a large share of each reward lands on the meta-brain's energy**, which enters the central brain's right column and leaves by other slots. At depth 6 about a quarter of a bar's synapse uses carried energy to a losing slot; at depth 9, a third (without the latch below) to more than half (as run). Those routes are rewarded and punished at random, in the lower central rows every slice's path must cross.
 - **The approach before a catch** is rewarded equally over 20 bars. At depth 3 those bars are almost all good moves; at depth 9, 14–18% of them were moves away from the mouse.
-- **A bug**: above 24 steps per bar (8+ central rows) the meta-brain's output latches on, so all five meta outputs fire every bar. Every depth-9 result so far (CATCH_RATE_PLAN §6.7 and §6.8) ran with it.
+- **A bug, now fixed** (2026-12-13): above 24 steps per bar (8+ central rows) the meta-brain's output latched on, so all five meta outputs fired every bar. Every depth-9 result before the fix (CATCH_RATE_PLAN §6.7 and §6.8) ran with it, so depth 9's real level is unknown until this plan's base arm measures it.
 - Energy rarely spans bars in a trained brain (1–12% of the winning energy's path is from earlier bars), so the history the rewards need is a history of *moves*: each bar's traced path and how good its move was.
 
 ## 2. Design intent that applies
@@ -30,9 +30,8 @@ From CREDIT_ASSIGNMENT.md, measured by replaying trained brains with an energy-l
 
 ## 3. Pre-registered predictions (written 2026-12-13, before any run)
 
-- **PC0. The latch fix alone** (C.0) raises depth-9 alignment at 10,000 bars above D.4's latched arms (0.38 off, 0.45 Phase D on; unpaired, different seeds) by more than 0.05. Depths 3 and 6 are byte-identical before and after.
 - **PC1. Depth 3:** the full trace (C.3 + C.4) is no worse than base: alignment CI lower bound above −0.03, ≥ 14/16 seeds ≥ 0.7, catches not significantly lower. A gain, if any, is small (the rewarded share is already 0.93–0.97).
-- **PC2. Depth 9 (latch fixed):** the trace on direct rewards (C.3) beats base by ≥ 0.05 at 10,000 bars, paired CI excluding 0, and conflicted traffic (CONSTANT_SCALING §9.1) falls below base's.
+- **PC2. Depth 9:** the trace on direct rewards (C.3) beats base by ≥ 0.05 at 10,000 bars, paired CI excluding 0, and conflicted traffic (CONSTANT_SCALING §9.1) falls below base's.
 - **PC3. Depth 9:** adding the move history (C.4) beats the trace on direct rewards alone at 20,000 bars, and the share of away moves rewarded by the catch boost falls (it can't rise by construction, since it is weighted by move quality).
 - **PC4. Depth 9 at 20,000 bars:** the full trace reaches ≥ 14/16 seeds ≥ 0.7. This is the target, and I'm not confident it will pass.
 - **PC5. Spontaneity and re-learning:** weights-only deviation at depth 3 not below base's (Hebb is untouched); runs missing 0.6 after the leg reversal no more than base at depths 3 and 6.
@@ -42,7 +41,7 @@ From CREDIT_ASSIGNMENT.md, measured by replaying trained brains with an energy-l
 
 | Arm | Depths | What |
 |---|---|---|
-| base | 3, 6, 9 | latch fixed, today's rewards (`--credit usage`) |
+| base | 3, 6, 9 | today's rewards (`--credit usage`) |
 | direct | 3, 6, 9 | the trace on the direct reward only (`--credit trace --credit-history off`) |
 | full (default) | 3, 6, 9 | trace on direct rewards, catch boost and strategic, with the move history |
 | full + Phase D off | 9 | the full trace with `--depth-scaling off` (whether Phase D still adds anything; §7 decision 5) |
@@ -51,9 +50,6 @@ Open world (depth 9 to 20,000 bars, scored at 10k and 20k), re-learning `A:10000
 
 ## 5. Tasks
 
-### Fix first
-- [ ] **C.0** Fix the meta latch: merge the meta output only after steps in which the meta-brain ran a cycle (or clear its outputter at the start of each bar; the two are equivalent for the bar's total). Acceptance: the golden digest (depth 3, 12 steps) and a depth-6 run are byte-identical before and after; a new test shows that at 29 steps an output slot that fired in one bar doesn't fire in the next without new energy; the probe's `TRACE_FIXED=1` mode and the fixed simulator agree on one depth-9 replay (same weights, seed and vision: same per-bar output energy). Note in CATCH_RATE_PLAN §6.7–6.8 that their depth-9 levels ran latched.
-
 ### The profile: an energy trace alongside the brain
 - [ ] **C.1** Build the trace into the simulation: for each propagation move, record the unit (its lineage), the synapse(s) used and the step, for sight, touch and central (`q/modules/brain/trace.q`, namespace `.trace`; the logic of `q/programs/analysis/trace.q`, which stays as the reference). Per bar it yields three synapse sets: **winning** (used by units that left by the winning slot this bar), **losing** (units that left by another slot), **inside** (units still in the brain), plus each unit's origin (vision, touch, meta). Acceptance: propagation is unchanged (with the trace's consumers off, the golden digest is unchanged); on a replay with the same weights, seed and input, the simulator's three sets equal the probe's bar for bar; energy bookkeeping never loses a unit (test); cost at most 30% of run time at depth 9 (measured).
 - [ ] **C.2** The history: a ring buffer beside `hist` holding each bar's winning set and the quality of its move, q_b = the move's alignment with the mouse (the cosine the direct reward already computes; §7 decision 3), and the bar number. Saved in the weights file like `hist`. Acceptance: tests for indexing (the `histSlot` rules) and save/load.
@@ -61,11 +57,11 @@ Open world (depth 9 to 20,000 bars, scored at 10k and 20k), re-learning `A:10000
 ### Rewards that use it
 - [ ] **C.3** Direct reward on the trace: the bar's reinforce or punish applies to the **winning** set; the **losing** set gets what §7 decision 1 says; the **inside** set gets its credit when its units leave (as part of that later bar's winning or losing set). Acceptance: tests that a synapse used only by energy that went to a losing slot isn't reinforced by a good move; the base arm (`--credit usage`) reproduces today's golden digest.
 - [ ] **C.4** Catch boost and strategic on the history: on a catch, every stored bar's winning set within reach is strengthened by the boost × w(age) × max(0, q_b); strategic the same over its scope. w(age) fades over the reach; reach and fading derived from the history depth and the catch interval (C.4 derives them and writes them into CONSTANT_SCALING; no hand-tuned value). Acceptance: tests that an away move (q_b < 0) in the window gets no catch boost, and that the boost reaching back k bars equals the formula; derived constants printed and recorded.
-- [ ] **C.5** Flags and default: `--credit usage|trace` (default trace once C.6 passes its guards; usage restores today's rewards), `--credit-history on|off`, plus any derived constant's override. Outputs: per bar the three sets' sizes and the vision/meta shares in a `credit_log.csv`. Tests for flags and bad values; revival §2 point 12; golden digest updated with the reason (C.0's verification first).
+- [ ] **C.5** Flags and default: `--credit usage|trace` (default trace once C.6 passes its guards; usage restores today's rewards), `--credit-history on|off`, plus any derived constant's override. Outputs: per bar the three sets' sizes and the vision/meta shares in a `credit_log.csv`. Tests for flags and bad values; revival §2 point 12; golden digest updated with the reason.
 
 ### Test
 - [ ] **C.6** Driver `scripts/experiments/credit_experiment.sh` (as `depth_experiment.sh`), smoke run, then the arms of §4 on seeds 65–80.
-- [ ] **C.7** Score against PC0–PC6; results in §6; re-run the probe (`scripts/probes/trace_depth.sh`) on the new brains to show the rewarded share and conflicted traffic; report to the user.
+- [ ] **C.7** Score against PC1–PC6, and report depth 9's level without the latch (base arm) against the latched D.4 arms; results in §6; re-run the probe (`scripts/probes/trace_depth.sh`) on the new brains to show the rewarded share and conflicted traffic; report to the user.
 
 ## 6. Results
 
@@ -82,4 +78,5 @@ Open world (depth 9 to 20,000 bars, scored at 10k and 20k), re-learning `A:10000
 
 ## 8. Progress log
 
-- **2026-12-13.** The user proposed the idea after Phase D's results and asked for the analysis, a write-up and a plan. Analysis done (CREDIT_ASSIGNMENT.md; probe `q/programs/analysis/trace.q`, driver `scripts/probes/trace_depth.sh`): credit within a bar is nearly exact at depth 3, diluted by the meta-brain's energy at depths 6–9; the catch boost rewards away moves at depth 9; the meta latch bug found. Plan written with predictions PC0–PC6. Waiting on the user for §7 decisions and the go-ahead for C.0.
+- **2026-12-13.** The user proposed the idea after Phase D's results and asked for the analysis, a write-up and a plan. Analysis done (CREDIT_ASSIGNMENT.md; probe `q/programs/analysis/trace.q`, driver `scripts/probes/trace_depth.sh`): credit within a bar is nearly exact at depth 3, diluted by the meta-brain's energy at depths 6–9; the catch boost rewards away moves at depth 9; the meta latch bug found. Plan written with predictions PC0–PC6. Waiting on the user for §7 decisions and the go-ahead for C.1.
+- **2026-12-13.** At the user's request (new rule: fix bugs when found, don't defer them to a plan) the meta latch was fixed directly (`bar_loop.q`: merge the meta output only after a step in which the meta-brain ran) and task C.0 and prediction PC0 removed. Checks: depth 6 byte-identical over 3,000 bars, golden digests unchanged, depth-9 output energy 1.8 a bar instead of 3.4 (as the probe's no-latch mode predicted), new regression test in `test_weights.q` (fails with the bug). The plan moved to `plans/future/` (not started).

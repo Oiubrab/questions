@@ -182,8 +182,11 @@ while[bar<=MAX_BARS;
     accOut: accOut | prim`out;
 
     / Meta-brain: its own clock, META_STEPS_PER_BAR cycles a bar spread over the primary steps (2 per step at 12)
+    / Merge its output only after a step in which it ran: above 24 steps a bar some steps run no meta cycle, and
+    / metaBr`out then still holds last bar's merged output, which used to latch every slot that ever fired on
+    / for good (fixed 2026-12-13; researchNotes/CREDIT_ASSIGNMENT.md §2)
     do[META_SCHED step; metaBr: .engine.runCycleSimple[metaBr]];
-    accMetaOut: accMetaOut | metaBr`out;
+    if[0<META_SCHED step; accMetaOut: accMetaOut | metaBr`out];
     / the viewer shows the whole primary side: sight, touch and central stacked (modular brain)
     if[.viz.enabled; .viz.pubStep[bar;step;$[MODULAR; sightB[`br],touchB[`br],prim`br; prim`br];metaBr`br]];
 

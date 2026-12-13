@@ -2,7 +2,7 @@
 
 **The user's idea (2026-12-13), after Phase D left depth 9 at 0.51:** "what we need to do is have a much better profile of the brain sitting side by side with the brain, so that when we apply our reward functions, those functions can better represent the successes and failures of the brain in catching the mice … if you catch food and you eat it, you get a rush of endorphins that solidifies not just … the very action of putting the food to your mouth, but the action of getting to the food in the first place … not only do you need a comprehensive idea of like where each bit of energy goes in the brain, you also need a history of where that energy goes as well, so that a reward can reward, say, 10 steps back, and it can also reward all those energy steps that were more effective to get the cat to the goal."
 
-This note measures how far today's rewards are from that, at three brain depths. It ran no new setting: it replays brains trained in the Phase D test (CATCH_RATE_PLAN §6.8, seeds 49–56) and untrained ones (bar 0, seeds 33–40) with learning off. The plan built on it is [CREDIT_TRACE_PLAN.md](../plans/inProgress/CREDIT_TRACE_PLAN.md).
+This note measures how far today's rewards are from that, at three brain depths. It ran no new setting: it replays brains trained in the Phase D test (CATCH_RATE_PLAN §6.8, seeds 49–56) and untrained ones (bar 0, seeds 33–40) with learning off. The plan built on it is [CREDIT_TRACE_PLAN.md](../plans/future/CREDIT_TRACE_PLAN.md).
 
 Evidence tags as in THEORY.md: **Measured** (from runs or the probe), **Derived** (follows from the code or the maths), **Conjecture**.
 
@@ -25,7 +25,7 @@ Approximations: no touch input (open world, as in training), no world (the visio
 
 **Validation (Measured).** The probe's output energy per bar (the log's `outEnergy`: per slot, the largest single-step output, summed) against the real runs' logs: depth 3, 0.99–1.01 against 1.00; depth 6, 1.80 against 1.80; depth 9, 2.6–2.9 against 3.4 (same order; the meta-brain's trained weights are used without the run's history). The probe's bookkeeping never lost a unit (0 mismatches in 72 brains).
 
-## 2. A bug: the meta-brain's output latches above 24 steps per bar (Measured; Derived)
+## 2. A bug: the meta-brain's output latched above 24 steps per bar (Measured; Derived; fixed 2026-12-13)
 
 The meta-brain runs 24 cycles a bar, spread over the primary steps (`META_SCHED`, Phase R). The bar loop merges its output into the bar's total after **every** primary step, including steps in which it ran no cycle, and at the end of the bar it writes the bar's total back into the meta-brain's outputter. With more than 24 steps a bar, the first step has no meta cycle, so it merges last bar's total into this bar's. A meta output slot that fires once then fires in every later bar.
 
@@ -33,7 +33,7 @@ The meta-brain runs 24 cycles a bar, spread over the primary steps (`META_SCHED`
 - Effect at depth 9: by the end of a run all five meta outputs are 1 every bar (checked in the simulator with learning off). Five units enter the central brain's right column every bar, against one vision unit, and the strategic scope and magnitude (which read the same outputs) are stuck too.
 - So **every depth-9 result so far ran with the latch**: R.5 (CATCH_RATE_PLAN §6.7) and Phase D's D.4 (§6.8). Those comparisons are fair between arms (all had it), but the level reached at depth 9 says little about the brain itself.
 
-The fix (merge only after steps that ran a meta cycle, or clear the meta outputter at the start of each bar) is task C.0 of the plan. The probe's `TRACE_FIXED=1` mode shows the brain without it (§3, right-hand columns).
+**Fixed 2026-12-13** (`bar_loop.q`: the meta output is merged only after a step in which the meta-brain ran a cycle). Depth 6 is byte-identical before and after (3,000 bars) and the golden digests are unchanged; at depth 9 the output energy fell from 3.4 to 1.8 a bar, as the probe's `TRACE_FIXED=1` mode (§3, right-hand columns) predicted; `test_weights.q` has a regression test. Depth 9's level without the latch hasn't been measured yet (it's the base arm of the plan).
 
 ## 3. How much of each bar's reward reaches the energy that moved the cat (Measured)
 
@@ -80,7 +80,7 @@ The idea has two parts, and the measurements say where each one pays:
 
 Two more things the probe turned up, which the plan has to handle first or alongside:
 
-- **The meta latch (§2)** must be fixed before anything at depth ≥ 8 can be judged.
+- **The meta latch (§2)**, now fixed: every depth-9 level before 2026-12-13 has to be measured again.
 - **The meta-brain's energy enters where it competes with vision for the move** (§3 point 3). The trace makes it visible but doesn't decide what it should do; whether the meta-brain should be able to move the cat on its own is a design question for the user (the meta-brain's role is the satiety drive, revival §2 point 9).
 
 Phase D's spontaneity loss (CATCH_RATE_PLAN §6.8) isn't explained here; the trace leaves Hebb and the strategic term's undirected part untouched, so the plan tests spontaneity again rather than assuming it.

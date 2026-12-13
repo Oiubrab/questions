@@ -260,6 +260,13 @@ run "--seed 5 --bars 50 --depth-scaling off --output-dir ",dir,"doff";
 bad3:("--depth-scaling maybe";"--depth-gamma -1";"--depth-update 0");
 {[b] .t.ok[b," exits non-zero";`failed~@[run;"--seed 5 --bars 1 ",b," --output-dir ",dir,"dbad";{`failed}]]} each bad3;
 
+/ Meta latch (fixed 2026-12-13, CREDIT_ASSIGNMENT.md §2): at 29 steps a bar (central rows 9) the first step runs no meta
+/ cycle; merging the meta output there latched every slot that ever fired on, so five extra units entered the central
+/ brain every bar and the output energy rose to about 3.4 a bar. Without the latch it is about 1.8.
+run "--seed 3 --bars 300 --central-rows 9 --no-learning --output-dir ",dir,"c9latch";
+oe: exec avg outEnergy from ("IIIIIIIIIIFIFI";enlist ",") 0: hsym `$dir,"c9latch/simulation_log.csv";
+.t.ok["central rows 9: the meta output doesn't latch (mean output energy below 2.5 a bar)";oe<2.5];
+
 / A misspelt flag must abort, not silently run the control condition
 .t.ok["unknown flag exits non-zero";`failed~@[run;"--seed 5 --bars 1 --output-dir ",dir,"c --ablate_meta";{`failed}]];
 

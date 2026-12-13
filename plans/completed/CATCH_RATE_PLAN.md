@@ -1,6 +1,6 @@
 # Plan: raise the catch rate without losing spontaneity or re-learning
 
-**Status (2026-12-13): completed, wrapped up as research at the user's request.** The main arm met the goal for today's brain (§6.6: 16/16 seeds ≥ 0.7) and is the default; Phase R (constants from the equations) and Phase D (learning that scales from the output) are built and on by default. Depth 9 stayed far from the target (§6.7, §6.8), and **every depth-9 level here ran with a bug** found afterwards: above 24 steps per bar the meta-brain's output latches on (researchNotes/CREDIT_ASSIGNMENT.md §2). Comparisons between arms at depth 9 are fair (all had it); the levels aren't. Open decisions 2, 3 and 9 carry to [CREDIT_TRACE_PLAN.md](../inProgress/CREDIT_TRACE_PLAN.md), which continues the depth goal with the user's next idea: rewards that follow the energy.
+**Status (2026-12-13): completed, wrapped up as research at the user's request.** The main arm met the goal for today's brain (§6.6: 16/16 seeds ≥ 0.7) and is the default; Phase R (constants from the equations) and Phase D (learning that scales from the output) are built and on by default. Depth 9 stayed far from the target (§6.7, §6.8), and **every depth-9 level here ran with a bug** found and fixed afterwards: above 24 steps per bar the meta-brain's output latched on (researchNotes/CREDIT_ASSIGNMENT.md §2). Comparisons between arms at depth 9 are fair (all had it); the levels aren't. Open decisions 2, 3 and 9 carry to [CREDIT_TRACE_PLAN.md](../future/CREDIT_TRACE_PLAN.md), which continues the depth goal with the user's next idea: rewards that follow the energy.
 
 **Original status (2026-11-08):** Stage 3 of the user's catch-rate course (analysis → assessment → **plan** → execute → test at 0.7). The analysis and assessment are [researchNotes/CATCH_RATE_ANALYSIS.md](../../researchNotes/CATCH_RATE_ANALYSIS.md): read its §1, §3.1–3.4 and §4.2 first.
 
@@ -260,7 +260,7 @@ Catches per 1,000 bars; paired difference in catches per run against base (CI).
 
 ### 6.7 Phase R: derived against fixed constants at three brain sizes (R.5)
 
-> **Note (2026-12-13):** the depth-9 arms here ran with the meta-brain's output latched on (CREDIT_ASSIGNMENT.md §2); depths 3 and 6 were not affected.
+> **Note (2026-12-13):** the depth-9 arms here ran with the meta-brain's output latched on (CREDIT_ASSIGNMENT.md §2; fixed 2026-12-13); depths 3 and 6 were not affected.
 
 **Run 2026-11-08/09**, fresh seeds 33–48, open world 10,000 bars and re-learning `A:10000,L180:5000,A:5000`, each size paired against its own fixed arm (`--steps-per-bar 12 --punish-calls 4 --hebb 250`). Reports in `results/cr_report_r5_c3/`, `_c6/`, `_c9/`; spontaneity from `scripts/model/spont_any.py`.
 
@@ -295,7 +295,7 @@ Learning curves (mean alignment by epoch 1→5): at 6 rows, derived 0.67 → 0.8
 
 ### 6.8 Phase D: learning that scales from the output (D.4, seeds 49–64, 2026-12-13)
 
-> **Note (2026-12-13, after this section was written):** the depth-9 runs here (and in §6.7) ran with the meta-brain's output latched on (CREDIT_ASSIGNMENT.md §2): five extra units entered the central brain every bar. Depths 3 and 6 were not affected.
+> **Note (2026-12-13, after this section was written):** the depth-9 runs here (and in §6.7) ran with the meta-brain's output latched on (CREDIT_ASSIGNMENT.md §2; fixed 2026-12-13): five extra units entered the central brain every bar. Depths 3 and 6 were not affected.
 
 Reports: `results/cr_report_d4_c{3,6,9}/`. Each depth is paired against its own `--depth-scaling off` arm (the Phase R default). Alignment is the last-epoch mean (bars 8,001–10,000; depth 9 also at 18,001–20,000); bootstrap 95% CIs.
 
@@ -363,4 +363,4 @@ Depth 9, alignment by epoch (2,000 bars each): off 0.25 0.36 0.39 0.37 0.38 0.39
 - **2026-12-04.** The user chose options 1 and 3, with 2 as tuning. Derivation (CONSTANT_SCALING §10): all three become per-row scaling by a live signal strength a_r (directed steps × a^γ, undirected × a^(1+γ), γ = 1 derived; Hebb unchanged). Phase D planned with predictions PD1–PD6, fixed before any run; seeds 49–64.
 - **2026-12-13.** The user said "run it". D.1–D.3 done (details on each task). Before any training run: trained depth-3 brains reach only 0.7–0.8 in their upper rows, so the default changes today's brain (told the user; PD4 tests it). D.4 started: `scripts/experiments/depth_experiment.sh d4` (seeds 49–64; reports `results/cr_report_d4_c*/`).
 - **2026-12-13.** D.4 and D.5 done (§6.8). PD1 and PD4 confirmed; PD2, PD3 and PD5 refuted; PD6 mixed. Open world better at every depth, depth 9 still 0.51 (0/16). Spontaneity lower at every depth. Waiting on the user (§7 decision 9).
-- **2026-12-13.** The user judged the depth-9 gain too small and proposed rewards that follow the energy (a profile of where each unit goes, and its history). Analysis: researchNotes/CREDIT_ASSIGNMENT.md, which also found the meta latch bug behind every depth-9 level here. Plan closed as research and moved to `plans/completed/`; the work continues in `plans/inProgress/CREDIT_TRACE_PLAN.md` (decisions 2, 3 and 9 carried there; Phase D stays on by default meanwhile).
+- **2026-12-13.** The user judged the depth-9 gain too small and proposed rewards that follow the energy (a profile of where each unit goes, and its history). Analysis: researchNotes/CREDIT_ASSIGNMENT.md, which also found the meta latch bug behind every depth-9 level here. Plan closed as research and moved to `plans/completed/`; the work continues in `plans/future/CREDIT_TRACE_PLAN.md` (decisions 2, 3 and 9 carried there; Phase D stays on by default meanwhile).
