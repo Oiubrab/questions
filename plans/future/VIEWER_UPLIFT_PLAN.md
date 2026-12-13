@@ -1,236 +1,306 @@
-# Plan: a viewer that builds intuition (dashboard uplift)
+# Plan: the world in Godot, the brain in q (viewer uplift)
 
-**Status (2026-11-03):** not started. Decision 1 answered (§8): **build in KX Dashboards with its Vega Chart component, after a spike**, falling back to a purpose-built page only if the spike fails. Next: U0.1 (the Vega spike). **All §8 decisions answered** (2026-11-03): dark theme; old views retired at parity; `--viz-record` built; first release U0–U4.
+**Status (2026-12-13):** not started. Rewritten from scratch: the KX Dashboards / Vega approach (2026-11-03) is dropped. The world moves into a 2D game built in Godot; the q process becomes only a brain that meets the world through senses and moves. The viewer is that game. Next: the decisions in §9 that are still open (D1 to D7, D9), then G0.
 
-**Why it exists.** The user (2026-11-03): "the dashboards as it stands isn't equipped to be able to show me what it needs to show me in order to give me an intuition here. It's way too simplistic. It needs a massive uplift. … It would also be nice if it was more just graphically pleasing as well. … the cat and the mouse and everything else is just a dot. Activity, that needs to be a whole lot more well developed. I can't even see input or output factors here."
+**Why it exists.**
+- The user (2026-11-03) on today's dashboards: "way too simplistic. It needs a massive uplift. … the cat and the mouse and everything else is just a dot. … I can't even see input or output factors here."
+- The user (2026-12-13), on dropping Dashboards: "KX dashboards is not the place for this viewing system … the best way to do this is to build a video game." Dashboards polls about 4 times a second, can't animate, and needed every drawing shoehorned into chart widgets.
+- The user (2026-12-13), on who owns the world: "Godot owns the world. The system that we build in KDB is a brain … in the same way a brain only interacts with the world through inputs and outputs. That's the same division here … the division between the two tech stacks is also the division between the two realms, i.e. the reality, the physical world, here represented by this 2D world we're going to build, and the mental world of the brain as represented by Q processes."
 
-The obstacles plan's I.5 ("watch it") can't be done with today's viewer, and neither can the vision plan's checks by eye. This plan is the prerequisite for both.
+That last point is a **design principle**, not a viewer feature. It goes into the default once parity is shown (§6 G3), not behind a flag (CLAUDE.md, "What NOT to do").
 
-**How to use this document:** the same rules as the other plans. Tasks are checkboxes (`[ ]` not started, `[~]` partly done, `[x]` done and verified). Tick only after the acceptance check passes, with the date. Every session appends to the Progress Log (§10). Decisions in §8 belong to the user.
+The obstacles plan's I.5 ("watch it") and the vision plan's checks by eye wait on this plan.
+
+**How to use this document:** the same rules as the other plans. Tasks are checkboxes (`[ ]` not started, `[~]` partly done, `[x]` done and verified). Tick a task only after its acceptance check passes, with the date. Every session appends to the Progress Log (§11). The decisions in §9 belong to the user.
 
 ---
 
 ## 0. Goal
 
-Watching a run should answer, by eye, the questions the experiments ask:
+Two goals, in this order:
+
+1. **The split.** The world (field, walls, mouse, dog, movement, collisions, line of sight, catches) lives in Godot. The brain (sight, touch, central and reward brains, propagation, every learning rule) lives in q. They meet only at an interface: senses in, moves out (§2). The cat must learn at least as well in the Godot world as in today's q world (§6 G3), because the north star is measured in that world.
+2. **The viewer.** Watching a run answers, by eye, the questions the experiments ask:
 
 | Question | What has to be on screen |
 |---|---|
-| Does the cat head for the mouse, and why does it sometimes not? | The vision slice that's lit, the energy it injects, where that energy goes, which output slot wins, the move against the true direction |
-| What does the brain do when the mouse disappears? | Visible / hidden state, where the mouse really is and where it was last seen, the brain's activity in the hidden bars (today: it drains within the bar) |
+| Does the cat head for the mouse, and why does it sometimes not? | The lit vision slice, the energy it injects, where that energy goes, which output slot wins, the move against the true direction |
+| What does the brain do when the mouse disappears? | Visible or hidden, where the mouse really is and where it was last seen, the brain's activity in the hidden bars |
 | Why does it get trapped against walls? | Walls, whiskers, the blocked sense lighting up, the repeated blocked moves |
 | What is the reward brain doing? | Satiety (starving … full), the reward brain's energy, its outputs (scope, magnitude) and where its energy enters the central brain |
-| What is learning changing? | Which routes were used this bar, which rewards were applied (reinforce / punish / strategic / catch boost / decay), and how the route map evolves |
+| What is learning changing? | Which routes were used this bar, which rewards were applied (reinforce / punish / strategic / catch boost / decay), how the route map evolves |
 
-And it should be pleasant to look at: a designed screen with drawn animals, walls and flows, not scatter-chart dots.
+And it should be good to look at and to use: a dark-themed game with drawn animals, walls and flows, smooth animation, camera control, and the ability to pause, step and inspect.
 
-**The hard constraint, unchanged from the original viewer:** with the viewer off, a run is byte-identical (the golden digest and `test_viz.q`). The viewer never touches the RNG or the learning path.
+**Hard constraints:**
+- **The world never waits for the brain** (the user, 2026-12-13). It keeps happening in real time; if no output has arrived, the cat does nothing. How fast the brain thinks is therefore part of how well it hunts, and it is measured (§4.1, phase G7).
+- **Replayable.** A real-time run depends on the machine's timing, so it isn't re-runnable from its seeds alone; instead it records its timing (§4.2) and replays exactly. The lockstep baseline (§4) is reproducible from its seeds. Watching never changes a result: a windowed run and a headless run at the same speed are the same run.
+- **Viewer cost is opt-in.** With the brain-state stream off, the brain's computation is byte-identical to a run with it on (`test_viz.q`'s rule, carried over).
+- **No hard-coded values** on either side. World constants (field size, mouse step, catch radius, respawn ring, whisker range …) become named settings with documented defaults, in Godot as well as in q.
 
-## 1. What the viewer shows today, and why it stops there
-
-**Today** (`dashboards/catbrain.json`, built by `dashboards/build_dashboard.py`; data from `q/programs/viz/viz_server.q`):
-- **Energy matrix:** the 9×12 stacked brain as 108 square bubbles coloured by level (0 / 1 / 2). Sight, touch and central brains are not separated or labelled; no input or output marking.
-- **Reward-brain matrix:** 3×5, same style.
-- **Field:** cat and mouse as two dots, 60-bar trails as dots, 8 "gaze" dots for the lit vision slice. No walls, no dog, no extra mice, no visibility.
-- **Two curves:** 200-bar catch rate and 100-bar alignment.
-- **A text grid:** bar, step, catches, rate, alignment, energy, action, slice.
-- **Compare dashboard:** two replayed runs, each with a final-weights route map, field and the two curves.
-
-**Root cause 1: the simulation publishes almost nothing.** `q/modules/viz/viz.q` sends:
-- per step: the stacked energy grid and the reward-brain grid;
-- per bar: mouse and cat positions, vision slice, brain energy, action, catches, alignment, pressure.
-
-**Not published at all:**
-- **Inputs:** the sight input (8 slices, which column it lights), the touch input (whiskers, blocked direction), the satiety input cell.
-- **Outputs:** the central outputter (8 slots, accumulated over the bar), the reward brain's outputs, scope and magnitude.
-- **Flow:** the incoming-direction label of each unit (`inc0` / `inc1`, i.e. which way energy is moving), the units passed from sight and touch into the central brain, the units lost at full cells.
-- **World:** the wall layout (and redraws), visibility, blink phase, blocked moves, the dog, extra mice, true and last-seen mouse positions while hidden.
-- **Learning:** which routes were used (`su`), which reward was applied and how strongly, decay, the weights as they change.
-- **Replay** has even less: `simulation_log.csv` holds no per-step energy, so the compare dashboard can't show activity at all.
-
-**Root cause 2: the drawing tool.** Everything is drawn with one KX Dashboards widget, the ChartGL scatter (bubble) layer, because its heatmap layer didn't work (completed dashboards plan, V0.2). A scatter layer can only draw dots, so the cat, the mouse, the gaze and each brain cell are dots. Arrows, wedges, walls, sprites, module outlines, animation between steps and event flashes aren't available in what we've used. Dashboards also polls at 0.25 s, so a bar's 12 steps can't be played smoothly.
-
-## 2. Approach (decision 1, answered 2026-11-03)
-
-**Build the uplift inside KX Dashboards, drawing with its Vega Chart component, after a spike proves it.**
-
-What the check of the install found (U0.2):
-- **Vega Chart** (`ChartVega`, component version 4.7.7) takes a **full Vega specification**, not just Vega-Lite: the bundled example dashboards use Vega signals, data transforms (`filter`, `contour`) and `path` marks.
-- Vega is a drawing grammar. It has the marks the screen in §3 needs:
-  - `rect` for walls, cells and module outlines;
-  - `symbol` with custom SVG paths for drawn sprites;
-  - `arc` for the vision wedge;
-  - rotated `symbol`/`path` arrows for flow direction and heading;
-  - `rule`, `line` and `text`, and `group` for labelled brain modules.
-- **External Content** ("Embed web page") can host a purpose-built page inside a Dashboards screen, if one part can't be done in Vega.
-- Also available: `PlayBack` (stream player controls), `RangeSlider`, `Datagrid`, `Gauge`, `ChartGL`/`ChartJS` for curves.
-
-The limits, and how the design answers them:
-- **Polling, not push:** about 4 refreshes a second (measured in the original plan, V0.3). Each refresh is a jump, not a tweened animation, so watching a bar's 12 steps needs the simulation slowed (`--viz-delay-ms`) or a replay played at step speed.
-- **Widgets poll independently,** so two panels could show different bars. **The world and the brain are drawn in one Vega widget from one combined query** (a long table with a `layer` column that the spec splits with `filter` transforms), so what you see is always one frame.
-- **Unproven:** how a Dashboards data source feeds a Vega spec (one dataset per widget, or several). The spike settles it.
+## 1. The split
 
 ```
-cat_mouse.q --(async IPC, richer frames)--> viz_server.q <--(polling queries)-- KX Dashboards (Vega + curves + controls)
-                                              │  ring buffers, recordings, replay, compare
-recorded run (--viz-record) ──────────────────┘
+           GODOT: the world ("reality")                          q: the brain ("mind")
+  ┌────────────────────────────────────────────┐        ┌──────────────────────────────────────┐
+  │ field, wrap, walls, layouts, redraws       │        │ sight 3×12, touch 3×12, central 3×12 │
+  │ mouse (random step, evasive), dog, mice    │ senses │ reward brain 3×5, satiety store      │
+  │ blink, visibility, line of sight           │ ─────► │ propagation, Hebb, rewards, decay,   │
+  │ the cat's body: legs, eyes, whiskers       │        │ strategic reinforcement, history     │
+  │ movement, collisions, blocked moves        │ ◄───── │ outputter → chosen slot → move       │
+  │ catches, bites, respawns                   │  move  │                                      │
+  │ world truth: alignment, distance, logs     │        │ brain logs, weights files            │
+  │ other controllers: scripted, keyboard      │        │                                      │
+  │ the viewer: drawing, HUD, controls, replay │ ◄───── │ brain state for the HUD (opt-in)     │
+  └────────────────────────────────────────────┘        └──────────────────────────────────────┘
 ```
 
-**Fallback** (only if U0.1 fails its acceptance): a purpose-built web page served by `viz_server.q` itself (q's built-in HTTP `.z.ph` and WebSocket `.z.ws`), drawn with Canvas in plain JavaScript, either standalone in Firefox or embedded in Dashboards through External Content. Same data (§4), same screen (§3).
+**Where things go:**
+- **The world goes to Godot:** everything now in `q/modules/world/` (walls, line of sight, whiskers, blocked moves, clear spawns, layouts, planner, scripted policies), the geometry in `.vision` (slices, toroidal deltas, path distance, catch test), the mouse, the dog, extra mice, blink, respawns, and the world side of `--relearn-schedule` (legs and eyes rotated, goal flipped). Logged world truth (positions, alignment, catches, `world_log.csv`) is measured there.
+- **The body goes to Godot as well:** sensors (eyes, whiskers) and effectors (legs) are physical. The eye and leg permutations of the re-learning worlds are body changes, so the world applies them.
+- **The brain stays in q:** propagation, all synapse rules, history, the satiety store (interoception: Godot sends "ate", q keeps the leaky store and its 200-bar decay), the rate counter, the strategic gate, the derived constants (`.scale`), weights files.
+- **Scripted baselines become controllers in Godot** (`random greedy reactive persist planner`, plus a **keyboard controller** so a person can play the cat or the mouse). They are other "brains" for the same body; the q brain is one controller among them.
 
-## 3. The screen (proposed layout)
+**The open boundary question is reward (decision D1).** Several of today's learning rules read world truth that a brain doesn't sense: the direction reward uses the true vector to the mouse; the adaptive threshold compares the true distance with the best distance; the dog-approach punishment uses the true vector to the dog; the FLEE goal flips the reward's sign. Under the split, either the world sends these as reward signals (a teacher signal from the environment), or the brain derives its rewards from its own senses. §2 is written for D1(a) and marks the fields that would change under D1(b).
 
-One page, dark theme, four regions plus a timeline. Proportions are a starting point for U0.
+## 2. The interface (the nervous system)
+
+Two streams that don't wait for each other (§4): the world sends a snapshot of the senses every tick; the brain, whenever it finishes a bar, sends a move stamped with the snapshot it used.
 
 ```
-┌──────────────────────────── header: run, seed, bar / step, speed, mode (live / replay / compare) ─────────────────────────────┐
+world → brain   senses(tick)            vision, touch, events, reward signals for earlier moves
+brain → world   move(bar, from tick)    direction, distance [, brain state for the HUD]
+```
+
+**World → brain, in each snapshot** (all present today in `bar_loop.q`; the full list goes in a note, task G0.1):
+
+| Field | Today in q | Notes |
+|---|---|---|
+| `vision` | `visionSlice` (0–7, or −1 when hidden or out of sight), after the eye permutation | The world applies eye rotations |
+| `dogVision` | `dogSlice` (label 6) | Only with a dog |
+| `whiskers` | `.world.whiskers` (8, MEDIUM within range) | |
+| `blocked` | `lastBlockedDir` (HIGH next bar) | The direction the last move was blocked in |
+| `ate` | a catch this bar | q adds 1 to satiety and runs the catch boost; the rate counter and strategic gate count these |
+| `bitten` | a dog contact this bar | q runs the inverse catch boost |
+| `goalCos` *(D1a)* | `dotP` (cosine of the move against the true direction to the goal) | Judges a move after it is applied, so it arrives in a later snapshot, tagged with that move's bar; the brain applies it to that bar's routes through its history buffer (as the catch boost already does). The world applies the FLEE sign. Not sent when the mouse is hidden and `--hidden-reward none` (the default) |
+| `goalDist` *(D1a)* | `currDist` (feeds the adaptive threshold) | |
+| `dogApproach` *(D1a)* | the dog-approach test | Only with a dog |
+| `reset` | a world switch or layout redraw | For the brain's logs; the brain is not told the world changed in the re-learning tests (today it isn't either) |
+
+**Brain → world, at the end of every bar:** the bar number, the tick of the snapshot it used, the move direction (0–7, after the output wiring, which belongs to the brain's configuration) and its distance (today: the winning slot's output count; ×5 units per count, a world setting). Zero distance means no move. Ticks in which no new move arrives: the cat doesn't move.
+
+**Optional streams (the viewer):**
+- Brain → world: the brain-state frames in §5.2 (per step and per bar). Off by default; requested by the game.
+- Request / response: the game asks the brain for detail on demand, e.g. one cell's 8×8 synapse matrix when you click it, or the route map. Answered between bars; it costs the brain time, so the viewer's timing log marks it (§4.2).
+- World → brain: nothing beyond the senses. The brain never receives coordinates, even for the HUD.
+
+**The sense tape.** The brain side can record every `senses` message, and replay a run from a tape without Godot. This is what keeps brain-only tests (golden digest, conservation, weights) fast and independent of the game.
+
+## 3. What moves, and what keeps working
+
+**Moves out of q** (retired from q after G3; decision D3): `q/modules/world/`, the world geometry in `.vision`, the world half of `.relearn`, the scripted policies, the planner, the mouse, dog and respawn code in `bar_loop.q`, `--world --see-through --blink --mice --evasive --distractor --layout-every --mouse-step --field-size --walled-world --wrap-world --policy` (these become Godot settings), and the world half of `test_world.q` / `test_geometry.q` (ported to Godot tests).
+
+**Keeps working, with the same file formats**, so the analysis programs don't change: `simulation_log.csv` and `world_log.csv` (now written by the world; the brain's per-bar columns merged by bar), the weights files, `relearn` metrics, `compare.q`, `world_report.q`, `relearn_report.q`, `policy_ceiling.q`. `scripts/run_trials.sh` and the experiment scripts start a headless Godot and a q brain per seed.
+
+**The golden digest changes once**, when the world leaves q (the RNG streams split). After that the golden test runs the brain from a recorded sense tape.
+
+## 4. Running: real time, transport, replay
+
+**The world keeps happening** (the user, 2026-12-13: "the world shouldn't wait for every move … if there's no output from the brain to make the cat do anything, then the cat shouldn't do anything").
+
+- **Two clocks.** The world advances in **ticks**: a fixed timestep at a set rate (ticks per second) and a speed factor tying world time to wall-clock time. The brain advances in **bars**: one decision each, as fast as the machine runs it. Neither waits for the other.
+- **Each tick** the world moves the mouse, the dog and anything else that moves, applies a move if one has arrived since the last tick, checks catches and bites, and sends a snapshot of the senses.
+- **Each bar** the brain takes the **newest** snapshot (older ones it never got to are dropped, as a retina doesn't queue frames), runs its steps and learning, and sends a move stamped with the bar number and the snapshot's tick.
+- **No output, no movement.** A tick with no new move leaves the cat where it is. One move covers one bar's distance (today 5 units per output count) and is applied once.
+- **Rewards are tagged.** Signals that judge a move (`goalCos`, `goalDist`, `ate` …) arrive in a later snapshot, stamped with the bar of the move they judge, and the brain applies them to that bar's routes from its history buffer. Today they land in the same bar; under real time they land a few bars late, and that delay is itself something to measure.
+- **Headless is real time too.** `godot --headless --path godot/ -- --seed S --speed F ...` runs the same clocks without a window. An experiment is a world speed on a machine; the machine is always recorded.
+- **Lockstep is a baseline, not the default.** `--lockstep` (a flag for the baseline, per CLAUDE.md) makes the world wait for each move, one tick per bar: zero latency, reproducible from seeds. It is the arm that matches today's q world (the parity gate, G3) and the control arm of the latency experiments (G7).
+- **Transport (decision D2): WebSocket, JSON.** q serves (`.z.ws`) on a port given by a flag; Godot connects with `WebSocketPeer`. Both are built in, no dependencies. Message time counts against the brain's reaction time, so G0.2 measures it; if it matters, a compact binary message.
+- **Seeds.** The world uses Godot's `RandomNumberGenerator` with a seed setting and never Godot's physics engine for the simulation (collisions are the ported, deterministic code from `.world`). The brain keeps its own seed.
+- **Failure.** If either side disconnects, the other stops cleanly and says so; a run is never silently half-done.
+
+### 4.1 Time resolution and latency: what the system can do per second
+
+The user (2026-12-13): "can the whole brain system react quick enough and produce an output to respond to what is happening? … this will be machine dependent", and then: "this is kind of important because one of the things this will help with is really understanding the limitations of this system computationally and in a time per information perspective."
+
+With a world that doesn't wait, the brain's speed stops being an engineering detail and becomes a property of the animal. The plan treats it as a measurement:
+
+**Per run, logged every bar and summarised** (recorded with the machine: CPU, cores, q and Godot versions, other load):
+- **Reaction time:** from the tick of the snapshot a move used to the tick it was applied, in ticks and milliseconds (median, 99th percentile, maximum: spikes matter, not just the average). Split into brain compute time and message time.
+- **Decision rate:** brain bars per world second, and its ratio to the world's tick rate (**ticks per bar**, the machine-free way to compare runs).
+- **Idle ticks:** the share of ticks in which the cat stood still because no move had arrived.
+- **Dropped snapshots:** the share of the world's sense snapshots the brain never saw; **staleness:** how old the snapshot was when its move landed.
+- **Reward delay:** bars between a move and the arrival of the signals that judge it.
+- **Time per information:** decisions per world second, sense snapshots used per world second, and (an analysis, G7.3) how much information about the mouse's direction gets from the vision input to the move per second.
+
+**How it scales:** compute time per bar for the default brain, `--central-rows 6` (21 steps per bar) and 9, the brain-state stream on and off, and later the cell network and 3D brains. Steps per bar and the other derived constants never adapt to the machine (they come from the brain's configuration, `.scale`): a slow machine gets a slower animal, not a different brain.
+
+**Today's reference point:** about **1.2 ms per bar** for the brain alone on this machine (i9-9900K, revival plan P.7, 2026-10-29), from before the modular brain and the derived constants and without a socket; G0.2 measures it again. As a scale: if a world tick were 50 ms, the brain could make about 40 decisions per tick, so it would be limited by the world, not by thought; the latency experiments (G7) push the world's speed up until that flips.
+
+**The world's own timers move to world time** (decision D9): today the mouse steps every 10 bars, blink is V:B bars, layouts redraw every N bars, the re-learning schedule is in bars, and satiety decays with a 200-bar time constant. Once bars and ticks separate, each needs a home: world timers in ticks (seconds), the brain's memory (history, lookback, weight decay, the rate window) in bars.
+
+### 4.2 Replay: recording the timing
+
+A real-time run can't be re-run identically, because the machine's timing varies. It can be replayed exactly:
+- the **world tape**: the world's seed and settings, plus for every move the bar, the snapshot tick it used and the tick it was applied;
+- the **sense tape** (§2): every snapshot the brain actually took.
+
+The world replays from the world tape without a brain; the brain replays from the sense tape without a world (brain-only tests stay fast). G1.2 builds the sense tape, G2.6 the world tape.
+
+## 5. The viewer
+
+### 5.1 The screen (starting layout; the mock-up in G0.3 is where it gets cut)
+
+```
+┌──────────────────────────── header: run, seeds, bar / step, speed, mode (live / replay / compare), controller ─────────────────┐
 │ ┌───────────── WORLD ──────────────┐ ┌──────────────────────────── BRAIN ────────────────────────────────┐ ┌── SENSES & MOTOR ─┐ │
 │ │ walls, cat sprite with heading,   │ │  sight 3×12        touch 3×12           reward 3×5               │ │ sight: 8-slice    │ │
 │ │ mouse (solid; ghost when hidden), │ │  ┌──────────┐      ┌──────────┐         ┌─────┐  satiety         │ │  compass, lit one │ │
 │ │ last-seen marker, dog, mice,      │ │  │ ● →  ●   │      │   ●      │         │ ●   │  starving→full    │ │ touch: whiskers,  │ │
-│ │ vision wedge (8 slices, lit one), │ │  └────┬─────┘      └────┬─────┘         └──┬──┘  [■■■□□]          │ │  blocked flash    │ │
-│ │ line of sight (cut by walls),     │ │       └──── label 7 ────┼──── label 6 ──    │ scope / magnitude │ │ satiety gauge     │ │
-│ │ whisker rays, fading trails,      │ │                    ┌────▼─────┐◄────────────┘ (right column)    │ │ outputter: 8 bars │ │
-│ │ catch flash, blocked-move bump    │ │                    │ central  │  units lost at full cells ✕      │ │  winner = move,   │ │
-│ │                                   │ │                    └────┬─────┘                                  │ │  compass arrow vs │ │
-│ │                                   │ │                      8 output slots → move direction             │ │  true direction   │ │
+│ │ vision wedge, line of sight,      │ │  └────┬─────┘      └────┬─────┘         └──┬──┘  [■■■□□]          │ │  blocked flash    │ │
+│ │ whiskers, fading trails,          │ │       └──── label 7 ────┼──── label 6 ──    │ scope / magnitude │ │ satiety gauge     │ │
+│ │ catch / bite flash, blocked bump; │ │                    ┌────▼─────┐◄────────────┘ (right column)    │ │ outputter: 8 bars │ │
+│ │ camera pan / zoom, follow cat     │ │                    │ central  │  units lost at full cells ✕      │ │  winner = move vs │ │
+│ │                                   │ │                    └────┬─────┘  click a cell: its synapses    │ │  true direction   │ │
 │ └───────────────────────────────────┘ └──────────────────────────────────────────────────────────────────┘ └───────────────────┘ │
 │ ┌──────────────────────────────────── LEARNING ─────────────────────────────────────┐ ┌──────────── NUMBERS ─────────────────┐ │
-│ │ routes used this bar (overlay on the brain) · reward this bar: reinforce ×n /      │ │ catches, catch rate, alignment,      │ │
+│ │ routes used this bar (overlay on the brain) · rewards this bar: reinforce ×n /     │ │ catches, catch rate, alignment,      │ │
 │ │ punish ×n / strategic (scope × magnitude) / catch boost / decay · live route map   │ │ visible %, blocked %, satiety,      │ │
-│ │ (sharpness, dominant route) · change in log-weight per cell over the last K bars   │ │ energy, pressure, units lost         │ │
+│ │ (sharpness, dominant route) · change in log-weight per cell over the last K bars   │ │ energy, units lost                   │ │
 │ └────────────────────────────────────────────────────────────────────────────────────┘ └──────────────────────────────────────┘ │
-│ timeline: catch rate · alignment · satiety · energy, with hidden bars shaded and event ticks (catch, blocked, bitten, layout,  │
-│ world switch); scrub to any bar, play / pause / step one step / step one bar, speed, "next hidden episode", "next catch"       │
+│ timeline: catch rate · alignment · satiety · energy, hidden bars shaded, event ticks (catch, blocked, bitten, layout, switch); │
+│ play / pause / one step / one bar / speed / scrub / next hidden episode / next catch                                          │
 └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-**Brain drawing.**
-- **Each brain is drawn as its own module,** labelled, with its input row and output row marked. The arrows between modules follow the real wiring: sight and touch outputs feed the central top row (labels 7 and 6), and the reward brain's outputs feed the central right column (rows 1–2; the 3 outputs with no row to land in are shown as dropped).
-- **A cell's look:**
-  - its energy (0 / 1 / 2) as fill;
-  - its incoming direction (`inc0`, and `inc1` for HIGH) as a small arrow, so flow is visible;
-  - a fading glow of the last few steps, so movement reads as movement, not flicker (the original plan's "risk" note: trinary frames look blocky).
-- **Each step animates** the units that moved: the step is the frame, and the animation interpolates.
-- **Transfers:** units passed between brains travel along the module arrows; units lost at full cells show a brief ✕.
+**Brain drawing:** each brain is its own labelled module with its input row and output row marked, and arrows that follow the real wiring (sight and touch outputs into the central top row with labels 7 and 6; the reward brain into the central right column, with the outputs that have no row to land in shown as dropped). A cell shows its energy (0 / 1 / 2) as fill, its incoming direction (`inc0`, and `inc1` for HIGH) as an arrow, and a fading glow of the last few steps. Each step is a frame and the game interpolates between frames. Units passed between brains travel along the arrows; units lost at full cells flash ✕. `--single-brain` draws one 6×12 module; `--central-rows N` draws the taller central brain.
 
-**World drawing.**
-- **Walls:** filled rectangles.
-- **Wrapping:** the wrapped field is drawn with wrap-around ghosts near the edges, so a cat crossing an edge doesn't jump.
-- **Sprites:** the cat and the mouse are simple drawn vector sprites (no image files), and the cat faces its last move.
-- **Vision:** a translucent 8-slice wedge with the active slice lit, and the line of sight drawn and cut where a wall hides the mouse.
-- **When hidden:** the mouse turns into a ghost at its true position, with a marker where it was last seen.
-- **Touch:** whiskers as short rays, lit when touching.
+**World drawing:** walls as filled shapes; the wrapped field with ghosts near the edges, so crossing an edge doesn't jump; drawn vector sprites (the cat faces its last move); a translucent 8-slice vision wedge with the lit slice, the line of sight cut where a wall hides the mouse; the hidden mouse as a ghost at its true position with a last-seen marker (the world knows both, so the viewer gets them without asking the brain).
 
-## 4. Data the simulation must publish (the "frame schema")
+**What a game adds** (after the first release unless the user moves them up): camera pan, zoom and follow; clicking a cell to see its synapse matrix; a keyboard controller for the cat or the mouse; editing the world while it runs (drop a mouse, move a wall), marked in the logs as an intervention; picture-in-picture compare.
 
-All of it is copied from values the simulation already computes, after they are computed. Nothing new is calculated inside the learning path.
+### 5.2 Brain state the q side publishes (opt-in)
 
-| When | New fields |
+All copied from values the brain already computes, after they are computed. Nothing new is calculated inside the learning path.
+
+| When | Fields |
 |---|---|
-| Run start | Schema version, run flags and seed, brain layout (rows per brain, input and output offsets, wiring permutation), field size, walls (raw rectangles), named layout |
-| Layout redraw (`--layout-every`) | Walls again |
-| Every step (12 per bar) | Stacked energy and `inc0`/`inc1`, reward-brain energy, the step's central output, units transferred and lost |
-| Every bar | Sight input vector (which column), touch input vector, satiety level and cell, reward-brain outputs, scope, magnitude, central outputter, chosen slot, move direction and distance, visible, blink phase, blocked, true and last-seen mouse position, dog and extra mice, catch / bitten events, reward events (type and count: reinforce n / punish n / PG δ / strategic scope × magnitude / catch boost / decay this bar), routes used this bar (`su`, sparse) |
-| Every N bars (setting) | Route-map summary computed from the weights (sharpness and dominant route per cell), not the full weights |
+| Run start | Schema version, brain flags and seed, brain layout (rows per brain, input and output offsets, wiring permutation), derived constants |
+| Every step (12 per bar today) | Stacked energy and `inc0`/`inc1`, reward-brain energy, the step's central output, units transferred and lost |
+| Every bar | Sight, touch and satiety inputs as the brain received them, reward-brain outputs, scope, magnitude, outputter, chosen slot, reward events (type and count: reinforce n / punish n / PG δ / strategic scope × magnitude / catch boost / decay), routes used (`su`, sparse) |
+| Every N bars (setting) | Route-map summary (sharpness and dominant route per cell) |
+| On request | One cell's synapses; the full route map |
 
-**Recording (`--viz-record FILE`).** The same frames written to a file, so replay and compare show activity, not just positions. A rough size: 108 cells × 2 arrays × 12 steps × 20,000 bars ≈ 52 M bytes before compression; a recording can be limited to a bar range or every k-th bar (settings).
+### 5.3 Recording and replay
 
-All new settings (ports, rates, glow length, colours, recording ranges) follow the no-hard-coded-values rule: named, with documented defaults (plans/future/PARAMETERS_PLAN.md).
+A **recording** is the world's own record of a run (positions, walls, events) plus the brain-state frames. Replay and compare play recordings in Godot without q or a live world, at any speed and with scrubbing. A recording can be limited to a bar range or every k-th bar (settings): at full fidelity, 108 cells × 2 arrays × 12 steps × 20,000 bars is about 52 MB before compression.
 
-## 5. Tasks
+## 6. Tasks
 
-### U0 — Spike and decisions
-- [ ] **U0.1** **Vega spike.** One Vega Chart widget, fed by one combined query from `viz_server.q`, draws the world (walls, cat and mouse sprites with heading, the vision wedge) and the three brains as labelled modules with energy and flow arrows, from a live run at `--viz-delay-ms`. *Accept:* in Firefox (Playwright), the widget updates every poll without a "Loading" state or errors; the world and brain always show the same bar and step (checked against the frame counter drawn in the widget); refreshes per second and the simulation's slowdown are recorded here. *If it fails:* record why, and build the fallback (§2) instead.
-- [x] **U0.2** Check KX Dashboards for components that allow custom drawing. *(2026-11-03: yes. `ChartVega` 4.7.7 takes full Vega specs (signals, transforms, path marks in the bundled examples); `External Content` embeds a web page; `PlayBack`, `RangeSlider`, `Gauge` exist. §2 has the details. The user chose Dashboards with Vega, after a spike (decision 1))*
-- [ ] **U0.3** A static mock-up of the full screen (§3) with real data from one recorded bar, for the user to react to before the build. *Accept:* the user's comments recorded in §10.
+### G0 — Spec, spike, mock-up
+- [ ] **G0.1** Interface note (`researchNotes/BRAIN_WORLD_INTERFACE.md`): every value that crosses between world and brain today, from `bar_loop.q` and BAR_STRUCTURE.md, which side owns it, and the message schema (versioned). *Accept:* every read of a world variable in `bar_loop.q`'s brain and reward code is listed; the user has answered D1.
+- [ ] **G0.2** Spike: a Godot 4.7 project in `godot/` and a q WebSocket server exchange dummy senses and moves in lockstep, headless. The world runs on its own ticks and never waits; the brain takes the newest snapshot. *Accept:* brain compute time and message time per bar (median, 99th percentile, maximum) recorded here with the machine, against today's q-only bar rate, for the default brain and `--central-rows 6` and 9; with a dummy brain that sleeps longer than a tick, the cat stands still on idle ticks and the idle and dropped-snapshot counts are right; a disconnect on either side stops both cleanly.
+- [ ] **G0.3** Static mock-up of the screen (§5.1) in Godot, drawn from one recorded bar's real data, for the user to react to. *Accept:* the user's comments recorded in §11.
 
-### U1 — Data
-- [ ] **U1.1** Publisher: the §4 schema in `q/modules/viz/viz.q`, versioned; viewer side in `viz_server.q` (ring buffers per field). *Accept:* `test_viz.q`: viewer off is byte-identical (golden), schema round-trips, a dead viewer is tolerated.
-- [ ] **U1.2** `--viz-record FILE` (with bar range / every-k settings), and replay from a recording at full per-step fidelity, including compare (two recordings). *Accept:* a recorded run replays frame for frame identically to its live frames; size measured and recorded.
-- [ ] **U1.3** Publishing cost measured: per-bar slowdown with the viewer on (the original publisher cost +11%). *Accept:* recorded here; if it is above an agreed limit, the per-step fields get a sampling setting.
+### G1 — q becomes a brain
+- [ ] **G1.1** Split `bar_loop.q` into a brain part and a world part that talk only through the §2 messages, still all in q (an "internal world"). *Accept:* the golden digest is unchanged and all tests pass; no brain or reward code reads a world variable directly.
+- [ ] **G1.2** Sense tape: `--record-senses FILE` writes every `senses` message; `--senses-from FILE` runs the brain from a tape with no world. *Accept:* a run replayed from its own tape gives identical weights and brain logs.
+- [ ] **G1.3** External world: `--world-port N` makes the brain serve WebSocket and wait for senses from outside instead of the internal world. *Accept:* a q test client that plays back a tape over the socket gives the same result as G1.2.
 
-### U2 — World view
-- [ ] **U2.1** Field: walls, wrapped edges with ghosts, cat and mouse sprites (heading), trails with fade, dog and extra mice.
-- [ ] **U2.2** Senses in the world: vision wedge with the lit slice, line of sight cut by walls, whiskers, hidden mouse as a ghost at its true position, last-seen marker.
-- [ ] **U2.3** Events: catch flash, bitten flash, blocked-move bump, layout redraw.
-*Accept (U2):* on a recorded `--world rooms --blink 20:20` run, every element checked against `world_log.csv` and `simulation_log.csv` for a set of bars (positions, visibility, blocked) by an automated test.
+### G2 — The world in Godot
+- [ ] **G2.1** Open world: wrapped field, the cat's body, the mouse's random step, catch test, respawn ring, seeded RNG, settings for every constant. Godot tests for geometry (ported from `test_geometry.q`).
+- [ ] **G2.2** Obstacle worlds: walls and layouts (`pillars wall rooms random`), line of sight, see-through, whiskers, blocked moves, clear spawns, layout redraws. Godot tests ported from `test_world.q`.
+- [ ] **G2.3** Blink and hidden mouse, the dog, several mice, the evasive mouse.
+- [ ] **G2.4** Controllers: the q brain, the scripted policies (`random greedy reactive persist planner`) and the keyboard.
+- [ ] **G2.5** Re-learning worlds: the schedule, eye and leg rotations, the FLEE goal; per-switch metrics.
+- [ ] **G2.6** Headless runner and logs: `simulation_log.csv`, `world_log.csv` and the relearn metrics in today's formats, plus a timing log (§4.1) and the world tape (§4.2); `--lockstep` for the baseline; `run_trials.sh`, `world_experiment.sh` and `relearn_experiment.sh` start Godot + q per seed and record the machine. *Accept (tapes):* a real-time run replayed from its world tape and sense tape gives identical logs on both sides. *Accept (G2):* the ported tests pass; for each scripted policy, which needs no brain, Godot and the q internal world give matching catch rates within noise over 16 seeds in every world; the analysis programs run unchanged on Godot runs.
 
-### U3 — Brain view
-- [ ] **U3.1** The three brains and the reward brain as labelled modules with marked input and output rows, and the wiring arrows between them (§3).
-- [ ] **U3.2** Cells: energy fill, incoming-direction arrows, fading glow; step-by-step animation within a bar.
-- [ ] **U3.3** Transfers between brains travelling along the arrows; units lost at full cells.
-- [ ] **U3.4** Single-brain runs (`--single-brain`) drawn as one 6×12 module.
-*Accept (U3):* energy per brain on screen equals the frame's sums every step; units conserved on screen (in brains + output + lost) as `test_conservation.q` asserts in code.
+### G3 — Parity: the brain learns as well in the Godot world
+- [ ] **G3.1** Predictions written here before any run: arms, measures, seeds (fresh: 49–64) and the pass criterion (decision D4).
+- [ ] **G3.2** Paired experiment: default brain, internal q world against the Godot world **in lockstep** (so the port is tested apart from latency), in the open world (alignment, catches, seeds ≥ 0.7) and in pillars, rooms and blink (`world_report.q` measures). *Accept:* the criterion of D4 is met; results in §10 and a note in OBSTACLES_RESULTS or a new results note.
+- [ ] **G3.3** If parity holds: the Godot world in real time becomes the default (its effect against lockstep is G7's first result); the golden test moves to a sense tape; the revival plan's §2 gets the world/brain split as a principle. If it fails: record why, find the difference (the G0.1 note is the checklist), don't retire anything.
 
-### U4 — Senses and motor panel
-- [ ] **U4.1** Sight input as an 8-slice compass (the lit slice and the column it lights, with the eye permutation under `--relearn-schedule`).
-- [ ] **U4.2** Touch input (whiskers, blocked direction), satiety gauge (starving … full, with the input cell), the reward brain's outputs and where they enter.
-- [ ] **U4.3** Central outputter as 8 bars accumulating over the bar's steps; the winning slot, its move direction (wiring) and distance; the move against the true direction to the mouse.
-*Accept (U4):* every value shown equals the frame's value for a set of recorded bars (automated).
+### G4 — The viewer (first release)
+- [ ] **G4.1** Brain-state stream (§5.2) from q, opt-in, versioned. *Accept:* `test_viz.q`: stream off and on give byte-identical brain results; a dead viewer is tolerated.
+- [ ] **G4.2** World view (§5.1): sprites, trails, wrap ghosts, vision wedge, line of sight, whiskers, hidden ghost and last-seen marker, event flashes, camera.
+- [ ] **G4.3** Brain view: modules, wiring arrows, cells with fill, flow arrows and glow, step animation, transfers and losses, single-brain and taller central layouts. *Accept:* the energy drawn per brain equals the frame's sums every step, and units are conserved on screen as `test_conservation.q` asserts in code.
+- [ ] **G4.4** Senses and motor panel: sight compass, whiskers and blocked direction, satiety gauge, reward-brain outputs and their entry, outputter bars, the move against the true direction.
+- [ ] **G4.5** Numbers, timeline and controls: play, pause, one step, one bar, speed. World speed control, and the timing measures of §4.1 live on screen (reaction time, ticks per bar, idle ticks, dropped snapshots). *Accept:* the on-screen timing measures equal the timing log; at the default speed on this machine, with the brain-state stream on and off, the idle-tick share recorded here. *Accept (G4):* on a `rooms --blink 20:20` run, an automated Godot test checks the drawn values against the logs and frames for a set of bars.
 
-### U5 — Learning view
-- [ ] **U5.1** Routes used this bar drawn over the brain (from `su`).
-- [ ] **U5.2** Reward events per bar (type, count, scope × magnitude) on the brain and in the timeline.
-- [ ] **U5.3** Live route map (sharpness, dominant route) every N bars, and the change in log-weight per cell over the last K bars.
-*Accept (U5):* the route map from the live stream equals `.viz.routesFrom` on the saved weights at the end of the run.
+### G5 — Learning view, recording, compare
+- [ ] **G5.1** Routes used, reward events, live route map, change in log-weight; click a cell for its synapses. *Accept:* the live route map equals `.viz.routesFrom` on the saved weights at the end.
+- [ ] **G5.2** Recording, replay with scrubbing and jumps (next hidden episode, catch, blocked run, switch). *Accept:* scrubbing to bar b shows exactly recorded frame b.
+- [ ] **G5.3** Compare: two recordings side by side, synchronised by bar.
 
-### U6 — Timeline and controls
-- [ ] **U6.1** Curves: catch rate, alignment, satiety, energy; hidden bars shaded; event ticks.
-- [ ] **U6.2** Controls: play / pause, one step, one bar, speed, scrub to any recorded bar, jump to the next hidden episode / catch / blocked run / world switch.
-*Accept (U6):* scrubbing to bar b shows exactly the recorded frame b (automated).
+### G7 — Latency: what the brain can do per second
+- [ ] **G7.1** Predictions written here before any run: arms, measures (§4.1 and the usual alignment and catches), seeds, and what counts as a real effect.
+- [ ] **G7.2** Speed sweep: the default brain at several world speeds (ticks per bar from well above 1 to below 1), with lockstep as the control, 16 seeds each, open world and one obstacle world. *Accept:* alignment, catches, idle ticks and reward delay as a curve against ticks per bar, with confidence intervals; the speed at which hunting degrades named; results in §10.
+- [ ] **G7.3** Time per information: decisions per second and the information carried from the vision input to the move per second, against world speed and brain size (`--central-rows` 3, 6, 9). *Accept:* a results note with the curves and the machine.
+- [ ] **G7.4** The same sweep on a second machine, if one is available, to check that ticks per bar, not the machine, explains the curve.
 
-### U7 — Compare mode
-- [ ] **U7.1** Two recordings side by side, synchronised by bar, every view in both. *Accept:* the compare test passes with per-step activity on both sides.
+### G6 — Retire and document
+- [ ] **G6.1** Retire the q world code (D3) and the KX Dashboards viewer (`dashboards/`, `q/modules/viz/viz.q`'s old frames, `viz_server.q`), once the Godot viewer covers what they showed.
+- [ ] **G6.2** README, CLAUDE.md (commands, flags, architecture, layout), PROJECT_STRUCTURE and BAR_STRUCTURE updated; the obstacles plan's I.5 marked ready to watch.
+- [ ] **G6.3** Visual design pass: palette (legible, colour-blind safe), typography, legends, an on-screen key.
 
-### U8 — Finish
-- [ ] **U8.1** Visual design pass: a consistent palette (legible, colour-blind safe), typography, legends, a short on-screen key.
-- [ ] **U8.2** Firefox end-to-end tests (Playwright, as today) for live, replay and compare; `dashboards/start.sh` starts the new viewer; README and PROJECT_STRUCTURE updated.
-- [ ] **U8.3** Retire or keep the KX Dashboards views (decision 3), and move the obstacles plan's I.5 to "ready to watch".
+## 7. Order and size
 
-## 6. Order and size
+G0 first: the interface note, the spike and the mock-up, so the user can say yes to the boundary and the look before the build. Then G1 (q becomes a brain while still in q, so nothing breaks), G2 (the world in Godot, checked with scripted controllers before any brain is attached), G3 (the parity gate, in lockstep), then G7 (latency, which decides whether real time can be the default as it stands) alongside G4 (the viewer the user asked for), then G5 and G6. G1 and G2 are the bulk of the work. Nothing is retired before G3 passes.
 
-U0 first (a day-sized spike and the mock-up, so the user can say yes to the look before the build). Then U1 (the data, which everything else needs), then U2–U4 (what the user asked for first: world, activity, inputs and outputs), then U5–U7, then U8. U1–U4 are the bulk of the work.
+G4 can start in parallel with G2 against the internal world (via G1.3 and a pass-through mode), if the user wants to watch sooner. That is decision D5.
 
-## 7. Risks
+## 8. Risks
 
-- **Observer effect.** More data per step costs time with the viewer on. It is opt-in and measured (U1.3); off stays byte-identical.
-- **Too much on one screen.** §3 is dense. U0.3's mock-up is where to cut. Views can be toggled.
-- **Looks like evidence.** The viewer builds intuition; claims still need paired multi-seed experiments (the rule in every plan).
-- **Vega inside Dashboards is unproven here** (the ChartGL heatmap once stuck on "Loading"). U0.1 is a gate: the plan doesn't build further on Vega until it passes.
-- **Big specs.** The world-plus-brain spec will be large; it is generated by `dashboards/build_dashboard.py` like today's dashboards, never hand-edited in the Dashboards editor.
-- **A second front end to maintain,** only if the fallback is needed. Then retire the old views once the new one has parity (decision 3).
-- **Recordings are large** at full fidelity. Ranges and sampling settings (U1.2).
+- **The world port changes behaviour by accident.** Small differences (catch radius, respawn rule, wrap, order of mouse step and catch test) change learning. Mitigation: the G0.1 checklist, ported tests, scripted controllers compared before the brain (G2), the parity gate (G3).
+- **The round trip slows experiments.** Each bar waits for a socket exchange. Measured in G0.2; if too slow, a binary message, batching of the brain-state stream, or both.
+- **Results depend on the machine.** In real time a slower machine (or a busy one) hunts worse. That is the point of G7, but it means every result records its machine and world speed, comparisons are made on one machine, and the lockstep baseline stays as the machine-free reference.
+- **Learning may suffer from late rewards.** Rewards arriving bars after the move they judge could weaken credit assignment, and so the north star. G7.2 measures it against lockstep; if real time costs learning, the user decides whether that is a finding or a problem to fix.
+- **The brain can't keep up** on a smaller machine, with the brain-state stream on, or once the brain grows (cell network, 3D). The cat then stands still more often. §4.1 says how much brain fits a given machine at a given speed.
+- **Two stacks to maintain** (GDScript and q). Mitigation: the interface is small and versioned, and the brain is testable alone from sense tapes.
+- **Reward signals look like senses.** Under D1(a) the world tells the brain how good its move was, which no animal gets directly. That is today's behaviour made visible, not a new cheat; D1(b) is the experiment that removes it.
+- **Too much on one screen.** §5.1 is dense; G0.3's mock-up is where to cut, and panels can be toggled.
+- **Looks like evidence.** The viewer builds intuition; claims still need paired multi-seed experiments.
+- **Recordings are large** at full fidelity; ranges and sampling settings (§5.3).
 
-## 8. Decisions for the user
+## 9. Decisions for the user
 
-1. **Drawing technology.**
-   - (a) A purpose-built web page served by the viewer process (§2).
-   - (b) Stay on KX Dashboards and push its widgets further (U0.2 checks whether a custom HTML/canvas widget exists).
-   - (c) A desktop window (for example Python with pygame) reading the same stream.
+**Open:**
+1. **D1 — Reward at the boundary.** (a) The world sends the reward signals the brain uses today (`goalCos`, `goalDist`, `dogApproach`), and the brain applies its rules unchanged; (b) the brain derives its rewards from its own senses (for example, from the vision slice before and after a move), which changes behaviour. **Recommendation: (a) for the port and parity, and (b) later as a measured experiment.**
+2. **D2 — Transport.** WebSocket with JSON (q `.z.ws`, Godot `WebSocketPeer`), binary later if G0.2 shows it's needed; or kdb's own IPC protocol written in GDScript. **Recommendation: WebSocket + JSON.**
+3. **D3 — The q world after parity.** Retire it (one world, in Godot; the brain-only tests use sense tapes), or keep it as a fast reference world. **Recommendation: retire**, which follows the split.
+4. **D4 — The parity criterion.** **Recommendation:** on seeds 49–64, the paired difference (Godot − q world) in open-world alignment and catches, and in the pillars, rooms and blink measures, has a 95% CI that includes 0 and a point estimate within ±10%; and the open world still has at least 14/16 seeds ≥ 0.7.
+5. **D5 — Watch early?** Build the viewer only after parity (G4 after G3), or start it against the internal world while the port goes on. **Recommendation: after parity**, unless you want to watch sooner.
+6. **D6 — The world's tick.** The world runs on a fixed timestep (§4). How fine: one tick per today's bar at the default speed (closest to today; simplest parity), or finer ticks with smoother mouse motion. **Recommendation: start at one tick per today's bar at the default speed,** then make ticks finer only if G7 shows it matters.
+7. **D7 — Where and in what.** A `godot/` folder at the repo root, Godot 4.7, GDScript (no C#), the same repo and branch. **Recommendation: yes.**
+9. **D9 — Which timers run on world time (§4.1).** World timers (mouse step, blink, layout redraws, re-learning schedule) on ticks; the brain's memory (history, lookback, weight decay, rate window) on bars; satiety decay on world time, since hunger belongs to the body, so a slow brain that eats less often goes hungry. **Recommendation: as written.**
 
-   **ANSWERED 2026-11-03: (b), with Vega Chart, after a spike.** U0.2 found that Dashboards' Vega component takes full Vega specs, so drawing isn't limited to dots after all. The user's question was whether something adequate could be built in Dashboards; the answer was "likely yes, at about 4 refreshes a second without smooth animation, if the world and brain share one widget". (a) remains the fallback if U0.1 fails, possibly embedded through External Content.
-2. **JavaScript libraries** (only if the fallback is built). Plain JavaScript and Canvas, no build step, with any library copied into the repo (no internet needed at run time). **Recommendation: plain JavaScript.** **ANSWERED 2026-11-03: not applicable** (the user: "null because we're only doing dashboards"); revisit only if the fallback is built.
-3. **The KX Dashboards views.** Keep them alongside, or retire them once the new viewer reaches parity. **Recommendation: retire at U8,** to have one viewer to maintain. **ANSWERED 2026-11-03: retire today's Cat Brain views once the new Vega views reach parity (U8).**
-4. **Recording.** `--viz-record` at full per-step fidelity, opt-in, with range and sampling settings. **Recommendation: yes;** replay and compare without activity is half of today's problem. **ANSWERED 2026-11-03: yes.**
-5. **Look.** A dark theme with drawn vector sprites (cat, mouse, dog), or a lighter, diagram-like look. **Recommendation:** decide on the U0.3 mock-up rather than in the abstract. **ANSWERED 2026-11-03: dark theme** ("dark theme is cool"); details on the U0.3 mock-up.
-6. **Scope of the first release.** U0–U4 (world, activity, inputs and outputs, with recording) as the first thing you use, then U5–U8. **Recommendation: yes.** **ANSWERED 2026-11-03: yes.**
+**Answered (2026-12-13):**
+- **D8 — Latency in real time.** The world never waits; with no output, the cat does nothing; latency is studied, not hidden (the user: "this is kind of important … understanding the limitations of this system computationally and in a time per information perspective"). Lockstep stays only as a baseline (§4, G3, G7).
 
-## 9. Results
+**Carried from the 2026-11-03 version (answered then; say if any no longer holds):**
+- **Dark theme** ("dark theme is cool"); details on the G0.3 mock-up.
+- **Recording at full per-step fidelity**, opt-in, with range and sampling settings.
+- **Retire today's KX Dashboards views** once the new viewer covers them (G6.1).
+- **First release** is the world, activity, inputs and outputs (now G4), with learning, recording and compare after it.
+
+## 10. Results
 
 None yet.
 
-## 10. Progress Log
+## 11. Progress Log
 
-### 2026-11-03 — plan written
-- From the user's review of the dashboards: too simplistic, everything a dot, no inputs or outputs, activity under-developed, not pleasing to look at.
-- Found two root causes: the simulation publishes very little (no inputs, outputs, flow directions, walls, visibility, satiety, rewards or route usage; replay has no per-step activity), and everything is drawn with one scatter-chart widget.
-- Proposed: a purpose-built web viewer served by the viewer process (HTTP + WebSocket), a richer versioned frame schema with recording, and views for the world, the brain's modules and flow, senses and motor, learning, a timeline and compare; spike and mock-up first.
-- Nothing built. Waiting on §8.
+### 2026-11-03 — first version (KX Dashboards with Vega)
+- From the user's review of the dashboards: too simplistic, everything a dot, no inputs or outputs, not pleasing to look at. Two root causes found: the simulation publishes very little, and everything is drawn with one scatter-chart widget.
+- The user chose Dashboards with its Vega component after a spike, a purpose-built web page as the fallback; dark theme, recording, retiring the old views at parity, first release = world, activity, inputs and outputs. Nothing built.
 
-### 2026-11-03 — decision 1 answered: Dashboards with Vega, after a spike
-- The user asked whether something adequate could be built in KX Dashboards. Checked the install (U0.2): `ChartVega` takes full Vega specs, `External Content` embeds a web page. Answer given: likely yes, at polling speed (about 4 refreshes a second, no smooth animation), with world and brain in one Vega widget so they never disagree.
-- The user agreed. §2 rewritten around Vega; U0.1 is now the Vega spike, with the purpose-built page as the fallback.
+### 2026-12-13 — rewritten: the world in Godot, the brain in q
+- The user dropped KX Dashboards ("not built to support" this) for a 2D game in Godot (4.7.2 installed), and set the boundary: Godot owns the world, q is only the brain, meeting through inputs and outputs, so the split between the stacks is the split between the physical and the mental.
+- Plan rewritten from scratch: the split (§1), the interface (§2), what moves (§3), lockstep and determinism (§4), the viewer (§5, the screen and brain-state schema carried over from the first version), tasks G0–G6 with a parity gate (G3) before anything is retired, open decisions D1–D7.
+- Nothing built.
 
-### 2026-11-03 — remaining decisions answered
-- 2: not applicable (Dashboards only). 3: retire today's views at parity. 4: build `--viz-record`. 5: dark theme. 6: first release U0–U4. The plan is ready to start at U0.1.
+### 2026-12-13 — time resolution and latency added
+- The user asked whether the brain can react fast enough to each input in real time, which depends on the machine. Added §4.1: lockstep makes latency irrelevant to results; real time gives the brain a budget per bar; reaction time is proposed as a world setting with stalls logged instead of missed moves (D8), so results never depend on the machine. G0.2 and G4.5 now measure compute and round-trip latency (median, 99th percentile, maximum), headroom, and how they grow with brain size, recorded with the machine. Reference: ≈1.2 ms per bar on this machine (P.7, 2026-10-29), to be measured again.
+
+### 2026-12-13 — the world doesn't wait (D8 answered)
+- The user: the world keeps happening; if there's no output, the cat does nothing; latency becomes a measurement of the system's limits "in a time per information perspective".
+- Rewrote §4 (two clocks: world ticks, brain bars; newest snapshot; no output, no movement; rewards tagged by bar), §4.1 (the timing measures), new §4.2 (world and sense tapes, so real-time runs replay exactly). Lockstep kept only as the baseline (`--lockstep`) for the parity gate and the latency control arm. New phase G7 (speed sweep, time per information, a second machine); new decision D9 (which timers run on world time); D6 reworded to the world's tick.
