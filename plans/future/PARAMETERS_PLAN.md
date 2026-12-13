@@ -69,7 +69,7 @@ Every task's acceptance check includes: **defaults give byte-identical output.**
 - [ ] **P5 World, vision, re-learning** (about 25; layouts become named layout data in the config). *Accept:* P0.2 all ok; `test_world.q` and `test_relearn.q` pass.
 - [ ] **P6 Analysis, lab and viewer programs** (about 20): bootstrap draws, seeds, bands, windows and ring sizes become flags or config. *Accept:* the saved-baseline comparison of every analysis program's output (the 2026-11-03 method) is identical.
 - [ ] **P7 Experiment scripts** (about 40): settings blocks at the top, arm and world lists in `.conf` files beside the scripts, no inline bar counts. `K`/`SCALE` style overrides stay. *Accept:* each script's reduced-scale run (K=2, short runs) completes as it did on 2026-11-03, and the full-scale defaults are unchanged.
-- [ ] **P8 Enforcement.** `q/tests/test_params.q` (source scan with an allowlist); CLAUDE.md "What NOT to do" gains the rule; docs (README flag table, BAR_STRUCTURE) point at the `.conf` files instead of repeating defaults. *Accept:* the test fails when a literal is added and passes on the tree.
+- [ ] **P8 Enforcement.** `q/tests/test_params.q` (source scan with an allowlist); CLAUDE.md "What to do" gains the rule; docs (README flag table, BAR_STRUCTURE) point at the `.conf` files instead of repeating defaults. *Accept:* the test fails when a literal is added and passes on the tree.
 
 Rough size: P1 is the design work; P2–P7 are mostly mechanical but touch hot code, which is why every step is gated by byte-identical output.
 
