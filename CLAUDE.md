@@ -146,17 +146,18 @@ FIELD_SIZE:100.0               / --field-size; both cat and mouse wrap unless --
 MOUSE_MOVE_INTERVAL:10i        / mouse steps 2.0 units every 10 bars (STEP_SIZE:5.0 is unused)
 ```
 
-## What NOT to do
+## What to do
 
-- **Don't trust or repeat performance claims** that aren't backed by the revival plan's or the obstacles plan's §6.
-- **Don't put a design principle the user states behind an opt-in flag.** Build it into the default (updating the golden digest and the revival plan's §2), then measure it against the old behaviour. Flags are for experiments, baselines and ablations.
-- **Don't remove the unconditional usage reinforcement** (the per-use Hebbian increment). It's deliberate: it lets the system retool when conditions change and be creative. Tune its *ratio* to the directed (reward) reinforcement instead (REVIVAL_PLAN.md §2 point 7, task G.R3).
-- **Don't change `.brain.stepNeuron` without checking `.mod`:** the modular brain runs it on each brain separately; a change must keep `test_conservation.q`'s cross-brain conservation passing.
-- **Don't resize the meta-brain casually.** Fortran-era notes blamed sizes above 3×5 for energy accumulation. Propagation itself conserves energy at larger sizes (tested), so any accumulation would come from the overwriting inputs (F16). Run the tests and watch `brainEnergy` if you resize.
-- **Don't use a bare `/` on its own line**, and don't wrap `$[...]` conditions in `[]`.
-- **Don't use `each` where a fold is needed.**
-- **Don't commit `results/` or weight files** (`*.bin`, `*.bin#`); both are gitignored.
-- **Don't run qlint on a whole module.** Lint single functions (see Tooling).
-- **Don't add hard-coded values** (user, 2026-11-03: "there should never be hard-coded values anywhere"). A new tunable number is a flag or an environment variable with its default documented, not a literal buried in the code; give structural constants a name and a comment. Existing literals (about 200) are the subject of `plans/future/PARAMETERS_PLAN.md`; don't add to the pile while it waits.
-- **Don't commit unless the user asks.**
-- **Don't defer a bug to a plan** (user, 2026-12-13): "If you find a bug while you're working through a plan, fix the bug. Especially if it's small. If it's a massive bug, then you might need to write up a new plan for it. But for most bugs, you should just be able to fix it and move on. Don't write it into a subsequent plan." Fix it when found (with a test, and a byte-identical check where the default shouldn't change), note it in the plan's progress log and in any results it affected, and carry on.
+- **Treat performance claims with suspicion.** Repeat only the ones backed by the revival plan's or the obstacles plan's §6 (or OBSTACLES_RESULTS.md), and check any other claim before using it.
+- **Build a design principle the user states into the default.** Update the golden digest and the revival plan's §2, then measure it against the old behaviour. Flags are for experiments, baselines and ablations.
+- **Keep the unconditional usage reinforcement** (the per-use Hebbian increment). It's deliberate: it lets the system retool when conditions change and be creative. Tune its *ratio* to the directed (reward) reinforcement (REVIVAL_PLAN.md §2 point 7, task G.R3).
+- **Check `.mod` whenever `.brain.stepNeuron` changes:** the modular brain runs it on each brain separately, and `test_conservation.q`'s cross-brain conservation must keep passing.
+- **Resize the meta-brain deliberately, with the tests run and `brainEnergy` watched.** Fortran-era notes blamed sizes above 3×5 for energy accumulation. Propagation itself conserves energy at larger sizes (tested), so any accumulation would come from the overwriting inputs (F16).
+- **Write dividers as `/ ` with a trailing space, and write `$[...]` conditions as bare expressions** (a lone `/` opens a block comment; a `[]` block is always truthy).
+- **Use a fold wherever state must accumulate** (`each` discards the updates).
+- **Keep `results/` and weight files (`*.bin`, `*.bin#`) out of commits;** both are gitignored.
+- **Lint one function at a time with qlint** (see Tooling).
+- **Make every tunable number a flag or an environment variable** with its default documented (user, 2026-11-03: "there should never be hard-coded values anywhere"); give structural constants a name and a comment. The existing literals (about 200) are the subject of `plans/future/PARAMETERS_PLAN.md`; new code adds none.
+- **Commit only when the user asks.**
+- **Fix bugs as soon as you find them** (user, 2026-12-13): "If you find a bug while you're working through a plan, fix the bug. Especially if it's small. If it's a massive bug, then you might need to write up a new plan for it. But for most bugs, you should just be able to fix it and move on. Don't write it into a subsequent plan." Fix it with a test (and a byte-identical check where the default shouldn't change), note it in the plan's progress log and in any results it affected, and carry on.
+- **Flag any conflicts between plans and this memory**: A plan may be developed with various elements that can be hard to track and review. As such, it can happen that a plan accidentally is developed that contains elements that contravene the standards and rules set forth in this memory document. Always check, before you start on a plan element, whether that element violates one of those rules and standards set here. If such a case is detected, stop all work and flag this to the user as an issue they must resolve before moving on with the work.
