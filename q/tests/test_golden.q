@@ -18,6 +18,10 @@
 / Updated 2026-12-13 (Phase D): learning scales from the output, on by default (CONSTANT_SCALING.md §10). Verified
 / first: with --depth-scaling off the new code reproduces the previous default byte for byte (seed 1, 20k bars:
 / weights and simulation log), and the previous digest below.
+/ Updated 2026-12-13 (bug fix): the direction reward judged a catch bar's move against the respawned mouse; it now
+/ judges it against the mouse it was aimed at (bar_loop.q). All three digests below
+/ changed with it. Verified first: with direct rewards off (--meta-only, seed 42, 2000 bars) weights and simulation log
+/ are byte-identical before and after, so only the direct reward changed.
 / Run from repo root: q q/tests/test_golden.q
 
 \l q/tests/harness.q
@@ -35,16 +39,16 @@ md5Path: hsym `$dir,"state.md5";
 md5Output: system "md5sum ",dir,"state.serialized";
 .t.ok["md5sum produced output";count md5Output];
 digest: 32#first md5Output;
-.t.eq["seed 42 300-bar final state matches golden MD5";digest;"29e191860d0a7f6a94b319d619fefddb"];
+.t.eq["seed 42 300-bar final state matches golden MD5";digest;"ffbee86cc7c467840d7962df191bd156"];
 system "rm -rf ",dir;
 / The pre-2026-12-13 default (Phase R), restored by --depth-scaling off
 run "--seed 42 --bars 300 --depth-scaling off --output-dir ",dir;
 payloadPath 1: -8! get hsym `$dir,"weights_seed42.bin";
-.t.eq["--depth-scaling off reproduces the Phase R default's golden MD5";32#first system "md5sum ",dir,"state.serialized";"3521e4e06f8a2184104b8921108f3e22"];
+.t.eq["--depth-scaling off reproduces the Phase R default's golden MD5 (with the 2026-12-13 fix)";32#first system "md5sum ",dir,"state.serialized";"e547679a5c68190223e2d7505e4e46de"];
 system "rm -rf ",dir;
 / The pre-2026-11-08 default, restored by flags
 run "--seed 42 --bars 300 --depth-scaling off --punish-calls legacy --floor 25 --decay-mult 1 --output-dir ",dir;
 payloadPath 1: -8! get hsym `$dir,"weights_seed42.bin";
-.t.eq["legacy flags reproduce the previous default's golden MD5";32#first system "md5sum ",dir,"state.serialized";"3e7bda69bb94a1854b66b70a859b894c"];
+.t.eq["legacy flags reproduce the previous default's golden MD5 (with the 2026-12-13 fix)";32#first system "md5sum ",dir,"state.serialized";"8a60b9062a8c8e9d93fa63b272226649"];
 system "rm -rf ",dir;
 .t.done[];

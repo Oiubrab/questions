@@ -180,6 +180,8 @@ If PD4–PD6 hold and PD1 holds, the new default stays even if PD2 fails, and th
 
 ## 6. Results
 
+> **Bug fixed after these results (2026-12-13):** the direction reward judged a catch bar's move against the respawned mouse, so about one direct reward in eight (catches are ≈ 0.13 per bar) was rewarded or punished at random. Every result here that used direct rewards ran with the bug; arms without direct rewards (`--meta-only`) and scripted policies' learning are unaffected. Numbers aren't re-measured; comparisons between arms were made under the same bug. Found by a greedy-policy run (seed 5, 400 bars: 22 of 400 straight-at-the-mouse moves counted as away; 0 after the fix); regression test in `test_weights.q`.
+
 **Run 2026-11-08**, seeds 17–32, every arm paired by seed. Reports in `results/cr_report_20261108/` (`open_target.txt`, `open_compare.txt`, `open_spontaneity.txt`, `relearn.txt`, `guard.txt`); driver `scripts/experiments/catch_rate_experiment.sh 20261108`.
 
 ### 6.1 Open world, 10,000 bars (§0 condition 1)

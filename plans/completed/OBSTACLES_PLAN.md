@@ -82,6 +82,8 @@ Output wiring (angle is now the default); G.R5 two-timescale weights were tested
 
 ## 6. Results
 
+> **Bug fixed after these results (2026-12-13):** the direction reward judged a catch bar's move against the respawned mouse, so about one direct reward in eight (catches are ≈ 0.13 per bar) was rewarded or punished at random. Every result here that used direct rewards ran with the bug; arms without direct rewards (`--meta-only`) and scripted policies' learning are unaffected. Numbers aren't re-measured; comparisons between arms were made under the same bug. Found by a greedy-policy run (seed 5, 400 bars: 22 of 400 straight-at-the-mouse moves counted as away; 0 after the fix); regression test in `test_weights.q`.
+
 **The close-out (2026-11-03) and the verdicts are in [researchNotes/OBSTACLES_RESULTS.md](../../researchNotes/OBSTACLES_RESULTS.md)**, which supersedes the partial close-out table below. The sections below are the earlier results it builds on.
 
 ### Pilot (2026-10-29): `results/w_report_20261029.txt`

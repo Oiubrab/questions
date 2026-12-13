@@ -564,6 +564,8 @@ Other facts from the benchmark:
 
 ## 6. Results
 
+> **Bug fixed after these results (2026-12-13):** the direction reward judged a catch bar's move against the respawned mouse, so about one direct reward in eight (catches are ≈ 0.13 per bar) was rewarded or punished at random. Every result here that used direct rewards ran with the bug; arms without direct rewards (`--meta-only`) and scripted policies' learning are unaffected. Numbers aren't re-measured; comparisons between arms were made under the same bug. Found by a greedy-policy run (seed 5, 400 bars: 22 of 400 straight-at-the-mouse moves counted as away; 0 after the fix); regression test in `test_weights.q`.
+
 ### Phase 3 — controlled re-test (2026-10-24)
 
 **Setup:**

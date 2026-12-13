@@ -380,7 +380,10 @@ while[bar<=MAX_BARS;
     currDist: .vision.toroidalDist[catPos;mousePos;FIELD_SIZE];
 
     / ---- DIRECTION-BASED REWARD ----
-    desV: $[wrapWorld; .vision.torDelta[oldCat;mousePos;FIELD_SIZE]; mousePos-oldCat];
+    / Judged against the mouse the move was aimed at (targetPos, before the move): on a catch bar mousePos has
+    / already respawned, and judging against it rewarded or punished the catching move at random (fixed
+    / 2026-12-13; test: test_weights.q, greedy moves all count as towards)
+    desV: $[wrapWorld; .vision.torDelta[oldCat;targetPos;FIELD_SIZE]; targetPos-oldCat];
     desX: desV 0; desY: desV 1;
     desLen: .vision.norm (desX;desY);
     if[desLen>0.001;

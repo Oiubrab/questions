@@ -114,6 +114,9 @@ run "--seed 5 --bars 400 --wrap-world --policy greedy --output-dir ",dir,"greedy
 run "--seed 5 --bars 400 --wrap-world --policy random --output-dir ",dir,"rand";
 .t.ok["greedy in the open world heads at the mouse (alignment > 0.9)";0.9<sumOf["greedy";`meanAlignment]];
 .t.ok["random policy is near zero alignment";0.15>abs sumOf["rand";`meanAlignment]];
+/ The direction reward judges a move against the mouse it was aimed at: greedy moves all count as towards,
+/ catch bars included (before 2026-12-13 a catch bar was judged against the respawned mouse: 22 of 400 "away")
+.t.eq["greedy: every move counts as towards the mouse, catch bars included";(sumOf["greedy";`towards];sumOf["greedy";`away]);(sumOf["greedy";`totalMoves];0i)];
 .t.ok["scripted policies don't learn";(wi 0)~(get hsym `$dir,"greedy/weights_seed5.bin") 0];
 .t.eq["summary records noLearning for a scripted policy";sumOf["greedy";`noLearning];1b];
 run "--seed 5 --bars 400 --wrap-world --world rooms --output-dir ",dir,"rooms";
