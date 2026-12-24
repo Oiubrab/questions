@@ -66,7 +66,7 @@ if[not HIDDEN_REWARD in `cos`none; -2 "--hidden-reward must be cos or none"; exi
 efference: hasFlag "--efference"
 / --spontaneous (random resting activity) was removed on 2026-11-03 at the user's request: at P = 0.05 it
 / swamped vision (researchNotes/OBSTACLES_RESULTS.md). Its replacement, a sparse clock-like input at a
-/ fixed spot, is plans/future/METRONOME_PLAN.md. An old --spontaneous now aborts as an unknown flag.
+/ fixed spot, is METRONOME_PLAN.md (branch metronome). An old --spontaneous now aborts as an unknown flag.
 / G.3(c): break ties between output slots at random (otherwise the lowest slot wins, F11)
 randomTie: hasFlag "--random-tie"
 / W.5 harder goals, W.6 layout redraws, I.2/I.4 probes
