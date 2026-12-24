@@ -1,6 +1,6 @@
 # The world/brain interface
 
-**What this is.** Task G0.1 of [VIEWER_UPLIFT_PLAN.md](../plans/inProgress/VIEWER_UPLIFT_PLAN.md). The world is moving into Godot and q becomes only a brain (the user, 2026-12-13: "a brain only interacts with the world through inputs and outputs"). This note lists everything that crosses between world and brain in today's bar loop, says which side owns it, and gives the message schema. **Rewards don't change** (the user, 2026-12-13): where a reward rule reads world truth today, the world measures that value and sends it, and the brain applies the rule as it is. Rewards derived from the brain's own senses, and the user's reward from closing in and being close, are in [CREDIT_TRACE_PLAN.md](../plans/future/CREDIT_TRACE_PLAN.md) §2a. Line numbers are `q/programs/cat_mouse/bar_loop.q` on 2026-12-13.
+**What this is.** Task G0.1 of [VIEWER_UPLIFT_PLAN.md](../plans/current/VIEWER_UPLIFT_PLAN.md). The world is moving into Godot and q becomes only a brain (the user, 2026-12-13: "a brain only interacts with the world through inputs and outputs"). This note lists everything that crosses between world and brain in today's bar loop, says which side owns it, and gives the message schema. **Rewards don't change** (the user, 2026-12-13): where a reward rule reads world truth today, the world measures that value and sends it, and the brain applies the rule as it is. Rewards derived from the brain's own senses, and the user's reward from closing in and being close, are in [CREDIT_TRACE_PLAN.md](../plans/future/CREDIT_TRACE_PLAN.md) §2a. Line numbers are `q/programs/cat_mouse/bar_loop.q` on 2026-12-13.
 
 **Conventions used below.** Directions are in **angle order**, 0 E, 1 SE, 2 S, 3 SW, 4 W, 5 NW, 6 N, 7 NE (45k° from +x towards +y, with +y pointing down the screen as in Godot). Vision slices, touch cells and moves already use this order (BAR_STRUCTURE §2, §9).
 
@@ -51,17 +51,26 @@ JSON over WebSocket (D2). q serves; Godot connects. Every message has `t` (type)
 {"t":"senses","v":1,"tick":1234,
  "vision":3, "dogVision":-1, "visible":true,
  "whiskers":[0,0,1,0,0,0,0,0], "blocked":-1,
- "satiety":2.7, "ate":false, "bitten":false,
- "goal":1, "dist":31.2,
- "judged":{"bar":1229,"cos":0.97,"dist":26.4,"dogCos":null,"dogDist":null}}
+ "satiety":2.7, "goal":1, "dist":31.2}
 ```
 
 - `vision`, `dogVision`: the lit input column (after the world's eye permutation) or −1 when nothing is seen; `visible`: whether the mouse is in sight (the direct reward applies only then, by default).
 - `whiskers`: 1 where a wall is within reach; `blocked`: the direction the last applied move was blocked in, or −1.
-- `satiety`: the body's food store (D9); `ate`, `bitten`: events since the last snapshot.
+- `satiety`: the body's food store (D9).
 - `goal`: +1 chase, −1 flee (re-learning worlds; +1 otherwise).
-- `dist`: the true distance to the mouse now (today's `prevDist`, for the adaptive threshold).
-- `judged`: present on the tick a move was applied: which bar's move it was, the move's cosine to the mouse it was aimed at (today's `dotP`; the PG reward uses the same value), the distance after the move (today's `currDist`), and with a dog the move's cosine and distance to it. Measured by the world from its own state, exactly as `bar_loop.q` computes them today.
+- `dist`: the true distance to the mouse now (today's `prevDist`; the brain's adaptive threshold starts from the first one).
+
+**World → brain, the moment each happens** (events; changed in G1.1 from fields of the next `senses`, see §3):
+
+```json
+{"t":"ate","v":1,"bar":1229}
+{"t":"bitten","v":1,"bar":1229}
+{"t":"judged","v":1,"bar":1229,"cos":0.97,"dot":4.85,"dist":26.4,"dogCos":null,"dogDist":null}
+```
+
+- `ate`: the cat caught the mouse with this bar's move (sent before the mouse respawns). The brain records it for its catch rate and applies the catch boost.
+- `bitten`: the cat touched the dog (sent before the dog respawns). The brain applies the inverse boost.
+- `judged`: sent when a move has been applied (none when the cat didn't move): which bar's move it was; `cos`, the move's cosine to the mouse it was aimed at (today's `dotP`; the PG reward uses the same value; null when the cat was on the mouse); `dot`, the unnormalised move on that direction (the `--raw-dot-reward` baseline's `dotP`); `dist`, the distance after the move and any respawn (today's `currDist`); with a dog, `dogCos`, the move's cosine to the dog, and `dogDist`, the dog's distance before the move. Measured by the world from its own state, exactly as the single loop computed them.
 
 The brain never receives positions. The world-truth values are there because today's rules read them; replacing them with sensed ones is CREDIT_TRACE_PLAN §2a.
 
@@ -71,7 +80,8 @@ The brain never receives positions. The world-truth values are there because tod
 
 ## 3. Notes for the build
 
-- **Lockstep reproduces today.** With one tick per bar and the world waiting (`--lockstep`), each bar's `judged` values arrive with the next snapshot and are applied before the brain's next bar, which is today's order. In real time they can arrive bars later and are applied to the judged bar's routes from the history buffer.
-- **Order inside a world tick** (mouse step, apply move, catch, senses) must match `bar_loop.q` (mouse step before vision; move, catch and respawn after the brain's decision; the direction reward judged against the mouse the move was aimed at) so the lockstep baseline matches the internal world.
+- **Lockstep reproduces today.** With one tick per bar and the world waiting (`--lockstep`), each bar's events arrive before the brain's next bar, which is today's order. In real time they can arrive bars later and are applied to the judged bar's routes from the history buffer.
+- **Why the events are their own messages (G1.1).** The reward rules draw random numbers (the noise on each reward), and so do the respawns. In the single loop the draws were interleaved: catch boost, mouse respawn, dog-contact boost, dog respawn, dog-approach punishment, direct reward. Sending `ate` and `bitten` before the respawns and `judged` after the move keeps that order in the internal world, so the split is byte-identical to the single loop (checked on 22 configurations). Godot's world has its own random numbers, so this only matters in q.
+- **Order inside a world tick** (mouse step, apply move, catch, senses) must match `world_side.q` (mouse step before vision; move, catch and respawn after the brain's decision; the direction reward judged against the mouse the move was aimed at) so the lockstep baseline matches the internal world.
 - **Satiety on world time** (D9) is identical to today at one tick per bar.
 - **The bug fixed on 2026-12-13** (a catch bar's move judged against the respawned mouse) came out of this inventory; `judged.cos` is defined against the mouse the move was aimed at.

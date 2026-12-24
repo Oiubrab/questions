@@ -37,7 +37,9 @@
 │   │   │   ├── config.q         #   command-line flags: parse, validate, defaults
 │   │   │   ├── params.q         #   constants, RNG seed, output wiring, walls, viewer
 │   │   │   ├── state.q          #   brains, history, warm start, lesions, positions, counters, per-bar helpers
-│   │   │   ├── bar_loop.q       #   the bar loop: world, vision, touch, brain steps, rewards, move, catch, log
+│   │   │   ├── world_side.q     #   the world's part of a bar: tick (senses out), apply a move (catch, respawn, judged)
+│   │   │   ├── brain_side.q     #   the brain's part: senses in, propagation, learning, move out; the world's events
+│   │   │   ├── bar_loop.q       #   the bar loop: passes the messages between the two sides, logs
 │   │   │   └── outputs.q        #   end of run: CSVs, weights file, summary, logs
 │   │   ├── analysis/            # Read finished runs in results/ (arguments are arm directories)
 │   │   │   ├── compare.q        # Paired multi-seed comparison of experiment arms
@@ -102,9 +104,10 @@
 │   └── e2e/                     # Firefox end-to-end tests; run_e2e.sh starts everything (live, or `compare`)
 ├── results/                     # Run outputs (gitignored)
 ├── plans/
-│   ├── inProgress/
+│   ├── current/
 │   │   └── VIEWER_UPLIFT_PLAN.md  # The world in Godot (also the viewer), the brain in q, meeting at senses and moves
 │   ├── future/
+│   │   ├── IMITATION_PLAN.md    # A question: learning from a person driving the cat
 │   │   ├── METRONOME_PLAN.md    # A sparse clock-like internal input at a fixed spot (replaces --spontaneous)
 │   │   ├── EVOLUTION_PLAN.md    # An evolutionary search over the setup: genome of settings, then structure; fitness on shared seeds
 │   │   ├── PARAMETERS_PLAN.md   # Removing hard-coded values: a parameter registry with defaults in config files

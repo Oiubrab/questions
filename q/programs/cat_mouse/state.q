@@ -82,7 +82,7 @@ if[worldOn;
   if[.world.inWall[WT;mousePos;2f]; mousePos: .world.clearPos[WT;2f;{FIELD_SIZE*2?1f}]];
   if[.world.inWall[WT;catPos;2f]; catPos: .world.clearPos[WT;2f;ringPos[mousePos;FIELD_SIZE]]]]
 prevDist: .vision.toroidalDist[catPos;mousePos;FIELD_SIZE]
-bestDist: prevDist
+bestDist: 0n     / the brain's: set from the first senses message's distance (brainBar)
 / W.5: extra mice and the dog are placed from a seed of their own, so one mouse leaves the run unchanged
 mice: enlist mousePos; mouseIdx: 0
 if[(NMICE>1i)|distractor;
@@ -96,7 +96,6 @@ if[logState; stBr: (MAX_BARS;ROWS*COLS)#0i; stInc: (MAX_BARS;ROWS*COLS)#0i; stSe
 / ================================================================
 / ANTI-OSCILLATION STATE
 / ================================================================
-movHist: 10#0i; movHistIdx: 0i
 adaptThresh: 0.7; THRESH_MIN: 0.6; THRESH_MAX: 0.85
 lastRewDir: 0i; momStreak: 0i
 barsSinceProgress: 0i; PROGRESS_INTERVAL: 50i
@@ -111,6 +110,9 @@ barMicros: MAX_BARS#0n   / --timing-log: each bar's wall-clock time
 wVis: MAX_BARS#1b; wSince: MAX_BARS#0i; wBlocked: MAX_BARS#0b; wCaught: MAX_BARS#0b
 sinceSeen: 0i; lastSeenDir: 0Ni; visible: 1b; blocked: 0b
 lastMoveSlot: 0Ni                             / for --efference
+/ The brain's copy of what this bar's senses said (brain_side.q), and whether a catch is waiting for the judged move
+bGoal: 1f; bVisible: 1b; bVision: -1i; bDogVision: -1i; bAte: 0b
+wMoveDist: 0i                                 / the world's: the move it applied this bar (1 for a scripted policy)
 lastBlockedDir: 0Ni                           / touch: angle index of last bar's blocked move (or null)
 / Satiety (the meta-brain's input; .brain.satietyInput): a leaky store of food, +1 per catch,
 / decaying with a ~RATE_WINDOW-bar time constant. The cat starts starving.

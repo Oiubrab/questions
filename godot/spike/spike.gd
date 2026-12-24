@@ -1,6 +1,6 @@
 extends Node
 ## Viewer plan G0.2 spike: a stand-in world that ticks in real time and applies the q brain's moves. It never waits
-## for the brain: a tick in which no move has arrived leaves the cat where it is (plans/inProgress/VIEWER_UPLIFT_PLAN.md
+## for the brain: a tick in which no move has arrived leaves the cat where it is (plans/current/VIEWER_UPLIFT_PLAN.md
 ## §4). The brain asks for senses when it is free (each move is a request; "ready" is the first) and gets the
 ## newest snapshot: at once if a tick newer than the last one sent exists, otherwise at the next tick.
 ##

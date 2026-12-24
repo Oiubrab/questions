@@ -119,11 +119,13 @@
 \l q/modules/brain/modular.q
 
 / ================================================================
-/ The run, in five parts (q/programs/cat_mouse/). All state is global, so loading them in order is the
+/ The run, in seven parts (q/programs/cat_mouse/). All state is global, so loading them in order is the
 / same as one script; a runtime error stops the whole load with the failing part and line in the trace.
 / ================================================================
 \l q/programs/cat_mouse/config.q
 \l q/programs/cat_mouse/params.q
 \l q/programs/cat_mouse/state.q
+\l q/programs/cat_mouse/world_side.q
+\l q/programs/cat_mouse/brain_side.q
 \l q/programs/cat_mouse/bar_loop.q
 \l q/programs/cat_mouse/outputs.q

@@ -1,5 +1,5 @@
 ; Engine configuration file (Godot 4). The world of the cat-and-mouse simulation; the brain is the q process.
-; See plans/inProgress/VIEWER_UPLIFT_PLAN.md.
+; See plans/current/VIEWER_UPLIFT_PLAN.md.
 
 config_version=5
 
