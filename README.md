@@ -6,7 +6,7 @@ The project also asks a research question about *how* rewards should be delivere
 
 > **Goal:** the cat reliably learns to head towards the mouse, and then finds it when it can't see it. Progress (16 seeds × 20,000 decisions, the current defaults): mean move alignment with the mouse direction is **0.68** (0 is random, ~0.90 is the best possible), against 0.41 with the original rewards and wiring. Every seed learns, typically within ~540 decisions. 7 of 16 seeds reach alignment 0.7 by 10,000 decisions; the target is 14 of 16. See the [revival plan](plans/completed/REVIVAL_PLAN.md) §0 and §6.
 >
-> **Status (October 2026):** revived after a pause. A full audit found and fixed serious bugs and re-ran the project's main experiment under controlled conditions; the headline result in earlier versions of this README did not hold up. That revival is complete ([REVIVAL_PLAN.md](plans/completed/REVIVAL_PLAN.md)). The active work is [obstacles and a hidden mouse](plans/completed/OBSTACLES_PLAN.md); a [3D world and 3D brain](plans/future/3D_PLAN.md) is planned.
+> **Status (October 2026):** revived after a pause. A full audit found and fixed serious bugs and re-ran the project's main experiment under controlled conditions; the headline result in earlier versions of this README did not hold up. That revival is complete ([REVIVAL_PLAN.md](plans/completed/REVIVAL_PLAN.md)). The active work is [obstacles and a hidden mouse](plans/completed/OBSTACLES_PLAN.md); a 3D world and 3D brain is planned (branch `3d`).
 
 ---
 
@@ -148,8 +148,7 @@ See [scripts/experiments/META_EXPERIMENT_README.md](scripts/experiments/META_EXP
 |---|---|
 | [OBSTACLES_RESULTS.md](researchNotes/OBSTACLES_RESULTS.md) | **Read first:** what every element did in every world, what to keep, what to do next |
 | [OBSTACLES_PLAN.md](plans/completed/OBSTACLES_PLAN.md) | The completed obstacles plan: harder worlds, a hidden mouse, internal-structure probes |
-| [VISION_PLAN.md](plans/future/VISION_PLAN.md), [VIEWER_UPLIFT_PLAN.md](plans/current/VIEWER_UPLIFT_PLAN.md), [PARAMETERS_PLAN.md](plans/future/PARAMETERS_PLAN.md), [METRONOME_PLAN.md](plans/future/METRONOME_PLAN.md), [EVOLUTION_PLAN.md](plans/future/EVOLUTION_PLAN.md), [CELL_NETWORK_PLAN.md](plans/future/CELL_NETWORK_PLAN.md) | Future plans: richer vision, the world in a Godot game (also the viewer) with q as the brain, no hard-coded values, a clock-like internal input, an evolutionary search over the setup, a brain built from many small cells |
-| [3D_PLAN.md](plans/future/3D_PLAN.md) | Future plan: a 3D world and brain, and the substrate research it builds on |
+| Plans not yet completed | Each has its own branch, with the plan in `plans/current/`: `godot-world` (in progress: the world in a Godot game, also the viewer, with q as the brain), `credit-trace` (rewards that follow the energy), `vision` (richer vision), `parameters` (no hard-coded values), `metronome` (a clock-like internal input), `imitation` (learning from a person's moves), `evolution` (an evolutionary search over the setup), `cell-network` (a brain built from many small cells), `3d` (a 3D world and brain, and the substrate research it builds on) |
 | [REVIVAL_PLAN.md](plans/completed/REVIVAL_PLAN.md) | The completed revival: design intent, audit findings, fixes, every result so far |
 | [KX_DASHBOARDS_PLAN.md](plans/completed/KX_DASHBOARDS_PLAN.md) | The completed live viewer and the side-by-side run comparison |
 | [THEORY.md](researchNotes/THEORY.md) | The mathematics: the brain as a Markov chain, learning as a reinforced urn, memory and reward arithmetic, testable predictions |

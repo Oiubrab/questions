@@ -104,16 +104,7 @@
 │   └── e2e/                     # Firefox end-to-end tests; run_e2e.sh starts everything (live, or `compare`)
 ├── results/                     # Run outputs (gitignored)
 ├── plans/
-│   ├── current/
-│   │   └── VIEWER_UPLIFT_PLAN.md  # The world in Godot (also the viewer), the brain in q, meeting at senses and moves
-│   ├── future/
-│   │   ├── IMITATION_PLAN.md    # A question: learning from a person driving the cat
-│   │   ├── METRONOME_PLAN.md    # A sparse clock-like internal input at a fixed spot (replaces --spontaneous)
-│   │   ├── EVOLUTION_PLAN.md    # An evolutionary search over the setup: genome of settings, then structure; fitness on shared seeds
-│   │   ├── PARAMETERS_PLAN.md   # Removing hard-coded values: a parameter registry with defaults in config files
-│   │   ├── VISION_PLAN.md       # Seeing walls and other objects (colour, depth, motion) without flooding the sight brain
-│   │   ├── CELL_NETWORK_PLAN.md # Today's grid as one cell; a brain of ~100 such cells joined by links that learn
-│   │   └── 3D_PLAN.md           # A 3D world and brain, plus the carried substrate research
+│   ├── current/                 # The one plan this branch is for (absent on main; the branches are listed in CLAUDE.md)
 │   └── completed/
 │       ├── OBSTACLES_PLAN.md    # Harder worlds, the hidden mouse, internal-structure probes (2026-10-29 to 11-03)
 │       ├── REVIVAL_PLAN.md      # The 2026-10 revival: design intent, findings F1–F22, results, log

@@ -5,7 +5,7 @@
 - **Kept, and now the defaults:** cosine reward (G.3a), reward scale 0.25 (G.3b), hebb 250 (G.R3), wrapped world (§7 decision 1), angle output wiring (§7 decision 6), the satiety meta-brain (§2 point 9).
 - **Tested and not kept:** policy-gradient update and reward baseline (G.R1/G.R2), narrower weight range (G.R4), two-timescale weights (G.R5), random tie-break (G.3c), efference copy (W.1b).
 - **Retired by the user:** G.R6 and Phase 5 (they would replace the satiety reward).
-- **Moved on:** Phase W and Phase I → `plans/completed/OBSTACLES_PLAN.md`; Phase S S.3b–S.7, M.6, P.5 and W.7 → `plans/future/3D_PLAN.md`.
+- **Moved on:** Phase W and Phase I → `plans/completed/OBSTACLES_PLAN.md`; Phase S S.3b–S.7, M.6, P.5 and W.7 → `3D_PLAN.md` (branch `3d`).
 
 See the checkboxes and the Progress Log at the bottom.
 
@@ -420,7 +420,7 @@ Work in order. Each change must beat the current baseline in a paired experiment
 **Moved to [plans/completed/OBSTACLES_PLAN.md](../completed/OBSTACLES_PLAN.md) on 2026-10-29**, with the user's agreement, as the revival plan closed. That plan holds the full task text, the world code description, the pilot results and the decisions (reward while hidden, getting unstuck, where the meta-brain's output enters, senses).
 - [x] **W.0–W.6** moved to the obstacles plan (W.0–W.3 partly done there: world module, scripted baselines, pilot). *(2026-10-29)*
 - [x] **W.1b** internal input: the satiety meta input is built into the default (§2 point 9); `--efference` measured and not kept; `--spontaneous` carried to the obstacles plan. *(2026-10-29)*
-- [x] **W.7** (3D) moved to [plans/future/3D_PLAN.md](../future/3D_PLAN.md). *(2026-10-29)*
+- [x] **W.7** (3D) moved to `3D_PLAN.md` (branch `3d`). *(2026-10-29)*
 - [x] **I.1–I.5** moved to the obstacles plan. *(2026-10-29)*
 
 ### Phase 4 — Reward-dynamics hygiene
@@ -461,14 +461,14 @@ This phase was chosen by the user (§7 decision 5). It doesn't modify `cat_mouse
   - **route sharpness** = average max choice probability over all (cell, inDir);
   - **route turnover** = fraction of (cell, inDir) whose strongest route changed since the last sample (reorganisation).
 - [x] **S.3** Sweep 1 — closed system with no input. Which settings give activity that persists, isn't jammed, and builds routes that also turn over? Is F19's left pile caused by processing order? *(2026-10-24: done. 147 runs in 171 s; `results/lab/s3/report.txt`. Results are in §6 under "Phase S". Two report bugs were fixed: names with dots were skipped, and `cols` as a column name.)*
-- [x] **S.3b** Reorganisation. In S.3, route turnover in the structured configs (≈0.003–0.008 per 50 steps) sits at the noise floor that decay alone produces (hebb-0 runs: ≈0.004–0.014). So structures form but **don't break down and reorganise** (design intent, point 2). *(2026-10-29: moved to [plans/future/3D_PLAN.md](../future/3D_PLAN.md) as A.1, with the user's agreement: the 3D work starts in the same lab)*
+- [x] **S.3b** Reorganisation. In S.3, route turnover in the structured configs (≈0.003–0.008 per 50 steps) sits at the noise floor that decay alone produces (hebb-0 runs: ≈0.004–0.014). So structures form but **don't break down and reorganise** (design intent, point 2). *(2026-10-29: moved to `3D_PLAN.md` (branch `3d`) as A.1, with the user's agreement: the 3D work starts in the same lab)*
   - Sweep decay strength and interval against `hebb` (e.g. decay every 5–60 steps; hebb 100–1000) on the two middle-regime configs.
   - Target: persistence still well above churn (~0.3–0.8) *and* turnover clearly above the noise floor.
   - Needs a `--decay-rate` option. Decay is currently fixed at ×0.98–0.995.
-- [x] **S.4** Perturbation response for promising configs. Run twin copies with identical randomness, poke one, and track how the difference evolves: it dies out (forgets), stays bounded, or spreads. This is the "input churns through it" property. *(2026-10-29: moved to [plans/future/3D_PLAN.md](../future/3D_PLAN.md) as A.2, with the user's agreement: the 3D work starts in the same lab)*
-- [x] **S.5** Open system: input injection plus a thermostat (set-point drain), and a non-destructive output readout. *(2026-10-29: moved to [plans/future/3D_PLAN.md](../future/3D_PLAN.md) as A.3, with the user's agreement: the 3D work starts in the same lab)*
-- [x] **S.6** Two coupled substrates: one sets the other's reward, and gets a basic reward itself (design intent, point 5). *(2026-10-29: moved to [plans/future/3D_PLAN.md](../future/3D_PLAN.md) as A.4, with the user's agreement: the 3D work starts in the same lab)*
-- [x] **S.7** **User decision:** what to port back into `cat_mouse.q`, then re-run Phase 3-style controls. *(2026-10-29: moved to [plans/future/3D_PLAN.md](../future/3D_PLAN.md) as A.5, with the user's agreement: the 3D work starts in the same lab)*
+- [x] **S.4** Perturbation response for promising configs. Run twin copies with identical randomness, poke one, and track how the difference evolves: it dies out (forgets), stays bounded, or spreads. This is the "input churns through it" property. *(2026-10-29: moved to `3D_PLAN.md` (branch `3d`) as A.2, with the user's agreement: the 3D work starts in the same lab)*
+- [x] **S.5** Open system: input injection plus a thermostat (set-point drain), and a non-destructive output readout. *(2026-10-29: moved to `3D_PLAN.md` (branch `3d`) as A.3, with the user's agreement: the 3D work starts in the same lab)*
+- [x] **S.6** Two coupled substrates: one sets the other's reward, and gets a basic reward itself (design intent, point 5). *(2026-10-29: moved to `3D_PLAN.md` (branch `3d`) as A.4, with the user's agreement: the 3D work starts in the same lab)*
+- [x] **S.7** **User decision:** what to port back into `cat_mouse.q`, then re-run Phase 3-style controls. *(2026-10-29: moved to `3D_PLAN.md` (branch `3d`) as A.5, with the user's agreement: the 3D work starts in the same lab)*
 
 ### Phase M — Mathematical theory (user request, 2026-10-24)
 [THEORY.md](../../researchNotes/THEORY.md) is the reference. Every claim in it is tagged Derived / Verified / Consistent / Prediction / Conjecture. `q/programs/analysis/theory_checks.q` reproduces every Verified number.
@@ -1169,5 +1169,5 @@ Moved with Phase W: full tables in the [obstacles plan](../completed/OBSTACLES_P
 - **P.7** profiled (≈1.2 ms/bar; propagation ~half); P.6 measured negligible; P.5 moved to the 3D plan.
 - **Dashboards V3.1/V3.2** built: Cat Brain Compare (two replayed runs side by side, route maps from weights), with a Firefox e2e test.
 - **Valves 2/3** removed from the docs, and their dead code (`.brain.leftwardPull`, `.dirs.hBias`) deleted.
-- New plans: `plans/completed/OBSTACLES_PLAN.md` (active) and `plans/future/3D_PLAN.md`. This plan and the dashboards plan moved to `plans/completed/`. CLAUDE.md, README and the research notes updated.
+- New plans: `plans/completed/OBSTACLES_PLAN.md` (active) and `3D_PLAN.md` (branch `3d`). This plan and the dashboards plan moved to `plans/completed/`. CLAUDE.md, README and the research notes updated.
 
