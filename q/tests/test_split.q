@@ -16,7 +16,7 @@
 globalsOf:{[f] v: value f; g: v 3; inner: v where 100h=type each v; distinct g,raze .z.s each inner}
 
 WORLD_FNS: `worldTick`worldApply
-BRAIN_FNS: `brainBar`brainSense`brainThink`brainLearn`brainAct`brainOnAte`brainOnBitten`brainOnJudged`brainDirect
+BRAIN_FNS: `brainBar`brainSense`brainThink`brainLearn`brainAct`brainHear`brainOnAte`brainOnBitten`brainOnJudged`brainDirect`boostSlots
 / shared settings: the run's length and epochs, and the width of the vision input (one column per slice);
 / toBrain is the world's channel to the brain
 SHARED: `MAX_BARS`EPOCH_SIZE`IN_LEN

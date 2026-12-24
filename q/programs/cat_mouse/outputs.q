@@ -1,65 +1,12 @@
-/ cat_mouse.q part: end of run: CSVs, weights file, summary, logs
+/ cat_mouse.q part: end of run, with the internal world: simulation log, summary, world logs
 / Loaded by q/programs/cat_mouse.q (run from the repo root); not a standalone program. The run's state is global,
 / so the parts share variables exactly as the single script did.
 
 / ================================================================
-/ SAVE FINAL EPOCH
-/ ================================================================
-/ Always save (previously skipped when the last epoch had 0 catches, losing its move counts)
-epochCatches[currentEpoch]: catchesThisEpoch;
-epochTowards[currentEpoch]: towardsEpoch;
-epochAway[currentEpoch]: awayEpoch;
-epochPerp[currentEpoch]: perpEpoch;
-
-/ ================================================================
 / SAVE RESULTS (kdb-x tables → CSV)
 / ================================================================
-/ Helper: write table t to file dir/name.csv
-saveCsv:{[dir;name;t] (hsym `$":",dir,name) 0: csv 0: t}
-
 / Simulation log (bar-by-bar timeseries — kdb-x native table)
 saveCsv[outputDir;"simulation_log.csv";simLog]
-
-/ Brain state (row-major order matching raze prim`br)
-brState: flip `row`col`state!
-  (`int$raze {COLS # x} each `int$til ROWS;
-   `int$raze ROWS # enlist `int$til COLS;
-   raze prim`br)
-saveCsv[outputDir;"brain_state.csv";brState]
-
-/ Synapse state (max strength across incoming directions for each connection)
-synRows: raze {[r]
-  raze {[r;c]
-    {[r;c;d]
-      nr:r+`int$.dirs.dr[d]; nc:c+`int$.dirs.dc[d];
-      sc: (prim`syns)[r;c];
-      valid: ((nr>=0i)&(nr<ROWS)&(nc>=0i)&(nc<COLS)) | (r=ROWS-1i)&(nr=ROWS);
-      if[valid;
-        maxStr: max sc[;d];                        / max over incoming directions
-        domInDir: `int$ 1+first where sc[;d]=maxStr;
-        enlist `from_row`from_col`to_row`to_col`strength`dom_in_dir!(r;c;nr;nc;maxStr;domInDir)]
-    } each til 8i}[r;] each til COLS
-  } each til ROWS
-/ Filter out :: (null) entries from invalid directions, build table from row-dicts
-synRows: synRows where 99h = type each synRows;
-synState: flip (flip synRows)
-saveCsv[outputDir;"synapse_state.csv";synState]
-
-/ Meta-brain state (row-major order matching raze metaBr`br)
-metaBrState: flip `row`col`state!
-  (`int$raze {META_COLS # x} each `int$til META_ROWS;
-   `int$raze META_ROWS # enlist `int$til META_COLS;
-   raze metaBr`br)
-saveCsv[outputDir;"meta_brain_state.csv";metaBrState]
-
-/ ================================================================
-/ SAVE BINARY WEIGHTS (kdb-x serialization — loads with get)
-/ ================================================================
-weightPath: hsym `$":",outputDir,"weights_seed",(string userSeed),".bin"
-histDisk: .syn.sparseHistToDense[hist;ROWS;COLS];
-weightPath set (prim`syns; metaBr`syns; prim`br; prim`inc0; prim`inc1;
-                metaBr`br; metaBr`inc0; metaBr`inc1; histDisk; histIdx),$[twoTS; enlist slowM; ()]
-show "Binary weights saved to: ",string weightPath
 
 / ================================================================
 / SUMMARY OUTPUT
@@ -72,9 +19,10 @@ show "Catch rate per bar: ",string `float$catchesCount % MAX_BARS
 / numEpochs+1 slots: full epochs 0..numEpochs-1, plus partial final epoch at slot numEpochs.
 / Keep only epochs that actually ran; `bars` is the epoch length (the last may be partial).
 nRun: (MAX_BARS+EPOCH_SIZE-1i) div EPOCH_SIZE
+perEpoch:{(numEpochs+1i)#x,(numEpochs+1i)#0i}
 epochSummary: nRun#([] epoch:1i+til numEpochs+1i;
                bars:`int$EPOCH_SIZE & MAX_BARS-EPOCH_SIZE*til numEpochs+1i;
-               catches:epochCatches; towards:epochTowards; away:epochAway; perp:epochPerp;
+               catches:perEpoch epochCatches; towards:perEpoch epochTowards; away:perEpoch epochAway; perp:perEpoch epochPerp;
                meanAlignment:epochAlignSum%epochAlignCount)
 show "=== TEMPORAL LEARNING (EPOCH BREAKDOWN) ==="
 show epochSummary
@@ -120,15 +68,6 @@ summary: enlist `seed`bars`directRewards`metaRewards`ablateMeta`noLearning`weigh
   avg wBlocked where 0i<simLog`moveDist; $[any wCaught; `float$med deltas 0,1+where wCaught; 0n];
   efference; avg `float$satCells; randomTie; MOUSE_STEP; FIELD_SIZE; twoTS; TAU_FAST; TAU_SLOW; $[MODULAR; `modular; `single]; $[MODULAR; CENTRAL_ROWS; 0Ni]; MODULAR & not noTouch; $[MODULAR; META_ENTRY; `right]; NMICE; evasive; distractor; dogContacts; LAYOUT_EVERY; `$"|" sv string .brain.SAT_EDGES; PUNISH_CALLS; STRAT_GATE; FLOOR; DECAY_MULT; STEPS_PER_BAR; DEPTH_ACTIVE; DEPTH_GAMMA)
 saveCsv[outputDir;"summary.csv";summary]
-/ Phase D: each primary row's signal strength a_r (top row first) at every measurement (CONSTANT_SCALING.md §10)
-if[DEPTH_ACTIVE & count depthLog;
-  depthT: flip (`bar,`$"a",/:string til ROWS)!flip depthLog;
-  depthT: update `int$bar from depthT;
-  saveCsv[outputDir;"depth_log.csv";depthT]]
-
-/ Viewer plan §4.1: per-bar compute time (the whole bar in this process: today's internal world, the brain and learning)
-if[timingLog; saveCsv[outputDir;"timing_log.csv";([] bar:1i+til MAX_BARS; micros:barMicros)]]
-
 / G.4 re-learning outputs: the per-bar goal-alignment log and one metrics row per block
 / (row 0 = learning the first world from scratch; later rows = each switch)
 if[relearn;
@@ -139,8 +78,6 @@ if[relearn;
   -1 "=== RE-LEARNING SWITCHES (G.4) ===";
   show switchesT]
 / Phase W per-bar record: visibility, bars since the mouse was last seen, blocked moves, catches
-if[logState;
-  (hsym `$outputDir,"state_log.bin") set `bar`visible`sinceSeen`lastSeen`br`inc0!(1i+til MAX_BARS;wVis;wSince;stSeen;stBr;stInc)]
 if[wActive;
   worldLog: ([] bar:1i+til MAX_BARS; visible:wVis; sinceSeen:wSince; moved:0i<simLog`moveDist;
     blocked:wBlocked; alignment:simLog`alignment; caught:wCaught);

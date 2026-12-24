@@ -22,6 +22,9 @@
 / judges it against the mouse it was aimed at (bar_loop.q). All three digests below
 / changed with it. Verified first: with direct rewards off (--meta-only, seed 42, 2000 bars) weights and simulation log
 / are byte-identical before and after, so only the direct reward changed.
+/ Updated 2026-12-24 (viewer plan G1.2): world and brain draw from random streams of their own (q/modules/brain/rng.q), so a
+/ brain replayed from its senses draws what it drew beside its world. Verified first: with --shared-rng the new code is
+/ byte-identical to the old on 24 configurations (every output file), and gives all three previous digests below.
 / Run from repo root: q q/tests/test_golden.q
 
 \l q/tests/harness.q
@@ -30,6 +33,12 @@
 dir: "results/_test_golden/";
 system "rm -rf ",dir;
 run:.t.run
+/ digest of the final state a run with these flags saves
+digestOf:{[f]
+  run "--seed 42 --bars 300 ",f," --output-dir ",dir;
+  payloadPath 1: -8! get hsym `$dir,"weights_seed42.bin";
+  d: 32#first system "md5sum ",dir,"state.serialized";
+  system "rm -rf ",dir; d}
 run "--seed 42 --bars 300 --output-dir ",dir;
 state: get hsym `$dir,"weights_seed42.bin";
 payloadPath: hsym `$dir,"state.serialized";
@@ -39,16 +48,12 @@ md5Path: hsym `$dir,"state.md5";
 md5Output: system "md5sum ",dir,"state.serialized";
 .t.ok["md5sum produced output";count md5Output];
 digest: 32#first md5Output;
-.t.eq["seed 42 300-bar final state matches golden MD5";digest;"ffbee86cc7c467840d7962df191bd156"];
+.t.eq["seed 42 300-bar final state matches golden MD5";digest;"4fc15a8a2e3a772da234b113420b8656"];
 system "rm -rf ",dir;
+/ The default before the streams were split
+.t.eq["--shared-rng reproduces the previous default's golden MD5";digestOf "--shared-rng";"ffbee86cc7c467840d7962df191bd156"];
 / The pre-2026-12-13 default (Phase R), restored by --depth-scaling off
-run "--seed 42 --bars 300 --depth-scaling off --output-dir ",dir;
-payloadPath 1: -8! get hsym `$dir,"weights_seed42.bin";
-.t.eq["--depth-scaling off reproduces the Phase R default's golden MD5 (with the 2026-12-13 fix)";32#first system "md5sum ",dir,"state.serialized";"e547679a5c68190223e2d7505e4e46de"];
-system "rm -rf ",dir;
+.t.eq["--depth-scaling off reproduces the Phase R default's golden MD5 (with the 2026-12-13 fix)";digestOf "--shared-rng --depth-scaling off";"e547679a5c68190223e2d7505e4e46de"];
 / The pre-2026-11-08 default, restored by flags
-run "--seed 42 --bars 300 --depth-scaling off --punish-calls legacy --floor 25 --decay-mult 1 --output-dir ",dir;
-payloadPath 1: -8! get hsym `$dir,"weights_seed42.bin";
-.t.eq["legacy flags reproduce the previous default's golden MD5 (with the 2026-12-13 fix)";32#first system "md5sum ",dir,"state.serialized";"8a60b9062a8c8e9d93fa63b272226649"];
-system "rm -rf ",dir;
+.t.eq["legacy flags reproduce the default before that (with the 2026-12-13 fix)";digestOf "--shared-rng --depth-scaling off --punish-calls legacy --floor 25 --decay-mult 1";"8a60b9062a8c8e9d93fa63b272226649"];
 .t.done[];

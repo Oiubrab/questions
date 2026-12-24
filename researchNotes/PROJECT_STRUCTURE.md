@@ -16,6 +16,8 @@
 │   │   │   │                    #          overflow capture, pressure, drain
 │   │   │   ├── brain_engine.q   # .engine — initSystem (state dict), runCycle
 │   │   │   │                    #           (runCycleSimple, used for the meta-brain, is identical)
+│   │   │   ├── rng.q            # .rng — separate random streams for the world and the brain
+│   │   │   ├── wire.q           # .wire — the messages between world and brain as JSON (sense tape, WebSocket)
 │   │   │   └── modular.q        # .mod — modular brain: split/stack the sight, touch and central brains, transfers, lesions
 │   │   ├── world/               # The environment the cat lives in
 │   │   │   ├── vision.q         # .vision — norm/dot helpers, vision slice, toroidal distance,
@@ -32,15 +34,20 @@
 │   │   └── viz/
 │   │       └── viz.q            # .viz — opt-in async publisher for the live viewer (--viz-port)
 │   ├── programs/                # Things you run: q q/programs/<path>.q [args] < /dev/null
-│   │   ├── cat_mouse.q          # The simulation's entry point: flag documentation, module loads, then the five parts
+│   │   ├── cat_mouse.q          # The simulation's entry point: flag documentation, module loads, then the parts
 │   │   ├── cat_mouse/           # The parts, loaded in this order (all run state is global, so they share variables)
 │   │   │   ├── config.q         #   command-line flags: parse, validate, defaults
 │   │   │   ├── params.q         #   constants, RNG seed, output wiring, walls, viewer
-│   │   │   ├── state.q          #   brains, history, warm start, lesions, positions, counters, per-bar helpers
+│   │   │   ├── state.q          #   the brain's state: brains, history, warm start, lesions, counters
+│   │   │   ├── world_state.q    #   the internal world's state: positions, satiety, per-bar record, simulation log, helpers
 │   │   │   ├── world_side.q     #   the world's part of a bar: tick (senses out), apply a move (catch, respawn, judged)
 │   │   │   ├── brain_side.q     #   the brain's part: senses in, propagation, learning, move out; the world's events
-│   │   │   ├── bar_loop.q       #   the bar loop: passes the messages between the two sides, logs
-│   │   │   └── outputs.q        #   end of run: CSVs, weights file, summary, logs
+│   │   │   ├── common.q         #   prints the settings; the sense tape; one bar of the brain (every kind of run)
+│   │   │   ├── bar_loop.q       #   the bar loop with the internal world: passes the messages between the two sides, logs
+│   │   │   ├── tape_loop.q      #   … or from a sense tape, with no world (--senses-from)
+│   │   │   ├── socket_loop.q    #   … or for a world in another process, over a WebSocket (--external-world)
+│   │   │   ├── brain_outputs.q  #   end of run, the brain's files: weights, final states, its logs
+│   │   │   └── outputs.q        #   end of run, with the internal world: simulation log, summary, world logs
 │   │   ├── analysis/            # Read finished runs in results/ (arguments are arm directories)
 │   │   │   ├── compare.q        # Paired multi-seed comparison of experiment arms
 │   │   │   ├── target_report.q  # §0 target: last-epoch alignment per seed, seeds ≥ 0.7, paired CIs (catch-rate plan)
@@ -53,6 +60,7 @@
 │   │   │   ├── trace.q          # Energy-lineage probe: replays a brain, follows every unit to its exit slot (CREDIT_ASSIGNMENT.md)
 │   │   │   └── theory_checks.q  # Reproduces every verified number in THEORY.md
 │   │   ├── godot/
+│   │   │   ├── tape_client.q    # Plays a sense tape to the brain over its socket (stands in for the Godot world)
 │   │   │   └── spike_brain.q    # Viewer plan G0.2: a stand-in brain for the Godot world (WebSocket, JSON)
 │   │   ├── lab/
 │   │   │   ├── substrate_lab.q  # Substrate lab: the energy rule alone, with dynamics metrics
@@ -62,7 +70,8 @@
 │   │       │                    #   route maps from saved weights (KX Dashboards)
 │   │       └── viz_spike.q      # Dashboards feasibility spike (synthetic data)
 │   └── tests/                   # test_<topic>.q, one flat folder so run_all.sh finds them
-│       ├── run_all.sh           # Runs every test_*.q; exit 1 on any failure
+│       ├── run_all.sh           # Runs every test_*.q, several at a time (JOBS); exit 1 on any failure
+│       ├── flags_common.q       # Shared by test_weights.q and test_flags_*.q: the reference runs and readers
 │       ├── harness.q            # Shared assertions (.t.eq / .t.near / .t.ok / .t.done) and .t.run (run cat_mouse.q)
 │       ├── test_trinary.q       # Constants and shift
 │       ├── test_geometry.q      # Distances, vision slices, dot sign, history indexing
@@ -75,7 +84,13 @@
 │       ├── test_substrate.q     # .sub matches .brain bit for bit by default; conserves under all settings
 │       ├── test_scaling.q       # .scale: exit-share chain matches .theory; the rules give today's constants
 │       ├── test_viz.q           # Viewer off = identical run; dead viewer tolerated; ring buffer wraps
-│       └── test_weights.q       # Save/load round trip, output files, unknown-flag rejection
+│       ├── test_wire.q          # The message format (exact round trip, refusals) and the two random streams
+│       ├── test_tape.q          # A run replayed from its sense tape is the same brain; late events credit their own bar
+│       ├── test_socket.q        # The brain over its WebSocket equals the tape replay; how runs end
+│       ├── test_flags_world.q   # Flags of the world: obstacle worlds, blink, policies, harder goals, probes
+│       ├── test_flags_brain.q   # Flags of the brain: internal input, ties, two timescales, modular brain
+│       ├── test_flags_learning.q # Flags of learning: catch-rate rules, derived constants, Phase D
+│       └── test_weights.q       # Save/load round trip, output files, reward and world-wrapping flags
 ├── scripts/                     # Shell drivers. All cd to the repo root themselves
 │   ├── run_trials.sh            # Run many brain ids in parallel → results/<label>/s<id>/ (the building block)
 │   ├── experiments/             # Multi-arm experiments built on run_trials.sh, each ending in a report

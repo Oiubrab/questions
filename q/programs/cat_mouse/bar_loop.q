@@ -1,35 +1,10 @@
 / cat_mouse.q part: the bar loop: the world ticks, the brain thinks, the world moves (world_side.q, brain_side.q); logs
-/ Loaded by q/programs/cat_mouse.q (run from the repo root); not a standalone program. The run's state is global,
-/ so the parts share variables exactly as the single script did.
+/ Loaded by q/programs/cat_mouse.q (run from the repo root) when the run has the internal world; not a standalone
+/ program. The run's state is global, so the parts share variables exactly as the single script did.
 
-/ ================================================================
-/ MAIN SIMULATION LOOP
-/ ================================================================
-show "=== CAT & MOUSE CONTINUOUS HUNTING SIMULATION (q/kdb-x) ==="
-show "Max bars: ",string MAX_BARS
-show "Steps per bar: ",string STEPS_PER_BAR
-show "Seed: ",string userSeed
-show "Learning enabled: ",string not noLearning
-show "Direct rewards: ",string (not noDirectRewards)&(not noLearning)
-show "Strategic (meta) rewards: ",string (not noMetaRewards)&(not noLearning)
-show "Meta-brain ablated: ",string ablateMeta
-show "Cosine direction reward: ",string cosReward
-show "Reward scale (log-step multiplier): ",string REWARD_SCALE
-show "Unconditional usage reinforcement (hebb): ",string .brain.HEBB
-show "Re-learning schedule: ",$[relearn; relearnSpec; "none"]
-show "Wrapped (toroidal) world for the cat: ",string wrapWorld
-show "World: ",(string WORLD),$[seeThrough; " (see-through)"; ""],"; blink: ",$[blink; blinkSpec; "off"],"; policy: ",(string POLICY),"; hidden reward: ",string HIDDEN_REWARD
-show "Brain: ",$[MODULAR; "modular (sight 3x12, touch 3x12",$[noTouch; ", no input"; ""],", central ",(string CENTRAL_ROWS),"x12; reward brain enters ",(string META_ENTRY),")"; "single 6x12"]
-show "Output wiring: ",(string WIRING)," (slot -> direction ",(" " sv string wiringPerm),")"
-show "Weight cap (ratio x floor): ",(string .syn.MAX_STRENGTH)," (ratio ",(string WEIGHT_RATIO),")"
-show "Policy-gradient direct reward: ",(string pgUpdate),$[pgUpdate; " (eta ",(string PG_ETA),"; rpe ",(string rpe),$[rpe; ", rate ",string RPE_RATE; ""],")"; ""]
-show "Weights: ",$[loadWeights; weightFile; "fresh"]
-show "Output dir: ",outputDir
-show ""
-
-/ The internal world's channel to the brain: the world's events, handed to the brain as they happen.
-/ G1.3 puts a socket in its place (BRAIN_WORLD_INTERFACE.md §2).
-toBrain:{[m] $[m[`t]=`ate; brainOnAte m; m[`t]=`bitten; brainOnBitten m; m[`t]=`judged; brainOnJudged m; '"toBrain: ",string m`t]}
+/ The internal world's channel to the brain: the world's events, handed to the brain as they happen, each side
+/ drawing from its own random stream (BRAIN_WORLD_INTERFACE.md §2).
+toBrain:{[m] .rng.turn `brain; hear m; .rng.turn `world}
 
 / Each bar: the world ticks and answers the brain's request with its senses, the brain runs its bar and sends a move,
 / and the world applies it (world_side.q, brain_side.q). This loop is the glue: it passes the messages, times
@@ -37,11 +12,12 @@ toBrain:{[m] $[m[`t]=`ate; brainOnAte m; m[`t]=`bitten; brainOnBitten m; m[`t]=`
 bar: 1i
 while[bar<=MAX_BARS;
   barT0: .z.p;   / --timing-log (viewer plan §4.1)
-  senses: worldTick bar;
-  move: brainBar[bar;senses];
-  worldApply[bar;move];
+  .rng.turn `world; senses: worldTick bar;
+  .rng.turn `brain; move: takeSenses[bar;senses];
+  .rng.turn `world; worldApply[bar;move];
+  .rng.turn `brain;
 
-  if[timingLog; barMicros[bar-1]: 1e-3*`long$.z.p-barT0];   / everything above: world, brain, learning
+  if[timingLog; barMicros,: 1e-3*`long$.z.p-barT0];   / everything above: world, brain, learning
 
   / ---- APPEND TO LOG TABLE ----
   alignSlot: (bar-1i) mod 500i;

@@ -76,6 +76,18 @@
 /   --log-state           save each bar's brain state with what was last seen (state_log.bin; I.2)
 /   --timing-log          write each bar's wall-clock compute time in microseconds to timing_log.csv (viewer plan §4.1);
 /                         reads the clock only, so the run is unchanged
+/ World and brain (viewer plan; researchNotes/BRAIN_WORLD_INTERFACE.md):
+/   --record-senses FILE  write every message the brain takes from the world to FILE (the sense tape: JSON, one a line),
+/                         and the brain's per-bar log to brain_log.csv. The run itself is unchanged
+/   --senses-from FILE    run the brain from such a tape, with no world. With the recorded run's flags (its learning and
+/                         brain flags; a scripted policy's run also needs --no-learning) it does exactly what it did then.
+/                         Seed and bars come from the tape unless given. Writes the brain's files only
+/   --external-world      the world is another process (Godot), which connects over a WebSocket and drives the run
+/                         (q/programs/cat_mouse/socket_loop.q). Without --bars the run lasts until the world stops it.
+/                         Works with --record-senses. Writes the brain's files only
+/   --port N              the port it connects to, on this machine only (default 5100)
+/   --shared-rng          world and brain draw from one random stream, as in every run before 2026-12-24. By default each
+/                         has its own, so the brain's draws don't depend on the world's
 /   --sat-edges a,b,c,d   satiety scale edges (default 0.5,2,5,10; obstacles plan O.4)
 /   --random-tie          ties between output slots are broken at random, not towards slot 0 (G.3c, F11)
 /   --mouse-step S        the mouse's random step, every 10 bars (default 2.0; G.5)
@@ -117,15 +129,18 @@
 \l q/modules/world/relearn.q
 \l q/modules/world/world.q
 \l q/modules/brain/modular.q
+\l q/modules/brain/rng.q
+\l q/modules/brain/wire.q
 
 / ================================================================
-/ The run, in seven parts (q/programs/cat_mouse/). All state is global, so loading them in order is the
+/ The run, in parts (q/programs/cat_mouse/). All state is global, so loading them in order is the
 / same as one script; a runtime error stops the whole load with the failing part and line in the trace.
+/ The brain's parts are always loaded; the world's only when the run has the internal world.
 / ================================================================
-\l q/programs/cat_mouse/config.q
-\l q/programs/cat_mouse/params.q
-\l q/programs/cat_mouse/state.q
-\l q/programs/cat_mouse/world_side.q
-\l q/programs/cat_mouse/brain_side.q
-\l q/programs/cat_mouse/bar_loop.q
-\l q/programs/cat_mouse/outputs.q
+part:{system "l q/programs/cat_mouse/",x,".q"}
+part each ("config";"params";"state";"brain_side");
+if[internalWorld; part each ("world_state";"world_side")];
+part "common";
+part $[external; "socket_loop"; fromTape; "tape_loop"; "bar_loop"];
+if[not external; part "brain_outputs"];     / (socket_loop.q loads it when the world stops)
+if[internalWorld; part "outputs"];

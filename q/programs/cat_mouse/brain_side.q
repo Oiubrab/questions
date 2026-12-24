@@ -11,16 +11,14 @@
 / ---- one bar: senses in, a move out ----
 brainBar:{[bar;s]
   / the goal comes with the senses (+1 chase, -1 flee in a re-learning world)
+  bNow:: bar;
   bGoal:: `float$s`goal; fleeNow:: bGoal<0f;
   bVisible:: s`visible; bVision:: s`vision; bDogVision:: s`dogVision;
   if[null bestDist; bestDist:: s`dist];     / the adaptive threshold starts from the first distance
 
   / ---- epoch boundary (reporting) ----
   if[(bar>1i)&0i=(`int$bar-1i) mod EPOCH_SIZE;
-    epochCatches[currentEpoch]: catchesThisEpoch;
-    epochTowards[currentEpoch]: towardsEpoch;
-    epochAway[currentEpoch]: awayEpoch;
-    epochPerp[currentEpoch]: perpEpoch;
+    epochCatches,: catchesThisEpoch; epochTowards,: towardsEpoch; epochAway,: awayEpoch; epochPerp,: perpEpoch;
     show "Epoch ",(string currentEpoch+1i)," complete: ",(string catchesThisEpoch)," catches";
     currentEpoch+:1i;
     catchesThisEpoch:: 0i; towardsEpoch:: 0i; awayEpoch:: 0i; perpEpoch:: 0i];
@@ -29,7 +27,7 @@ brainBar:{[bar;s]
   rateCounter:: `int$sum (bar - catchTs[til catchCount]) <= RATE_WINDOW;
 
   / ---- satiety into the meta inputter: starving enters on the left, full on the right ----
-  satCell:: .brain.satietyCell s`satiety; satCells[bar-1]: satCell;
+  satCell:: .brain.satietyCell s`satiety; satCells,: satCell;
   metaBr[`inp]: .brain.satietyInput[s`satiety;META_IN_LEN];
 
   / ---- PHASE D: each row's signal strength from the current weights (CONSTANT_SCALING.md §10) ----
@@ -212,11 +210,24 @@ brainAct:{[bar]
   / I.2: brain state at the end of the bar, with what was last seen (the input column)
   if[logState;
     if[bVisible; lastSeenSlice:: bVision];
-    stBr[bar-1]: raze prim`br; stInc[bar-1]: raze prim`inc0; stSeen[bar-1]: lastSeenSlice];
+    stBr,: enlist raze prim`br; stInc,: enlist raze prim`inc0; stSeen,: lastSeenSlice; stVis,: bVisible];
+  / what this bar did and saw, kept beside its routes in the history buffer: the world may judge the move bars later
+  recAction[i: .syn.histSlot[histIdx;bar+1i;bar;HISTORY_SIZE]]: outAction;
+  recVisible[i]: bVisible; recGoal[i]: bGoal; recDog[i]: bDogVision;
   / the output wiring maps the slot to a direction in angle order (the identity for --wiring angle)
   `t`v`bar`dir`dist!(`move;1i;bar;wiringPerm outAction;moveDist)}
 
 / ---- the world's events, as they happen ----
+/ Every event names the bar whose move caused it. The internal world sends it before the next bar; in real time it can
+/ arrive bars later, and then it still belongs to that bar's routes, which the history buffer holds for HISTORY_SIZE
+/ bars. An event older than that has nothing left to credit: it is counted and dropped (a catch still counts as eaten).
+brainHear:{[m]
+  late: bNow-m`bar;
+  if[late<0i; '"brainHear: ",(string m`t)," for bar ",(string m`bar),", which hasn't happened (now ",(string bNow),")"];
+  eventLate:: eventLate|late;
+  if[late>=HISTORY_SIZE; eventsLost+:1i; if[m[`t]<>`ate; :()]];
+  $[m[`t]=`ate; brainOnAte m; m[`t]=`bitten; brainOnBitten m; m[`t]=`judged; brainOnJudged m; '"brainHear: ",string m`t]}
+
 / A catch: the rate counter's record and the success pathway boost (the last CATCH_WINDOW bars' routes)
 brainOnAte:{[m]
   catchesThisEpoch+:1i;
@@ -224,37 +235,42 @@ brainOnAte:{[m]
   catchTs[catchHead]: m`bar;
   catchHead:: `int$(catchHead+1i) mod MAX_CATCHES_IN_WINDOW;
   if[catchCount<MAX_CATCHES_IN_WINDOW; catchCount+:1i];
-  / SUCCESS PATHWAY BOOST: reinforce last 20 bars in history (fold to accumulate)
-  / History was already written for this bar, so slots (histIdx-1)..(histIdx-20)
-  / hold the current bar and the 19 before it. Off with --no-learning (F21: it used to
+  / SUCCESS PATHWAY BOOST: reinforce the catching bar and the 19 before it in history (fold to accumulate)
+  / History was already written for this bar, so slot histIdx-1 holds the current bar and boostSlots counts back
+  / from the bar that made the catch. Off with --no-learning (F21: it used to
   / run anyway) and in a FLEE world, where catching is the opposite of the goal (G.4).
   if[(not noLearning)&not fleeNow;
-    prim[`syns]: ({[histBuf;hi;syns;j]
-      / j is slots back from the write head (1 = current bar); q's mod is floored
-      i: `int$(hi-j) mod HISTORY_SIZE;
+    prim[`syns]: ({[histBuf;syns;i]
       $[DEPTH_ACTIVE; .syn.applySparseScaleR[syns;histBuf[i];CATCH_MULT;depthER]; .syn.applySparseScale[syns;histBuf[i];CATCH_MULT]]
-      }[hist;histIdx]/)[prim`syns;1i+til CATCH_WINDOW]];
+      }[hist]/)[prim`syns;boostSlots m`bar]];
   }
+
+/ history slots of bar b and the bars before it, CATCH_WINDOW in all (fewer when b is so old that they are overwritten).
+/ j is slots back from the write head (1 = current bar); q's mod is floored
+boostSlots:{[b] j: (bNow-b)+1i+til CATCH_WINDOW; `int$(histIdx-j where j<=HISTORY_SIZE) mod HISTORY_SIZE}
 
 / W.5 dog: touching it punishes the last 20 bars' routes (inverse of the catch boost)
 brainOnBitten:{[m]
   if[not noLearning;
-    prim[`syns]: ({[histBuf;hi;syns;j] u: histBuf[`int$(hi-j) mod HISTORY_SIZE];
-      $[DEPTH_ACTIVE; .syn.applySparseScaleR[syns;u;1f%CATCH_MULT;depthER]; .syn.applySparseScale[syns;u;1f%CATCH_MULT]]}[hist;histIdx]/)[prim`syns;1i+til CATCH_WINDOW]];
+    prim[`syns]: ({[histBuf;syns;i] u: histBuf[i];
+      $[DEPTH_ACTIVE; .syn.applySparseScaleR[syns;u;1f%CATCH_MULT;depthER]; .syn.applySparseScale[syns;u;1f%CATCH_MULT]]}[hist]/)[prim`syns;boostSlots m`bar]];
   }
 
 / The body moved: the move judged by the world. cos: its cosine to the mouse it was aimed at (null when the cat was on
 / it); dot: the unnormalised move on that direction; dist: the distance after the move; dogCos, dogDist: the move's
 / cosine to the dog and the dog's distance before it (null without a dog)
 brainOnJudged:{[j]
-  lastMoveSlot:: outAction;   / --efference: what the brain commanded, now that it moved the body
+  / the judged bar: its routes, action, and what it saw (the current bar's when the world answers before the next bar)
+  i: first boostSlots j`bar;
+  jSu:: hist i; jAction:: recAction i; jVisible:: recVisible i; jGoal:: recGoal i; jDog:: recDog i;
+  lastMoveSlot:: jAction;   / --efference: what the brain commanded, now that it moved the body
   / a catch restarts the adaptive threshold's progress clock from the new mouse's distance
   if[bAte; bestDist:: j`dist; barsSinceProgress:: 0i; bAte:: 0b];
   / W.5 dog: moving towards it while it is within DOG_NEAR is punished like a wrong move
-  if[(not noLearning) & (not null j`dogDist) & (j[`dogDist]<DOG_NEAR) & (j[`dogDist]>0.001) & bDogVision>=0i;
+  if[(not noLearning) & (not null j`dogDist) & (j[`dogDist]<DOG_NEAR) & (j[`dogDist]>0.001) & jDog>=0i;
     if[0.5<j`dogCos;
-      prim[`syns]: $[DEPTH_ACTIVE; .syn.applySparsePunishNR[prim`syns;prim`su;STEPS_PER_BAR;1i;depthLamR];
-        .syn.applySparsePunishNL[prim`syns;prim`su;STEPS_PER_BAR;1i;REWARD_SCALE]]]];
+      prim[`syns]: $[DEPTH_ACTIVE; .syn.applySparsePunishNR[prim`syns;jSu;STEPS_PER_BAR;1i;depthLamR];
+        .syn.applySparsePunishNL[prim`syns;jSu;STEPS_PER_BAR;1i;REWARD_SCALE]]]];
   if[not null j`cos; brainDirect j];
   }
 
@@ -285,25 +301,25 @@ brainDirect:{[j]
       0]];
 
   / Momentum tracking
-  $[outAction=lastRewDir; [momStreak+:1i]; [momStreak:: 0i]];
+  $[jAction=lastRewDir; [momStreak+:1i]; [momStreak:: 0i]];
   momBonus: `int$ 4i & momStreak+1i;
 
   / Direction multiplier
   / Goal-relative direction score: equals dotP when chasing; negated in a FLEE world (G.4)
-  goalDot: bGoal*dotP;
+  goalDot: jGoal*dotP;
   dirMult: $[goalDot>adaptThresh; 0.5+1.5*goalDot; 1.0];
 
   / Progressive punishment epoch scaling
   epochProg: `float$currentEpoch % numEpochs;
 
   / Phase W: with --hidden-reward none there is no direct reward while the mouse is hidden
-  dirReward: (not noLearning)&(not noDirectRewards)&bVisible|HIDDEN_REWARD=`cos;
+  dirReward: (not noLearning)&(not noDirectRewards)&jVisible|HIDDEN_REWARD=`cos;
 
   / G.R2 policy-gradient direct reward (replaces the threshold/count rule below when on)
   if[dirReward&pgUpdate;
-    pgR: bGoal*j`cos;                                 / the move cosine x the goal (G.4)
+    pgR: jGoal*j`cos;                                 / the move cosine x the goal (G.4)
     pgDelta: $[rpe; pgR-rBar; pgR];
-    prim[`syns]: .syn.applySparsePG[prim`syns;prim`su;.dirs.vBias;PG_ETA;pgDelta];
+    prim[`syns]: .syn.applySparsePG[prim`syns;jSu;.dirs.vBias;PG_ETA;pgDelta];
     if[rpe; rBar+: RPE_RATE*pgR-rBar]];
 
   if[dirReward&not pgUpdate;
@@ -311,20 +327,20 @@ brainDirect:{[j]
     $[goalDot>adaptThresh;
       [reinforceCalls:`int$`float$dirMult*2.0;
        reinforceCalls+:momBonus-1i;
-       prim[`syns]: $[DEPTH_ACTIVE; .syn.applySparseReinforceNR[prim`syns;prim`su;STEPS_PER_BAR;reinforceCalls;depthLamR];
-         .syn.applySparseReinforceNL[prim`syns;prim`su;STEPS_PER_BAR;reinforceCalls;REWARD_SCALE]];
-       lastRewDir:: outAction];
+       prim[`syns]: $[DEPTH_ACTIVE; .syn.applySparseReinforceNR[prim`syns;jSu;STEPS_PER_BAR;reinforceCalls;depthLamR];
+         .syn.applySparseReinforceNL[prim`syns;jSu;STEPS_PER_BAR;reinforceCalls;REWARD_SCALE]];
+       lastRewDir:: jAction];
       / Bad move. --punish-calls N (catch-rate plan): N calls from bar 1, so a wrong route's punishment
       / can beat the reinforcement every used route gets (nP > C, CATCH_RATE_ANALYSIS.md §3.1)
       goalDot<-0.01;
       [punishCalls:$[null PUNISH_CALLS; `int$1.0+epochProg*2.0; PUNISH_CALLS];
-       prim[`syns]: $[DEPTH_ACTIVE; .syn.applySparsePunishNR[prim`syns;prim`su;STEPS_PER_BAR;punishCalls;depthLamR];
-         .syn.applySparsePunishNL[prim`syns;prim`su;STEPS_PER_BAR;punishCalls;REWARD_SCALE]];
+       prim[`syns]: $[DEPTH_ACTIVE; .syn.applySparsePunishNR[prim`syns;jSu;STEPS_PER_BAR;punishCalls;depthLamR];
+         .syn.applySparsePunishNL[prim`syns;jSu;STEPS_PER_BAR;punishCalls;REWARD_SCALE]];
        lastRewDir:: 0i; momStreak:: 0i];
       / Neutral move: 1 call from bar 2,001 by default; with --punish-calls, N calls from bar 1
       (currentEpoch>0i)|not null PUNISH_CALLS;
-      [prim[`syns]: $[DEPTH_ACTIVE; .syn.applySparsePunishNR[prim`syns;prim`su;STEPS_PER_BAR;$[null PUNISH_CALLS;1i;PUNISH_CALLS];depthLamR];
-         .syn.applySparsePunishNL[prim`syns;prim`su;STEPS_PER_BAR;$[null PUNISH_CALLS;1i;PUNISH_CALLS];REWARD_SCALE]];
+      [prim[`syns]: $[DEPTH_ACTIVE; .syn.applySparsePunishNR[prim`syns;jSu;STEPS_PER_BAR;$[null PUNISH_CALLS;1i;PUNISH_CALLS];depthLamR];
+         .syn.applySparsePunishNL[prim`syns;jSu;STEPS_PER_BAR;$[null PUNISH_CALLS;1i;PUNISH_CALLS];REWARD_SCALE]];
        lastRewDir:: 0i; momStreak:: 0i];
       0]];
   }
@@ -339,6 +355,7 @@ BRAIN_NAMES: `bGoal`fleeNow`bVisible`bVision`bDogVision`bestDist`epochCatches`ep
   `OVERFLOW_MAP_LEN`temporalScope`magnitude`STRAT_SCOPE_MIN`STRAT_SCOPE_MAX`STRAT_SCOPE_PER_OUT`STRAT_MAG_MIN,
   `noLearning`noDirectRewards`STRAT_GATE`noMetaRewards`HISTORY_SIZE`STRAT_MULT`histIdx`hist`META_REWARD_STEPS,
   `twoTS`slowM`TAU_FAST`TAU_SLOW`PRIM_DECAY`outAction`randomTie`moveDist`brainEnergy`outEnergy`logState,
-  `lastSeenSlice`stBr`stInc`stSeen`wiringPerm`bAte`catchHead`MAX_CATCHES_IN_WINDOW`CATCH_MULT`CATCH_WINDOW,
+  `lastSeenSlice`stBr`stInc`stSeen`stVis`wiringPerm`bAte`catchHead`MAX_CATCHES_IN_WINDOW`CATCH_MULT`CATCH_WINDOW,
+  `bNow`recAction`recVisible`recGoal`recDog`eventLate`eventsLost`jSu`jAction`jVisible`jGoal`jDog,
   `DOG_NEAR`barsSinceProgress`cosReward`totalMoves`movesTowards`movesAway`movesPerp`PROGRESS_INTERVAL`adaptThresh,
   `THRESH_MAX`THRESH_MIN`lastRewDir`momStreak`numEpochs`HIDDEN_REWARD`pgUpdate`rpe`rBar`PG_ETA`RPE_RATE`PUNISH_CALLS

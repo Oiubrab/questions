@@ -11,18 +11,53 @@ KNOWN_FLAGS: ("--seed";"--bars";"--output-dir";"--load-weights";
               "--raw-dot-reward";"--walled-world";"--random-tie";"--mice";"--sat-edges";"--evasive";"--distractor";"--layout-every";"--lesion";"--log-state";"--single-brain";"--central-rows";"--no-touch";"--meta-entry";"--mouse-step";"--field-size";
               "--two-timescale";"--tau-fast";"--tau-slow";"--viz-port";"--viz-delay-ms";
               "--punish-calls";"--strategic-gate";"--floor";"--decay-mult";"--steps-per-bar";"--separation-margin";"--hebb-margin";"--catch-ref";
-              "--depth-scaling";"--depth-gamma";"--depth-update";"--timing-log")
+              "--depth-scaling";"--depth-gamma";"--depth-update";"--timing-log";
+              "--shared-rng";"--record-senses";"--senses-from";"--external-world";"--port")
 / Fail on typos: a misspelt ablation flag would otherwise silently run the control arm
 badFlags: (args where args like "--*") except KNOWN_FLAGS
 if[count badFlags; -2 "Unknown flag(s): ",", " sv badFlags; exit 1]
 flagVal:{[f] i: first where args like f; $[null i; ""; args i+1]}
 hasFlag:{[f] any args like f}
-/ Seed: --seed N (preferred) or first positional arg that is not a flag
+/ Where the brain's senses come from (viewer plan G1.2, G1.3): the internal world, a tape of an earlier run (no world at
+/ all), or a world in another process that connects to this one (Godot)
+recordFile: flagVal "--record-senses"; recording: hasFlag "--record-senses"
+tapeFile: flagVal "--senses-from"; fromTape: hasFlag "--senses-from"
+if[recording & 0=count recordFile; -2 "--record-senses needs a file"; exit 1]
+if[fromTape & 0=count tapeFile; -2 "--senses-from needs a file"; exit 1]
+if[recording & fromTape; -2 "--record-senses with --senses-from would only copy the tape"; exit 1]
+external: hasFlag "--external-world"
+if[external & fromTape; -2 "--external-world and --senses-from are two sources of senses: choose one"; exit 1]
+if[(hasFlag "--port") & not external; -2 "--port needs --external-world"; exit 1]
+PORT: $[count flagVal "--port"; "I"$flagVal "--port"; 5100i]
+if[(null PORT)|not PORT within 1 65535i; -2 "--port must be a port number (1-65535)"; exit 1]
+internalWorld: not fromTape|external
+/ Without the internal world its settings would silently do nothing, so they abort
+WORLD_FLAGS: ("--world";"--see-through";"--blink";"--mice";"--evasive";"--distractor";"--layout-every";"--mouse-step";"--field-size";
+  "--wrap-world";"--walled-world";"--policy";"--relearn-schedule";"--viz-port";"--viz-delay-ms";"--shared-rng")
+if[(not internalWorld) & any b: hasFlag each WORLD_FLAGS;
+  -2 "No internal world in this run, so these flags would do nothing: ",", " sv WORLD_FLAGS where b; exit 1]
+/ The tape: a header line (the recorded run's seed and flags), then every message the brain took, in order
+if[fromTape;
+  tapeLines: @[read0;hsym `$tapeFile;{-2 "--senses-from: cannot read ",tapeFile," (",x,")"; exit 1}];
+  tapeHead: @[.wire.parse0;first tapeLines;{-2 "--senses-from: ",tapeFile," is not a sense tape: ",x; exit 1}];
+  if[not "tape"~tapeHead`t; -2 "--senses-from: ",tapeFile," is not a sense tape"; exit 1];
+  tapeMsgs: @[.wire.decode';1_tapeLines;{-2 "--senses-from: ",x; exit 1}];
+  tapeBars: `int$sum `senses=tapeMsgs@\:`t]
+/ World and brain draw random numbers from streams of their own, so a brain on a tape draws what it drew beside its world
+/ (q/modules/brain/rng.q). --shared-rng restores the single stream of every run before 2026-12-24
+.rng.split: not hasFlag "--shared-rng"
+if[recording & not .rng.split; -2 "--record-senses with --shared-rng: the tape couldn't reproduce the run (the brain's draws would depend on the world's)"; exit 1]
+WORLD_STREAM: 611953i                         / the world's stream starts from this + the run's seed (a prime, like the other offsets)
+/ Seed: --seed N (preferred) or first positional arg that is not a flag; from a tape, the recorded run's unless given
 userSeed: $[count flagVal "--seed"; "I"$flagVal "--seed";
+  fromTape; `int$tapeHead`seed;
   (0<count args) & not (first args) like "--*"; "I"$first args;
   `int$.z.t]
 / Bars override
 MAX_BARS_ARG: $[count flagVal "--bars"; "I"$flagVal "--bars"; 0Ni]
+if[fromTape;
+  if[MAX_BARS_ARG>tapeBars; -2 "--bars ",(string MAX_BARS_ARG),": the tape holds ",(string tapeBars)," bars"; exit 1];
+  if[null MAX_BARS_ARG; MAX_BARS_ARG: tapeBars]]
 loadWeights: hasFlag "--load-weights"
 weightFile: flagVal "--load-weights"
 noDirectRewards: (hasFlag "--no-direct-rewards") | hasFlag "--meta-only"
@@ -142,6 +177,7 @@ if[twoTS & hasFlag "--decay-mult"; -2 "--decay-mult doesn't apply with --two-tim
 / Unless given, derived in params.q from the separation condition (CONSTANT_SCALING.md §3): 4 for today's brain.
 PUNISH_RULE: $[not count flagVal "--punish-calls"; `derived; "legacy"~flagVal "--punish-calls"; `legacy; `fixed]
 PUNISH_CALLS: $[PUNISH_RULE=`fixed; "I"$flagVal "--punish-calls"; 0Ni]
+if[external & (PUNISH_RULE=`legacy) & null MAX_BARS_ARG; -2 "--punish-calls legacy grows with the share of the run done, so with --external-world it needs --bars"; exit 1]
 if[(hasFlag "--punish-calls") & (not "legacy"~flagVal "--punish-calls") & (null PUNISH_CALLS)|PUNISH_CALLS<1i; -2 "--punish-calls must be a positive integer or legacy"; exit 1]
 / --strategic-gate N: strategic reinforcement needs at least N catches in the last RATE_WINDOW (200) bars (default 3)
 STRAT_GATE: $[count flagVal "--strategic-gate"; "I"$flagVal "--strategic-gate"; 3i]

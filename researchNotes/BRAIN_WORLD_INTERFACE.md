@@ -41,7 +41,9 @@
 
 JSON over WebSocket (D2). q serves; Godot connects. Every message has `t` (type) and `v` (schema version).
 
-**Start of run.** Godot sends `{"t":"hello","v":1,"world":{seed, settings, tick rate}}`; q answers `{"t":"hello","v":1,"brain":{seed, flags, layout}}`. A version mismatch stops both.
+**Start of run.** Godot sends `{"t":"hello","v":1,"world":{seed, settings, tick rate}}`; q answers `{"t":"hello","v":1,"brain":{seed, architecture, senseRows, centralRows, cols, stepsPerBar, wiring, learning, bars}}`, then `ready`. A version mismatch stops both.
+
+**End of run.** Either side sends `{"t":"stop","v":1}`: the world when it is done, the brain when it has lived its `--bars`. The brain then writes its files and exits 0. If the world disconnects without a `stop`, the brain still writes its files, says so, and exits 1. If the brain can't use a message, or fails, it sends `{"t":"error","v":1,"why":"…"}` and exits 1.
 
 **The exchange.** The brain asks for senses when it is free: `{"t":"ready","v":1}` after `hello`, and from then on each `move` is also the next request. The world answers with its newest snapshot at once, or at its next tick if it has already sent the current one. (Pushing a snapshot every tick let them queue behind a busy brain; found in G0.2.)
 
@@ -74,14 +76,18 @@ JSON over WebSocket (D2). q serves; Godot connects. Every message has `t` (type)
 
 The brain never receives positions. The world-truth values are there because today's rules read them; replacing them with sensed ones is CREDIT_TRACE_PLAN §2a.
 
-**Brain → world, at the end of every bar** (`move`): `{"t":"move","v":1,"bar":1229,"fromTick":1226,"dir":2,"dist":1}`. `dir` in angle order, after the brain's output wiring; `dist` = the winning slot's output count (0 = no move). The world applies legs, the 5-units-per-count scale and walls.
+**Brain → world, at the end of every bar** (`move`): `{"t":"move","v":1,"bar":1229,"fromTick":1226,"dir":2,"dist":1,"brainUs":912.4}`. `dir` in angle order, after the brain's output wiring; `dist` = the winning slot's output count (0 = no move); `brainUs` = how long the brain took over the bar, in microseconds (plan §4.1). The world applies legs, the 5-units-per-count scale and walls.
 
-**Viewer and control** (later tasks): `frame` (brain state, plan §5.2), `get` / `reply` (one cell's synapses, the route map), `stop`.
+**Viewer and control** (later tasks): `frame` (brain state, plan §5.2), `get` / `reply` (one cell's synapses, the route map).
+
+**In q** (G1.2, G1.3): `.wire` ([wire.q](../q/modules/brain/wire.q)) encodes and decodes the messages, giving every field the schema's type; floats go out with 17 digits, so they arrive exact. [socket_loop.q](../q/programs/cat_mouse/socket_loop.q) (`--external-world --port N`) serves them, on this machine only.
+
+**The sense tape** (`--record-senses FILE`): a header line `{"t":"tape","v":1,"seed":…,"flags":"…"}`, then every world → brain message the brain took, one per line, in the order it took them. `--senses-from FILE` runs the brain from it with no world.
 
 ## 3. Notes for the build
 
-- **Lockstep reproduces today.** With one tick per bar and the world waiting (`--lockstep`), each bar's events arrive before the brain's next bar, which is today's order. In real time they can arrive bars later and are applied to the judged bar's routes from the history buffer.
-- **Why the events are their own messages (G1.1).** The reward rules draw random numbers (the noise on each reward), and so do the respawns. In the single loop the draws were interleaved: catch boost, mouse respawn, dog-contact boost, dog respawn, dog-approach punishment, direct reward. Sending `ate` and `bitten` before the respawns and `judged` after the move keeps that order in the internal world, so the split is byte-identical to the single loop (checked on 22 configurations). Godot's world has its own random numbers, so this only matters in q.
+- **Lockstep reproduces today.** With one tick per bar and the world waiting (`--lockstep`), each bar's events arrive before the brain's next bar, which is today's order. In real time they can arrive bars later; the brain applies them to the routes, action, visibility and goal of the bar they name, from its history buffer (100 bars; an event older than that is counted and dropped, except that a catch still counts towards the catch rate). Built in G1.3; `test_tape.q` checks which weights a late event changes.
+- **Why the events are their own messages (G1.1).** The reward rules draw random numbers (the noise on each reward), and so do the respawns. In the single loop the draws were interleaved: catch boost, mouse respawn, dog-contact boost, dog respawn, dog-approach punishment, direct reward. Sending `ate` and `bitten` before the respawns and `judged` after the move keeps that order in the internal world, so the split is byte-identical to the single loop (checked on 22 configurations). Since G1.2 the world and the brain each draw from their own stream ([rng.q](../q/modules/brain/rng.q)), so the order no longer matters by default; it still does with `--shared-rng`, which reproduces runs from before 2026-12-24.
 - **Order inside a world tick** (mouse step, apply move, catch, senses) must match `world_side.q` (mouse step before vision; move, catch and respawn after the brain's decision; the direction reward judged against the mouse the move was aimed at) so the lockstep baseline matches the internal world.
 - **Satiety on world time** (D9) is identical to today at one tick per bar.
 - **The bug fixed on 2026-12-13** (a catch bar's move judged against the respawned mouse) came out of this inventory; `judged.cos` is defined against the mouse the move was aimed at.

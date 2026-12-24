@@ -1,10 +1,18 @@
 #!/usr/bin/env bash
-# Run every q/tests/test_*.q from the repo root; exit non-zero if any fails.
+# Run every q/tests/test_*.q from the repo root, several at a time; exit non-zero if any fails.
+# Each file writes only to its own results/_test_* directory, so they don't disturb each other. Output is printed file
+# by file, in name order. JOBS sets how many run at once (default: half the cores, so test_viz's live server isn't starved).
 set -u
 cd "$(dirname "$0")/../.." || exit 2
+JOBS=${JOBS:-$(( ($(nproc) + 1) / 2 ))}
+OUT=$(mktemp -d); trap 'rm -rf "$OUT"' EXIT
+export OUT
+printf '%s\n' q/tests/test_*.q | xargs -P "$JOBS" -I{} bash -c \
+  'n=$(basename {}); q {} < /dev/null > "$OUT/$n.log" 2>&1; echo $? > "$OUT/$n.status"'
 status=0
 for t in q/tests/test_*.q; do
-  if ! q "$t" < /dev/null; then
+  n=$(basename "$t"); cat "$OUT/$n.log"
+  if [ "$(cat "$OUT/$n.status" 2>/dev/null)" != 0 ]; then
     echo "FAILED: $t"
     status=1
   fi

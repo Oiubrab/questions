@@ -1,6 +1,6 @@
 # Plan: the world in Godot, the brain in q (viewer uplift)
 
-**Status (2026-12-13):** in progress, on branch `godot-world`. The world moves into a 2D game built in Godot; the q process becomes only a brain that meets the world through senses and moves; the viewer is that game; rewards don't change (D1). The Godot world becomes the default as soon as it runs. Decisions D1, D2, D6–D9 answered (§9); D3–D5 before G3. Now: G0.2 (the spike).
+**Status (2026-12-24):** in progress, on branch `godot-world`. The world moves into a 2D game built in Godot; the q process becomes only a brain that meets the world through senses and moves; the viewer is that game; rewards don't change (D1). The Godot world becomes the default as soon as it runs. Decisions D1, D2, D6–D9 answered (§9); D3–D5 before G3. G0 and G1 are done: q runs as a brain alone, from a sense tape or over a WebSocket. Next: G2.1 with G2.7 (the open world in Godot and the game shell: the first live, playable version).
 
 **Why it exists.**
 - The user (2026-11-03) on today's dashboards: "way too simplistic. It needs a massive uplift. … the cat and the mouse and everything else is just a dot. … I can't even see input or output factors here."
@@ -212,8 +212,8 @@ A **recording** is the world's own record of a run (positions, walls, events) pl
 
 ### G1 — q becomes a brain
 - [x] **G1.1** Split `bar_loop.q` into a brain part and a world part that talk only through the §2 messages, still all in q (an "internal world"). *Accept:* the golden digest is unchanged and all tests pass; no brain or reward code reads a world variable directly. *(2026-12-13: done. `world_side.q` (`worldTick`, `worldApply`), `brain_side.q` (`brainBar`, `brainOnAte`, `brainOnBitten`, `brainOnJudged`), `bar_loop.q` the glue; `test_split.q` checks that no function on either side names the other side's globals. Golden unchanged; byte-identical on 22 configurations; see §11)*
-- [ ] **G1.2** Sense tape: `--record-senses FILE` writes every `senses` message; `--senses-from FILE` runs the brain from a tape with no world. *Accept:* a run replayed from its own tape gives identical weights and brain logs.
-- [ ] **G1.3** External world: the brain serves WebSocket and takes its senses from outside instead of the internal world (the port a flag with a documented default). Until G2.1 runs, the internal world is still the default; from G2.1 on it is the baseline `--internal-world`. *Accept:* a q test client that plays back a tape over the socket gives the same result as G1.2.
+- [x] **G1.2** Sense tape: `--record-senses FILE` writes every `senses` message; `--senses-from FILE` runs the brain from a tape with no world. *Accept:* a run replayed from its own tape gives identical weights and brain logs. *(2026-12-24: done. `.wire`, `.rng`, `tape_loop.q`; five kinds of run in `test_tape.q`, every brain file byte-identical)*
+- [x] **G1.3** External world: the brain serves WebSocket and takes its senses from outside instead of the internal world (the port a flag with a documented default). Until G2.1 runs, the internal world is still the default; from G2.1 on it is the baseline `--internal-world`. *Accept:* a q test client that plays back a tape over the socket gives the same result as G1.2. *(2026-12-24: done. `socket_loop.q` (`--external-world --port N`, default 5100), `q/programs/godot/tape_client.q`, `test_socket.q`: byte-identical to the tape replay and to the original run)*
 
 ### G2 — The world in Godot
 - [ ] **G2.1** Open world: wrapped field, the cat's body, the mouse's random step, catch test, respawn ring, seeded RNG, settings for every constant. Godot tests for geometry (ported from `test_geometry.q`). **When it runs, the Godot world becomes the default** for the open world (decision of 2026-12-13): `cat_mouse.q` and the run scripts start Godot, the internal q world becomes the baseline `--internal-world`, the golden test moves to a sense tape, and the revival plan's §2 records the principle. The obstacle worlds follow as each of G2.2–G2.5 runs.
@@ -327,6 +327,22 @@ Machine: Intel i9-9900K, 3.6 GHz, 16 threads, load ≈ 1.5; kdb-x 5 (`.z.K` 5), 
 - **Disconnects:** killing the brain stops the world with an error (exit 1); killing the world stops the brain (exit 0).
 - **Found and fixed during the spike:** (1) headless Godot sleeps 6.9 ms between frames, which added up to a frame to every round trip; the world sets the sleep (`--frame-sleep-us`, default 250 µs, about 4,000 frames a second). (2) Pushing a snapshot every tick let them queue behind a busy brain (reaction time grew to 234 ticks in 400); the brain now asks for senses (§4).
 
+### 10.2 G1.3: the real brain in real time is slower than in a batch run (2026-12-24)
+
+Same machine as §10.1, CPU governor `powersave`, one run each, bars 201 on; the brain's own time per bar, default brain, seed 1.
+
+| How the bars arrive | Bars | Median ms per bar |
+|---|---|---|
+| Internal world (world and brain together): code before today / after | 2,000 | 0.97 / 1.08 |
+| From the sense tape | 2,000 | 0.89 |
+| Over the socket, back to back | 2,000 | 0.89 |
+| Over the socket, 20 ms rest between bars | 800 | 5.60 |
+| The same, with a low-priority loop keeping that CPU core awake | 600 | 1.80 |
+
+- **The cause is the CPU's power saving, not the socket or the code:** a core that rests between bars slows down, and each bar then starts on a slow core. §10.1's stand-in brain replayed batch times by busy-waiting, so it couldn't show this.
+- **With a real Godot process** (the spike world, dummy senses, 40 ticks a second, 1,200 ticks): brain median 4.5 ms, p99 28 ms, idle ticks 1.9%, reaction 1 tick (maximum 3); at 9 central rows 9.0 ms, p99 53 ms, idle ticks 2.1%. So the 25 ms tick is still met at the median, with about 5× headroom rather than §10.1's 16×.
+- **For G7:** record the CPU governor with the machine, and compare world speeds knowing that a busier brain runs on a faster core.
+
 ## 11. Progress Log
 
 ### 2026-11-03 — first version (KX Dashboards with Vega)
@@ -395,3 +411,15 @@ Machine: Intel i9-9900K, 3.6 GHz, 16 threads, load ≈ 1.5; kdb-x 5 (`.z.K` 5), 
 
 ### 2026-12-24 — one branch per plan
 - At the user's request every unfinished plan now has its own branch with that one plan in `plans/current/`; `main` keeps only `plans/completed/`. This plan moved from `plans/inProgress/` to `plans/current/`, the G0.3 and G1.1 work was committed, and `main` was merged in. No code changed in the merge apart from a comment in `config.q`. Next is unchanged: G1.2, or G2.7 with G2.1.
+
+### 2026-12-24 — G1.2 and G1.3 done: q runs as a brain alone
+- Picked up from the 2026-12-13 session in the plan's order.
+- **Separate random streams (new default).** World and brain shared one stream, so a brain without its world would have drawn different numbers. Each now has its own (`q/modules/brain/rng.q`), as §3 and §4 expected; the golden digest changed for this, now rather than at G2.1. `--shared-rng` restores the old stream: with it, every output file on 24 configurations (247 files) is byte-identical to the code before, and the three older golden digests still hold. Hunting is unchanged: seeds 1–16, 6,000 bars, from bar 3,001: alignment 0.865 against 0.863 (difference +0.002, 95% CI −0.026 to +0.030), catches per bar 0.117 in both.
+- **G1.2:** `--record-senses FILE` and `--senses-from FILE`. The tape is the wire's own JSON, one message a line, floats exact. State and outputs split by side (`world_state.q`, `brain_outputs.q`), so a replay loads no world code; world flags abort in a run without the internal world. The brain has its own per-bar log (`brain_log.csv`).
+- **G1.3:** `--external-world --port N`. Without `--bars` the run lasts until the world stops it, so per-bar records grow instead of being sized up front. The port accepts only the world, from this machine only. A world that vanishes without a stop: the brain saves what it learned and exits 1.
+- **Late events:** in real time a move can be judged bars after it was made. Events now credit the routes, action, visibility and goal of the bar they name (100 bars back at most). On time, this is exactly the old behaviour (the byte-identity check above was repeated after it).
+- **Found:** the brain is about 5× slower per bar in real time than in batch runs, from the CPU's power saving (§10.2).
+- **Fixed on the way:** `scripts/model/probe/` (the reward ledger) had been broken by G1.1, and before that missed Phase D's per-row reward functions. It now wraps the functions instead of patching source lines; a probed run equals the plain run, and the ledger's terms add up to the weight change (within 3e-14), with today's defaults and the legacy rules. `make_probe.sh` is gone.
+- **Noticed, not changed:** with `--punish-calls legacy` in a run under 2,000 bars, the punishment is zero calls (the epoch share is 0/0). Only the legacy baseline is affected, and its golden digest reproduces that behaviour.
+- **Tests:** `test_weights.q` split into four files and `run_all.sh` runs files in parallel: 27 s down to 11 s, every old check kept. New: `test_wire.q`, `test_tape.q`, `test_socket.q`.
+- Next: G2.1 with G2.7.
