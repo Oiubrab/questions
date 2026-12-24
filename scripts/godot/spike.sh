@@ -26,7 +26,7 @@ BRAIN=$!
 trap 'kill $BRAIN 2>/dev/null || true' EXIT
 for _ in $(seq 50); do grep -q listening "$OUT/brain.log" 2>/dev/null && break; sleep 0.1; done
 
-godot --headless --path godot -- --port "$PORT" --tick-rate "$RATE" --ticks "$TICKS" \
+godot --headless --path godot res://spike/spike.tscn -- --port "$PORT" --tick-rate "$RATE" --ticks "$TICKS" \
   --out "$(realpath "$OUT")/moves.csv" 2>&1 | grep -v "^Godot Engine" | tee "$OUT/world.log"
 STATUS=${PIPESTATUS[0]}
 wait $BRAIN 2>/dev/null || true

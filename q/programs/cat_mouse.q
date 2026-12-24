@@ -86,6 +86,7 @@
 /                         (q/programs/cat_mouse/socket_loop.q). Without --bars the run lasts until the world stops it.
 /                         Works with --record-senses. Writes the brain's files only
 /   --port N              the port it connects to, on this machine only (default 5100)
+/   --connect-timeout-s N leave if no world has connected after N seconds (default 120; 0 waits for ever)
 /   --shared-rng          world and brain draw from one random stream, as in every run before 2026-12-24. By default each
 /                         has its own, so the brain's draws don't depend on the world's
 /   --sat-edges a,b,c,d   satiety scale edges (default 0.5,2,5,10; obstacles plan O.4)

@@ -108,6 +108,20 @@ q/tests/run_all.sh
 
 An unknown flag stops the run with an error, so a typo can't silently run the wrong condition.
 
+### The live game
+
+```bash
+godot --path godot          # Godot 4.8; or open the project in the editor and press F5
+```
+
+Press Start: the game launches the q brain, and the cat learns to hunt live. K takes the cat (steer with the arrow keys or WASD) and hands it back; meanwhile the brain watches without learning, or is paused, as you choose. Space pauses, `.` steps one tick, + and − change the speed, F leaves only the game on screen, Esc stops and saves. So far it has the open world only.
+
+```bash
+godot --headless --path godot -- --run-for 2000 --seed 1 --speed 16   # the same game without a window; exits 1 if it fails
+```
+
+Every setting and its default is in `godot/game/settings.gd`. Logs and weights go to `results/godot/seed<seed>/`.
+
 ### Dashboards (live viewer and run comparison)
 
 ```bash

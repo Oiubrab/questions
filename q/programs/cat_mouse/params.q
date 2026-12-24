@@ -95,6 +95,8 @@ system "S ",string userSeed
 wiringPerm: $[WIRING=`angle; .relearn.ANGLE_ORDER;
   WIRING=`random; [system "S ",string 7919+userSeed; p: `int$neg[8]?8; system "S ",string userSeed; p];
   .relearn.I8]
+/ the same directions in angle order (0 E, 1 SE .. 7 NE), as the move message sends them: --wiring angle is the identity
+wiringAngle: `int$.relearn.ANGLE_ORDER?wiringPerm
 / Phase W walls, copied into the 8 neighbouring tiles of the wrapped field (.world.tile). The random
 / layout, like random wiring, draws from a seed of its own so the initial weights stay paired.
 wallsRaw: $[WORLD=`random; [system "S ",string 104729+userSeed; r: .world.randomLayout[6;FIELD_SIZE]; system "S ",string userSeed; r];

@@ -91,7 +91,7 @@ worldApply:{[bar;mv]
     oldCat: catPos;
     targetPos: mousePos;
     / legs (re-learning worlds) remap the commanded direction; the identity by default
-    moveDir: $[scripted; polDir; legPerm mv`dir];
+    moveDir: $[scripted; polDir; legPerm .relearn.ANGLE_ORDER mv`dir];     / angle order -> .dirs index -> legs
     catDx: `float$moveDirCol[moveDir] * wMoveDist * 5.0;
     catDy: `float$moveDirRow[moveDir] * wMoveDist * 5.0;
     / Wrapped world: the cat wraps; otherwise it is clamped to the box (F12)

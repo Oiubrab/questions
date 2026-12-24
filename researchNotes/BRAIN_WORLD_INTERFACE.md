@@ -41,7 +41,7 @@
 
 JSON over WebSocket (D2). q serves; Godot connects. Every message has `t` (type) and `v` (schema version).
 
-**Start of run.** Godot sends `{"t":"hello","v":1,"world":{seed, settings, tick rate}}`; q answers `{"t":"hello","v":1,"brain":{seed, architecture, senseRows, centralRows, cols, stepsPerBar, wiring, learning, bars}}`, then `ready`. A version mismatch stops both.
+**Start of run.** Godot sends `{"t":"hello","v":1,"world":{seed, settings, tick rate}}`; q answers `{"t":"hello","v":1,"brain":{seed, architecture, senseRows, centralRows, cols, stepsPerBar, wiring, learning, bars, satEdges}}`, then `ready`. A version mismatch stops both.
 
 **End of run.** Either side sends `{"t":"stop","v":1}`: the world when it is done, the brain when it has lived its `--bars`. The brain then writes its files and exits 0. If the world disconnects without a `stop`, the brain still writes its files, says so, and exits 1. If the brain can't use a message, or fails, it sends `{"t":"error","v":1,"why":"…"}` and exits 1.
 
@@ -77,6 +77,8 @@ JSON over WebSocket (D2). q serves; Godot connects. Every message has `t` (type)
 The brain never receives positions. The world-truth values are there because today's rules read them; replacing them with sensed ones is CREDIT_TRACE_PLAN §2a.
 
 **Brain → world, at the end of every bar** (`move`): `{"t":"move","v":1,"bar":1229,"fromTick":1226,"dir":2,"dist":1,"brainUs":912.4}`. `dir` in angle order, after the brain's output wiring; `dist` = the winning slot's output count (0 = no move); `brainUs` = how long the brain took over the bar, in microseconds (plan §4.1). The world applies legs, the 5-units-per-count scale and walls.
+
+**World → brain, when a person takes the cat or hands it back** (`--takeover watching`, plan D11): `{"t":"learning","v":1,"on":false}`. With learning off the brain still senses, thinks and sends moves (the world draws them and doesn't apply them), its weights stand still, and those bars leave no routes in the history buffer. While a person drives, the world sends no `ate` or `judged`: the moves weren't the brain's. The food still counts in the body's `satiety`.
 
 **Viewer and control** (later tasks): `frame` (brain state, plan §5.2), `get` / `reply` (one cell's synapses, the route map).
 

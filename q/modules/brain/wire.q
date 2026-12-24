@@ -12,6 +12,7 @@ FIELDS: (!) . flip (
   (`senses; `tick`vision`dogVision`visible`whiskers`blocked`satiety`goal`dist!"iiibIifff");
   (`ate;    (enlist `bar)!enlist "i");
   (`bitten; (enlist `bar)!enlist "i");
+  (`learning; (enlist `on)!enlist "b");
   (`judged; `bar`cos`dot`dist`dogCos`dogDist!"ifffff"))
 
 encode:{[m] p: system "P"; system "P ",string DIGITS; r: .j.j m; system "P ",string p; r}

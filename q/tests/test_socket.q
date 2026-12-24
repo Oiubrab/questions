@@ -21,10 +21,16 @@ says:{[out;txt] any (read0 hsym `$dir,out,"/brain.out") like "*",txt,"*"}
 
 run "--seed 5 --bars 400 --world rooms --blink 20:20 --distractor --record-senses ",dir,"a.tape --output-dir ",dir,"a";
 run "--senses-from ",dir,"a.tape --output-dir ",dir,"replay";
-.t.eq["a whole run over the socket: both sides end cleanly";play["sock";"--seed 5 --record-senses ",dir,"b.tape";"--tape ",dir,"a.tape"];0 0i];
+.t.eq["a whole run over the socket: both sides end cleanly";play["sock";"--seed 5 --record-senses ",dir,"b.tape";"--tape ",dir,"a.tape --moves ",dir,"sock/client.moves"];0 0i];
 .t.ok["over the socket and from the tape: weights and brain log are the same bytes";all same["replay";"sock"] each ("weights_seed5.bin";"weights_seed5.bin#";"brain_log.csv";"depth_log.csv")];
 .t.ok["and the same as beside the world it was recorded in";all same["a";"sock"] each ("weights_seed5.bin";"brain_log.csv")];
 .t.eq["a tape recorded over the socket holds the same messages";1_read0 hsym `$dir,"b.tape";1_read0 hsym `$dir,"a.tape"];
+
+/ the move's direction is in angle order (0 E .. 7 NE; with the default wiring, the output slot itself): a world in
+/ another process has only the schema to go by. Until 2026-12-24 q sent its internal numbering, and only q understood it
+mv: .j.k each read0 hsym `$dir,"sock/client.moves";
+al: ("IIIIIIII";enlist ",") 0: hsym `$dir,"sock/brain_log.csv";
+.t.eq["one move message per bar, dir = the winning output slot";`int$mv@\:`dir;al`outAction];
 
 .t.eq["--bars 100: the brain stops the run, cleanly";play["limit";"--seed 5 --bars 100";"--tape ",dir,"a.tape"];0 0i];
 .t.eq["--bars 100: it lived the run's first 100 bars";read0 hsym `$dir,"limit/brain_log.csv";101#read0 hsym `$dir,"a/brain_log.csv"];
@@ -35,6 +41,6 @@ run "--senses-from ",dir,"a.tape --output-dir ",dir,"replay";
 .t.ok["another schema version: the reason is given";says["ver";"schema version"]];
 
 fails:{[f] .t.ok[f,": exits non-zero";`failed~@[run;f," --output-dir ",dir,"bad";{`failed}]]}
-fails each ("--external-world --world rooms";"--external-world --senses-from ",dir,"a.tape";"--port 5100";"--external-world --port 0";"--external-world --punish-calls legacy");
+fails each ("--external-world --world rooms";"--external-world --senses-from ",dir,"a.tape";"--port 5100";"--external-world --port 0";"--external-world --port 6932 --connect-timeout-s 1";"--external-world --punish-calls legacy");
 system "rm -rf ",dir;
 .t.done[];

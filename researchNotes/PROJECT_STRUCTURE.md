@@ -108,10 +108,21 @@
 │   ├── model/                   # Python mean-field and kinematic models behind CATCH_RATE_ANALYSIS.md, the
 │   │                            #   weight export, the spontaneity measure and the reward ledger (see its README)
 │   ├── godot/
+│   │   ├── run_tests.sh         # The Godot tests, side by side; exit 1 on any failure
 │   │   └── spike.sh             # Viewer plan G0.2: start the stand-in brain and the headless world; timing summary
 │   └── lab/
 │       └── lab_sweep.sh         # Named substrate-lab sweeps → results/lab/<sweep>/
-├── godot/                       # The Godot 4.7 project: the world (and viewer); the brain is the q process
+├── godot/                       # The Godot 4.8 project: the world (and viewer); the brain is the q process
+│   ├── game/                    # The live game (viewer plan G2.1, G2.7)
+│   │   ├── game.tscn, game.gd   # Start panel, keys, headless runs and their exit status
+│   │   ├── settings.gd          # Every setting with its default (command line and start panel)
+│   │   ├── sim.gd               # The run, on its own thread: clock, brain process, controllers, take-over, logs
+│   │   ├── world.gd             # The open world: mouse, moves, catches, respawns, senses, satiety
+│   │   ├── mouse_gait.gd        # How the mouse runs: bell-curve turns, sway, faster when the cat is near
+│   │   ├── geometry.gd          # Wrapped distances, vision slices, directions (64-bit)
+│   │   ├── hud.gd               # The panels, header buttons and focus view
+│   │   └── field_view.gd        # The field: animated cat and mouse, trails, sight
+│   ├── tests/                   # run_tests.gd (rules), run_sim_tests.gd (real brains), play_window.gd (real window)
 │   └── spike/                   # G0.2 spike: a headless world that ticks in real time and applies the brain's moves
 ├── dashboards/                  # KX Dashboards definitions (Cat Brain live, Cat Brain Compare), connection,
 │   │                            #   builder and install script

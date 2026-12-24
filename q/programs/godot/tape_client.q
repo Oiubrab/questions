@@ -7,13 +7,14 @@
 /   --tape FILE        a tape written by --record-senses
 /   --port N           the brain's port (default 5100, as the brain's)
 /   --ending E         after the last bar: stop (say stop; default) or vanish (disconnect without a word)
+/   --moves FILE       write the move messages the brain sends, one a line
 /   --schema N         the schema version to claim in hello (default: the real one; another is refused by the brain)
 /   --connect-ms N     how long to keep trying to reach the brain (default 5000)
 / Exits 0 when the run ended as it should, 1 when the brain refused, failed or disappeared.
 
 \l q/modules/brain/wire.q
 args: .z.x
-KNOWN: ("--tape";"--port";"--ending";"--schema";"--connect-ms")
+KNOWN: ("--tape";"--moves";"--port";"--ending";"--schema";"--connect-ms")
 bad: (args where args like "--*") except KNOWN
 if[count bad; -2 "Unknown flag(s): ",", " sv bad; exit 1]
 flagVal:{[f;d] i: first where args like f; $[null i; d; args i+1]}
@@ -25,6 +26,8 @@ if[not ENDING in `stop`vanish; -2 "--ending must be stop or vanish"; exit 1]
 lines: 1_read0 hsym `$flagVal["--tape";""]
 blocks: (where lines like "{\"t\":\"senses\"*") cut lines
 sent: 0; ending: 0b
+MOVES: flagVal["--moves";""]
+if[count MOVES; (hsym `$MOVES) 0: (); movesH: neg hopen hsym `$MOVES]
 
 next1:{[]
   if[sent>0; {neg[h] x} each 1_blocks sent-1];           / what the last move led to
@@ -37,6 +40,7 @@ next1:{[]
 
 .z.ws:{[x]
   m: .j.k x; t: `$m`t;
+  if[(t=`move)&count MOVES; movesH x];
   $[t in `ready`move; next1[];
     t=`hello; -1 "tape_client: the brain says ",.Q.s1 m`brain;
     t=`stop; [ending:: 1b; -1 "tape_client: the brain stopped after ",(string sent-1)," bars"];

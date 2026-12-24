@@ -88,6 +88,7 @@ currentEpoch: 0i    / 0-indexed
 
 / The last HISTORY_SIZE bars, slot for slot with hist: what each did and saw, for a move judged later (brain_side.q)
 bNow: 0i
+watching: 0b; neverLearns: noLearning   / a person has the cat (brainOnLearning); --no-learning was given
 recAction: HISTORY_SIZE#0i; recVisible: HISTORY_SIZE#0b; recGoal: HISTORY_SIZE#1f; recDog: HISTORY_SIZE#-1i
 eventLate: 0i; eventsLost: 0i   / the longest delay (bars) of any event, and events too old to credit
 

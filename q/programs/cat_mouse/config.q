@@ -12,7 +12,7 @@ KNOWN_FLAGS: ("--seed";"--bars";"--output-dir";"--load-weights";
               "--two-timescale";"--tau-fast";"--tau-slow";"--viz-port";"--viz-delay-ms";
               "--punish-calls";"--strategic-gate";"--floor";"--decay-mult";"--steps-per-bar";"--separation-margin";"--hebb-margin";"--catch-ref";
               "--depth-scaling";"--depth-gamma";"--depth-update";"--timing-log";
-              "--shared-rng";"--record-senses";"--senses-from";"--external-world";"--port")
+              "--shared-rng";"--record-senses";"--senses-from";"--external-world";"--port";"--connect-timeout-s")
 / Fail on typos: a misspelt ablation flag would otherwise silently run the control arm
 badFlags: (args where args like "--*") except KNOWN_FLAGS
 if[count badFlags; -2 "Unknown flag(s): ",", " sv badFlags; exit 1]
@@ -30,6 +30,9 @@ if[external & fromTape; -2 "--external-world and --senses-from are two sources o
 if[(hasFlag "--port") & not external; -2 "--port needs --external-world"; exit 1]
 PORT: $[count flagVal "--port"; "I"$flagVal "--port"; 5100i]
 if[(null PORT)|not PORT within 1 65535i; -2 "--port must be a port number (1-65535)"; exit 1]
+/ a brain nobody connects to leaves, so a world that dies while starting doesn't leave one behind
+CONNECT_TIMEOUT_S: $[count flagVal "--connect-timeout-s"; "I"$flagVal "--connect-timeout-s"; 120i]
+if[(null CONNECT_TIMEOUT_S)|CONNECT_TIMEOUT_S<0i; -2 "--connect-timeout-s must be 0 (wait for ever) or a number of seconds"; exit 1]
 internalWorld: not fromTape|external
 / Without the internal world its settings would silently do nothing, so they abort
 WORLD_FLAGS: ("--world";"--see-through";"--blink";"--mice";"--evasive";"--distractor";"--layout-every";"--mouse-step";"--field-size";

@@ -4,6 +4,7 @@
 /   world: hello            brain: hello, ready (the first request for senses)
 /   world: senses           brain: one bar, then move (which is also the request for the next senses)
 /   world: ate, bitten, judged    the brain learns; no answer
+/   world: learning (on or off)   the brain learns, or only watches (a person has the cat)
 /   world: stop             brain: writes its files and exits 0
 / With --bars N the brain says stop itself when senses arrive after bar N. If the world vanishes without a stop, the
 / brain writes its files, says so and exits 1; a message it can't use, or an error of its own, ends the run with exit 1.
@@ -18,8 +19,8 @@ finish:{[code] world:: 0Ni; part "brain_outputs"; exit code}
 onHello:{[m]
   world:: .z.w;
   -1 "The world connected";
-  say `t`v`brain!(`hello;.wire.VERSION;`seed`architecture`senseRows`centralRows`cols`stepsPerBar`wiring`learning`bars!
-    (userSeed;$[MODULAR;`modular;`single];$[MODULAR;SENSE_ROWS;0i];$[MODULAR;CENTRAL_ROWS;ROWS];COLS;STEPS_PER_BAR;wiringPerm;not noLearning;MAX_BARS_ARG));
+  say `t`v`brain!(`hello;.wire.VERSION;`seed`architecture`senseRows`centralRows`cols`stepsPerBar`wiring`learning`bars`satEdges!
+    (userSeed;$[MODULAR;`modular;`single];$[MODULAR;SENSE_ROWS;0i];$[MODULAR;CENTRAL_ROWS;ROWS];COLS;STEPS_PER_BAR;wiringAngle;not noLearning;MAX_BARS_ARG;.brain.SAT_EDGES));
   say `t`v!(`ready;.wire.VERSION)}
 
 onSenses:{[s]
@@ -54,3 +55,10 @@ onMessage:{[x]
 
 @[system;"p 127.0.0.1:",string PORT;{[e] -2 "Cannot listen on port ",(string PORT)," (",e,"): is another brain running?"; exit 1}];
 -1 "Listening for the world on port ",string PORT;
+/ checked every second against a deadline (q's timer also fires as soon as it is set)
+if[CONNECT_TIMEOUT_S>0;
+  connectBy: .z.p+`timespan$1000000000*CONNECT_TIMEOUT_S;
+  .z.ts:{[x]
+    if[not null world; system "t 0"; :()];
+    if[.z.p>connectBy; -2 "No world connected within ",(string CONNECT_TIMEOUT_S)," s"; exit 1]};
+  system "t 1000"];

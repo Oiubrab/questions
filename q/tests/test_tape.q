@@ -62,6 +62,18 @@ wP: withEvent["lateP";judgedAt[40i;-1f]];
 wA: withEvent["lateA";enlist .wire.encode `t`v`bar!(`ate;1i;40i)];
 .t.ok["a catch heard 20 bars late: the 20 bars up to the catch are boosted, none after";(any changed wA)&not any changed[wA]&not used 21+til 20];
 
+/ A person takes the cat (viewer plan D11): learning off for bars 101-200; the brain watches and its weights stand still
+on:{[b] .wire.encode `t`v`on!(`learning;1i;b)};
+S: L where isS;
+tapeOf:{[n;ls] (hsym `$tape n) 0: (enlist first read0 hsym `$tape "open"),ls; run "--senses-from ",tape[n]," --output-dir ",dir,n; get hsym `$dir,n,"/weights_seed5.bin"};
+w1: tapeOf["take1";100#S];
+w2: tapeOf["take2";(100#S),(enlist on 0b),100#100_S];
+.t.ok["watching: 100 bars with learning off change no weight, in either brain";(w1 0 1)~w2 0 1];
+.t.ok["watching: the brain still thinks (its energy and actions go on)";200=count select from (("IIIIIIIIIFI";enlist ",") 0: hsym `$dir,"take2/brain_log.csv") where not null outAction];
+.t.ok["watching: those bars leave no routes to reward later";not any raze/[w2[8] til 100]];
+w3: tapeOf["take3";(100#S),(enlist on 0b),(50#100_S),(enlist on 1b),50#150_S];
+.t.ok["handed back: learning goes on";not (w1 0)~w3 0];
+
 fails:{[n;f] .t.ok[n," exits non-zero";`failed~@[run;f," --output-dir ",dir,"bad";{`failed}]]}
 fails["a tape longer than recorded (--bars 401)";"--senses-from ",tape["open"]," --bars 401"];
 fails["a world flag without a world";"--senses-from ",tape["open"]," --world rooms"];

@@ -195,7 +195,7 @@ brainLearn:{[bar]
     metaBr[`syns]: .syn.applyDecay[metaBr`syns]];
 
   / ---- STORE SYNAPSE USAGE IN HISTORY BUFFER ----
-  hist[histIdx]: prim`su;
+  hist[histIdx]: $[watching; .syn.emptySparseUsage[]; prim`su];
   histIdx+:1i;
   if[histIdx>=HISTORY_SIZE; histIdx:: 0i];
   }
@@ -215,18 +215,25 @@ brainAct:{[bar]
   recAction[i: .syn.histSlot[histIdx;bar+1i;bar;HISTORY_SIZE]]: outAction;
   recVisible[i]: bVisible; recGoal[i]: bGoal; recDog[i]: bDogVision;
   / the output wiring maps the slot to a direction in angle order (the identity for --wiring angle)
-  `t`v`bar`dir`dist!(`move;1i;bar;wiringPerm outAction;moveDist)}
+  `t`v`bar`dir`dist!(`move;1i;bar;wiringAngle outAction;moveDist)}
 
 / ---- the world's events, as they happen ----
 / Every event names the bar whose move caused it. The internal world sends it before the next bar; in real time it can
 / arrive bars later, and then it still belongs to that bar's routes, which the history buffer holds for HISTORY_SIZE
 / bars. An event older than that has nothing left to credit: it is counted and dropped (a catch still counts as eaten).
 brainHear:{[m]
+  if[m[`t]=`learning; :brainOnLearning m];
   late: bNow-m`bar;
   if[late<0i; '"brainHear: ",(string m`t)," for bar ",(string m`bar),", which hasn't happened (now ",(string bNow),")"];
   eventLate:: eventLate|late;
   if[late>=HISTORY_SIZE; eventsLost+:1i; if[m[`t]<>`ate; :()]];
   $[m[`t]=`ate; brainOnAte m; m[`t]=`bitten; brainOnBitten m; m[`t]=`judged; brainOnJudged m; '"brainHear: ",string m`t]}
+
+/ Someone else drives the body (a person took the cat; viewer plan D11, --takeover watching): the brain goes on sensing
+/ and thinking, and nothing it does is learned from until learning is switched on again. Off is exactly --no-learning,
+/ and the bars leave no routes in the history buffer (brainLearn), so a later catch can't reward moves nobody made.
+/ A run started with --no-learning stays that way
+brainOnLearning:{[m] watching:: not m`on; noLearning:: watching|neverLearns; .brain.hebbEnabled: not noLearning;}
 
 / A catch: the rate counter's record and the success pathway boost (the last CATCH_WINDOW bars' routes)
 brainOnAte:{[m]
@@ -355,7 +362,7 @@ BRAIN_NAMES: `bGoal`fleeNow`bVisible`bVision`bDogVision`bestDist`epochCatches`ep
   `OVERFLOW_MAP_LEN`temporalScope`magnitude`STRAT_SCOPE_MIN`STRAT_SCOPE_MAX`STRAT_SCOPE_PER_OUT`STRAT_MAG_MIN,
   `noLearning`noDirectRewards`STRAT_GATE`noMetaRewards`HISTORY_SIZE`STRAT_MULT`histIdx`hist`META_REWARD_STEPS,
   `twoTS`slowM`TAU_FAST`TAU_SLOW`PRIM_DECAY`outAction`randomTie`moveDist`brainEnergy`outEnergy`logState,
-  `lastSeenSlice`stBr`stInc`stSeen`stVis`wiringPerm`bAte`catchHead`MAX_CATCHES_IN_WINDOW`CATCH_MULT`CATCH_WINDOW,
-  `bNow`recAction`recVisible`recGoal`recDog`eventLate`eventsLost`jSu`jAction`jVisible`jGoal`jDog,
+  `lastSeenSlice`stBr`stInc`stSeen`stVis`wiringAngle`bAte`catchHead`MAX_CATCHES_IN_WINDOW`CATCH_MULT`CATCH_WINDOW,
+  `watching`neverLearns`bNow`recAction`recVisible`recGoal`recDog`eventLate`eventsLost`jSu`jAction`jVisible`jGoal`jDog,
   `DOG_NEAR`barsSinceProgress`cosReward`totalMoves`movesTowards`movesAway`movesPerp`PROGRESS_INTERVAL`adaptThresh,
   `THRESH_MAX`THRESH_MIN`lastRewDir`momStreak`numEpochs`HIDDEN_REWARD`pgUpdate`rpe`rBar`PG_ETA`RPE_RATE`PUNISH_CALLS
