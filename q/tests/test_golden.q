@@ -1,5 +1,7 @@
-/ Seeded 300-bar golden state: protects tier-1 performance work from behavior drift.
-/ The digest is md5(-8! finalState) for seed 42 with the current sparse-learning code.
+/ Seeded golden states: protect performance work and refactoring from changing what the brain does.
+/ Each digest is md5(-8! finalState) of a brain that lived through a recording (q/tests/fixtures), so no world is needed.
+/ A recording's senses are fixed: when the brain changes by design, only the digests change.
+/ History of the default's digest (GOLDEN: seed 42, 300 bars):
 / Updated 2026-10-29: the meta-brain input became the satiety scale (starving left .. full right) and
 / its reward follows it (REVIVAL_PLAN.md §2 points 8-9); every default run changed by design.
 / Updated 2026-10-29 again: the revival plan's working configuration became the default (cosine reward,
@@ -22,33 +24,38 @@
 / judges it against the mouse it was aimed at (bar_loop.q). All three digests below
 / changed with it. Verified first: with direct rewards off (--meta-only, seed 42, 2000 bars) weights and simulation log
 / are byte-identical before and after, so only the direct reward changed.
+/ Updated 2026-12-24 (viewer plan G1.2): world and brain draw from random streams of their own (q/modules/brain/rng.q), so a
+/ brain replayed from its senses draws what it drew beside its world. Verified first: with --shared-rng the new code is
+/ byte-identical to the old on 24 configurations (every output file), and gives all three previous digests below.
+/ 2026-12-24 (viewer plan G2.1): the default's digest comes from a sense tape, golden_seed42.tape, 300 bars of seed 42
+/ recorded in the q world; until the q world was removed the same digest from the live world was checked beside it.
+/ 2026-12-25 (viewer plan G6.1): the q world is gone, and with it --shared-rng and the digests of older defaults in that
+/ world. Verified first: 20 configurations (every output file, 158 in all) are byte-identical before and after. The digests
+/ below other than GOLDEN were taken from the last version that had the q world (commit be8e563).
 / Run from repo root: q q/tests/test_golden.q
 
 \l q/tests/harness.q
 
 -1 "test_golden";
 dir: "results/_test_golden/";
-system "rm -rf ",dir;
-run:.t.run
-run "--seed 42 --bars 300 --output-dir ",dir;
-state: get hsym `$dir,"weights_seed42.bin";
-payloadPath: hsym `$dir,"state.serialized";
-payloadPath 1: -8! state;
-.t.ok["serialized state bytes round-trip";(read1 payloadPath)~(-8!state)];
-md5Path: hsym `$dir,"state.md5";
-md5Output: system "md5sum ",dir,"state.serialized";
-.t.ok["md5sum produced output";count md5Output];
-digest: 32#first md5Output;
-.t.eq["seed 42 300-bar final state matches golden MD5";digest;"ffbee86cc7c467840d7962df191bd156"];
-system "rm -rf ",dir;
-/ The pre-2026-12-13 default (Phase R), restored by --depth-scaling off
-run "--seed 42 --bars 300 --depth-scaling off --output-dir ",dir;
-payloadPath 1: -8! get hsym `$dir,"weights_seed42.bin";
-.t.eq["--depth-scaling off reproduces the Phase R default's golden MD5 (with the 2026-12-13 fix)";32#first system "md5sum ",dir,"state.serialized";"e547679a5c68190223e2d7505e4e46de"];
-system "rm -rf ",dir;
-/ The pre-2026-11-08 default, restored by flags
-run "--seed 42 --bars 300 --depth-scaling off --punish-calls legacy --floor 25 --decay-mult 1 --output-dir ",dir;
-payloadPath 1: -8! get hsym `$dir,"weights_seed42.bin";
-.t.eq["legacy flags reproduce the previous default's golden MD5 (with the 2026-12-13 fix)";32#first system "md5sum ",dir,"state.serialized";"8a60b9062a8c8e9d93fa63b272226649"];
+/ digest of the final state of a brain given `flags` on the recording `tape`; every run in a folder of its own
+digestOf:{[name;tape;flags]
+  d: dir,ssr[name;"[ ,]";"_"],"/"; .t.run "--senses-from ",.t.FIX,tape,".tape ",flags," --output-dir ",d;
+  f: string first k where (k: key hsym `$d) like "weights_seed*.bin";
+  raze string md5 "c"$-8! get hsym `$d,f}
+check:{[name;tape;flags;want] .t.eq[name,": ",tape," ",flags;digestOf[name;tape;flags];want]}
+
+GOLDEN: "4fc15a8a2e3a772da234b113420b8656"
+check["the default brain";"golden_seed42";"";GOLDEN];
+/ the default before Phase D, and the one before 2026-11-08, restored by flags
+check["before Phase D";"golden_seed42";"--depth-scaling off";"618122edd0d8c7de588cad655047a285"];
+check["before the catch-rate plan";"golden_seed42";"--depth-scaling off --punish-calls legacy --floor 25 --decay-mult 1";"510f6ca844bd6dfc3a904f149de12a9e"];
+/ what an open field doesn't exercise: touch, a hidden mouse, a dog and its bites; turned eyes and fleeing; other brains
+check["walls, touch, a hidden mouse, a dog";"rooms_seed34";"";"73a16f0fbd2890a7a2f8a5561345b7ff"];
+check["worlds that switch";"relearn_seed5";"";"7e38b483cccd5d68fdc9505d0c8ea6d7"];
+check["one brain";"rooms_seed34";"--single-brain";"80da217c00df02737865078f0f58b210"];
+check["a taller central brain";"rooms_seed34";"--central-rows 6";"c93c5e4896b742bbe8b975a92a93dc4e"];
+check["rarer options";"rooms_seed34";"--random-tie --efference --hidden-reward cos --meta-entry top";"a0ea1dff3fef458f4297dad29b3157e5"];
+check["stretched time";"rooms_seed34";"--time-stretch 5";"835adce2676c0ed96b70b074a9546850"];
 system "rm -rf ",dir;
 .t.done[];

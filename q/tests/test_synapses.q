@@ -81,4 +81,11 @@ Mc: .syn.consolidate[W;M0;50f];
 .t.near["consolidate moves M 1/tauS of the way to ln W";avg (Mc-M0)%(log `float$raze raze raze W)-M0;0.02;1e-9];
 .t.near["consolidate: ln W is the fixed point";max abs .syn.consolidate[W;Mw;50f]-Mw;0f;1e-12];
 
+/ History buffer indexing
+.t.eq["lookbackBars recent first";.syn.lookbackBars[500i;5i;100i];499 498 497 496 495i];
+.t.eq["lookbackBars stops at bar 1";.syn.lookbackBars[3i;5i;100i];2 1i];
+.t.eq["lookbackBars limited by history depth";count .syn.lookbackBars[500i;120i;100i];99];
+.t.eq["histSlot previous bar is head-1";.syn.histSlot[10i;500i;499i;100i];9i];
+.t.eq["histSlot wraps below 0";.syn.histSlot[0i;500i;499i;100i];99i];
+.t.eq["histSlot oldest kept bar";.syn.histSlot[10i;500i;401i;100i];11i];
 .t.done[];

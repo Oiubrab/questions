@@ -1,21 +1,11 @@
-/ Re-learning test machinery (REVIVAL_PLAN.md G.4): worlds, schedule parsing, switch metrics
+/ Re-learning test machinery (REVIVAL_PLAN.md G.4): schedule parsing, switch metrics (the worlds themselves: godot/tests/)
 / Run from repo root: q q/tests/test_relearn.q
 
 \l q/load.q
-\l q/modules/world/relearn.q
+\l q/modules/analysis/relearn.q
 \l q/tests/harness.q
 
 -1 "test_relearn";
-W:.relearn.WORLDS; dr:.dirs.dr; dc:.dirs.dc;
-
-/ Worlds
-.t.eq["A is the identity on legs and eyes, chase goal";W`A;(`int$til 8;`int$til 8;1f)];
-.t.ok["L180 sends every slot the opposite way";(dc W[`L180;0];dr W[`L180;0])~(neg dc;neg dr)];
-.t.ok["L90 rotates every move by exactly 90 degrees";(dc W[`L90;0];dr W[`L90;0])~(neg dr;dc)];
-.t.ok["L90 is a permutation";all (asc W[`L90;0])=til 8];
-.t.eq["E180 shifts each vision slice by 4 (180 degrees)";W[`E180;1];`int$(4+til 8) mod 8];
-.t.eq["FLEE flips the goal sign only";W`FLEE;(`int$til 8;`int$til 8;-1f)];
-
 / Schedule parsing
 .t.eq["parse a schedule";.relearn.parseSchedule "A:100,L180:50,FLEE:25";(`A`L180`FLEE;100 50 25i)];
 bad:{@[.relearn.parseSchedule;x;{`bad}]};

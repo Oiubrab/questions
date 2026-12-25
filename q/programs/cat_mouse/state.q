@@ -1,4 +1,4 @@
-/ cat_mouse.q part: brains, history, warm start, lesions, positions, counters, per-bar helpers
+/ cat_mouse.q part: the brain's state: brains, history, warm start, lesions, counters
 / Loaded by q/programs/cat_mouse.q (run from the repo root); not a standalone program. The run's state is global,
 / so the parts share variables exactly as the single script did.
 
@@ -45,6 +45,10 @@ if[loadWeights;
            metaBr`br; metaBr`inc0; metaBr`inc1; denseHistShape; histIdx);
   / 11 components: the 11th is the G.R5 slow memory M (only written with --two-timescale)
   if[not (count w) in 10 11; -2 "Weight file must have 10 or 11 components"; exit 1];
+  / a brain saved at another --time-stretch: its history covers another number of bars, so it starts with an empty one
+  if[(1_dims w 8)~1_dims denseHistShape; if[not count[w 8]=HISTORY_SIZE;
+    show "Note: the saved history has ",(string count w 8)," bars, this run keeps ",(string HISTORY_SIZE),": starting with an empty one";
+    w[8]: denseHistShape; w[9]: 0i]];
   if[not (dims each 10#w)~dims each expect;
     -2 "Weight file shape mismatch: got ",(.Q.s1 dims each w),", want ",.Q.s1 dims each expect;
     exit 1];
@@ -60,75 +64,37 @@ if[count lesionSpec;
   prim[`syns]: .mod.lesion[MODULAR;SENSE_ROWS;ROWS;COLS;prim`syns;lesionSpec];
   show "Lesioned cells: ",lesionSpec]
 if[twoTS; slowM: $[loadWeights; $[11=count w; w 10; log `float$raze raze raze prim`syns]; log `float$raze raze raze prim`syns]]
-
-/ ================================================================
-/ INITIALIZE POSITIONS
-/ ================================================================
-/ Mouse starts at center
-mousePos: FIELD_SIZE*0.5 0.5
-
-/ Cat starts 30-45 units from center in random direction
-dx: (2*(rand 1.0))-1.0; dy: (2*(rand 1.0))-1.0
-d:.vision.norm (dx;dy)
-if[d>0.0; dx:dx%d; dy:dy%d]
-catDist: 30.0 + 15.0*(rand 1.0)
-catPos: $[wrapWorld;
-  .vision.wrapPos[(mousePos[0]+dx*catDist; mousePos[1]+dy*catDist);FIELD_SIZE];
-  (0.0 | FIELD_SIZE & mousePos[0]+dx*catDist;
-   0.0 | FIELD_SIZE & mousePos[1]+dy*catDist)]
-
-/ Walled world: re-draw any spawn that lands in (or within 2 units of) a wall
-if[worldOn;
-  if[.world.inWall[WT;mousePos;2f]; mousePos: .world.clearPos[WT;2f;{FIELD_SIZE*2?1f}]];
-  if[.world.inWall[WT;catPos;2f]; catPos: .world.clearPos[WT;2f;ringPos[mousePos;FIELD_SIZE]]]]
-prevDist: .vision.toroidalDist[catPos;mousePos;FIELD_SIZE]
-bestDist: prevDist
-/ W.5: extra mice and the dog are placed from a seed of their own, so one mouse leaves the run unchanged
-mice: enlist mousePos; mouseIdx: 0
-if[(NMICE>1i)|distractor;
-  system "S ",string 31337+userSeed;
-  if[NMICE>1i; mice,: {[x] p: FIELD_SIZE*2?1f; $[worldOn; .world.clearPos[WT;2f;{FIELD_SIZE*2?1f}]; p]} each til NMICE-1];
-  dogPos: $[worldOn; .world.clearPos[WT;2f;ringPos[catPos;FIELD_SIZE]]; ringPos[catPos;FIELD_SIZE;0]];
-  system "S ",string 977+userSeed]                  / a fresh stream, not a replay of the run seed's
-dogContacts: 0i
-if[logState; stBr: (MAX_BARS;ROWS*COLS)#0i; stInc: (MAX_BARS;ROWS*COLS)#0i; stSeen: MAX_BARS#-1i; lastSeenSlice: -1i]
-
 / ================================================================
 / ANTI-OSCILLATION STATE
 / ================================================================
-movHist: 10#0i; movHistIdx: 0i
 adaptThresh: 0.7; THRESH_MIN: 0.6; THRESH_MAX: 0.85
+bestDist: 0n     / set from the first senses message's distance (brainBar)
 lastRewDir: 0i; momStreak: 0i
-barsSinceProgress: 0i; PROGRESS_INTERVAL: 50i
+barsSinceProgress: 0i; PROGRESS_INTERVAL: 50i*TIME_STRETCH
 
 / ================================================================
 / TRACKING COUNTERS
 / ================================================================
-catchesCount: 0i
-/ Phase W per-bar record (always kept; world_log.csv is written only when a W flag is on)
-wActive: worldOn | blink | scripted | (NMICE>1i) | evasive | distractor
-wVis: MAX_BARS#1b; wSince: MAX_BARS#0i; wBlocked: MAX_BARS#0b; wCaught: MAX_BARS#0b
-sinceSeen: 0i; lastSeenDir: 0Ni; visible: 1b; blocked: 0b
+/ Per-bar records are appended to, not sized from the run's length: with an external world the run may have no set length
+barMicros: `float$()   / --timing-log: each bar's wall-clock time
 lastMoveSlot: 0Ni                             / for --efference
-lastBlockedDir: 0Ni                           / touch: angle index of last bar's blocked move (or null)
-/ Satiety (the meta-brain's input; .brain.satietyInput): a leaky store of food, +1 per catch,
-/ decaying with a ~RATE_WINDOW-bar time constant. The cat starts starving.
-satiety: 0f; SAT_DECAY: exp neg 1%RATE_WINDOW
-satCells: MAX_BARS#0Ni
+/ The brain's copy of what this bar's senses said (brain_side.q), and whether a catch is waiting for the judged move
+bGoal: 1f; bVisible: 1b; bVision: -1i; bDogVision: -1i; bAte: 0b
+satCells: `int$()
+/ --log-state: the brain state at the end of every bar, with what was last seen (I.2)
+if[logState; stBr: (); stInc: (); stSeen: `int$(); stVis: `boolean$(); lastSeenSlice: -1i]
 movesTowards: 0i; movesAway: 0i; movesPerp: 0i; totalMoves: 0i
 numEpochs: MAX_BARS div EPOCH_SIZE
-/ +1 to hold the partial final epoch (bars numEpochs*EPOCH_SIZE..MAX_BARS)
-epochCatches: `int$(numEpochs+1i)#0i
-epochTowards: `int$(numEpochs+1i)#0i
-epochAway:    `int$(numEpochs+1i)#0i
-epochPerp:    `int$(numEpochs+1i)#0i
-epochAlignSum: (numEpochs+1i)#0f
-epochAlignCount: `int$(numEpochs+1i)#0i
+/ one entry per epoch, appended when it ends (the last, possibly partial, one at the end of the run)
+epochCatches: epochTowards: epochAway: epochPerp: `int$()
 catchesThisEpoch: 0i; towardsEpoch: 0i; awayEpoch: 0i; perpEpoch: 0i
 currentEpoch: 0i    / 0-indexed
-alignmentWindow: 500#0n
-alignmentWindowSum: 0f; alignmentWindowCount: 0i
-acquisitionTime: 0Ni
+
+/ The last HISTORY_SIZE bars, slot for slot with hist: what each did and saw, for a move judged later (brain_side.q)
+bNow: 0i
+watching: 0b; neverLearns: noLearning   / a person has the cat (brainOnLearning); --no-learning was given
+recAction: HISTORY_SIZE#0i; recVisible: HISTORY_SIZE#0b; recGoal: HISTORY_SIZE#1f; recDog: HISTORY_SIZE#-1i
+eventLate: 0i; eventsLost: 0i   / the longest delay (bars) of any event, and events too old to credit
 
 brainPressure: 0.0
 
@@ -140,22 +106,6 @@ DEPTH_LAB: `vision`sight`touch!(VISION_LABEL;SIGHT_LABEL;TOUCH_LABEL)
 depthA: ROWS#1f; depthLamR: ROWS#REWARD_SCALE; depthER: ROWS#1f
 depthLog: ()
 
-/ ================================================================
-/ CSV LOG: use kdb-x tables for simulation log
-/ ================================================================
-/ Simulation log as a kdb-x table — this is the killer feature vs Fortran
-/ We build it incrementally and can query it in real time
-simLog: flip `bar`mouseX`mouseY`catX`catY`visionSlice`brainEnergy`outEnergy`outAction`moveDist`alignment`catches`pressure`overflow!
-  (`int$();`int$();`int$();`int$();`int$();`int$();`int$();`int$();`int$();`int$();`float$();`int$();`float$();`int$())
-/ Note: we append each bar's data; at end we write CSV
-
-/ ================================================================
-/ PER-BAR HELPERS (defined once; they read the run's globals when called)
-/ ================================================================
-/ The mouse's random step. In a walled world it is blocked by walls like the cat's
-stepM:{[p] $[worldOn;
-    [ma: 2f*.vision.PI*rand 1.0; .vision.wrapPos[first .world.move[WT;p;MOUSE_STEP*(cos ma;sin ma)];FIELD_SIZE]];
-    .vision.moveMouse[p;FIELD_SIZE;MOUSE_STEP]]};
-/ W.5 evasive: a mouse within EVADE_R steps away from the cat (blocked by walls like any step)
-flee:{[p] v: .vision.torDelta[catPos;p;FIELD_SIZE]; n: .vision.norm v;
-  $[(n>=EVADE_R)|n<0.001; p; worldOn; .vision.wrapPos[first .world.move[WT;p;MOUSE_STEP*v%n];FIELD_SIZE]; .vision.wrapPos[p+MOUSE_STEP*v%n;FIELD_SIZE]]};
+/ The brain's own per-bar log (brain_log.csv)
+brainLog: flip `bar`tick`vision`satCell`rateCounter`brainEnergy`outEnergy`outAction`moveDist`pressure`overflow!
+  (`int$();`int$();`int$();`int$();`int$();`int$();`int$();`int$();`int$();`float$();`int$())

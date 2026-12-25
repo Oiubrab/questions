@@ -1,12 +1,11 @@
 / Scratch: per-slice policy classes (from weights) and execution loss (from per-bar logs), last 2000 bars.
 \l q/load.q
 \l q/modules/analysis/theory.q
-\l q/modules/world/relearn.q
 \c 60 250
 arm: first .z.x
 ids: 1+til 16
-perm: .relearn.ANGLE_ORDER
-slotAngleCos:{[s;a] cos ((a*45f)-(s*45f)+22.5)*.vision.PI%180f}   / slice s centre vs slot a angle
+perm: .dirs.ANGLE_ORDER
+slotAngleCos:{[s;a] cos ((a*45f)-(s*45f)+22.5)*.theory.PI%180f}   / slice s centre vs slot a angle
 A:{[w] .theory.policyG[.theory.chainMod[3#w;6_w;.dirs.vBias];24]}
 rowf:{[id]
   w:(get hsym `$arm,"/s",(string id),"/weights_seed",(string id),".bin") 0;

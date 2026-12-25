@@ -1,0 +1,77 @@
+/ The brain for a world in another process (viewer plan G1.3): --external-world over a WebSocket
+/ A client plays a tape over the socket; the brain must end up exactly as it does replaying the tape itself.
+/ Run from repo root: q q/tests/test_socket.q
+
+\l q/tests/harness.q
+\l q/modules/brain/directions.q
+
+-1 "test_socket";
+dir: "results/_test_socket/";
+PORT: 6931
+run: .t.run
+read:{[f] $[()~key p: hsym `$dir,f; 0x; read1 p]}
+same:{[a;b;f] (0<count read a,"/",f)&read[a,"/",f]~read b,"/",f}
+/ start a brain in the background, play a tape to it, wait for both; returns (brain's exit status; client's)
+play:{[out;brainFlags;clientFlags]
+  system "mkdir -p ",dir,out;
+  system "(env q q/programs/cat_mouse.q --external-world --port ",(string PORT)," ",brainFlags," --output-dir ",dir,out," < /dev/null > ",dir,out,"/brain.out 2>&1; echo $? > ",dir,out,"/brain.status) &";
+  c: "I"$last system "env q q/programs/godot/tape_client.q --port ",(string PORT)," ",clientFlags," < /dev/null > ",dir,out,"/client.out 2>&1; echo $?";
+  n: 0; while[(0=count read out,"/brain.status")&n<200; system "sleep 0.05"; n+:1];
+  ("I"$first read0 hsym `$dir,out,"/brain.status";c)}
+says:{[out;txt] any (read0 hsym `$dir,out,"/brain.out") like "*",txt,"*"}
+
+run "--seed 5 --senses-from ",.t.ROOMS," --output-dir ",dir,"replay";
+.t.eq["a whole run over the socket: both sides end cleanly";play["sock";"--seed 5 --record-senses ",dir,"b.tape";"--tape ",.t.ROOMS," --moves ",dir,"sock/client.moves"];0 0i];
+.t.ok["over the socket and from the tape: weights and brain log are the same bytes";all same["replay";"sock"] each ("weights_seed5.bin";"weights_seed5.bin#";"brain_log.csv";"depth_log.csv")];
+.t.eq["a tape recorded over the socket holds the same messages";1_read0 hsym `$dir,"b.tape";1_read0 hsym `$.t.ROOMS];
+
+/ the move's direction is in angle order (0 E .. 7 NE; with the default wiring, the output slot itself): a world in
+/ another process has only the schema to go by. Until 2026-12-24 q sent its internal numbering, and only q understood it
+mv: .j.k each read0 hsym `$dir,"sock/client.moves";
+al: ("IIIIIIII";enlist ",") 0: hsym `$dir,"sock/brain_log.csv";
+.t.eq["one move message per bar, dir = the winning output slot";`int$mv@\:`dir;al`outAction];
+
+/ with another wiring the slots drive other directions: grid wiring's slot s is .dirs direction s, sent in angle order
+play["grid";"--seed 5 --bars 50 --wiring grid";"--tape ",.t.ROOMS," --moves ",dir,"grid/client.moves"];
+mg: .j.k each read0 hsym `$dir,"grid/client.moves";
+ag: ("IIIIIIII";enlist ",") 0: hsym `$dir,"grid/brain_log.csv";
+.t.eq["--wiring grid: the slot's direction in angle order is sent";`int$50#mg@\:`dir;`int$.dirs.ANGLE_ORDER?ag`outAction];
+
+/ watching the brain (viewer plan G4.1): the same run with every step sent to the world is the same brain
+.t.eq["a watched run ends cleanly";play["watched";"--seed 5";"--tape ",.t.ROOMS," --states ",dir,"watched/states"];0 0i];
+.t.ok["watching changes nothing the brain does or learns";all same["sock";"watched"] each ("weights_seed5.bin";"weights_seed5.bin#";"brain_log.csv";"depth_log.csv")];
+st: .j.k each read0 hsym `$dir,"watched/states";
+isRoutes: (st@\:`t)~\:"routes"; ro: st where isRoutes; st: st where not isRoutes;
+/ what it has learned, on screen, is what the weights file says in the end (G5.1), by the old viewer's own formula
+sw: first w: get hsym `$dir,"watched/weights_seed5.bin";
+rf: raze {[c] s: .dirs.vBias*`float$sum c; enlist (max p;first idesc p: s%sum s)} each raze sw;
+sh: 8 cut 1e-4*(last ro)`share;
+.t.eq["routes come when asked for, every 100 bars, and at the end";`int$ro@\:`bar;0 0 100 200 300 400 400i];
+.t.ok["the last route map is that of the saved weights: sharpness";all 1e-4>abs (max each sh)-rf[;0]];
+.t.ok["... and the dominant route of every cell";all {[p;d] p[d]>=max[p]-1e-4}'[sh;rf[;1]]];
+.t.eq["the cell looked into shows its 64 synapses";`long$(last ro)`synapses;`long$raze raze[sw] 17];
+.t.ok["its mean log-weight, too";1e-3>abs (1e-3*((last ro)`level) 17)-avg log `float$raze raze[sw] 17];
+.t.ok["learning shows: some cells' levels moved";any (ro[1]`level)<>(last ro)`level];
+.t.eq["one state message per bar, naming its bar";`int$st@\:`bar;al`bar];
+.t.eq["it names the winning slot";`int$st@\:`slot;al`outAction];
+en: {sum each "J"$/:'x`energy} each st;
+.t.eq["12 steps, 9x12 cells each";distinct raze {(count x`energy;count first x`energy;count first x`reward)} each st;12 108 15];
+.t.eq["the last step's energy is the energy the brain logged";last each en;`long$al`brainEnergy];
+/ from step to step the primary brain only loses what the central brain put out, and units with nowhere to land
+.t.ok["energy is conserved from step to step on screen, too";all {[s;e]
+  o: sum each "J"$/:'s`centralLeft; l: `long$s`lost; (1_deltas e)~neg (1_o)+1_deltas l}'[st;en]];
+.t.ok["the routes used are the brain's (inside 9x12 cells x 64 routes)";all {all (x`used) within 0 6911} each st];
+.t.ok["lessons are reported";all ("reinforce";"punish") in raze {first each x`lessons} each st];
+
+.t.eq["--bars 100: the brain stops the run, cleanly";play["limit";"--seed 5 --bars 100";"--tape ",.t.ROOMS];0 0i];
+.t.eq["--bars 100: it lived the run's first 100 bars";read0 hsym `$dir,"limit/brain_log.csv";101#read0 hsym `$dir,"replay/brain_log.csv"];
+
+.t.eq["the world vanishes: the brain exits 1";first play["gone";"--seed 5";"--tape ",.t.ROOMS," --ending vanish"];1i];
+.t.ok["the world vanishes: it says so, and what it learned is saved";says["gone";"disconnected without a stop"]&same["sock";"gone";"brain_log.csv"]];
+.t.eq["another schema version: refused on both sides";play["ver";"--seed 5";"--tape ",.t.ROOMS," --schema 2"];1 1i];
+.t.ok["another schema version: the reason is given";says["ver";"schema version"]];
+
+fails:{[f] .t.ok[f,": exits non-zero";`failed~@[run;f," --output-dir ",dir,"bad";{`failed}]]}
+fails each ("--external-world --world rooms";"--external-world --senses-from ",.t.ROOMS;"--port 5100";"--external-world --port 70000";"--external-world --port 6932 --connect-timeout-s 1";"--external-world --punish-calls legacy");
+system "rm -rf ",dir;
+.t.done[];

@@ -1,6 +1,6 @@
 # Bar Structure — one decision cycle, step by step
 
-A **bar** is one decision by the cat. Everything below happens once per bar, in this order, in the main loop of [q/programs/cat_mouse/bar_loop.q](../q/programs/cat_mouse/bar_loop.q). An **epoch** is 2000 bars and is used only for reporting.
+A **bar** is one decision by the cat. Everything below happens once per bar, in this order. The world's part happens in the Godot game ([world.gd](../godot/game/world.gd)), the brain's in [brain_side.q](../q/programs/cat_mouse/brain_side.q) (`brainBar`, and `brainOnAte`, `brainOnBitten`, `brainOnJudged` as the world's events arrive); they meet only in messages ([BRAIN_WORLD_INTERFACE.md](BRAIN_WORLD_INTERFACE.md)). The brain can also live through a recorded sense tape (`--senses-from`). **The world's steps are described at the grain the brain's constants were found with:** 10 decisions a second, 5 units a step, a mouse that jumps (`--lockstep --tick-rate 10 --even-steps false --mouse-moves jumps`). At the game's defaults a bar is 0.02 s and a step 1 unit, the mouse runs, and the brain's windows counted in bars are stretched to span the same time. The original world, written in q, was removed on 2026-12-25. An **epoch** is 2000 bars and is used only for reporting.
 
 Parameter values are the current defaults in `cat_mouse.q` (since 2026-10-29: cosine reward, reward scale 0.25, hebb 250, wrapped world, angle wiring, satiety meta-brain; since 2026-11-02: the modular brain and no direct reward while the mouse is hidden; the flags that restore the originals are noted where they apply).
 
@@ -15,17 +15,16 @@ Parameter values are the current defaults in `cat_mouse.q` (since 2026-10-29: co
 - **Internal input** (opt-in, W.1b): `--efference` adds a MEDIUM unit at row 1 above the output slot that moved the cat last bar. It adds, capped at HIGH, rather than overwriting. (`--spontaneous`, random resting activity, was removed on 2026-11-03; see METRONOME_PLAN.md (branch metronome).)
 
 ## 2. World update and vision
-- **Re-learning worlds** (G.4, only with `--relearn-schedule`): at the start of each bar the current world sets the cat's *eyes* (which input column a vision slice lights), its *legs* (which direction each output slot moves) and its *goal* (chase or flee). In a FLEE world the direct reward is negated and the catch boost and strategic lookback are off. See `q/modules/world/relearn.q`.
+- **Re-learning worlds** (G.4, only with `--relearn-schedule`): at the start of each bar the current world sets the cat's *eyes* (which input column a vision slice lights), its *legs* (which direction each output slot moves) and its *goal* (chase or flee). In a FLEE world the direct reward is negated and the catch boost and strategic lookback are off. See `godot/game/world.gd`.
 - Clear synapse-usage flags (`su`) for both brains. They record which synapses fire during *this* bar, for credit assignment.
 - **Modular brain:** split the stacked state into the sight, touch and central brains for this bar (`.mod.sub`).
 - **W.6** (`--world random --layout-every N`): every N bars a new random layout is drawn and the cat, mice and dog are moved clear of walls.
 - Every 10 bars, the mouse takes a 2-unit random step (`--mouse-step`) and wraps around the field edges.
-- **Harder goals (W.5, opt-in):** with `--evasive`, a mouse within 15 units of the cat steps away from it every bar. With `--mice N`, every mouse moves, and the one the cat sees and is rewarded on this bar is the nearest visible one (or the nearest, if none is). With `--distractor`, a dog wanders like the mouse.
+- **Harder goals (W.5, opt-in):** with `--evasive`, a mouse within 15 units of the cat steps away from it every bar. With `--mice N`, every mouse moves, and the one the cat sees and is rewarded on this bar is the nearest visible one (or the nearest, if none is). With `--distractor`, a dog wanders like the mouse (at the game's defaults it hunts the cat).
 - **Vision:** the angle from cat to mouse, split into 8 slices of 45°. Slice k covers angles [45k°, 45(k+1)°), measured from the +x axis turning towards +y. The active slice becomes MEDIUM in the input vector of the sight brain (the primary brain with `--single-brain`).
 - **Dog** (`--distractor`): if visible, one unit enters the same input row at the dog's slice with incoming label 6 (vision uses 7), so the brain's direction-dependent synapses can tell the two apart.
 - **Touch** (modular brain): the touch brain's 8 input cells are in angle order (direction 45d°). A cell is MEDIUM if a wall lies within 3 units that way (whiskers) and HIGH if the cat's last move that way was blocked (the "blocked" sense, obstacles plan §7 decision 2). Without walls, or with `--no-touch`, the touch brain gets no input.
   - The world wraps for both animals (the user's chosen geometry, the default), and vision, the direction reward, the alignment metric and the catch test all use the nearest copy of the mouse across the edges.
-  - With `--walled-world` (the original world) the cat is clamped to the box and vision uses raw dx/dy, not the nearest copy (⚠ F12).
 - **Obstacle worlds (only with their flags):** the mouse is *hidden* in the hidden bars of a `--blink V:B` cycle, or when a wall of `--world LAYOUT` lies on the straight line to it (unless `--see-through`). Hidden means the brain gets no vision input at all (slice logged as −1). Walls also block the mouse's random step and the cat's move: a blocked move stops 0.05 units short of the wall. Spawns that land within 2 units of a wall are re-drawn. Since 2026-11-02 there is **no direct reward while the mouse is hidden** (§10; user decision); `--hidden-reward cos` restores the reward towards the true direction, through walls. With `--policy P` a scripted baseline picks the move (one 5-unit step a bar) instead of the brain's output, and learning is off.
   - The brain has to *learn* which output direction matches which slice; nothing pre-wires them.
 
@@ -91,11 +90,11 @@ For each of `STEPS_PER_BAR` = 12 steps:
   - ⚠ Ties go to the lowest slot (F11; under the original grid wiring that was NW). `--random-tie` (G.3c) picks uniformly among tied slots.
   - An all-zero outputter means no move.
 - **Direction mapping** (output slot → move), angle wiring (default): slot s moves at angle 45s° from +x towards +y, i.e. 0 E, 1 SE, 2 S, 3 SW, 4 W, 5 NW, 6 N, 7 NE, the same order as the vision slices (row/y +1 = S). `--wiring grid` restores the original 0 NW, 1 N, 2 NE, 3 W, 4 E, 5 SW, 6 S, 7 SE; `--wiring random` uses a fixed permutation per seed.
-- The cat moves and wraps around the edges. With `--walled-world` it is clamped to the 0–100 box while the mouse still wraps (⚠ F12).
-- **Catch** if the segment from the old to the new position passes within 2.0 of the mouse (`.vision.pathDist`). On a catch:
+- The cat moves and wraps around the edges.
+- **Catch** if the segment from the old to the new position passes within 2.0 of the mouse. On a catch:
   - **Catch boost:** ×1.5 on synapses used in the current bar and the 19 before it.
   - Satiety +1 (it enters the meta input from the next bar).
-  - The mouse respawns 30–45 units from the cat (wrapped; clamped to the box with `--walled-world`).
+  - The mouse respawns 30–45 units from the cat (wrapped).
 - **Dog contact** (`--distractor`): if the cat's path passes within 2.0 of the dog, the routes used in the current bar and the 19 before it are scaled by 1/1.5 (the catch boost reversed), and the dog respawns 30–45 units away. If the dog is visible and within 25 units, a move with cosine > 0.5 towards it is punished once.
 
 ## 10. Direct (tactical) reward — skipped with `--meta-only`, and while the mouse is hidden
@@ -105,6 +104,7 @@ For each of `STEPS_PER_BAR` = 12 steps:
 - **`--reward-scale L`** (G.3b, default 0.25; 1 is the original): every primary-brain reward is a multiplication, so a step in log space: reinforce +0.80, punish −0.84, catch boost +0.41 per history bar, strategic +0.095·m per lookback bar. `L` multiplies all of those log-steps (the same random draws are used, so L = 1 is the original update exactly). Meta-brain rewards are not scaled.
 - The move counts as *towards* if `dotP > 0.01`, *away* if `< −0.01`, and *perpendicular* otherwise. These counts are the reported "towards %".
 - **Adaptive threshold** `adaptThresh` (0.6–0.85): every 50 bars, it rises by 0.03 if distance improved by 10%. After 100 bars without progress, it falls by 0.02.
+- **`--time-stretch F`** (default 1; the Godot game uses 5): the world asks for F times as many bars in the same time. The windows given here in bars (rate 200, history 100, strategic scope 20/40/80, catch boost 20, threshold interval 50, momentum streak, Phase D's 100) each span F times as many, and strategic reinforcement is applied every F-th bar, so a route use is reinforced as often as before. Everything per bar (direct reward, punishment, Hebb, decay, the reward brain's reward) is unchanged. Reasoning: viewer plan §10.3.
 - **The reward or punishment:**
   - `dotP > adaptThresh`: reinforce `round(2 × (0.5 + 1.5·dotP))` times, plus a momentum bonus of up to 3 more for repeating the last rewarded direction. With the cosine `dotP` (default) that is 1–4 calls plus momentum, each a ×2.22 step scaled to ×2.22^0.25 ≈ ×1.22 by the default reward scale; with `--raw-dot-reward --reward-scale 1` one good move could apply dozens of full ×2.22 steps, so weights jumped to the cap.
   - `dotP < −0.01`: punish `round(1 + 2·epochProgress)` times.

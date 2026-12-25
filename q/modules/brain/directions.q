@@ -19,4 +19,8 @@ opp: `int$8 7 6 5 4 3 2 1
 / direction_bias(8) = [0.5,0.5,0.5,1.0,1.0,1.5,1.8,1.5]
 vBias: 0.5 0.5 0.5 1.0 1.0 1.5 1.8 1.5
 
+/ Move directions in angle order (E SE S SW W NW N NE), as 0-based indices into dr and dc: one place on is 45 degrees
+/ (x right, y down = "S"). The vision slices and the move messages count this way
+ANGLE_ORDER: 4 7 6 5 3 0 1 2i
+
 \d .
