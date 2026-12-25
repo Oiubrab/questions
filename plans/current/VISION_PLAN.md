@@ -1,6 +1,6 @@
 # Plan: seeing the whole world without drowning in it
 
-**Status (2026-12-25):** written, not started; no encoding is built. Extended on 2026-12-25 with the user's points on telling things apart, the dog and pain (§1.1, §5.1, §7 decisions 9–12) and a first brain-free result (§8.1): today's small brain has room to treat a mouse and a dog as opposites, so what is missing is the learning. Waiting on the user's decisions in §7. The world now lives in the Godot game (viewer plan), so Stage E is built there, in `godot/game/`.
+**Status (2026-12-25):** written, not started; no encoding is built. Extended on 2026-12-25 with the user's points on telling things apart, the dog and pain (§1.1, §5.1, §7 decisions 9–12), 16 directions, moved here from the viewer plan (V.16, decision 13), and a first brain-free result (§8.1): today's small brain has room to treat a mouse and a dog as opposites, so what is missing is the learning. Waiting on the user's decisions in §7. The world now lives in the Godot game (viewer plan), so Stage E is built there, in `godot/game/`.
 
 **Why it exists.** The user (2026-11-03): "a real cat … doesn't just see the mouse, the cat sees the entire world. And in this case, if we just put, say, like four walls around the environment … all of the elements of the input vector would be lit up, and it would get no information about position of anything that it was seeking. … can we set up a proper environment first and then can we set up a way to input that environment into the vision that doesn't completely overwhelm the vision brain with useless or with non-differentiating information."
 
@@ -331,6 +331,16 @@ So **at today's 8 slices, stereo sees almost nothing beyond the catch radius**. 
 - [ ] **V.P3 Bites reach the reward brain** (the user: "the bites should matter to the reward side of the brain"). Decision 10 says how.
 - **Order:** the encoding first, then these, one at a time. The user: "if the cat can't distinguish the mouse from the dog, then it's not that much of a point."
 
+### More directions (moved here from the viewer plan on 2026-12-25; the user's idea of 2026-12-24)
+
+> **The user:** "maybe there should be more brain outputs to represent more directions the cat can go."
+
+The cat sees and moves in 8 directions, 45 degrees apart. The viewer plan's finer steps (50 moves a second instead of 10) made each stride smaller but not the path straighter: across a second the cat still swings about 3.8 units off its line, against 2.3 for the scripted greedy cat with the same 8 directions (viewer plan §10.3). So part of the wobble is wrong picks, which more directions won't cure, and part is the 45-degree grain, which they might.
+
+16 moves are worth having only with 16 slices of sight: with 8 slices the brain can't know which of the two moves inside a slice is the better one. That makes the sight and central brains wider (at least 16 cells between their margins), so it shares the work of V.C3 (brains of different widths) and decision 4(b) (16 input cells).
+
+- [ ] **V.16 Sixteen slices, sixteen moves.** First the scripted greedy cat at 8 and at 16, which needs no brain and gives the most there is to gain. If that is worth having, the wider brain, by itself, before any other encoding is mixed in. *Accept:* the ceiling at 8 and 16; then 16 fresh paired seeds in the open world: alignment, catches, and the swing across a second. Predictions go here before the runs. Decision 13.
+
 ### Routing channels into the brain (decide after Stage S)
 
 There are three ways to feed several channels (say a wall channel and a mouse channel) into the brain:
@@ -433,6 +443,7 @@ There are three ways to feed several channels (say a wall channel and a mouse ch
    **Recommendation:** (a) first, since it needs one line in the world and no new wiring. It does make a bite look like hunger, so go to (b) if the reward brain is shown to matter here. (Its strategic part hasn't helped in the open world so far.)
 11. **A sight brain for each kind, or one for all** (decision 5 again, with §8.1's numbers)? Both have room for two kinds. With four kinds, separate brains keep nearly the full score (0.86–0.92) where one shared brain reaches 0.72–0.86. **Recommendation:** decide on learning, not on room: whichever learns better in L.1–L.3.
 12. **This plan before `credit-trace`?** Both bear on telling things apart: this one gives each thing its own routes, that one makes rewards reach the routes that earned them. When a mouse and a dog are both in sight, a good move rewards both their routes. **Recommendation:** this plan first, up to L.2. Rewards can't follow separate routes that don't exist yet.
+13. **16 directions** (V.16; D13 of the viewer plan)? A wider brain starts from scratch, and every result so far is for 8. **Recommendation:** the greedy ceiling first, since it is cheap; build the brain only if the ceiling rises clearly.
 
 ## 8. Results
 
@@ -512,3 +523,4 @@ With fresh, untrained weights the same shares are 1–3%, about the noise: only 
 - Measured without learning (§8.1): today's brain has room to chase a mouse and flee a dog; a dog that lights two cells with one unit each doesn't work (units taken alone; corrected below); brains trained with a dog go towards it.
 - The dog itself now hunts the cat, and bites are visible (viewer plan G2.10, on `godot-world`), so results with a dog from before then are for a dog that only wandered.
 - The user's follow-up: a dog and a mouse as blobs of different width and height, and no labels coded in. Added V10, V.S1 and §8.2. **Correction:** I had said lit neighbours can't affect each other. They can, when units meet; it is rare for single units and common for graded blobs.
+- **16 directions moved here** (the user's choice, as the viewer plan closed): V.16 and decision 13.
