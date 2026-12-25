@@ -27,7 +27,8 @@ const OF_THE_WORLD: Array[String] = ["seed", "field-size", "mouse-moves", "mouse
 	"mouse-sway-deg", "mouse-sway-frames", "mouse-nerve", "mouse-max-speed", "mouse-step", "mouse-every-s", "cat-speed",
 	"even-steps", "catch-radius", "spawn-min", "spawn-max", "satiety-tau-s", "vision-slices", "world", "see-through", "blocks",
 	"block-min", "block-max", "layout-every-s", "spawn-clear", "whisker", "blink", "mice", "evasive", "evade-radius",
-	"evade-speed", "distractor", "dog-speed", "relearn", "tick-rate", "brain-rate", "time-stretch"]
+	"evade-speed", "distractor", "dog-speed", "dog-sees", "dog-chase-speed", "dog-rest-s", "relearn", "tick-rate", "brain-rate", "time-stretch"]
+const BEFORE := {"dog-sees": 0.0}      # settings younger than some finished runs: how the world was before them
 const FRAMES := "brain_frames.jsonl"   # --record-brain: the brain's own messages, each after the tick it came in
 const SEEK_FRAMES := 64       # moves before the place jumped to whose frames warm the brain view's glow
 const BRAIN_LISTENS := "Listening for the world on port "      # socket_loop.q prints it
@@ -120,6 +121,7 @@ var _last_dir := -1
 var _ghost_dir := -1          # the move the watching brain would have made
 var _catch := {}              # the last catch: where and when
 var _bite := {}               # and the last bite
+var _bar := -1                # the brain's last move that arrived
 var _align: Array[float] = []
 var _align_sum := 0.0
 var _align_n := 0
@@ -298,6 +300,7 @@ func _load_tape() -> void:
 	if typeof(info) != TYPE_DICTIONARY or moves == null:
 		_why = "no finished run to replay in " + from
 		return
+	cfg.merge(BEFORE, true)
 	for key: String in info["settings"]:
 		if key in OF_THE_WORLD:
 			var x: Variant = info["settings"][key]
@@ -523,6 +526,7 @@ func _act() -> int:
 			if _reaction.size() > _rate_window:
 				_reaction.pop_front()
 				_brain_ms.pop_front()
+			_bar = int(m["bar"])
 			if int(m["dist"]) > 0:
 				_move(int(m["dir"]), int(m["dist"]), m)
 			else:
@@ -533,13 +537,21 @@ func _act() -> int:
 	else:
 		_move(_script.choose(world), 1, {})
 		n = 1
-	if _done["dist"] == 0:
-		world.rest()
+	if _done["dist"] == 0 and world.rest():
+		_bitten()
+		if _bar >= 0 and not _person and _tape_end == 0:
+			_send({"t": "bitten", "v": SCHEMA_VERSION, "bar": _bar})
 	_idle.append(n == 0)
 	_idle_total += int(n == 0)
 	if _idle.size() > _rate_window:
 		_idle.pop_front()
 	return n
+
+
+## The dog has just bitten the cat.
+func _bitten() -> void:
+	_done["bitten"] = true
+	_bite = {"x": world.cat_x, "y": world.cat_y, "us": Time.get_ticks_usec()}
 
 
 ## Move the cat and tell the brain what came of it, if the move was the brain's (`m`: its move message, or empty).
@@ -548,7 +560,6 @@ func _move(dir: int, count: int, m: Dictionary) -> void:
 	_done["dist"] += count
 	_done["blocked"] = _done["blocked"] or r["blocked"]
 	_done["caught"] = _done["caught"] or r["caught"]
-	_done["bitten"] = _done["bitten"] or r["bitten"]
 	_cat_delta += Vector2(r["dx"], r["dy"])
 	_last_dir = dir
 	_moves_total += 1
@@ -564,7 +575,7 @@ func _move(dir: int, count: int, m: Dictionary) -> void:
 		_catch_ticks.append(world.tick)
 		_catch = {"x": world.cat_x, "y": world.cat_y, "us": Time.get_ticks_usec()}
 	if r["bitten"]:
-		_bite = {"x": world.cat_x, "y": world.cat_y, "us": Time.get_ticks_usec()}
+		_bitten()
 	if not m.is_empty():
 		if r["caught"]:
 			_send({"t": "ate", "v": SCHEMA_VERSION, "bar": int(m["bar"])})
@@ -982,7 +993,7 @@ func _publish() -> void:
 		"vision": world.vision, "visible": world.visible, "sinceSeenS": world.since_seen / float(cfg["tick-rate"]), "seenAt": world.seen_at,
 		"walls": world.walls.rects, "whisker": world.whisker, "touch": world.touch, "blockedDir": world.blocked_dir,
 		"others": range(world.mice.size()).filter(func(i: int) -> bool: return i != world.target).map(func(i: int) -> Array: return _animal(world.mice[i])),
-		"dog": _animal(world.dog) if world.dog != null else [], "dogVision": world.dog_vision, "bites": world.bites, "bite": _bite,
+		"dog": _animal(world.dog) if world.dog != null else [], "dogMood": world.dog_mood, "dogVision": world.dog_vision, "bites": world.bites, "bite": _bite,
 		"world": cfg["world"], "relearn": world.relearn if cfg["relearn"] != "" else "", "goal": world.goal,
 		"satiety": world.satiety, "catches": world.catches, "catch": _catch,
 		"dir": _last_dir, "going": _steps.reduce(func(a: Vector2, b: Vector2) -> Vector2: return a + b, Vector2.ZERO), "ghost": _ghost_dir,

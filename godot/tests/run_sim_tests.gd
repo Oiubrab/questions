@@ -16,7 +16,7 @@ var waiting := 0
 
 
 func _init() -> void:
-	for f: Callable in [takeover_watching, takeover_paused, brain_dies, brain_cannot_start, brain_refuses, many_at_once, pause_and_step, brain_limit, watching_the_brain, the_tapes, what_is_drawn, two_mice, going_back]:
+	for f: Callable in [takeover_watching, takeover_paused, brain_dies, brain_cannot_start, brain_refuses, many_at_once, pause_and_step, brain_limit, watching_the_brain, the_tapes, what_is_drawn, two_mice, hunted, going_back]:
 		waiting += 1
 		_case(f)
 	while waiting > 0:
@@ -395,6 +395,24 @@ func two_mice() -> void:
 	s.post("stop")
 	await end(s)
 	ok("the cat went after both mice in turn, and no trail jumped", targets.size() == 2 and tears.values().max() == 0)
+
+
+## The dog that hunts (plan G2.10) reaches a cat that never moves; the screen and the logs say so, and so does a replay.
+func hunted() -> void:
+	var s := start("hunted", {"seed": 7, "distractor": true, "controller": "keys", "dog-sees": 60.0, "speed": 4.0, "logs": false})
+	var moods := {}
+	await until(s, func(v: Dictionary) -> bool:
+		if v["status"] == "running":
+			moods[v["dogMood"]] = true
+		return v["bites"] >= 2)
+	s.post("stop")
+	var last := await end(s)
+	var bites := rows(s, "world_ticks.csv").filter(func(r: PackedStringArray) -> bool: return r[14] == "1").size()
+	ok("a cat that stands still is hunted and bitten (%d, %s)" % [bites, moods.keys()], bites >= 2 and last["bites"] == bites and moods.has("chases") and moods.has("rests"))
+	ok("the bite is drawn where the cat is", Vector2(last["bite"]["x"], last["bite"]["y"]) == last["cat"])
+	var again := start("hunted again", {"replay": s.out_dir, "speed": 0.0, "logs": false})
+	await end(again)
+	ok("and a replay of it is the same, tick for tick", FileAccess.get_md5(again.out_dir.path_join("world_ticks.csv")) == FileAccess.get_md5(s.out_dir.path_join("world_ticks.csv")))
 
 
 ## What the screen shows against what the logs say (plan G4.5 and G4's acceptance), in rooms with a mouse that blinks.

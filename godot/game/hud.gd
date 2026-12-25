@@ -106,6 +106,9 @@ func _draw() -> void:
 	if focus:
 		_text("%d" % v["catches"], Vector2(24, 60), 44, CAT)
 		_text("catches", Vector2(24, 82), 14, MUTED)
+		if not v["dog"].is_empty():
+			_text("%d" % v["bites"], Vector2(124, 60), 44, BAD)
+			_text("bites", Vector2(124, 82), 14, MUTED)
 		_text("you have the cat" if v["person"] else str(DRIVERS[v["driver"]]) + (" had the cat" if v["controller"] == "tape" else " has the cat"), Vector2(24, 112), 14, CAT if v["person"] else CENTRAL)
 		_text("F: all panels", Vector2(24, size.y - 24), 13, MUTED)
 		return
@@ -179,7 +182,7 @@ func _strip(r: Rect2, name := "") -> void:
 		if v["controller"] == "brain":
 			who += ", and the brain is %s" % ("watching, not learning" if v["takeover"] == "watching" else "paused")
 	_text(who, r.position + Vector2(30, 42), 16, TEXT)
-	var tiles := [["catches", str(v["catches"]), "this run"], ["catch rate", str(v["rate"]), "in the last %d s" % int(v["rateS"])],
+	var tiles := [["catches", str(v["catches"]), _this_run()], ["catch rate", str(v["rate"]), "in the last %d s" % int(v["rateS"])],
 		["alignment", _num2(v["align"]), "last %d s" % int(v["alignS"])], ["thinking time", _num2(v["brainMs"]) + " ms", "per move"], ["stood still", "%d%%" % roundi(100 * v["idle"]), "of the time"]]
 	var w := (r.size.x - 32 - 8 * (tiles.size() - 1)) / tiles.size()
 	for i in tiles.size():
@@ -213,7 +216,7 @@ func _cat_card(o: Vector2) -> void:
 		sub = "no brain in this run" if v["controller"] != "brain" else "the brain is watching, not learning · K: give it back" if v["takeover"] == "watching" else "the brain is paused · K: give it back"
 	_text(sub, Vector2(x + 12, y + 87), 12, MUTED)
 	var tiles := [
-		["catches", str(v["catches"]), "this run"],
+		["catches", str(v["catches"]), _this_run()],
 		["catch rate", str(v["rate"]), "in the last %d s of its time" % int(v["rateS"])],
 		["alignment", _num2(v["align"]), "last %d s  (1 straight at the mouse, −1 away)" % int(v["alignS"])],
 	]
@@ -304,6 +307,10 @@ func _move_card(o: Vector2) -> void:
 		var cosine := going.normalized().dot(to.normalized())
 		_text("heading %s, %s the mouse (cos %.2f)" % [Geo.DIR_NAMES[posmod(roundi(going.angle() / (TAU / 8)), 8)],
 			"towards" if cosine > TOWARDS else "away from" if cosine < -TOWARDS else "sideways to", cosine], Vector2(x, y + 10), 12, TEXT)
+
+
+func _this_run() -> String:
+	return "this run" if v["dog"].is_empty() else "this run, and bitten %d time%s" % [v["bites"], "" if v["bites"] == 1 else "s"]
 
 
 func _num(x: float) -> String:

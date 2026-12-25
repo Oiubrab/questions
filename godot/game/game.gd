@@ -323,7 +323,7 @@ func _build_panel() -> void:
 	_field(grid, "blink", "Mouse hides: seconds in sight:hidden (empty: never)")
 	_field(grid, "mice", "Mice")
 	_field(grid, "evasive", "Mice run from the cat")
-	_field(grid, "distractor", "A dog, which bites")
+	_field(grid, "distractor", "A dog, which hunts the cat and bites")
 	_field(grid, "seed", "Seed (-1: a new one)")
 	_field(grid, "speed", "Speed (1 = %d moves a second)" % int(cfg["tick-rate"]))
 	_field(grid, "record-brain", "Keep the brain's steps, to replay them")

@@ -207,6 +207,41 @@ func animals() -> void:
 	ok("and passes close enough to be bitten", not r["bitten"] and not w.apply(4, 1)["bitten"] and w.apply(0, 2)["bitten"] and w.bites == 1)
 	var d := sqrt(pow(Geo.delta(w.cat_x, w.dog.x, 100), 2) + pow(Geo.delta(w.cat_y, w.dog.y, 100), 2))
 	ok("then the dog is elsewhere", d >= 30.0 - 1e-9)
+	# the dog that hunts
+	var hunt := {"distractor": true, "mouse-moves": "organic", "tick-rate": 50.0, "even-steps": true, "mouse-max-speed": 0.0}
+	w = make(hunt)
+	w.cat_x = 50.0; w.cat_y = 50.0; w.dog.x = 85.0; w.dog.y = 50.0
+	w.advance()
+	ok("35 units away it only wanders", w.dog_mood == "wanders" and absf(Vector2(w.dog.dx, w.dog.dy).length() - 0.1) < 1e-6)
+	w.dog.x = 75.0; w.dog.y = 50.0
+	var ticks := 0
+	var bitten := false
+	while not bitten and ticks < 100:
+		w.advance()
+		if ticks == 0:
+			ok("25 units away it runs at the cat", w.dog_mood == "chases" and absf(w.dog.dx + 0.6) < 0.01)
+		bitten = w.rest()
+		ticks += 1
+	ok("and bites it, though the cat stands still (after %d ticks: 23 units at 30 a second)" % ticks, absi(ticks - 39) <= 1 and w.bites == 1)
+	var at := Vector2(w.dog.x, w.dog.y)
+	ok("a resting dog doesn't bite", not w.apply(4, 1)["bitten"])
+	var rests := 0
+	bitten = false
+	while not bitten and rests < 200:
+		w.cat_x = at.x; w.cat_y = at.y
+		w.advance()
+		bitten = w.rest()
+		rests += 1
+	ok("it rests where it bit for 3 seconds (%d ticks), then bites again" % rests, rests == 150 and w.bites == 2 and at == Vector2(w.dog.x, w.dog.y))
+	w = make(hunt.merged({"world": "pillars"}))
+	w.cat_x = 18.0; w.cat_y = 26.0; w.dog.x = 34.0; w.dog.y = 26.0
+	w.advance()
+	ok("it doesn't chase a cat behind a pillar", w.dog_mood == "wanders")
+	w = make(hunt.merged({"dog-sees": 0.0}))
+	w.cat_x = 50.0; w.cat_y = 50.0; w.dog.x = 50.5; w.dog.y = 50.0
+	w.advance()
+	ok("--dog-sees 0: it never hunts or bites a cat that stands still, and is elsewhere after a bite", w.dog_mood == "wanders" and not w.rest()
+		and w.apply(0, 1)["bitten"] and Vector2(Geo.delta(w.cat_x, w.dog.x, 100), Geo.delta(w.cat_y, w.dog.y, 100)).length() > 29.0)
 	ok("no dog: nothing is said of one", make().senses()["dogVision"] == -1 and make().apply(0, 1)["judged"]["dogCos"] == null)
 
 

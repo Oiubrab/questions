@@ -41,8 +41,11 @@ const DEFAULTS := {
 	"evasive": false,        # mice run from the cat when it is ...
 	"evade-radius": 15.0,    # ... this close ...
 	"evade-speed": 20.0,     # ... at this speed if they jump (an organic mouse has its own)
-	"distractor": false,     # a dog, which bites
-	"dog-speed": 5.0,        # units a second it wanders, when organic
+	"distractor": false,     # a dog, which bites. An organic one (--mouse-moves) hunts the cat:
+	"dog-speed": 5.0,        # ... it wanders at this many units a second ...
+	"dog-sees": 30.0,        # ... until it sees the cat this close (0: it never hunts, and is elsewhere after a bite) ...
+	"dog-chase-speed": 30.0, # ... then runs at it this fast ...
+	"dog-rest-s": 3.0,       # ... and after a bite sits still for this many seconds
 	"relearn": "",           # re-learning test: worlds and seconds in turn, "A:1000,L180:500" (world.gd RELEARN)
 	# --- time ---
 	# Everything above is in seconds, so the tick rate alone sets how finely the world and the cat's moves are cut.
@@ -156,7 +159,7 @@ static func check(c: Dictionary) -> String:
 	for key: String in ["field-size", "mouse-every-s", "mouse-fps", "brain-rate", "mouse-turn-frames", "mouse-sway-frames", "cat-speed", "satiety-tau-s", "vision-slices", "tick-rate", "mice", "blocks", "block-min", "whisker", "policy-hold-s", "plan-look", "plan-cell", "brain-routes-s", "brain-change-s", "record-every"]:
 		if c[key] <= 0:
 			return "--%s must be above 0" % key
-	for key: String in ["speed", "run-for", "run-for-s", "time-stretch", "mouse-step", "mouse-nerve", "mouse-max-speed", "catch-radius", "port", "loop-sleep-us", "layout-every-s", "spawn-clear", "evade-radius", "evade-speed", "dog-speed", "plan-clear"]:
+	for key: String in ["speed", "run-for", "run-for-s", "time-stretch", "mouse-step", "mouse-nerve", "mouse-max-speed", "catch-radius", "port", "loop-sleep-us", "layout-every-s", "spawn-clear", "evade-radius", "evade-speed", "dog-speed", "dog-sees", "dog-chase-speed", "dog-rest-s", "plan-clear"]:
 		if c[key] < 0:
 			return "--%s must not be negative" % key
 	if c["seed"] == 0:

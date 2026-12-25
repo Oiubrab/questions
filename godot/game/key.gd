@@ -13,12 +13,12 @@ const MARKS := [
 	["ghost", Hud.MOUSE, "a mouse the cat can't see: hidden, or behind a wall"],
 	["?", Hud.SIGHT, "where the cat last saw it"],
 	["wedge", Hud.SIGHT, "what the cat sees: the mouse is somewhere in this eighth"],
-	["disc", Hud.DOG, "the dog, which bites"],
+	["disc", Hud.DOG, "the dog, which hunts the cat; ! when it has seen it"],
 	["line", Hud.TOUCH, "a whisker that feels a wall"],
 	["line", Hud.BAD, "the way a wall has just barred"],
 	["arrow", Hud.CENTRAL, "where the brain would go, while you have the cat"],
 	["ring", Hud.GOOD, "a catch"],
-	["ring", Hud.BAD, "a bite from the dog"],
+	["ring", Hud.BAD, "a bite from the dog: the cat flinches, the dog rests"],
 ]
 const KEYS := [
 	["K", "take the cat, or give it back"],

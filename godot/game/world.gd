@@ -35,6 +35,9 @@ var evasive: bool
 var evade_radius: float
 var evade_step: float
 var dog_speed: float
+var dog_sees: float
+var dog_chase_step: float      # units a tick
+var dog_rest_ticks: int
 var move_scale: float     # units a move, for one unit of output
 var diagonal := 1.0       # a diagonal move's share of that along each axis
 var catch_radius: float
@@ -71,6 +74,9 @@ var mouse_y: float:
 var gait: MouseGait:
 	get: return mice[target].gait
 var dog: Animal = null
+var dog_hunts := false    # it chases the cat, and rests where it bit; otherwise it only wanders, and is elsewhere after a bite
+var dog_mood := "wanders" # wanders | chases | rests
+var dog_rest := 0         # ticks it still rests
 var satiety := 0.0        # the stomach: +1 a catch, leaking away on world time
 var catches := 0
 var bites := 0
@@ -100,6 +106,9 @@ func _init(cfg: Dictionary) -> void:
 	evade_radius = cfg["evade-radius"]
 	evade_step = cfg["evade-speed"] / tick_rate
 	dog_speed = cfg["dog-speed"]
+	dog_sees = cfg["dog-sees"]
+	dog_chase_step = cfg["dog-chase-speed"] / tick_rate
+	dog_rest_ticks = roundi(cfg["dog-rest-s"] * tick_rate)
 	move_scale = cfg["cat-speed"] / tick_rate
 	if cfg["even-steps"]:
 		diagonal = sqrt(0.5)
@@ -153,6 +162,7 @@ func _init(cfg: Dictionary) -> void:
 		_put(dog, _ring(cat_x, cat_y))
 		if organic:
 			dog.gait = MouseGait.new(cfg, rng)
+			dog_hunts = dog_sees > 0.0
 
 
 ## "V:B", seconds in sight and seconds hidden -> [V, B]; empty for none, or if it can't be read.
@@ -203,7 +213,7 @@ func advance() -> void:
 	for m in mice:
 		_live(m)
 	if dog != null:
-		_live(dog, dog_speed)
+		_dog_lives()
 	if mice.size() > 1:
 		_choose_mouse()
 
@@ -256,6 +266,37 @@ func _live(a: Animal, pace := -1.0) -> void:
 		var away := sqrt(ox * ox + oy * oy)
 		if away < evade_radius and away >= TOO_SHORT:
 			_step(a, evade_step * ox / away, evade_step * oy / away)
+
+
+## One tick of the dog's life: it wanders until it sees the cat near, then runs at it; after a bite it rests.
+func _dog_lives() -> void:
+	dog_mood = "wanders"
+	var pace := dog_speed
+	if dog_rest > 0:
+		dog_rest -= 1
+		dog_mood = "rests"
+		dog.dx = 0.0
+		dog.dy = 0.0
+		return
+	if dog_hunts:
+		var ox := Geo.delta(dog.x, cat_x, field)
+		var oy := Geo.delta(dog.y, cat_y, field)
+		var away := sqrt(ox * ox + oy * oy)
+		if away < dog_sees and (see_through or walls.sees(dog.x, dog.y, ox, oy)):
+			dog_mood = "chases"
+			pace = minf(dog_chase_step, away) / (mouse_substep_s * mouse_substeps)    # (it stops at the cat, not beyond)
+			if away > TOO_SHORT:
+				dog.gait.heading = atan2(oy, ox)
+	_live(dog, pace)
+
+
+func _bite() -> void:
+	bites += 1
+	if dog_hunts:
+		dog_rest = dog_rest_ticks
+		dog_mood = "rests"
+	else:
+		_put(dog, _ring(cat_x, cat_y))
 
 
 ## Move an animal, as far as the walls let it; the share of the step it could make.
@@ -336,17 +377,20 @@ func apply(dir: int, count: int, own_legs := true) -> Dictionary:
 		_put(mice[target], _ring(cat_x, cat_y))
 		if gait != null:
 			gait.born(rng)
-	var bitten := dog != null and Geo.path_distance(dx, dy, dog_x, dog_y) < catch_radius
+	var bitten := dog != null and dog_rest == 0 and Geo.path_distance(dx, dy, dog_x, dog_y) < catch_radius
 	if bitten:
-		bites += 1
-		_put(dog, _ring(cat_x, cat_y))
+		_bite()
 	judged["dist"] = distance()
 	return {"caught": caught, "bitten": bitten, "blocked": blocked, "dx": dx, "dy": dy, "alignment": alignment, "judged": judged}
 
 
-## The cat didn't move, so nothing stopped it.
-func rest() -> void:
+## The cat didn't move, so nothing stopped it. A dog that hunts can still have reached it: returns whether it bit.
+func rest() -> bool:
 	blocked_dir = -1
+	var bitten := dog_hunts and dog_rest == 0 and Geo.path_distance(0.0, 0.0, Geo.delta(cat_x, dog.x, field), Geo.delta(cat_y, dog.y, field)) < catch_radius
+	if bitten:
+		_bite()
+	return bitten
 
 
 func _put(a: Animal, p: PackedFloat64Array) -> void:

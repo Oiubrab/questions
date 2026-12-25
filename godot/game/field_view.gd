@@ -7,6 +7,9 @@ const Geo := preload("res://game/geometry.gd")
 const Hud := preload("res://game/hud.gd")
 const Walls := preload("res://game/walls.gd")
 const CATCH_FLASH_S := 0.7
+const BITE_SHAKE := 0.9        # how far the bitten cat is thrown about, in units ...
+const BITE_LUNGE := 2.5        # ... and how far the dog leaps at it
+const DOG_JAWS := 6.0          # the dog's place is where its jaws are, this far from its middle (in its own units)
 const WALL := Color("39424f")
 const SIGHT_REACH := 32.0     # how far the vision wedge is drawn, in units (the eyes themselves see the whole field)
 
@@ -122,11 +125,16 @@ func _draw() -> void:
 		for g: Vector2 in _copies(gliding(v, a[0], a[1]) * k, 4.0 * k):
 			_mouse(g, k * 0.62, turned.get(i, 0.0), 0.65)
 		i += 1
+	var hurt := 0.0                # 1 at the bite, falling to 0
+	if not v["bite"].is_empty():
+		hurt = maxf(0.0, 1.0 - (Time.get_ticks_usec() - v["bite"]["us"]) / 1e6 / CATCH_FLASH_S)
 	if not v["dog"].is_empty():
-		for g: Vector2 in _copies(gliding(v, v["dog"][0], v["dog"][1]) * k, 8.0 * k):
-			_dog(g, k * 0.75, turned.get(i, 0.0))
+		for g: Vector2 in _copies(gliding(v, v["dog"][0], v["dog"][1]) * k, 12.0 * k):
+			_dog(g, k * 0.75, turned.get(i, 0.0), v["dogMood"], hurt)
+	# a bitten cat turns red and is shaken, until the bite's ring has faded
+	var shake := Vector2(sin(hurt * 43.0), cos(hurt * 31.0)) * hurt * BITE_SHAKE * k
 	for g: Vector2 in _copies(c, 7.0 * k):
-		_cat(g, k * 0.62)
+		_cat(g + shake, k * 0.62, Hud.CAT.lerp(Hud.BAD, hurt))
 	draw_set_transform(Vector2.ZERO)
 
 
@@ -168,23 +176,23 @@ func _ellipse(at: Vector2, rx: float, ry: float, col: Color, turn := 0.0) -> voi
 
 
 ## The cat from above, facing +x in its own space; its middle is the cat's position. About 9 by 5 in its own units.
-func _cat(at: Vector2, sz: float) -> void:
+func _cat(at: Vector2, sz: float, coat := Hud.CAT) -> void:
 	draw_set_transform(at, heading, Vector2(sz, sz))
-	var dark := Hud.CAT.darkened(0.35)
+	var dark := coat.darkened(0.35)
 	var tail := PackedVector2Array()
 	for i in 12:
 		var t := i / 11.0
 		tail.append(Vector2(-3.6 - 4.6 * t, sin(stride * 0.5 + t * 3.2) * 1.5 * t))
-	draw_polyline(tail, Hud.CAT, 0.9, true)
+	draw_polyline(tail, coat, 0.9, true)
 	for leg: Array in [[1.8, 1.7, 0.0], [1.8, -1.7, PI], [-2.4, 1.8, PI], [-2.4, -1.8, 0.0]]:
 		_ellipse(Vector2(leg[0] + sin(stride + leg[2]) * 1.0, leg[1]), 1.1, 0.65, dark)
-	_ellipse(Vector2(-0.8, 0), 3.6, 2.0, Hud.CAT)
+	_ellipse(Vector2(-0.8, 0), 3.6, 2.0, coat)
 	for x: float in [-2.6, -1.2, 0.2]:
 		draw_line(Vector2(x, -1.3), Vector2(x - 0.3, 1.3), dark, 0.45, true)
 	var h := Vector2(3.4, 0)
 	for s: float in [-1.0, 1.0]:
 		draw_colored_polygon(PackedVector2Array([h + Vector2(-1.1, 0.7 * s), h + Vector2(0.6, 1.7 * s), h + Vector2(-0.9, 2.7 * s)]), dark)
-	draw_circle(h, 1.9, Hud.CAT)
+	draw_circle(h, 1.9, coat)
 	for s: float in [-1.0, 1.0]:
 		draw_circle(h + Vector2(0.85, 0.75 * s), 0.38, Hud.BG)
 		draw_line(h + Vector2(1.6, 0.3 * s), h + Vector2(2.6, 1.5 * s), Color(Hud.TEXT, 0.5), 0.12, true)
@@ -206,19 +214,33 @@ func _mouse(at: Vector2, sz: float, facing: float, alpha: float) -> void:
 	draw_circle(Vector2(2.05, 0), 0.22, pink)
 
 
-## The dog: bigger than the cat, square-shouldered, with hanging ears and a red collar.
-func _dog(at: Vector2, sz: float, facing: float) -> void:
+## The dog: bigger than the cat, square-shouldered, with hanging ears and a red collar. `mood`: see world.gd; `bite`: 1 as
+## it bites, falling to 0.
+func _dog(at: Vector2, sz: float, facing: float, mood: String, bite: float) -> void:
+	# it leaps forward and back again
+	at += Vector2.from_angle(facing) * (sin(bite * PI) * BITE_LUNGE - DOG_JAWS) * sz
 	draw_set_transform(at, facing, Vector2(sz, sz))
 	var coat := Hud.DOG
 	var dark := coat.darkened(0.4)
-	draw_line(Vector2(-4.0, 0), Vector2(-6.4, sin(Time.get_ticks_msec() / 90.0) * 1.2), coat, 0.9, true)
-	for leg: Array in [[2.2, 2.0], [2.2, -2.0], [-2.8, 2.0], [-2.8, -2.0]]:
-		_ellipse(Vector2(leg[0], leg[1]), 1.2, 0.7, dark)
+	var now := Time.get_ticks_msec()
+	var run := 1.3 if mood == "chases" and not v["paused"] else 0.0       # how far its legs swing
+	draw_line(Vector2(-4.0, 0), Vector2(-6.4, sin(now / 90.0) * (0.3 if mood == "rests" else 1.2)), coat, 0.9, true)
+	for leg: Array in [[2.2, 2.0, 0.0], [2.2, -2.0, PI], [-2.8, 2.0, PI], [-2.8, -2.0, 0.0]]:
+		_ellipse(Vector2(leg[0] + sin(now / 45.0 + leg[2]) * run, leg[1]), 1.2, 0.7, dark)
 	_ellipse(Vector2(-0.6, 0), 4.2, 2.3, coat)
 	draw_line(Vector2(3.0, -1.6), Vector2(3.0, 1.6), Hud.BAD, 0.6, true)
 	draw_circle(Vector2(4.4, 0), 1.9, coat)
-	_ellipse(Vector2(6.0, 0), 1.3, 0.9, coat)
+	var open := maxf(bite, 0.45 if mood == "chases" else 0.0)              # its jaws
+	if open > 0.0:
+		draw_circle(Vector2(6.2, 0), 0.9, Hud.BAD)
 	for s: float in [-1.0, 1.0]:
+		_ellipse(Vector2(6.0, 0.9 * s * open), 1.3, 0.9 - 0.35 * open, coat, 0.35 * s * open)
 		_ellipse(Vector2(3.9, 1.9 * s), 1.2, 0.6, dark)
-		draw_circle(Vector2(5.1, 0.8 * s), 0.3, Hud.BG)
+		if mood == "rests" and bite == 0.0:
+			draw_line(Vector2(4.8, 0.8 * s), Vector2(5.4, 0.8 * s), Hud.BG, 0.2, true)
+		else:
+			draw_circle(Vector2(5.1, 0.8 * s), 0.3, Hud.BG)
 	draw_circle(Vector2(7.1, 0), 0.4, Hud.BG)
+	draw_set_transform(Vector2.ZERO)
+	if mood == "chases":
+		draw_string(ThemeDB.fallback_font, at + Vector2(-20, -5.0 * sz), "!", HORIZONTAL_ALIGNMENT_CENTER, 40, 26, Hud.BAD)
