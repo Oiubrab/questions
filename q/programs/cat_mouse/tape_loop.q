@@ -1,5 +1,5 @@
 / cat_mouse.q part: the bar loop without a world (--senses-from): the brain takes a recorded run's messages in order
-/ Loaded by q/programs/cat_mouse.q in place of bar_loop.q. Its moves go nowhere: what they led to is already on the
+/ Loaded by q/programs/cat_mouse.q. Its moves go nowhere: what they led to is already on the
 / tape. With the recorded run's flags the brain does exactly what it did then (test_tape.q); with other flags it is a
 / different brain shown the same senses, and the judged moves on the tape are the recorded brain's, not its own.
 

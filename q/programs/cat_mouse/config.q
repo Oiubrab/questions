@@ -7,19 +7,19 @@
 / ================================================================
 args: .z.x
 KNOWN_FLAGS: ("--seed";"--bars";"--output-dir";"--load-weights";
-              "--meta-only";"--no-direct-rewards";"--no-meta-rewards";"--ablate-meta";"--no-learning";"--cos-reward";"--reward-scale";"--pg-update";"--pg-eta";"--rpe";"--rpe-rate";"--hebb";"--relearn-schedule";"--wrap-world";"--weight-ratio";"--wiring";"--world";"--see-through";"--blink";"--hidden-reward";"--policy";"--efference";
-              "--raw-dot-reward";"--walled-world";"--random-tie";"--mice";"--sat-edges";"--evasive";"--distractor";"--layout-every";"--lesion";"--log-state";"--single-brain";"--central-rows";"--no-touch";"--meta-entry";"--mouse-step";"--field-size";
-              "--two-timescale";"--tau-fast";"--tau-slow";"--viz-port";"--viz-delay-ms";
+              "--meta-only";"--no-direct-rewards";"--no-meta-rewards";"--ablate-meta";"--no-learning";"--cos-reward";"--reward-scale";"--pg-update";"--pg-eta";"--rpe";"--rpe-rate";"--hebb";"--weight-ratio";"--wiring";"--hidden-reward";"--efference";
+              "--raw-dot-reward";"--random-tie";"--sat-edges";"--lesion";"--log-state";"--single-brain";"--central-rows";"--no-touch";"--meta-entry";
+              "--two-timescale";"--tau-fast";"--tau-slow";
               "--punish-calls";"--strategic-gate";"--floor";"--decay-mult";"--steps-per-bar";"--separation-margin";"--hebb-margin";"--catch-ref";
               "--depth-scaling";"--depth-gamma";"--depth-update";"--timing-log";
-              "--shared-rng";"--record-senses";"--senses-from";"--external-world";"--internal-world";"--port";"--connect-timeout-s";"--time-stretch")
+              "--record-senses";"--senses-from";"--external-world";"--port";"--connect-timeout-s";"--time-stretch")
 / Fail on typos: a misspelt ablation flag would otherwise silently run the control arm
 badFlags: (args where args like "--*") except KNOWN_FLAGS
 if[count badFlags; -2 "Unknown flag(s): ",", " sv badFlags; exit 1]
 flagVal:{[f] i: first where args like f; $[null i; ""; args i+1]}
 hasFlag:{[f] any args like f}
-/ Where the brain's senses come from (viewer plan G1.2, G1.3): the internal world, a tape of an earlier run (no world at
-/ all), or a world in another process that connects to this one (Godot)
+/ Where the brain's senses come from (viewer plan G1.2, G1.3): a world in another process that connects to this one
+/ (Godot), or a tape of an earlier run (no world at all)
 recordFile: flagVal "--record-senses"; recording: hasFlag "--record-senses"
 tapeFile: flagVal "--senses-from"; fromTape: hasFlag "--senses-from"
 if[recording & 0=count recordFile; -2 "--record-senses needs a file"; exit 1]
@@ -33,18 +33,10 @@ if[(null PORT)|not PORT within 0 65535i; -2 "--port must be a port number (1-655
 / a brain nobody connects to leaves, so a world that dies while starting doesn't leave one behind
 CONNECT_TIMEOUT_S: $[count flagVal "--connect-timeout-s"; "I"$flagVal "--connect-timeout-s"; 120i]
 if[(null CONNECT_TIMEOUT_S)|CONNECT_TIMEOUT_S<0i; -2 "--connect-timeout-s must be 0 (wait for ever) or a number of seconds"; exit 1]
-if[(hasFlag "--internal-world") & fromTape|external; -2 "--internal-world is a source of senses already: choose one"; exit 1]
-internalWorld: not fromTape|external
 / --time-stretch F: the world asks for F times as many moves in the same time as the brain's constants were found with
 / (10 a second). Every window counted in moves grows by F, so it spans the same time; nothing else changes (viewer plan §10.3)
 TIME_STRETCH: $[hasFlag "--time-stretch"; "I"$flagVal "--time-stretch"; 1i]
 if[(null TIME_STRETCH)|TIME_STRETCH<1i; -2 "--time-stretch must be a positive integer"; exit 1]
-if[internalWorld & TIME_STRETCH>1i; -2 "--time-stretch needs senses from outside: the internal world has one step size"; exit 1]
-/ Without the internal world its settings would silently do nothing, so they abort
-WORLD_FLAGS: ("--world";"--see-through";"--blink";"--mice";"--evasive";"--distractor";"--layout-every";"--mouse-step";"--field-size";
-  "--wrap-world";"--walled-world";"--policy";"--relearn-schedule";"--viz-port";"--viz-delay-ms";"--shared-rng")
-if[(not internalWorld) & any b: hasFlag each WORLD_FLAGS;
-  -2 "No internal world in this run, so these flags would do nothing: ",", " sv WORLD_FLAGS where b; exit 1]
 / The tape: a header line (the recorded run's seed and flags), then every message the brain took, in order
 if[fromTape;
   tapeLines: @[read0;hsym `$tapeFile;{-2 "--senses-from: cannot read ",tapeFile," (",x,")"; exit 1}];
@@ -52,11 +44,6 @@ if[fromTape;
   if[not "tape"~tapeHead`t; -2 "--senses-from: ",tapeFile," is not a sense tape"; exit 1];
   tapeMsgs: @[.wire.decode';1_tapeLines;{-2 "--senses-from: ",x; exit 1}];
   tapeBars: `int$sum `senses=tapeMsgs@\:`t]
-/ World and brain draw random numbers from streams of their own, so a brain on a tape draws what it drew beside its world
-/ (q/modules/brain/rng.q). --shared-rng restores the single stream of every run before 2026-12-24
-.rng.split: not hasFlag "--shared-rng"
-if[recording & not .rng.split; -2 "--record-senses with --shared-rng: the tape couldn't reproduce the run (the brain's draws would depend on the world's)"; exit 1]
-WORLD_STREAM: 611953i                         / the world's stream starts from this + the run's seed (a prime, like the other offsets)
 / Seed: --seed N (preferred) or first positional arg that is not a flag; from a tape, the recorded run's unless given
 userSeed: $[count flagVal "--seed"; "I"$flagVal "--seed";
   fromTape; `int$tapeHead`seed;
@@ -74,33 +61,13 @@ noDirectRewards: (hasFlag "--no-direct-rewards") | hasFlag "--meta-only"
 noMetaRewards: hasFlag "--no-meta-rewards"
 ablateMeta: hasFlag "--ablate-meta"
 noLearning: hasFlag "--no-learning"
-/ Obstacle worlds (plans/completed/OBSTACLES_PLAN.md): harder worlds and scripted baseline agents. All off by default.
-POLICY: $[count flagVal "--policy"; `$flagVal "--policy"; `brain]
-if[not POLICY in `brain`random`greedy`reactive`persist`planner; -2 "--policy must be brain, random, greedy, reactive, persist or planner"; exit 1]
-scripted: POLICY<>`brain
-if[scripted; noLearning: 1b]                  / a baseline agent is measured, never trained
 / G.3(a) cosine reward: the default since 2026-10-29 (user-approved defaults milestone)
 if[(hasFlag "--cos-reward") & hasFlag "--raw-dot-reward"; -2 "--cos-reward and --raw-dot-reward conflict"; exit 1]
 cosReward: not hasFlag "--raw-dot-reward"
-/ Toroidal world (user decision, REVIVAL_PLAN.md §7 decision 1): the cat wraps around the edges like
-/ the mouse, and everything that asks "where is the mouse from here?" (vision, direction reward,
-/ alignment, the catch test) uses the nearest copy of the mouse across the edges. The default since
-/ 2026-10-29; --walled-world clamps the cat to the box and uses raw differences, as before (F12).
-if[(hasFlag "--wrap-world") & hasFlag "--walled-world"; -2 "--wrap-world and --walled-world conflict"; exit 1]
-wrapWorld: not hasFlag "--walled-world"
 / Output wiring (§7 decision 6). The grid order sends an untrained brain's vision slices 0/1 the
 / most wrong way, which the wrapped world exposes (REVIVAL_PLAN.md §6).
 WIRING: $[count flagVal "--wiring"; `$flagVal "--wiring"; `angle]
 if[not WIRING in `grid`angle`random; -2 "--wiring must be grid, angle or random"; exit 1]
-WORLD: $[count flagVal "--world"; `$flagVal "--world"; `none]
-if[not WORLD in `none`pillars`wall`rooms`random; -2 "--world must be none, pillars, wall, rooms or random"; exit 1]
-worldOn: WORLD<>`none
-if[worldOn & not wrapWorld; -2 "--world needs --wrap-world (walls are laid out on the wrapped field)"; exit 1]
-seeThrough: hasFlag "--see-through"
-blinkSpec: flagVal "--blink"
-blink: 0<count blinkSpec
-BLINK: $[blink; "I"$":" vs blinkSpec; 0 0i]
-if[blink & (2<>count BLINK) | (any null BLINK) | any BLINK<=0i; -2 "--blink must be V:B with positive bar counts"; exit 1]
 / Reward while the mouse is hidden: none (user, 2026-11-02, obstacles plan §7 decision 1)
 HIDDEN_REWARD: $[count flagVal "--hidden-reward"; `$flagVal "--hidden-reward"; `none]
 if[not HIDDEN_REWARD in `cos`none; -2 "--hidden-reward must be cos or none"; exit 1]
@@ -114,12 +81,9 @@ efference: hasFlag "--efference"
 / fixed spot, is METRONOME_PLAN.md (branch metronome). An old --spontaneous now aborts as an unknown flag.
 / G.3(c): break ties between output slots at random (otherwise the lowest slot wins, F11)
 randomTie: hasFlag "--random-tie"
-/ W.5 harder goals, W.6 layout redraws, I.2/I.4 probes
-NMICE: $[count flagVal "--mice"; "I"$flagVal "--mice"; 1i]
-if[(null NMICE)|NMICE<1i; -2 "--mice must be a positive integer"; exit 1]
-evasive: hasFlag "--evasive"; EVADE_R: 15f
-distractor: hasFlag "--distractor"; DOG_LABEL: 6i; DOG_NEAR: 25f
-LAYOUT_EVERY: $[count flagVal "--layout-every"; "I"$flagVal "--layout-every"; 0Ni]
+/ W.5 the dog: the label its light enters sight with, and how near it must be for a move towards it to be punished
+DOG_LABEL: 6i; DOG_NEAR: 25f
+/ I.2, I.4 probes
 lesionSpec: flagVal "--lesion"
 logState: hasFlag "--log-state"
 / Viewer plan §4.1: each bar's compute time (wall clock, microseconds) to timing_log.csv; reads the clock only
@@ -137,17 +101,10 @@ if[(null CENTRAL_ROWS)|CENTRAL_ROWS<2i; -2 "--central-rows must be at least 2"; 
 noTouch: hasFlag "--no-touch"
 META_ENTRY: $[count flagVal "--meta-entry"; `$flagVal "--meta-entry"; `right]
 if[not META_ENTRY in `right`top`none; -2 "--meta-entry must be right, top or none"; exit 1]
-if[(hasFlag "--layout-every") & ((null LAYOUT_EVERY)|LAYOUT_EVERY<1i) | not WORLD=`random; -2 "--layout-every needs a positive bar count and --world random"; exit 1]
 if[(count lesionSpec) & not noLearning; -2 "--lesion needs --no-learning (learning would restore the routes)"; exit 1]
 if[(not MODULAR) & any hasFlag each ("--central-rows";"--no-touch";"--meta-entry"); -2 "--central-rows, --no-touch and --meta-entry need the modular brain (not --single-brain)"; exit 1]
-WHISKER: 3f                                   / touch range in field units
 SIGHT_LABEL: 7i; TOUCH_LABEL: 6i; META_LABEL: 8i   / incoming-direction labels into the central brain
 VISION_LABEL: 7i                              / label of vision entering the top row (.brain.copyInputToTopRow)
-/ G.5 generalisation: mouse speed and field size
-MOUSE_STEP: $[count flagVal "--mouse-step"; "F"$flagVal "--mouse-step"; 2f]
-if[(null MOUSE_STEP)|MOUSE_STEP<0f; -2 "--mouse-step must be a non-negative number"; exit 1]
-FIELD_ARG: $[count flagVal "--field-size"; "F"$flagVal "--field-size"; 100f]
-if[(null FIELD_ARG)|FIELD_ARG<20f; -2 "--field-size must be at least 20"; exit 1]
 / G.R5 two-timescale weights (synaptic consolidation): see .syn.relaxDecay / .syn.consolidate
 twoTS: hasFlag "--two-timescale"
 TAU_FAST: $[count flagVal "--tau-fast"; "F"$flagVal "--tau-fast"; 80f]

@@ -14,11 +14,9 @@ show "Meta-brain ablated: ",string ablateMeta
 show "Cosine direction reward: ",string cosReward
 show "Reward scale (log-step multiplier): ",string REWARD_SCALE
 show "Unconditional usage reinforcement (hebb): ",string .brain.HEBB
-show "Re-learning schedule: ",$[relearn; relearnSpec; "none"]
 if[fromTape; show "World: none; the senses come from ",tapeFile," (recorded with: ",(tapeHead`flags),")"]
 if[external; show "World: external, over WebSocket on port ",$[PORT=0i; "(any free one)"; string PORT]]
-if[internalWorld; show "Wrapped (toroidal) world for the cat: ",string wrapWorld;
-  show "World: ",(string WORLD),$[seeThrough; " (see-through)"; ""],"; blink: ",$[blink; blinkSpec; "off"],"; policy: ",(string POLICY),"; hidden reward: ",string HIDDEN_REWARD]
+show "Hidden reward: ",string HIDDEN_REWARD
 show "Brain: ",$[MODULAR; "modular (sight 3x12, touch 3x12",$[noTouch; ", no input"; ""],", central ",(string CENTRAL_ROWS),"x12; reward brain enters ",(string META_ENTRY),")"; "single 6x12"]
 show "Output wiring: ",(string WIRING)," (slot -> direction ",(" " sv string wiringPerm),")"
 show "Weight cap (ratio x floor): ",(string .syn.MAX_STRENGTH)," (ratio ",(string WEIGHT_RATIO),")"
@@ -35,7 +33,6 @@ if[recording;
 takeSenses:{[bar;s]
   if[recording; tapeH .wire.encode s];
   m: brainBar[bar;s];
-  if[brainLogOn;
-    brainLog,: (bar;s`tick;s`vision;satCell;rateCounter;brainEnergy;outEnergy;outAction;moveDist;`float$brainPressure;`int$sum overflow)];
+  brainLog,: (bar;s`tick;s`vision;satCell;rateCounter;brainEnergy;outEnergy;outAction;moveDist;`float$brainPressure;`int$sum overflow);
   m}
 hear:{[m] if[recording; tapeH .wire.encode m]; brainHear m}

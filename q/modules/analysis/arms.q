@@ -13,7 +13,7 @@ runs:{[d;f]
   subs where {[d;f;s] (`$f) in key hsym `$d,"/",s}[d;f] each subs}
 
 / How many rows of its logs make one bar (0.1 s of the world's time): the Godot game cuts a bar into `stretch` ticks and
-/ counts those, 5 by default; the q world, whose summary has no such column, logs one row a bar. d: arm, s: s<id>
+/ counts those, 5 by default; the old q world, whose summaries have no such column, logged one row a bar. d: arm, s: s<id>
 stretch:{[d;s]
   f: hsym `$strip[d],"/",s,"/summary.csv";
   h: `$"," vs first read0 f;

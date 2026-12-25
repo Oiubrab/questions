@@ -1,6 +1,6 @@
 extends Control
 ## Viewer plan G0.3: a static mock-up of the whole screen (plan §5.1), drawn from one recorded bar's real data
-## (frame.json from q/programs/godot/export_frame.q). For the user to react to before the viewer is built.
+## (frame.json, exported from a run of the original q world). For the user to react to before the viewer is built.
 ##
 ##   godot --path godot res://mock/mock.tscn -- --frame /path/frame.json [--step N] [--shot /path/out.png]
 ## --step picks the propagation step shown in the brain (default: the last step with a unit in the central brain);

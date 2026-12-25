@@ -10,7 +10,7 @@
 a: .z.x
 if[0=count a; -2 "usage: q q/programs/analysis/world_report.q results/ARM [...]"; exit 1]
 
-/ Typed read of the summary columns this report uses (others are skipped: type " "), always in this order: the q world and
+/ Typed read of the summary columns this report uses (others are skipped: type " "), always in this order: the old q world and
 / the Godot world write theirs in different ones
 COLS: `seed`bars`catches`meanAlignment`visibleFrac`alignVisible`alignHidden`blockedFrac`catchTimeMed`world`blink`policy`hiddenReward!"IIIFFFFFFSSSS"
 readSum:{[f] h: `$"," vs first read0 f; t: ((" "^COLS h);enlist ",") 0: f; (key COLS)#first t}

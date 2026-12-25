@@ -6,7 +6,7 @@
 #
 # Usage: [WIRE=angle] [BARS=10000] [ALL="--speed 8"] [BRAIN_ARMS=...] scripts/experiments/world_experiment.sh [K] [TAG]
 #   K: seeds 1..K (default 16); TAG: label suffix (default today's date).
-#   ALL: flags for every run, brain and baseline: "--internal-world" for the fast q world, "--speed N" for the Godot world
+#   ALL: flags for every run, brain and baseline: "--speed N" for the world
 #   in real time (N world seconds a second), "--lockstep --speed 0" for the Godot world without latency.
 #   WIRE: output wiring for the brain arms (--wiring; default angle, the best in §6).
 #   BRAIN_ARMS: "name=extra flags" per brain arm, ;-separated (default below: plain brain,

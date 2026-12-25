@@ -7,9 +7,9 @@
 # then q/programs/analysis/relearn_report.q (every switch metric, fresh times, re-learning ratio,
 # savings across returns to A, paired comparisons against the first configuration).
 #
-# Usage: [CONFIGS="name=flags;name2=flags2"] [ALL="--internal-world"] scripts/experiments/relearn_experiment.sh [K] [TAG]
+# Usage: [CONFIGS="name=flags;name2=flags2"] [ALL="--lockstep"] scripts/experiments/relearn_experiment.sh [K] [TAG]
 #   K: seeds 1..K (default 16); TAG: label suffix (default today's date).
-#   ALL: flags for every run, as in world_experiment.sh ("--internal-world", "--speed N", "--lockstep --speed 0").
+#   ALL: flags for every run, as in world_experiment.sh ("--speed N", "--lockstep").
 #   CONFIGS default: h1000 and h250 with --cos-reward --reward-scale 0.25 (the 2026-10-27 run);
 #   the first configuration is the reference for paired comparisons.
 # Example (wrapped world, weight-ratio sweep):

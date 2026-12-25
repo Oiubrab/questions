@@ -1,5 +1,5 @@
 extends RefCounted
-## Walls, as in q/modules/world/world.q (tests: godot/tests/run_tests.gd): axis-aligned rectangles that block movement
+## Walls, as in the original q world (tests: godot/tests/run_tests.gd): axis-aligned rectangles that block movement
 ## and, unless --see-through, sight. The field wraps, so every wall is also kept as its copies in the 8 neighbouring
 ## fields, and a path that crosses an edge is tested against those.
 ## Also the distance around the walls to a point, for the scripted planner.

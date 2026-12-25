@@ -8,7 +8,7 @@ The project also asks a research question about *how* rewards should be delivere
 >
 > **The first half works.** In the open field all 16 of 16 test brains learn to head for the mouse: mean alignment of the moves with the direction to it is **0.83** (0 is random, about 0.90 the best possible) over a run of 10,000 decisions, against 0.41 with the original rewards and wiring. **The second half doesn't yet:** the brain has no memory of a mouse it can't see, and with walls a simple scripted cat still beats it ([results](researchNotes/OBSTACLES_RESULTS.md)).
 >
-> **Status (December 2026):** the world has moved into a live game built in Godot, with q as only the brain; that work is on the branch `godot-world`. Next are rewards that follow the energy (branch `credit-trace`).
+> **Status (December 2026):** the world is a live game built in Godot, with q as only the brain. Next are rewards that follow the energy (branch `credit-trace`).
 
 ---
 
@@ -20,7 +20,6 @@ The project also asks a research question about *how* rewards should be delivere
   - The cat sees only *which of 8 directions* the mouse lies in (45° vision slices).
   - The cat moves in one of 8 directions, up to 50 small steps a second, 50 units a second in all.
   - A **catch** is when the cat's path passes within 2 units of the mouse. The mouse then respawns 30–45 units away.
-  - The original world, written in q, is still there as a fast baseline (`--internal-world`): 10 decisions a second of 5 units each, and a mouse that jumps 2 units once a second.
 - **The brains** (since November 2026; `--single-brain` restores the original single 6×12 brain):
   - Grids of **trinary** neurons (LOW/MEDIUM/HIGH = 0/1/2 energy units), all of the same kind.
   - **Sight brain** (3×12): vision lights up one cell of its top row.
@@ -84,8 +83,8 @@ Full numbers and caveats are in [REVIVAL_PLAN.md §6](plans/completed/REVIVAL_PL
 # One run in the Godot world, without a window, at 4 times normal speed (about 8 minutes), seed 42; writes results/seed42/
 q q/programs/cat_mouse.q --seed 42 --bars 20000 < /dev/null
 
-# The same in the original q world: 20,000 decisions in about 20 seconds
-q q/programs/cat_mouse.q --internal-world --seed 42 --bars 20000 < /dev/null
+# As fast as it goes, and the same every time: the world waits for the brain, and moves in coarse steps (under a minute)
+q q/programs/cat_mouse.q --seed 42 --bars 20000 --lockstep --tick-rate 10 --even-steps false --mouse-moves jumps < /dev/null
 
 # Stay in the q session afterwards to query the live log table
 q q/programs/cat_mouse.q --seed 42 --bars 5000
@@ -106,8 +105,8 @@ q/tests/run_all.sh
 | Flag | Meaning |
 |---|---|
 | `--seed N` | Random seed (default: time of day) |
-| `--bars N` | How long to run, in tenths of a second of the world's time (default 20000); in the q world, the number of decisions |
-| `--internal-world` | Use the original q world instead of the Godot one |
+| `--bars N` | How long to run, in tenths of a second of the world's time (default 20000) |
+| `--lockstep` | The world waits for the brain, so nothing is missed and a seed gives the same run every time |
 | `--output-dir DIR` | Where outputs go (default `results/seed<N>/`) |
 | `--load-weights FILE` | Start from a brain saved by an earlier run (`weights_seed<N>.bin`) |
 | `--meta-only` / `--no-direct-rewards` | Turn off direct (tactical) rewards |
@@ -143,27 +142,17 @@ Every setting and its default is in `godot/game/settings.gd`. Logs and weights g
 
 R switches the brain view between what the brain does now, what it has learned, and what learning changed lately; a click on a cell opens its 64 synapses. The mouse wheel zooms, dragging looks around, and C follows the cat.
 
-### Dashboards (live viewer and run comparison)
-
-```bash
-dashboards/start.sh                                  # live viewer + a simulation (seed 42, 20,000 bars)
-dashboards/start.sh live -- --seed 7 --world rooms   # the same with your own simulation flags
-dashboards/start.sh compare results/A/s1 results/B/s1   # two finished runs side by side
-```
-
-It starts the viewer process and the KX Dashboards server, prints the address, and stops everything on Ctrl-C. Bookmarkable addresses (they work while the script runs): live `http://localhost:10001/#/5c0f0e5a-ca7b-4ab1-9d11-0a7b0c4a7b01`, compare `http://localhost:10001/#/5c0f0e5a-ca7b-4ab1-9d11-0a7b0c4a7b02`. Ports, replay speed and the Dashboards install location are environment variables, listed at the top of the script. `dashboards/e2e/run_e2e.sh` runs the same thing under Firefox as a test.
-
 ### Outputs (per run)
 
 | File | Contents |
 |---|---|
 | `summary.csv` | One row: seed, settings, total catches, move directionality, mean pressure |
 | `epoch_summary.csv` | Catches and move counts for each epoch (200 seconds of the world's time) |
-| `simulation_log.csv` | One row per tick of the game (50 a second), or per decision in the q world: positions, vision slice, brain energy, action, catches, pressure |
+| `simulation_log.csv` | One row per tick of the game (50 a second): positions, vision slice, brain energy, action, catches, pressure |
 | `brain_state.csv`, `meta_brain_state.csv`, `synapse_state.csv` | Final brain state |
 | `weights_seed<N>.bin` (+ `.bin#`) | Full saved state, for `--load-weights` |
-| `run.json`, `moves.csv` | Godot world only: every setting, the machine, and every move the world made. Enough to play the run again (`--replay`) |
-| `timing.csv`, `world_ticks.csv` | Godot world only: how fast the brain answered; the world at every tick |
+| `run.json`, `moves.csv` | Every setting, the machine, and every move the world made. Enough to play the run again (`--replay`) |
+| `timing.csv`, `world_ticks.csv` | How fast the brain answered; the world at every tick |
 | `brain_frames.jsonl` | With `--record-brain`: what every brain held at every step |
 
 ### Multi-seed experiments

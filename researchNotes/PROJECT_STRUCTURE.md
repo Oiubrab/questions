@@ -16,43 +16,30 @@
 │   │   │   │                    #          overflow capture, pressure, drain
 │   │   │   ├── brain_engine.q   # .engine — initSystem (state dict), runCycle
 │   │   │   │                    #           (runCycleSimple, used for the meta-brain, is identical)
-│   │   │   ├── rng.q            # .rng — separate random streams for the world and the brain
 │   │   │   ├── wire.q           # .wire — the messages between world and brain as JSON (sense tape, WebSocket)
 │   │   │   ├── watch.q          # .watch — copies what the brain holds at every step, for the game's brain view
 │   │   │   └── modular.q        # .mod — modular brain: split/stack the sight, touch and central brains, transfers, lesions
-│   │   ├── world/               # The environment the cat lives in
-│   │   │   ├── vision.q         # .vision — norm/dot helpers, vision slice, toroidal distance,
-│   │   │   │                    #           path-to-point distance (catch test), mouse walk
-│   │   │   ├── world.q          # .world — obstacle worlds: layouts, line of sight, blocked moves, clear spawns,
-│   │   │   │                    #          whiskers (touch), scripted policies, planner (geodesic distance field)
-│   │   │   └── relearn.q        # .relearn — re-learning worlds, schedule parsing, switch metrics (G.4)
-│   │   ├── analysis/            # Used by the analysis programs only; the simulation doesn't load them
+│   │   ├── analysis/            # Used by the analysis programs only; the brain doesn't load them
 │   │   │   ├── theory.q         # .theory — absorbing-chain maths (chain, policy, stats)
-│   │   │   └── arms.q           # .arm — an experiment arm's run directories (s<id>/ holding a given file), rows of a log per bar
-│   │   ├── lab/
-│   │   │   └── substrate.q      # .sub — lab-only configurable copy of propagation (wrap, bias,
-│   │   │                        #        temperature, order, hebb, sink); not in load.q
-│   │   └── viz/
-│   │       └── viz.q            # .viz — opt-in async publisher for the live viewer (--viz-port)
+│   │   │   ├── arms.q           # .arm — an experiment arm's run directories (s<id>/ holding a given file), rows of a log per bar
+│   │   │   └── relearn.q        # .relearn — re-learning schedules: parsing, switch metrics (G.4)
+│   │   └── lab/
+│   │       └── substrate.q      # .sub — lab-only configurable copy of propagation (wrap, bias,
+│   │                            #        temperature, order, hebb, sink); not in load.q
 │   ├── programs/                # Things you run: q q/programs/<path>.q [args] < /dev/null
-│   │   ├── cat_mouse.q          # The entry point: flag documentation; hands the run to the Godot world, or loads the parts
+│   │   ├── cat_mouse.q          # The entry point: flag documentation; hands the run to the Godot world, or loads the brain
 │   │   ├── cat_mouse/           # The parts, loaded in this order (all run state is global, so they share variables)
 │   │   │   ├── godot_run.q      #   the default: turns the flags into the game's settings and runs it without a window
-│   │   │   ├── config.q         #   (the rest: the brain, and the q world of --internal-world) command-line flags: parse, validate, defaults
-│   │   │   ├── params.q         #   constants, RNG seed, output wiring, walls, viewer
+│   │   │   ├── config.q         #   (the rest: the brain) command-line flags: parse, validate, defaults
+│   │   │   ├── params.q         #   constants, RNG seed, output wiring
 │   │   │   ├── state.q          #   the brain's state: brains, history, warm start, lesions, counters
-│   │   │   ├── world_state.q    #   the internal world's state: positions, satiety, per-bar record, simulation log, helpers
-│   │   │   ├── world_side.q     #   the world's part of a bar: tick (senses out), apply a move (catch, respawn, judged)
 │   │   │   ├── brain_side.q     #   the brain's part: senses in, propagation, learning, move out; the world's events
 │   │   │   ├── common.q         #   prints the settings; the sense tape; one bar of the brain (every kind of run)
-│   │   │   ├── bar_loop.q       #   the bar loop with the internal world: passes the messages between the two sides, logs
-│   │   │   ├── tape_loop.q      #   … or from a sense tape, with no world (--senses-from)
+│   │   │   ├── tape_loop.q      #   the brain lives through a sense tape, with no world (--senses-from)
 │   │   │   ├── socket_loop.q    #   … or for a world in another process, over a WebSocket (--external-world)
-│   │   │   ├── brain_outputs.q  #   end of run, the brain's files: weights, final states, its logs
-│   │   │   └── outputs.q        #   end of run, with the internal world: simulation log, summary, world logs
+│   │   │   └── brain_outputs.q  #   end of run, the brain's files: weights, final states, its logs
 │   │   ├── analysis/            # Read finished runs in results/ (arguments are arm directories)
 │   │   │   ├── compare.q        # Paired multi-seed comparison of experiment arms
-│   │   │   ├── world_parity.q   # Do scripted cats hunt alike in the q world and the Godot world? (world_parity.sh)
 │   │   │   ├── latency_report.q # How fast can the world go before the brain hunts worse? (latency_experiment.sh)
 │   │   │   ├── target_report.q  # §0 target: last-epoch alignment per seed, seeds ≥ 0.7, paired CIs (catch-rate plan)
 │   │   │   ├── world_report.q   # Obstacle-world report: catches, visibility, behaviour while the mouse is hidden
@@ -67,37 +54,29 @@
 │   │   │   ├── logs.q           # A finished game's logs in the formats the analysis programs read (the game runs it)
 │   │   │   ├── tape_client.q    # Plays a sense tape to the brain over its socket (stands in for the Godot world)
 │   │   │   └── spike_brain.q    # Viewer plan G0.2: a stand-in brain for the Godot world (WebSocket, JSON)
-│   │   ├── lab/
-│   │   │   ├── substrate_lab.q  # Substrate lab: the energy rule alone, with dynamics metrics
-│   │   │   └── lab_report.q     # Averages a lab sweep's runs per configuration
-│   │   └── viz/
-│   │       ├── viz_server.q     # Viewer process: latest frame, ring buffers, replay of one or two runs,
-│   │       │                    #   route maps from saved weights (KX Dashboards)
-│   │       └── viz_spike.q      # Dashboards feasibility spike (synthetic data)
+│   │   └── lab/
+│   │       ├── substrate_lab.q  # Substrate lab: the energy rule alone, with dynamics metrics
+│   │       └── lab_report.q     # Averages a lab sweep's runs per configuration
 │   └── tests/                   # test_<topic>.q, one flat folder so run_all.sh finds them
 │       ├── run_all.sh           # Runs every test_*.q, several at a time (JOBS); exit 1 on any failure
 │       ├── flags_common.q       # Shared by test_weights.q and test_flags_*.q: the reference runs and readers
-│       ├── harness.q            # Shared assertions (.t.eq / .t.near / .t.ok / .t.done) and .t.run (run cat_mouse.q)
+│       ├── harness.q            # Shared assertions (.t.eq / .t.near / .t.ok / .t.done) and .t.run (a brain on a recording)
 │       ├── test_trinary.q       # Constants and shift
-│       ├── test_geometry.q      # Distances, vision slices, dot sign, history indexing
 │       ├── test_conservation.q  # Energy conservation and direction bookkeeping in propagation
 │       ├── test_godot_run.q     # The default run: flags become the game's settings; a real run leaves every log
-│       ├── test_golden.q        # P.0 golden run: seed 42 x 300 bars, MD5 of the serialised final state
-│       ├── test_relearn.q       # Re-learning worlds, schedule parsing, switch metrics on synthetic series
-│       ├── test_world.q         # Walls: hits, blocked moves, line of sight, wrapped copies, clear spawns
-│       ├── test_synapses.q      # Flat synapse updates match the nested reference, incl. RNG stream
+│       ├── test_golden.q        # Golden states: MD5 of what nine brains become on recorded senses
+│       ├── test_relearn.q       # Schedule parsing, switch metrics on synthetic series
+│       ├── test_synapses.q      # Flat synapse updates match the nested reference, incl. RNG stream; history indexing
 │       ├── test_sparse_synapses.q  # Sparse usage/history, lookback batching, batched reward loops
 │       ├── test_substrate.q     # .sub matches .brain bit for bit by default; conserves under all settings
 │       ├── test_scaling.q       # .scale: exit-share chain matches .theory; the rules give today's constants
-│       ├── fixtures/            # golden_seed42.tape: a recorded sense tape, for test_golden.q
-│       ├── test_viz.q           # Viewer off = identical run; dead viewer tolerated; ring buffer wraps
-│       ├── test_wire.q          # The message format (exact round trip, refusals) and the two random streams
+│       ├── fixtures/            # Recorded senses (open field, walls and dog, switching worlds): the brain's tests need no world
+│       ├── test_wire.q          # The message format (exact round trip, refusals)
 │       ├── test_tape.q          # A run replayed from its sense tape is the same brain; late events credit their own bar
 │       ├── test_socket.q        # The brain over its WebSocket equals the tape replay; how runs end
-│       ├── test_flags_world.q   # Flags of the world: obstacle worlds, blink, policies, harder goals, probes
-│       ├── test_flags_brain.q   # Flags of the brain: internal input, ties, two timescales, modular brain
+│       ├── test_flags_brain.q   # Flags of the brain: internal input, ties, two timescales, modular brain, probes
 │       ├── test_flags_learning.q # Flags of learning: catch-rate rules, derived constants, Phase D
-│       └── test_weights.q       # Save/load round trip, output files, reward and world-wrapping flags
+│       └── test_weights.q       # Save/load round trip, output files, reward flags
 ├── scripts/                     # Shell drivers. All cd to the repo root themselves
 │   ├── run_trials.sh            # Run many brain ids in parallel → results/<label>/s<id>/ (the building block)
 │   ├── experiments/             # Multi-arm experiments built on run_trials.sh, each ending in a report
@@ -107,8 +86,6 @@
 │   │   ├── scaling_experiment.sh    # Phase R.5: derived vs fixed constants at central rows 3, 6, 9 (seeds 33-48)
 │   │   ├── depth_experiment.sh      # Phase D.4: learning scaled from the output vs off, central rows 3, 6, 9 (seeds 49-64)
 │   │   ├── world_experiment.sh     # Obstacle worlds: brain arms vs scripted baselines, per world
-│   │   ├── world_parity.sh         # Scripted cats in the q world and the Godot world, ten worlds (viewer plan G2)
-│   │   ├── godot_parity.sh         # The brain in the q world and the Godot world, four worlds (viewer plan G3)
 │   │   ├── latency_experiment.sh   # The brain at world speeds 1 to 64 against lockstep (viewer plan G7)
 │   │   ├── obstacles_closeout.sh   # Obstacles plan close-out batch (resumable; skips finished arms)
 │   │   └── META_EXPERIMENT_README.md
@@ -140,17 +117,15 @@
 │   │   └── field_view.gd        # The field: animated animals, walls, trails, sight, whiskers, where a hidden mouse was last seen
 │   ├── tests/                   # run_tests.gd (rules), run_worlds_tests.gd (walls, dog, scripts ...), run_sim_tests.gd (real brains, replay), play_window.gd (real window)
 │   └── spike/                   # G0.2 spike: a headless world that ticks in real time and applies the brain's moves
-├── dashboards/                  # KX Dashboards definitions (Cat Brain live, Cat Brain Compare), connection,
-│   │                            #   builder and install script
-│   ├── start.sh                 # Start the viewer, the Dashboards server and (live) a simulation; prints the address
-│   └── e2e/                     # Firefox end-to-end tests; run_e2e.sh starts everything (live, or `compare`)
 ├── results/                     # Run outputs (gitignored)
 ├── plans/
 │   ├── current/                 # The one plan this branch is for (absent on main; the branches are listed in CLAUDE.md)
 │   └── completed/
 │       ├── OBSTACLES_PLAN.md    # Harder worlds, the hidden mouse, internal-structure probes (2026-10-29 to 11-03)
 │       ├── REVIVAL_PLAN.md      # The 2026-10 revival: design intent, findings F1–F22, results, log
-│       └── KX_DASHBOARDS_PLAN.md  # Live viewer and side-by-side comparison (V0–V3)
+│       ├── KX_DASHBOARDS_PLAN.md  # The first live viewer, in KX Dashboards (removed 2026-12-25; the game replaced it)
+│       ├── CATCH_RATE_PLAN.md   # Catch rate, derived constants, learning scaled from the output
+│       └── VIEWER_UPLIFT_PLAN.md  # The world moved into the Godot game, which is also the viewer
 ├── researchNotes/
 │   ├── OBSTACLES_RESULTS.md     # The obstacles plan's results and verdicts: what to keep, what to do next
 │   ├── THEORY.md                # Mathematical model, verified results, predictions
@@ -167,7 +142,7 @@
 
 ## Module load order
 
-`load.q` and `cat_mouse.q` both load, from `q/modules/`: `brain/trinary → brain/directions → brain/synapses → brain/brain → world/vision → brain/brain_engine → viz/viz`; `cat_mouse.q` also loads `world/relearn`, `world/world` and `brain/modular`. The analysis programs load `analysis/arms` (and `analysis/theory` where needed); the lab loads `lab/substrate`. Every module uses the `\d .namespace` … `\d .` pattern. Paths are relative, so **run everything from the repository root.**
+`load.q` and `cat_mouse.q` both load, from `q/modules/brain/`: `trinary → directions → synapses → scaling → brain → brain_engine`; `cat_mouse.q` also loads `modular`, `wire` and `watch`. The analysis programs load `analysis/arms` (and `analysis/theory` where needed); the lab loads `lab/substrate`. Every module uses the `\d .namespace` … `\d .` pattern. Paths are relative, so **run everything from the repository root.**
 
 ## Results layout
 
@@ -189,5 +164,6 @@ brain_frames.jsonl                              # Godot world with --record-brai
 
 ## What isn't here
 
+- **The q world** (the original world, in q: `--internal-world`), its parity experiments, and the KX Dashboards viewer were removed on 2026-12-25 (viewer plan G6.1). They're in git history up to commit `be8e563`.
 - **Fortran source, the Makefile, Python visualisation tools and the old shell experiment scripts** were removed in the q port (`aab6bff`). They're still in git history.
 - **Old Fortran weight files** (`.bin` from the Fortran build) are a different format and can't be loaded by the q version.

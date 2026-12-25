@@ -22,9 +22,15 @@ near:{[name;got;want;tol] report[name;all tol>abs got-want;"got ",(.Q.s1 got),",
 / Boolean condition
 ok:{[name;cond] report[name;all cond;""]}
 
-/ Run q/programs/cat_mouse.q with the given flag string (output discarded), for tests that check what a run writes.
-/ In the q world, unless the flags name another source of senses (the default, Godot, has tests of its own: godot/tests/)
-run:{[a] w: $[any 0<count each a ss/: ("--senses-from";"--external-world"); ""; "--internal-world "];
+/ Run a brain (q/programs/cat_mouse.q) with the given flags, for tests that check what a run writes (output discarded).
+/ Unless the flags name another source of senses it lives through OPEN, 400 bars recorded in an open field, so no world is
+/ needed (the world, and a brain living in it, are tested in godot/tests/ and test_godot_run.q).
+/ The recordings in q/tests/fixtures were made in the original q world just before it was removed (2026-12-25)
+FIX: "q/tests/fixtures/"
+OPEN: FIX,"open_seed5.tape"
+ROOMS: FIX,"rooms_seed34.tape"       / walls, touch, a mouse that is often hidden, a dog that bites; 400 bars
+RELEARN: FIX,"relearn_seed5.tape"    / worlds that switch (eyes turned, then flee), two mice that flee; 320 bars
+run:{[a] w: $[any 0<count each a ss/: ("--senses-from";"--external-world"); ""; "--senses-from ",OPEN," "];
   system "env q q/programs/cat_mouse.q ",w,a," < /dev/null > /dev/null 2>&1"}
 
 done:{[]

@@ -60,7 +60,7 @@ hebb:{[fl;nP;margin] `int$fl*(exp margin*nP)-1}
 / ---- Phase D: each row's live signal strength (CONSTANT_SCALING.md §10; CATCH_RATE_PLAN.md D.1) ----
 / A route choice only gets a learning signal if it changes where the unit exits. Below an undecided row a unit's path
 / is scrambled again, so the difference fades with the rows below a choice (§9.2). a_r measures it from the current
-/ weights: rows near the output get a = 1, rows far from it less, and they learn in proportion (bar_loop.q).
+/ weights: rows near the output get a = 1, rows far from it less, and they learn in proportion (brain_side.q).
 
 / One brain's exact single-unit chain on directed states k = 8*cell+d (cell = r*nC+c, d = incoming label - 1),
 / routing as in .brain.stepNeuron at temperature 1 (bias x weight, masked to the grid or the outputter, renormalised).

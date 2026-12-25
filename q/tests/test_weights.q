@@ -15,10 +15,9 @@ wf: get hsym `$dir,"frozen/weights_seed5.bin";
 .t.ok["no-learning preserves primary synapses";(wi 0)~(wf 0)];
 .t.ok["no-learning preserves meta synapses";(wi 1)~(wf 1)];
 .t.ok["normal run changes primary synapses";not (wi 0)~(wa 0)];
-.t.ok["summary.csv written";`summary.csv in key hsym `$dir,"a"];
-.t.ok["epoch_summary.csv written";`epoch_summary.csv in key hsym `$dir,"a"];
+.t.ok["the brain writes its settings and its log";all `brain_summary.csv`brain_log.csv in key hsym `$dir,"a"];
 
-/ Defaults since 2026-10-29: cosine reward, reward scale 0.25, hebb 250, wrapped world, angle wiring.
+/ Defaults since 2026-10-29: cosine reward, reward scale 0.25, hebb 250, angle wiring.
 / Each restore flag is recorded and changes learning (same seed, same bars).
 run "--seed 5 --bars 200 --raw-dot-reward --output-dir ",dir,"cos";
 .t.eq["summary records cosReward=1 by default";sumOf["a";`cosReward];1b];
@@ -50,26 +49,6 @@ run "--seed 5 --bars 200 --hebb 1000 --output-dir ",dir,"hebb";
 .t.ok["--seed 0 exits non-zero";`failed~@[run;"--seed 0 --bars 1 --output-dir ",dir,"s0";{`failed}]];
 .t.ok["--hebb 0 exits non-zero";`failed~@[run;"--seed 5 --bars 1 --hebb 0 --output-dir ",dir,"h0";{`failed}]];
 
-/ --relearn-schedule (G.4) sets the run length, writes its outputs, and validates the schedule
-run "--seed 5 --relearn-schedule A:150,L180:100 --output-dir ",dir,"rl";
-.t.eq["schedule sets the run length";sumOf["rl";`bars];250i];
-.t.ok["switches.csv and relearn_log.csv written";all `switches.csv`relearn_log.csv in key hsym `$dir,"rl"];
-.t.eq["switches.csv has one row per block";count read0 hsym `$dir,"rl/switches.csv";3];
-.t.eq["relearn_log.csv has one row per bar";count read0 hsym `$dir,"rl/relearn_log.csv";251];
-.t.ok["unknown world exits non-zero";`failed~@[run;"--seed 5 --relearn-schedule A:10,XYZ:10 --output-dir ",dir,"rlb";{`failed}]];
-.t.ok["--bars disagreeing with the schedule exits non-zero";`failed~@[run;"--seed 5 --bars 99 --relearn-schedule A:10 --output-dir ",dir,"rlc";{`failed}]];
-
-/ --wrap-world: recorded, cat stays inside the field and actually crosses an edge
-run "--seed 5 --bars 2000 --wrap-world --output-dir ",dir,"wrap";
-.t.eq["summary records wrapWorld=1 by default";sumOf["a";`wrapWorld];1b];
-run "--seed 5 --bars 300 --walled-world --output-dir ",dir,"walled";
-.t.eq["summary records --walled-world";sumOf["walled";`wrapWorld];0b];
-.t.ok["--walled-world keeps the cat in the box";all (raze (("IIIII";enlist ",") 0: hsym `$dir,"walled/simulation_log.csv")`catX`catY) within 0 100];
-.t.eq["summary records --wrap-world";sumOf["wrap";`wrapWorld];1b];
-wl: ("IIIII";enlist ",") 0: hsym `$dir,"wrap/simulation_log.csv";
-.t.ok["wrapped cat stays within the field";all (raze wl`catX`catY) within 0 100];
-.t.ok["wrapped cat crosses an edge at least once";any 50<abs 1_deltas wl`catX];
-
 / --weight-ratio (G.R4): recorded, caps every weight at ratio x floor (floor 100 by default since 2026-11-08), rejects ratio x floor below 1000
 run "--seed 5 --bars 300 --weight-ratio 100 --output-dir ",dir,"wr";
 .t.eq["summary records weightRatio 20000 by default (cap 2,000,000 / floor 100)";sumOf["a";`weightRatio];20000f];
@@ -80,14 +59,14 @@ wwr: get hsym `$dir,"wr/weights_seed5.bin";
 .t.ok["--floor 25 --weight-ratio 39 exits non-zero";`failed~@[run;"--seed 5 --bars 1 --floor 25 --weight-ratio 39 --output-dir ",dir,"wr0";{`failed}]];
 
 / --wiring (§7 decision 6): recorded; random is a per-seed permutation that leaves the initial weights
-/ paired with the grid run; angle changes behaviour; an unknown wiring aborts
+/ paired with the grid run; an unknown wiring aborts
 run "--seed 5 --bars 0 --wiring random --output-dir ",dir,"wrnd";
 run "--seed 5 --bars 200 --wiring grid --output-dir ",dir,"wang";
 .t.eq["summary records angle wiring (in angle order) by default";(sumOf["a";`wiring];sumOf["a";`wiringPerm]);(`angle;`47653012)];
 .t.eq["summary records grid wiring";(sumOf["wang";`wiring];sumOf["wang";`wiringPerm]);(`grid;`01234567)];
 .t.ok["random wiring is a permutation of the 8 slots";(til 8)~asc -48+"i"$string sumOf["wrnd";`wiringPerm]];
 .t.ok["random wiring leaves the initial weights paired with grid";wi~get hsym `$dir,"wrnd/weights_seed5.bin"];
-.t.ok["grid wiring changes learning vs angle";not (wa 0)~(get hsym `$dir,"wang/weights_seed5.bin") 0];
+/ (what a wiring does to the moves: test_socket.q)
 .t.ok["--wiring xyz exits non-zero";`failed~@[run;"--seed 5 --bars 1 --wiring xyz --output-dir ",dir,"wx";{`failed}]];
 
 system "rm -rf ",dir;

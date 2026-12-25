@@ -22,7 +22,7 @@ scripts/run_trials.sh -l LABEL -i "101 102 103" [-o SEED_OFFSET] [-j JOBS] -- [c
 - Output goes to `results/LABEL/s<id>/`.
 - The run seed is `id + SEED_OFFSET`. Use the same offset across arms so they share randomness.
 - `{id}` in the flags is replaced by the id, for per-brain weight files: `--load-weights 'results/train/s{id}/weights_seed{id}.bin'`.
-- Runs use the Godot world, in real time, unless `--internal-world` is given. Real-time runs share the machine: each needs a brain and a world running at once, so `run_trials.sh` starts fewer at once (3/8 of the threads; `-j` overrides), and you should leave the machine alone meanwhile. `--lockstep --speed 0` makes the world wait for the brain: no latency, and any load is fine.
+- Runs use the Godot world, in real time unless `--lockstep` is given. Real-time runs share the machine: each needs a brain and a world running at once, so `run_trials.sh` starts fewer at once (3/8 of the threads; `-j` overrides), and you should leave the machine alone meanwhile. `--lockstep --speed 0` makes the world wait for the brain: no latency, and any load is fine; add `--tick-rate 10 --even-steps false --mouse-moves jumps` for the grain of every result before 2026-12-24, which is also about four times faster.
 - Exits non-zero if any run failed to write `summary.csv`. Failed runs keep `stdout.txt`.
 
 **`q/programs/analysis/compare.q`** — paired analysis.

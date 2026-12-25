@@ -479,7 +479,7 @@ func _leave_trail(trail: Array, at: Vector2, step: Vector2) -> void:
 
 
 ## The tick's row, once everything in it has happened: what could be seen at its start, the moves made in it, and where
-## that left everyone. This is the q world's order inside a bar, so its analysis programs read both (logs.q).
+## that left everyone. This is the original q world's order inside a bar, so the analysis programs read its runs too (logs.q).
 func _log_tick(moves: int) -> void:
 	if not _tick_open:
 		return

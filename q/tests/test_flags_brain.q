@@ -1,4 +1,4 @@
-/ CLI flags of the brain: internal input, tie-breaking, two timescales, the modular brain
+/ CLI flags of the brain: internal input, tie-breaking, two timescales, the modular brain, probes
 / Run from repo root: q q/tests/test_flags_brain.q
 
 part: "flags_brain";
@@ -14,15 +14,11 @@ run "--seed 5 --bars 300 --efference --output-dir ",dir,"intl";
 / --spontaneous was removed (2026-11-03): an old command line must fail loudly, not run without it
 .t.ok["--spontaneous (removed) exits non-zero";`failed~@[run;"--seed 5 --bars 1 --spontaneous 0.05 --output-dir ",dir,"sp2";{`failed}]];
 
-/ G.3(c) random tie-break, G.5 mouse step and field size: recorded, change the run, validated
+/ G.3(c) random tie-break: recorded, changes the run
 run "--seed 5 --bars 300 --random-tie --output-dir ",dir,"tie";
-run "--seed 5 --bars 300 --mouse-step 4 --field-size 140 --output-dir ",dir,"g5";
-.t.eq["summary records tie, mouse step and field size defaults";(sumOf["a";`randomTie];sumOf["a";`mouseStep];sumOf["a";`fieldSize]);(0b;2f;100f)];
-.t.eq["summary records --random-tie --mouse-step 4 --field-size 140";(sumOf["tie";`randomTie];sumOf["g5";`mouseStep];sumOf["g5";`fieldSize]);(1b;4f;140f)];
-.t.ok["--random-tie changes the run";not (logOf "a")~logOf "tie"];
-g5: ("IIIII";enlist ",") 0: hsym `$dir,"g5/simulation_log.csv";
-.t.ok["--field-size 140: positions stay in the field and use it";(all (raze g5`mouseX`mouseY`catX`catY) within 0 140)&any (raze g5`catX`catY)>100];
-.t.ok["--field-size 10 exits non-zero";`failed~@[run;"--seed 5 --bars 1 --field-size 10 --output-dir ",dir,"fs";{`failed}]];
+.t.eq["summary records --random-tie, off by default";(sumOf["a";`randomTie];sumOf["tie";`randomTie]);01b];
+.t.ok["--random-tie changes the run";not logOf["a"]~200#logOf "tie"];
+.t.ok["a flag of the world's is refused by a brain without one";`failed~@[run;"--seed 5 --bars 1 --field-size 100 --output-dir ",dir,"fs";{`failed}]];
 
 / G.R5 two-timescale weights: an 11th component (the slow memory) is saved and restored
 run "--seed 5 --bars 300 --two-timescale --tau-fast 20 --tau-slow 50 --output-dir ",dir,"tts";
@@ -44,8 +40,8 @@ run "--seed 5 --bars 100 --single-brain --output-dir ",dir,"single";
 run "--seed 5 --bars 100 --central-rows 6 --output-dir ",dir,"c6";
 .t.eq["--single-brain: one 6-row brain, recorded";(count (get hsym `$dir,"single/weights_seed5.bin") 0;sumOf["single";`architecture];sumOf["single";`touch]);(6;`single;0b)];
 .t.eq["--central-rows 6: 12 stacked rows";count (get hsym `$dir,"c6/weights_seed5.bin") 0;12];
-run "--seed 5 --bars 400 --world rooms --output-dir ",dir,"touchOn";
-run "--seed 5 --bars 400 --world rooms --no-touch --output-dir ",dir,"touchOff";
+run "--senses-from ",.t.ROOMS," --seed 5 --output-dir ",dir,"touchOn";
+run "--senses-from ",.t.ROOMS," --seed 5 --no-touch --output-dir ",dir,"touchOff";
 wOn: (get hsym `$dir,"touchOn/weights_seed5.bin") 0; wOff: (get hsym `$dir,"touchOff/weights_seed5.bin") 0;
 .t.ok["touch brain learns when it touches walls (its rows change from --no-touch)";not (3#3_wOn)~3#3_wOff];
 .t.eq["--no-touch recorded";sumOf["touchOff";`touch];0b];
@@ -55,6 +51,22 @@ run "--seed 5 --bars 200 --meta-entry none --output-dir ",dir,"mnone";
 .t.ok["--meta-entry top and none change the run";(not (logOf "a")~logOf "mtop")&not (logOf "a")~logOf "mnone"];
 .t.ok["--meta-entry xyz exits non-zero";`failed~@[run;"--seed 5 --bars 1 --meta-entry xyz --output-dir ",dir,"me0";{`failed}]];
 .t.ok["--central-rows with --single-brain exits non-zero";`failed~@[run;"--seed 5 --bars 1 --single-brain --central-rows 5 --output-dir ",dir,"me1";{`failed}]];
+
+/ I.2 state log, I.4 lesions, compute times (viewer plan §4.1)
+run "--seed 5 --bars 200 --timing-log --output-dir ",dir,"tim";
+tl: ("IF";enlist ",") 0: hsym `$dir,"tim/timing_log.csv";
+.t.eq["--timing-log: one positive time per bar";(count tl;all 0<tl`micros);(200;1b)];
+.t.ok["--timing-log reads the clock only: the run is unchanged";(get hsym `$dir,"tim/weights_seed5.bin")~get hsym `$dir,"a/weights_seed5.bin"];
+run "--senses-from ",.t.ROOMS," --seed 5 --bars 300 --log-state --output-dir ",dir,"st";
+sl: get hsym `$dir,"st/state_log.bin";
+.t.eq["--log-state: one brain state (9 rows x 12) per bar";(count sl`br;count first sl`br);300 108];
+seen: 1b in/: (1+til 300)#\:sl`visible;
+.t.ok["--log-state: last-seen slice is held through hidden bars (there are some)";(any h)&all (sl[`lastSeen] where h: seen & not sl`visible) within 0 7];
+run "--seed 5 --bars 50 --no-learning --lesion 7:5 --load-weights ",dir,"a/weights_seed5.bin --output-dir ",dir,"les";
+wl: (get hsym `$dir,"les/weights_seed5.bin") 0;
+.t.eq["--lesion 7:5: every route into the cell is zero";{[w;d] w[7-.dirs.dr d;5-.dirs.dc d;;d]}[wl] each 1 6;2#enlist 8#0i];
+.t.ok["--lesion 7:5: routes into the cell from the brain above (sight/touch) are untouched";all 0<raze wl[5;4 5 6;;]];
+.t.ok["--lesion without --no-learning exits non-zero";`failed~@[run;"--seed 5 --bars 1 --lesion 7:5 --output-dir ",dir,"les0";{`failed}]];
 
 system "rm -rf ",dir;
 .t.done[];

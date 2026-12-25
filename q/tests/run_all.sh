@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Run every q/tests/test_*.q from the repo root, several at a time; exit non-zero if any fails.
 # Each file writes only to its own results/_test_* directory, so they don't disturb each other. Output is printed file
-# by file, in name order. JOBS sets how many run at once (default: half the cores, so test_viz's live server isn't starved).
+# by file, in name order. JOBS sets how many run at once (default: half the cores, so the live brains and worlds some of them run aren't starved).
 set -u
 cd "$(dirname "$0")/../.." || exit 2
 JOBS=${JOBS:-$(( ($(nproc) + 1) / 2 ))}

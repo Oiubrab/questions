@@ -1,6 +1,6 @@
 # Plan: the world in Godot, the brain in q (viewer uplift)
 
-**Status (2026-12-25):** all tasks that don't need the user are done, on branch `godot-world`. The world is a live 2D game in Godot and the default; the q process is only a brain that meets it through senses and moves; the viewer is that game; rewards didn't change (D1). The same brain learns the same in both worlds (G3, §10.4), and it keeps up until the world runs about 8 times faster than normal (G7, §10.6). **Waiting for the user:** a look at the brain drawing (G4.3), the q world's and the old dashboards' fate (D3, G6.1), the parity criterion (D4), 16 directions (D13, G2.9), and a second machine if there is one (G7.4).
+**Status (2026-12-25): completed.** The world is a live 2D game in Godot and the default; the q process is only a brain that meets it through senses and moves; the viewer is that game, and the user reads the brain in it (G4.3). Rewards didn't change (D1). The same brain learns the same in both worlds (G3, §10.4), and it keeps up until the world runs about 8 times faster than normal (G7, §10.6; measured on one machine only, G7.4). The original q world and the KX Dashboards are removed (G6.1); commit `be8e563` is the last that has them. 16 directions moved to `VISION_PLAN.md` (branch `vision`; G2.9).
 
 **Why it exists.**
 - The user (2026-11-03) on today's dashboards: "way too simplistic. It needs a massive uplift. … the cat and the mouse and everything else is just a dot. … I can't even see input or output factors here."
@@ -223,7 +223,7 @@ A **recording** is the world's own record of a run (positions, walls, events) pl
 - [x] **G2.5** *(2026-12-24; per-switch metrics in the old bars, whatever the tick rate)* Re-learning worlds: the schedule, eye and leg rotations, the FLEE goal; per-switch metrics.
 - [x] **G2.7** *(2026-12-24)* The game shell (§0): open the project (`godot --path godot`, or F5 in the editor), and Start launches the q brain (`env q …`, its flags from a settings panel and from the command line) and connects; Stop and closing the window end both cleanly. Cat and mouse sprites, live. The take-over key and arrow keys (G2.4's keyboard controller), with the brain paused or watching as `--takeover` says (D11). `--headless --run-for B|--run-for-s T` runs the same scene for a set time and exits 0 on a clean run, 1 otherwise. *Accept:* from a fresh checkout, opening the project and pressing Start shows the cat hunting live with no other command; the take-over key gives the cat to the arrow keys and back, marked in the logs as an intervention; `--run-for 2000` headless writes the logs of G2.6 and exits 0; a brain that fails to start is reported on screen and in the exit status.
 - [x] **G2.8** *(2026-12-24)* Fine steps (user, 2026-12-24; D12): the cat moves 1 unit 50 times a second instead of 5 units 10 times, at the same speed, and a diagonal is as long as a straight move. World settings are in seconds, so the tick rate alone sets the grain. The brain's formulas don't change; its time axis is stretched (`--time-stretch F`, moves per reference move, here 5). Design and predictions: §10.3. *Accept:* at F = 1 the brain is byte-identical, and the old world comes back with settings; the arms of §10.3 are run and reported against the predictions; at speed 1 in real time the cat stands still in under 5% of ticks.
-- [ ] **G2.9** More directions (user, 2026-12-24; D13, open): 16 outputs, which need 16 vision slices to be worth having, and so a wider brain. Measured by itself, after G2.8.
+- [~] **G2.9** *(2026-12-25: moved to `VISION_PLAN.md`, V.16 and decision 13, by the user's choice; not done here)* More directions (user, 2026-12-24; D13): 16 outputs, which need 16 vision slices to be worth having, and so a wider brain. Measured by itself, after G2.8.
 - [x] **G2.10** *(2026-12-25)* The dog hunts (user, 2026-12-25: "it should chase after the cat"). It wanders until it sees the cat within 30 units (walls hide the cat from it too), runs at it at 30 units a second, bites it even if it stands still, and then rests where it bit for 3 seconds. Settings `--dog-sees`, `--dog-chase-speed`, `--dog-rest-s`; `--dog-sees 0` is the old dog, and a jumping dog (`--mouse-moves jumps`, the q world's rules) is unchanged. A bite is now seen: the dog leaps, the cat turns red and is shaken, and the panel counts bites. What a bite does to the brain is unchanged (D1); that part is in the vision plan (§5.1, branch `vision`). *Accept:* tests of the chase, the bite, the rest and a wall in the way; a run from before replays tick for tick.
 - [x] **G2.6** *(2026-12-25; command-line runs default to speed 4, see §10.6)* Headless runner and logs: `simulation_log.csv`, `world_log.csv` and the relearn metrics in today's formats, plus a timing log (§4.1) and the world tape (§4.2); `--lockstep` for the baseline; `run_trials.sh`, `world_experiment.sh` and `relearn_experiment.sh` start Godot + q per seed and record the machine. *Accept (tapes):* a real-time run replayed from its world tape and sense tape gives identical logs on both sides. *Accept (G2):* the ported tests pass; for each scripted policy, which needs no brain, Godot and the q internal world give matching catch rates within noise over 16 seeds in every world; the analysis programs run unchanged on Godot runs.
 
@@ -235,7 +235,7 @@ A **recording** is the world's own record of a run (positions, walls, events) pl
 ### G4 — The viewer (first release)
 - [x] **G4.1** *(2026-12-24; the test is in `test_socket.q`, since the stream goes over the socket)* Brain-state stream (§5.2) from q, opt-in, versioned. *Accept:* `test_viz.q`: stream off and on give byte-identical brain results; a dead viewer is tolerated.
 - [x] **G4.2** *(2026-12-24)* World view (§5.1): sprites, trails, wrap ghosts, vision wedge, line of sight, whiskers, hidden ghost and last-seen marker, event flashes, camera.
-- [~] **G4.3** *(2026-12-24: built and tested; waits for the user's judgement of the drawing on a live run.)* Brain view: modules, wiring arrows, cells with fill, flow arrows and glow, step animation, transfers and losses, single-brain and taller central layouts. *Accept:* the energy drawn per brain equals the frame's sums every step, and units are conserved on screen as `test_conservation.q` asserts in code; the user judges the brain drawing and the step filmstrip readable on a live run (G0.3 could only show a still).
+- [x] **G4.3** *(2026-12-25: built and tested on 2026-12-24; the user, on the live game: "I can visually interpret this very well")* Brain view: modules, wiring arrows, cells with fill, flow arrows and glow, step animation, transfers and losses, single-brain and taller central layouts. *Accept:* the energy drawn per brain equals the frame's sums every step, and units are conserved on screen as `test_conservation.q` asserts in code; the user judges the brain drawing and the step filmstrip readable on a live run (G0.3 could only show a still).
 - [x] **G4.4** *(2026-12-24)* Senses and motor panel: sight compass, whiskers and blocked direction, satiety gauge, reward-brain outputs and their entry, outputter bars, the move against the true direction.
 - [x] **G4.5** *(2026-12-25: at normal speed the cat stands still 0.28% of the time with the brain view on, 0.24% with it off)* Numbers, timeline and controls: play, pause, one step, one bar, speed; the full and focus views (key F, §5.1). World speed control, and the timing measures of §4.1 live on screen (reaction time, ticks per bar, idle ticks, dropped snapshots). *Accept:* the on-screen timing measures equal the timing log; at the default speed on this machine, with the brain-state stream on and off, the idle-tick share recorded here. *Accept (G4):* on a `rooms --blink 20:20` run, an automated Godot test checks the drawn values against the logs and frames for a set of bars.
 
@@ -248,11 +248,11 @@ A **recording** is the world's own record of a run (positions, walls, events) pl
 - [x] **G7.1** *(2026-12-24, §10.5)* Predictions written here before any run: arms, measures (§4.1 and the usual alignment and catches), seeds, and what counts as a real effect.
 - [x] **G7.2** *(2026-12-25, researchNotes/LATENCY_RESULTS.md: hunting is within 10% of lockstep up to speed 8 and halves at 16)* Speed sweep: the default brain at several world speeds (ticks per bar from well above 1 to below 1), with lockstep as the control, 16 seeds each, open world and one obstacle world. *Accept:* alignment, catches, idle ticks and reward delay as a curve against ticks per bar, with confidence intervals; the speed at which hunting degrades named; results in §10.
 - [x] **G7.3** *(2026-12-25, researchNotes/LATENCY_RESULTS.md)* Time per information: decisions per second and the information carried from the vision input to the move per second, against world speed and brain size (`--central-rows` 3, 6, 9). *Accept:* a results note with the curves and the machine.
-- [ ] **G7.4** The same sweep on a second machine, if one is available, to check that ticks per bar, not the machine, explains the curve.
+- [~] **G7.4** *(2026-12-25: skipped, by the user's choice; the limit in LATENCY_RESULTS.md is one machine's)* The same sweep on a second machine, if one is available, to check that ticks per bar, not the machine, explains the curve.
 
 ### G6 — Retire and document
-- [ ] **G6.1** Retire the q world code (D3) and the KX Dashboards viewer (`dashboards/`, `q/modules/viz/viz.q`'s old frames, `viz_server.q`), once the Godot viewer covers what they showed.
-- [x] **G6.2** *(2026-12-25; what G6.1 removes will need its own edits)* README, CLAUDE.md (commands, flags, architecture, layout), PROJECT_STRUCTURE and BAR_STRUCTURE updated; the obstacles plan's I.5 marked ready to watch.
+- [x] **G6.1** *(2026-12-25; the progress log has the checks)* Retire the q world code (D3) and the KX Dashboards viewer (`dashboards/`, `q/modules/viz/viz.q`'s old frames, `viz_server.q`), once the Godot viewer covers what they showed.
+- [x] **G6.2** *(2026-12-25, and again after G6.1)* README, CLAUDE.md (commands, flags, architecture, layout), PROJECT_STRUCTURE and BAR_STRUCTURE updated; the obstacles plan's I.5 marked ready to watch.
 - [x] **G6.3** *(2026-12-24)* Visual design pass: palette (legible, colour-blind safe), typography, legends, an on-screen key.
 
 ## 7. Order and size
@@ -278,13 +278,15 @@ The game shell (G2.7) is built with G2.1, so the open world is playable live (wi
 
 ## 9. Decisions for the user
 
-**Open:**
-3. **D3 — The q world after parity.** Retire it (one world, in Godot; the brain-only tests use sense tapes), or keep it as a fast reference world. **Recommendation: retire**, which follows the split.
-4. **D4 — The parity criterion.** **Recommendation:** on fresh seeds, the paired difference (Godot − q world, same brain and rewards) in open-world alignment and catches, and in the pillars, rooms and blink measures, has a 95% CI that includes 0 and a point estimate within ±10%; and the open world keeps the share of seeds ≥ 0.7 that the q world has.
-5. **D5 — Watch early?** Build the viewer only after parity (G4 after G3), or start it against the internal world while the port goes on. **Recommendation: after parity**, unless you want to watch sooner.
+**Answered (2026-12-25):**
+- **D3 — The q world after parity: removed.** Shown that it is also the fast one, and that keeping it was an option, the user chose to remove it. `--lockstep --tick-rate 10 --even-steps false --mouse-moves jumps` is the fast, reproducible setting that takes its place, and the brain's tests use sense tapes.
+- **The old dashboards: deleted** (G6.1).
+- **D13 — 16 directions: moved to the vision plan,** since 16 moves need 16 slices of sight.
+- **A second machine (G7.4): skipped.**
 
-
-6. **D13 — 16 directions?** After G2.8 the paths may be smooth enough with 8. 16 outputs and 16 vision slices make a wider brain that starts from scratch, and every earlier result is for 8. **Recommendation:** decide after watching G2.8.
+**Never answered, and no longer open:**
+- **D4 — The parity criterion.** The results were read against the recommendation: on fresh seeds, the paired difference (Godot − q world, same brain and rewards) has a 95% CI that includes 0 and a point estimate within ±10%, and the open world keeps its share of seeds ≥ 0.7. All four worlds meet it (§10.4).
+- **D5 — Watch early?** Overtaken: the user asked for the brain view before parity was measured.
 
 **Answered (2026-12-24):**
 - **D12 — Fine steps, and what happens to the brain's time windows.** The user: the cat's movements "are very robotic … we need to really decrease the step size". Shown that the learning windows count moves: "the rewards aren't changing here. It's just the time delta … like in mathematics where you expand or squeeze your Cartesian plane. The formula itself isn't changing." So the windows stretch with the step, the formulas stay, and D1 stands. This supersedes D6 (one tick per old bar).
@@ -667,3 +669,13 @@ In [LATENCY_RESULTS.md](../../researchNotes/LATENCY_RESULTS.md), prediction by p
 - **Smoke check,** not a measurement (4 real-time runs of each, about 400 s of world time): 85–95 bites with the hunting dog, 17–35 with the old one.
 - **Finished runs replay as they were:** a run without the new settings gets the old dog. A 20,468-tick run with pillars and a dog from before the change replays identically.
 - Tests: `run_worlds_tests.gd` (113), `run_sim_tests.gd` (`hunted`; 62), `run_tests.gd` (95); all q tests pass.
+
+### 2026-12-25 — the q world and the dashboards removed (G6.1); the plan closes
+
+- **The user's answers:** delete the dashboards, remove the q world, move 16 directions to the vision plan, no second machine. And on the brain drawing: "what we have here right now is looking really good … I can visually interpret this very well" (G4.3).
+- **Removed:** `dashboards/`, `q/modules/viz/`, `q/programs/viz/`, the q world (`q/modules/world/`, its half of `q/programs/cat_mouse/`, `rng.q`), its tests, the parity experiments, and the two programs that made the mock-up's frame. The re-learning schedule's parsing and metrics stayed, in `q/modules/analysis/relearn.q`. Old flags stop the run and name the replacement.
+- **The brain is unchanged:** 20 configurations (flags × recorded senses) gave 158 output files, byte-identical before and after. The default's golden digest is the same.
+- **The brain's tests run on recorded senses** (`q/tests/fixtures/`: open field, walls and a dog, switching worlds), recorded in the q world before it went. One check had to change: on a recording, output wiring can't affect learning, only the moves sent, so that is what is tested (`test_socket.q`).
+- **What this costs:** results from before 2026-12-24 can be repeated only from commit `be8e563`. The fast setting takes 35 s for 20,000 moves; the q world took about 20 to 28.
+- **Two bugs found and fixed:** the reward-ledger probe (`scripts/model/probe/`) had been broken since G4.1, because it never loaded `watch.q`; it now runs on a sense tape and matches the repaired old one exactly. `policy_alpha.q` ended in a length error.
+- **Spun off:** more than three levels in a cell (`LEVELS_PLAN.md`, branch `levels`); telling a mouse from a dog by their shapes, and what a bite does to the reward brain (`VISION_PLAN.md`, branch `vision`).

@@ -1,30 +1,20 @@
-/ Re-learning test (.relearn) — REVIVAL_PLAN.md G.4
-/ Worlds change one thing about the cat's situation; a schedule flicks between them, and the
-/ switch metrics measure how well and how fast the brain re-learns after each change.
-/ Loaded by cat_mouse.q (only active with --relearn-schedule) and the tests.
+/ Re-learning test (.relearn) — REVIVAL_PLAN.md G.4: reading a schedule, and measuring its switches
+/ Worlds change one thing about the cat's situation; a schedule flicks between them, and the switch metrics measure how
+/ well and how fast the brain re-learns after each change. The Godot world plays the schedule (godot/game/sim.gd);
+/ q/programs/godot/logs.q loads this to write relearn_log.csv and switches.csv.
 
 \d .relearn
 
-/ Move directions in angle order (E SE S SW W NW N NE), as .dirs indices: rotating by one
-/ position turns a move by 45 degrees (x right, y down = "S"), so +2 positions is +90 degrees
-ANGLE_ORDER: 4 7 6 5 3 0 1 2i
-I8: `int$til 8                    / til returns longs; keep permutations int
-L90: ANGLE_ORDER (2i+`int$ANGLE_ORDER?I8) mod 8i
-
-/ world -> (legs: output slot -> move direction; eyes: true vision slice -> input slice; goal sign)
-WORLDS: `A`L180`L90`E180`FLEE!(
-  (I8;           I8;                 1f);     / normal
-  (7i-I8;        I8;                 1f);     / legs reversed: every slot moves the opposite way
-  (L90;          I8;                 1f);     / legs rotated 90 degrees
-  (I8;           (4i+I8) mod 8i;     1f);     / eyes rotated 180 degrees
-  (I8;           I8;                -1f))     / goal flipped: reward moving away from the mouse
+/ The worlds: A normal; L180, L90 the cat's legs turned by 180 or 90 degrees; E180 its eyes turned by 180; FLEE its goal
+/ flipped (moving away from the mouse is rewarded)
+WORLDS: `A`L180`L90`E180`FLEE
 
 / Parse "A:10000,L180:5000,..." into (worlds; block lengths). Signals on malformed specs.
 parseSchedule:{[spec]
   kv: ":" vs/: "," vs spec;
   if[any 2<>count each kv; '"relearn schedule: each block must be WORLD:BARS"];
   w: `$kv[;0]; n: "I"$kv[;1];
-  if[any not w in key WORLDS; '"relearn schedule: unknown world (use ",(", " sv string key WORLDS),")"];
+  if[any not w in WORLDS; '"relearn schedule: unknown world (use ",(", " sv string WORLDS),")"];
   if[any (null n)|n<=0i; '"relearn schedule: block lengths must be positive integers"];
   (w;n)}
 

@@ -1,5 +1,5 @@
 extends RefCounted
-## Geometry of the wrapped field, as in q/modules/world/vision.q (tests: godot/tests/run_tests.gd).
+## Geometry of the wrapped field, as in the original q world (tests: godot/tests/run_tests.gd).
 ## Coordinates are plain floats (64-bit), not Vector2 (32-bit), so both worlds do the same arithmetic.
 ## Directions and vision slices are in angle order: 0 E, 1 SE, 2 S, 3 SW, 4 W, 5 NW, 6 N, 7 NE (y points down).
 

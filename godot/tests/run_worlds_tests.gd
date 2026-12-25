@@ -1,6 +1,6 @@
 extends SceneTree
 ## Tests of the harder worlds (viewer plan G2.2-G2.5): walls, whiskers, sight, hidden mice, the dog, scripted cats and
-## the re-learning worlds. The wall and planner tests are q/tests/test_world.q's, case for case.
+## the re-learning worlds. The wall and planner tests are the original q world's, case for case.
 ## Run from the repo root: godot --headless --path godot --script res://tests/run_worlds_tests.gd   (exit 1 on a failure)
 
 const Geo := preload("res://game/geometry.gd")

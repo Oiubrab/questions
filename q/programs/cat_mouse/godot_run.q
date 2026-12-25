@@ -1,9 +1,9 @@
 / cat_mouse.q part: a run in the Godot world, the default (viewer plan G2.6; the user's decision of 2026-12-13)
-/ Loaded by q/programs/cat_mouse.q instead of everything else when the run has neither --internal-world, --external-world
-/ nor --senses-from. It turns the command line into the game's (godot/game/settings.gd): the world's flags become its
+/ Loaded by q/programs/cat_mouse.q instead of everything else when the run has neither --external-world nor
+/ --senses-from. It turns the command line into the game's (godot/game/settings.gd): the world's flags become its
 / settings, with bars turned into the same length of time, and every other flag goes on to the brain the game starts.
 / Any of the game's own settings can be given as well, by its own name (--tick-rate, --lockstep, --mouse-moves ...).
-/ Afterwards simLog is the run's log, as after a run in the internal world.
+/ Afterwards simLog is the run's log.
 
 args: .z.x
 die:{[why] -2 why; exit 1}
@@ -33,8 +33,10 @@ barsOf:{[x] b: "F"$x; if[(null b)|b<=0f; die "Not a number of bars: ",x]; b}
 secs:{[x] string barsOf[x]%RATE}
 ticks:{[x] string `long$TICK*barsOf[x]%RATE}
 
-NEEDS_INTERNAL: `$("walled-world";"shared-rng";"viz-port";"viz-delay-ms")
-if[any b: NEEDS_INTERNAL in key given; die "Only the q world has these (add --internal-world): ",", " sv "--",/:string NEEDS_INTERNAL where b]
+/ flags of the original world, written in q, which was removed on 2026-12-25 (viewer plan G6.1)
+GONE: `$("internal-world";"walled-world";"shared-rng";"viz-port";"viz-delay-ms")
+if[any b: GONE in key given; die "Removed with the q world on 2026-12-25: ",(", " sv "--",/:string GONE where b),
+  ". For a run at its grain that waits for nothing: --tick-rate 10 --even-steps false --mouse-moves jumps --lockstep"]
 
 / flag -> the game's words for it
 SAME: `seed`world`mice`evasive`distractor,`$("see-through";"mouse-step";"field-size")

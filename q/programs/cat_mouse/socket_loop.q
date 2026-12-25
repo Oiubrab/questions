@@ -1,5 +1,5 @@
 / cat_mouse.q part: the brain for a world in another process (--external-world; viewer plan G1.3)
-/ Loaded by q/programs/cat_mouse.q in place of bar_loop.q. Serves a WebSocket on PORT, on this machine only; the world
+/ Loaded by q/programs/cat_mouse.q. Serves a WebSocket on PORT, on this machine only; the world
 / connects and they exchange the messages of researchNotes/BRAIN_WORLD_INTERFACE.md §2 as JSON:
 /   world: hello            brain: hello, ready (the first request for senses)
 /   world: senses           brain: one bar, then move (which is also the request for the next senses)

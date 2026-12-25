@@ -28,17 +28,19 @@
 .p.B: ()
 .p.snaps: ()
 .p.phase: ()
-.p.barStart:{.p.W0: prim`syns; .p.c: `rein`pun`strat`catch!0 0 0 0}
+.p.barStart:{.p.W0: prim`syns; .p.cos: 0n; .p.c: `rein`pun`strat`catch!0 0 0 0}
 .p.afterProp:{.p.add[`hebb;.p.W0;prim`syns]}
+.p.cos: 0n                          / the judged cosine of this bar's move (null: no move)
+/ called once the world's word on bar bNow is in: when the next bar starts, and after the last one
 .p.barEnd:{
   idx: `long$(prim`su) 1;
-  if[(visionSlice>=0)&0<count idx; .p.U[visionSlice]: @[.p.U visionSlice;idx;+;1f]];
-  if[not null moveAlignment; .p.N: @[.p.N;idx;+;1f]; .p.C: @[.p.C;idx;+;moveAlignment]];
-  .p.B,: enlist (bar;adaptThresh;temporalScope;magnitude;rateCounter;.p.c`rein;.p.c`pun;.p.c`strat;satCell;visionSlice;moveAlignment;count idx);
-  if[0=bar mod 500; .p.snaps,: enlist .p.flat prim`syns];
-  if[bar=1000; .p.phase: enlist .p.L];
+  if[(bVision>=0)&0<count idx; .p.U[bVision]: @[.p.U bVision;idx;+;1f]];
+  if[not null .p.cos; .p.N: @[.p.N;idx;+;1f]; .p.C: @[.p.C;idx;+;.p.cos]];
+  .p.B,: enlist (bNow;adaptThresh;temporalScope;magnitude;rateCounter;.p.c`rein;.p.c`pun;.p.c`strat;satCell;bVision;.p.cos;count idx);
+  if[0=bNow mod 500; .p.snaps,: enlist .p.flat prim`syns];
+  if[bNow=1000; .p.phase: enlist .p.L];
   }
-/ the hooks: before the brain's bar, after its propagation, and after the world has applied and judged the move
-.p.bar0: brainBar; brainBar:{[b;s] .p.barStart[]; .p.bar0[b;s]}
+/ the hooks: before the brain's bar, after its propagation, and when a move is judged
+.p.bar0: brainBar; brainBar:{[b;s] if[bNow>0i; .p.barEnd[]]; .p.barStart[]; .p.bar0[b;s]}
 .p.think0: brainThink; brainThink:{[b] .p.think0 b; .p.afterProp[]}
-.p.apply0: worldApply; worldApply:{[b;m] .p.apply0[b;m]; .p.barEnd[]}
+.p.judged0: brainOnJudged; brainOnJudged:{[m] .p.cos: m`cos; .p.judged0 m}

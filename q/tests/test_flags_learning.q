@@ -60,7 +60,7 @@ bad3:("--depth-scaling maybe";"--depth-gamma -1";"--depth-update 0");
 / cycle; merging the meta output there latched every slot that ever fired on, so five extra units entered the central
 / brain every bar and the output energy rose to about 3.4 a bar. Without the latch it is about 1.8.
 run "--seed 3 --bars 300 --central-rows 9 --no-learning --output-dir ",dir,"c9latch";
-oe: exec avg outEnergy from ("IIIIIIIIIIFIFI";enlist ",") 0: hsym `$dir,"c9latch/simulation_log.csv";
+oe: exec avg outEnergy from logOf "c9latch";
 .t.ok["central rows 9: the meta output doesn't latch (mean output energy below 2.5 a bar)";oe<2.5];
 
 / A misspelt flag must abort, not silently run the control condition

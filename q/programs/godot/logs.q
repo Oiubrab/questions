@@ -1,7 +1,7 @@
 / A finished Godot run's logs in the formats the analysis programs read (viewer plan G2.6)
 / Usage (repo root): q q/programs/godot/logs.q RUN_DIR < /dev/null      (the game runs it itself at the end: --logs)
 / Reads what the game wrote (run.json, world_ticks.csv, moves.csv) and what the brain wrote, if one played
-/ (brain_log.csv, brain_summary.csv), and writes, as the q world does:
+/ (brain_log.csv, brain_summary.csv), and writes:
 /   simulation_log.csv   one row a tick ("bar" is the tick): the world at the end of it, and the brain's numbers for the
 /                        move made in it (none: no move arrived)
 /   summary.csv, epoch_summary.csv
@@ -11,7 +11,7 @@
 /   timing.csv           one row: how fast the animal thought (plan §4.1)
 / Windows and epochs that were counted in bars span the same time: they are `stretch` times as many ticks.
 
-\l q/modules/world/relearn.q
+\l q/modules/analysis/relearn.q
 if[1<>count .z.x; -2 "usage: q q/programs/godot/logs.q RUN_DIR"; exit 1]
 dir: $["/"=last d: first .z.x; d; d,"/"]
 file:{[f] hsym `$dir,f}
@@ -61,7 +61,7 @@ roll: (W msum 0f^al)%W msum `float$not null al
 acq: first where (roll>0.6)&(1+til n)>=W
 policy: `$$["keys"~opt "controller"; "person"; opt "controller"]
 relearn: 0<count opt "relearn"
-/ blink and the schedule are in seconds in the game; here in bars, as the q world's
+/ blink and the schedule are in seconds in the game; here in bars, as on the command line
 R: opt "brain-rate"
 inBars:{[x] string `long$R*"F"$x}
 blinkBars: $[count b: opt "blink"; ":" sv inBars each ":" vs b; ""]

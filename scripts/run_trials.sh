@@ -7,7 +7,7 @@
 #   -l LABEL        output goes to results/LABEL/s<id>/
 #   -i IDS          space-separated brain ids
 #   -o OFFSET       run seed = id + OFFSET (default 0); lets several arms reuse ids with fresh RNG
-#   -j JOBS         parallel processes. Default: all of nproc for runs that wait for nothing (--internal-world, --lockstep,
+#   -j JOBS         parallel processes. Default: all of nproc for runs that wait for nothing (--lockstep,
 #                   --senses-from), 3/8 of it for runs in real time, where a brain that waits for a processor hunts worse
 #   after --        extra flags for cat_mouse.q; the literal {id} is replaced by the brain id
 #
@@ -35,7 +35,7 @@ FLAGS=("$@")
 if [ -z "$JOBS" ]; then
   JOBS=$(nproc)
   case " ${FLAGS[*]} " in
-    *" --internal-world "* | *" --lockstep "* | *" --senses-from "*) ;;
+    *" --lockstep "* | *" --senses-from "*) ;;
     *) JOBS=$((JOBS * 3 / 8)); [ "$JOBS" -ge 1 ] || JOBS=1 ;;
   esac
 fi

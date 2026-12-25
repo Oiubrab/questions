@@ -33,10 +33,11 @@ Sweeps take the model's path and an output file: `cd results/model && python3 ..
 
 ## The ledger (§2 "baseline measurements", §3.1 ledger table, §5)
 
-`probe/`: the simulator with its reward functions and its bar wrapped to record each reward term per route (`probe_wrap.q`). The wrappers use no RNG, so a probed run reproduces the plain run exactly.
+`probe/`: a brain with its reward functions and its bar wrapped to record each reward term per route (`probe_wrap.q`). The wrappers use no RNG, so a probed brain does exactly what the plain one does. It lives through a recorded run.
 
 ```bash
-q scripts/model/probe/probe.q --seed 1 --bars 10000 --output-dir results/model/probe/pr1/ < /dev/null
+q q/programs/cat_mouse.q --seed 1 --bars 10000 --lockstep --record-senses results/model/probe/s1.tape < /dev/null
+q scripts/model/probe/probe.q --senses-from results/model/probe/s1.tape --output-dir results/model/probe/pr1/ < /dev/null
 q scripts/model/probe/ledger.q results/model/probe < /dev/null    # pr1..pr16: per-route-class ledger, per-bar controls
 ```
 

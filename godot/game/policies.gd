@@ -1,5 +1,5 @@
 extends RefCounted
-## The scripted cats, for comparison with the brain (q/modules/world/world.q, W.0). Each picks a direction every tick:
+## The scripted cats, for comparison with the brain (obstacles plan W.0). Each picks a direction every tick:
 ##   random    anywhere
 ##   greedy    straight at the mouse, through walls
 ##   reactive  the best a cat without memory can do: along one of the two edges of the slice it sees; at random when it

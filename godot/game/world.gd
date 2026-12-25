@@ -1,6 +1,6 @@
 extends RefCounted
 ## The world: the wrapped field, walls, the mice, the dog, the cat's body (position, legs, eyes, whiskers, stomach),
-## sight, catches and bites (viewer plan G2.1-G2.5). A port of q/programs/cat_mouse/world_side.q, rule for rule and in
+## sight, catches and bites (viewer plan G2.1-G2.5). A port of the original q world (removed 2026-12-25), rule for rule and in
 ## the same order, except that the animals run like animals by default (mouse_gait.gd); --mouse-moves jumps restores q's
 ## random steps. It knows nothing of brains, screens or clocks: sim.gd calls advance() once a tick and apply() for each
 ## move.
@@ -11,7 +11,7 @@ const Walls := preload("res://game/walls.gd")
 
 const TOO_SHORT := 0.001      # a move or a distance below this has no direction
 
-## The re-learning worlds (G2.5; q/modules/world/relearn.q). Each changes one thing: quarter turns of 45 degrees the
+## The re-learning worlds (G2.5; revival plan G.4). Each changes one thing: quarter turns of 45 degrees the
 ## legs add to every move, the same for the eyes, and whether the aim is to chase (1) or to flee (-1).
 const RELEARN := {"A": [0, 0, 1], "L180": [4, 0, 1], "L90": [2, 0, 1], "E180": [0, 4, 1], "FLEE": [0, 0, -1]}
 

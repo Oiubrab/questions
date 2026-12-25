@@ -24,7 +24,7 @@ loadArm:{[types;file;d]
 runs: (uj/) loadArm[SUM_TYPES;"summary.csv"] each dirs
 eps:  (uj/) loadArm[EPOCH_TYPES;"epoch_summary.csv"] each dirs
 labels: distinct runs`label
-/ rows a bar (.arm.stretch): the Godot game counts ticks, `stretch` to a bar; the q world gives no such column
+/ rows a bar (.arm.stretch): the Godot game counts ticks, `stretch` to a bar; runs of the old q world have no such column
 if[not `stretch in cols runs; runs: update stretch:1i from runs];
 runs: update stretch:1i^stretch from runs
 eps: eps lj `label`id xkey select label, id, stretch from runs

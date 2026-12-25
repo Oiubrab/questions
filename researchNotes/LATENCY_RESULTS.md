@@ -1,6 +1,6 @@
 # How fast can the world go before the cat hunts worse?
 
-The world of the Godot game doesn't wait for the brain. This note measures what that costs, and what the brain can do per second (viewer plan G7; design and predictions, written before the runs, in `plans/current/VIEWER_UPLIFT_PLAN.md` §10.5).
+The world of the Godot game doesn't wait for the brain. This note measures what that costs, and what the brain can do per second (viewer plan G7; design and predictions, written before the runs, in [VIEWER_UPLIFT_PLAN.md](../plans/completed/VIEWER_UPLIFT_PLAN.md) §10.5).
 
 **In short**
 - On this machine the default brain needs about 1 ms for a move and has 20 ms at normal speed. It keeps up until the world runs about **8 times faster than normal**.
@@ -83,7 +83,7 @@ The default brain passes at most about 1,200 bits a second on this machine, with
 
 ## What follows
 
-- Command-line runs default to speed 4: 20,000 bars take 8.3 minutes instead of 33. Lockstep (`--lockstep`, about 11 times normal speed when six run at once) and the q world (`--internal-world`) are faster, without latency.
+- Command-line runs default to speed 4: 20,000 bars take 8.3 minutes instead of 33. Lockstep (`--lockstep`, about 11 times normal speed when six run at once) is faster, without latency; at the old q world's grain (`--lockstep --tick-rate 10 --even-steps false --mouse-moves jumps`) it runs about 50 times normal speed. (The q world itself was removed on 2026-12-25.)
 - Real-time runs shouldn't share processors: `run_trials.sh` starts 3/8 as many as the machine has threads.
 - A bigger brain can be used live: with 9 rows it still misses only 4% of moments at speed 4.
-- On another machine, compare by ticks a move. Whether the curve is then the same is untested (G7.4).
+- On another machine, compare by ticks a move. Whether the curve is then the same is untested: everything here is one machine's (no second one was available, G7.4).

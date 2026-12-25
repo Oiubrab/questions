@@ -1,10 +1,9 @@
 \l q/load.q
 \l q/modules/analysis/theory.q
-\l q/modules/world/relearn.q
 \c 60 240
 S: first .z.x
 ids:1+til 16
-perm:.relearn.ANGLE_ORDER
+perm:.dirs.ANGLE_ORDER
 / rows of the stacked flat vector -> syns nested 9x12x8x8
 unflat:{[f] 9 12 8 8#f}
 pol:{[w] P:.theory.policyG[.theory.chainMod[3#w;6_w;.dirs.vBias];24]; P%sum each P}

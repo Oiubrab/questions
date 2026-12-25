@@ -106,11 +106,6 @@ DEPTH_LAB: `vision`sight`touch!(VISION_LABEL;SIGHT_LABEL;TOUCH_LABEL)
 depthA: ROWS#1f; depthLamR: ROWS#REWARD_SCALE; depthER: ROWS#1f
 depthLog: ()
 
-/ The brain's own per-bar log, written (brain_log.csv) when its senses are recorded or come from outside: with no world
-/ in the process there is no simulation_log, and a replay is checked against the recorded run's
-brainLogOn: recording | not internalWorld
+/ The brain's own per-bar log (brain_log.csv)
 brainLog: flip `bar`tick`vision`satCell`rateCounter`brainEnergy`outEnergy`outAction`moveDist`pressure`overflow!
   (`int$();`int$();`int$();`int$();`int$();`int$();`int$();`int$();`int$();`float$();`int$())
-
-/ The brain is set up; from here the world draws from its own stream (q/modules/brain/rng.q)
-.rng.start WORLD_STREAM+userSeed

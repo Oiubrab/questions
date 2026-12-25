@@ -20,12 +20,10 @@ play:{[out;brainFlags;clientFlags]
   ("I"$first read0 hsym `$dir,out,"/brain.status";c)}
 says:{[out;txt] any (read0 hsym `$dir,out,"/brain.out") like "*",txt,"*"}
 
-run "--seed 5 --bars 400 --world rooms --blink 20:20 --distractor --record-senses ",dir,"a.tape --output-dir ",dir,"a";
-run "--senses-from ",dir,"a.tape --output-dir ",dir,"replay";
-.t.eq["a whole run over the socket: both sides end cleanly";play["sock";"--seed 5 --record-senses ",dir,"b.tape";"--tape ",dir,"a.tape --moves ",dir,"sock/client.moves"];0 0i];
+run "--seed 5 --senses-from ",.t.ROOMS," --output-dir ",dir,"replay";
+.t.eq["a whole run over the socket: both sides end cleanly";play["sock";"--seed 5 --record-senses ",dir,"b.tape";"--tape ",.t.ROOMS," --moves ",dir,"sock/client.moves"];0 0i];
 .t.ok["over the socket and from the tape: weights and brain log are the same bytes";all same["replay";"sock"] each ("weights_seed5.bin";"weights_seed5.bin#";"brain_log.csv";"depth_log.csv")];
-.t.ok["and the same as beside the world it was recorded in";all same["a";"sock"] each ("weights_seed5.bin";"brain_log.csv")];
-.t.eq["a tape recorded over the socket holds the same messages";1_read0 hsym `$dir,"b.tape";1_read0 hsym `$dir,"a.tape"];
+.t.eq["a tape recorded over the socket holds the same messages";1_read0 hsym `$dir,"b.tape";1_read0 hsym `$.t.ROOMS];
 
 / the move's direction is in angle order (0 E .. 7 NE; with the default wiring, the output slot itself): a world in
 / another process has only the schema to go by. Until 2026-12-24 q sent its internal numbering, and only q understood it
@@ -33,8 +31,14 @@ mv: .j.k each read0 hsym `$dir,"sock/client.moves";
 al: ("IIIIIIII";enlist ",") 0: hsym `$dir,"sock/brain_log.csv";
 .t.eq["one move message per bar, dir = the winning output slot";`int$mv@\:`dir;al`outAction];
 
+/ with another wiring the slots drive other directions: grid wiring's slot s is .dirs direction s, sent in angle order
+play["grid";"--seed 5 --bars 50 --wiring grid";"--tape ",.t.ROOMS," --moves ",dir,"grid/client.moves"];
+mg: .j.k each read0 hsym `$dir,"grid/client.moves";
+ag: ("IIIIIIII";enlist ",") 0: hsym `$dir,"grid/brain_log.csv";
+.t.eq["--wiring grid: the slot's direction in angle order is sent";`int$50#mg@\:`dir;`int$.dirs.ANGLE_ORDER?ag`outAction];
+
 / watching the brain (viewer plan G4.1): the same run with every step sent to the world is the same brain
-.t.eq["a watched run ends cleanly";play["watched";"--seed 5";"--tape ",dir,"a.tape --states ",dir,"watched/states"];0 0i];
+.t.eq["a watched run ends cleanly";play["watched";"--seed 5";"--tape ",.t.ROOMS," --states ",dir,"watched/states"];0 0i];
 .t.ok["watching changes nothing the brain does or learns";all same["sock";"watched"] each ("weights_seed5.bin";"weights_seed5.bin#";"brain_log.csv";"depth_log.csv")];
 st: .j.k each read0 hsym `$dir,"watched/states";
 isRoutes: (st@\:`t)~\:"routes"; ro: st where isRoutes; st: st where not isRoutes;
@@ -59,15 +63,15 @@ en: {sum each "J"$/:'x`energy} each st;
 .t.ok["the routes used are the brain's (inside 9x12 cells x 64 routes)";all {all (x`used) within 0 6911} each st];
 .t.ok["lessons are reported";all ("reinforce";"punish") in raze {first each x`lessons} each st];
 
-.t.eq["--bars 100: the brain stops the run, cleanly";play["limit";"--seed 5 --bars 100";"--tape ",dir,"a.tape"];0 0i];
-.t.eq["--bars 100: it lived the run's first 100 bars";read0 hsym `$dir,"limit/brain_log.csv";101#read0 hsym `$dir,"a/brain_log.csv"];
+.t.eq["--bars 100: the brain stops the run, cleanly";play["limit";"--seed 5 --bars 100";"--tape ",.t.ROOMS];0 0i];
+.t.eq["--bars 100: it lived the run's first 100 bars";read0 hsym `$dir,"limit/brain_log.csv";101#read0 hsym `$dir,"replay/brain_log.csv"];
 
-.t.eq["the world vanishes: the brain exits 1";first play["gone";"--seed 5";"--tape ",dir,"a.tape --ending vanish"];1i];
+.t.eq["the world vanishes: the brain exits 1";first play["gone";"--seed 5";"--tape ",.t.ROOMS," --ending vanish"];1i];
 .t.ok["the world vanishes: it says so, and what it learned is saved";says["gone";"disconnected without a stop"]&same["sock";"gone";"brain_log.csv"]];
-.t.eq["another schema version: refused on both sides";play["ver";"--seed 5";"--tape ",dir,"a.tape --schema 2"];1 1i];
+.t.eq["another schema version: refused on both sides";play["ver";"--seed 5";"--tape ",.t.ROOMS," --schema 2"];1 1i];
 .t.ok["another schema version: the reason is given";says["ver";"schema version"]];
 
 fails:{[f] .t.ok[f,": exits non-zero";`failed~@[run;f," --output-dir ",dir,"bad";{`failed}]]}
-fails each ("--external-world --world rooms";"--external-world --senses-from ",dir,"a.tape";"--port 5100";"--external-world --port 70000";"--external-world --port 6932 --connect-timeout-s 1";"--external-world --punish-calls legacy");
+fails each ("--external-world --world rooms";"--external-world --senses-from ",.t.ROOMS;"--port 5100";"--external-world --port 70000";"--external-world --port 6932 --connect-timeout-s 1";"--external-world --punish-calls legacy");
 system "rm -rf ",dir;
 .t.done[];

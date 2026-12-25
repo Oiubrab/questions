@@ -1,11 +1,10 @@
 / cat_mouse.q part: the brain side of the bar (viewer plan G1.1)
-/ Loaded by q/programs/cat_mouse.q before bar_loop.q; defines functions only. The brain owns the sight, touch,
+/ Loaded by q/programs/cat_mouse.q before the loop (socket_loop.q or tape_loop.q); defines functions only. The brain owns the sight, touch,
 / central and reward brains, propagation, every learning rule and their state. It knows the world only from
 / messages (researchNotes/BRAIN_WORLD_INTERFACE.md §2): brainBar takes a `senses` message and returns a `move`;
 / brainOnAte, brainOnBitten and brainOnJudged take the world's events as they happen. The reward rules are
 / unchanged; where they read world truth (the move's cosine to the mouse, distances), the world measures it and
-/ sends it. It never reads the world's state: test_split.q checks every global these functions name against
-/ the world side's names.
+/ sends it. test_split.q checks that every global these functions name is on the brain's list below.
 / State is global (as in the single script); assignments to it inside these functions use :: or an amend.
 
 / ---- one bar: senses in, a move out ----
@@ -121,8 +120,7 @@ brainThink:{[bar]
     / for good (fixed 2026-12-13; researchNotes/CREDIT_ASSIGNMENT.md §2)
     do[META_SCHED step; metaBr:: .engine.runCycleSimple[metaBr]];
     if[0<META_SCHED step; accMetaOut: accMetaOut | metaBr`out];
-    / the viewer shows the whole primary side: sight, touch and central stacked (modular brain)
-    if[.viz.enabled; .viz.pubStep[bar;step;$[MODULAR; sightB[`br],touchB[`br],prim`br; prim`br];metaBr`br]];
+    / the game's brain view shows the whole primary side: sight, touch and central stacked (modular brain)
     if[.watch.on; $[MODULAR;
       .watch.step[raze (sightB;touchB;prim)@\:`br;raze (sightB;touchB;prim)@\:`inc0;metaBr`br;metaBr`inc0;(sightB`out;touchB`out;prim`out;metaBr`out)];
       .watch.step[prim`br;prim`inc0;metaBr`br;metaBr`inc0;(`int$();`int$();prim`out;metaBr`out)]]];
@@ -225,7 +223,7 @@ brainAct:{[bar]
   `t`v`bar`dir`dist!(`move;1i;bar;wiringAngle outAction;moveDist)}
 
 / ---- the world's events, as they happen ----
-/ Every event names the bar whose move caused it. The internal world sends it before the next bar; in real time it can
+/ Every event names the bar whose move caused it. In lockstep it comes before the next bar; in real time it can
 / arrive bars later, and then it still belongs to that bar's routes, which the history buffer holds for HISTORY_SIZE
 / bars. An event older than that has nothing left to credit: it is counted and dropped (a catch still counts as eaten).
 brainHear:{[m]
@@ -363,7 +361,7 @@ brainDirect:{[j]
       0]];
   }
 
-/ Every name the brain side owns (state and settings): the world side never names one (test_split.q)
+/ Every name the brain side owns (state and settings; test_split.q)
 BRAIN_NAMES: `TIME_STRETCH`bGoal`fleeNow`bVisible`bVision`bDogVision`bestDist`epochCatches`epochTowards`epochAway`epochPerp`currentEpoch,
   `catchesThisEpoch`towardsEpoch`awayEpoch`perpEpoch`rateCounter`catchTs`catchCount`RATE_WINDOW`satCell`satCells,
   `metaBr`META_IN_LEN`DEPTH_ACTIVE`DEPTH_UPDATE`depthA`SCALE_GEOM`prim`DEPTH_LAB`depthLamR`REWARD_SCALE`DEPTH_GAMMA,

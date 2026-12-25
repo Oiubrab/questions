@@ -1,17 +1,18 @@
 / Cat-Mouse Learning Simulation
-/ By default the world is the Godot game, run without a window and in real time, and q is its brain (viewer plan G2.6).
-/ --internal-world runs the original q world instead: much faster, and what every result before 2026-12-24 used.
+/ The world is the Godot game (godot/), run here without a window; q is the cat's brain (viewer plan G2.6). They meet only
+/ in messages: senses in, moves out. (The original world, written in q, was removed on 2026-12-25; it is in the git
+/ history up to commit be8e563.)
 
 / Usage (run from repo root):
 /   q q/programs/cat_mouse.q --seed 42 --bars 20000 [flags]
 / Flags:
 /   --seed N              RNG seed (or first positional arg); default: time of day
 /   --bars N              how long to run, in bars of 0.1 s of the world's time (default 20000)
-/   --internal-world      the q world, in this process, in place of the Godot one. --walled-world, --shared-rng and
-/                         --viz-port need it
 /   --speed S             seconds of the world a second (default 4 here, 1 in the game's window; as fast as it goes with
 /                         --lockstep or a scripted --policy). Up to 8 the brain keeps up (researchNotes/LATENCY_RESULTS.md)
-/   (and any setting of the game by its own name, e.g. --speed, --tick-rate, --lockstep: godot/game/settings.gd)
+/   --lockstep            the world waits for the brain: nothing is missed, and a seed gives the same run every time. With
+/                         --tick-rate 10 --even-steps false --mouse-moves jumps too, it is the old q world's grain, and fast
+/   (and any other setting of the game by its own name: godot/game/settings.gd)
 /   --output-dir DIR      where CSVs and weights go (default results/seed<N>/)
 /   --load-weights FILE   warm start from a weights_seed<N>.bin written by an earlier run
 /   --meta-only           same as --no-direct-rewards (no tactical per-bar rewards)
@@ -20,7 +21,7 @@
 /   --ablate-meta         treat meta-brain output as all-zero: no cross-flow, minimum scope/magnitude
 /   --no-learning        disable Hebbian updates, rewards, and decay
 / Defaults (since 2026-10-29, the revival plan's working configuration): cosine direction reward,
-/ reward scale 0.25, hebb 250, wrapped world, angle wiring. The flags below restore the originals.
+/ reward scale 0.25, hebb 250, angle wiring. The flags below restore the originals.
 /   --raw-dot-reward      direction reward uses the raw (unnormalised) move . direction product, as
 /                         before G.3a. --cos-reward (the default) is still accepted
 /   --reward-scale L      multiply every primary-brain reward's log-step by L (default 0.25; 1 = original; G.3b)
@@ -29,8 +30,6 @@
 /   --rpe                 with --pg-update: reward = cosine minus its running average (G.R1)
 /   --rpe-rate B          running-average rate for --rpe (default 0.01, ~100 moves)
 /   --hebb N              unconditional per-use reinforcement of a route (derived; 252 for today's brain; original 1000; G.R3)
-/   --walled-world        the cat is clamped to the box while the mouse wraps (the original world, F12).
-/                         The default is the wrapped world (§7 decision 1); --wrap-world is still accepted
 /   --weight-ratio R      synapse cap = R x floor (G.R4). Without it the cap is 2,000,000 whatever the floor
 /                         (ratio 20,000 at the default floor 100; 80,000 at the original 25). Lower R keeps
 /                         every route explorable (MAX-MIN Ant System); R x floor >= 1000 so initial weights fit
@@ -71,13 +70,7 @@
 /   --meta-entry E        where the reward brain's output enters: right (the central brain's right
 /                         column, as in the original), top (the free top-row cells beside sight/touch)
 /                         or none (it only sets the strategic reinforcement). Default right
-/ Harder goals and generalisation (obstacles plan W.5, W.6) and structure probes (I.2, I.4):
-/   --mice N              N mice; each bar the nearest visible one is the one the cat sees and is rewarded on
-/   --evasive             a mouse within 15 units of the cat steps away from it every bar
-/   --distractor          a dog wanders like the mouse; it enters the same vision input with its own label
-/                         (6), moving towards it when near is punished, and touching it (path within 2
-/                         units) punishes the last 20 bars' routes ("bitten"); it then respawns
-/   --layout-every N      with --world random: draw a new random layout every N bars (training on many)
+/ Structure probes (obstacles plan I.2, I.4):
 /   --lesion R:C[,R:C..]  no route leads into stacked cell (R,C) (needs --no-learning; I.4)
 /   --log-state           save each bar's brain state with what was last seen (state_log.bin; I.2)
 /   --timing-log          write each bar's wall-clock compute time in microseconds to timing_log.csv (viewer plan §4.1);
@@ -96,60 +89,54 @@
 /   --time-stretch F      the world outside asks for F times as many moves a second as the brain's constants were found
 /                         with (10): windows counted in moves (rate, history, lookback, catch boost) grow by F, so they
 /                         span the same time. The Godot game sets it from its tick rate (default 1; viewer plan §10.3)
-/   --shared-rng          world and brain draw from one random stream, as in every run before 2026-12-24. By default each
-/                         has its own, so the brain's draws don't depend on the world's
 /   --sat-edges a,b,c,d   satiety scale edges (default 0.5,2,5,10; obstacles plan O.4)
 /   --random-tie          ties between output slots are broken at random, not towards slot 0 (G.3c, F11)
-/   --mouse-step S        the mouse's random step, every 10 bars (default 2.0; G.5)
-/   --field-size F        side of the (square) field (default 100; wall layouts scale with it; G.5)
 /   --two-timescale       G.R5: fast weights relax towards a slow memory M instead of decaying to the floor,
 /                         and M follows ln W slowly. Saves M as an 11th weights-file component
 /   --tau-fast N          fast relaxation time constant in decay periods (5 bars; default 80, today's decay)
 /   --tau-slow N          slow memory time constant in decay periods (default 200)
-/   --world LAYOUT        obstacle worlds (OBSTACLES_PLAN.md): none (default), pillars, wall, rooms or random (6 blocks per
-/                         seed). Walls block the cat and the mouse and hide the mouse. Needs --wrap-world
-/   --see-through         walls block movement but not sight (W.2)
-/   --blink V:B           the mouse is visible for V bars, then hidden for B bars, repeating (W.1)
 /   --hidden-reward R     direct reward while the mouse is hidden: none (default since 2026-11-02, the
 /                         user's decision: usage reinforcement and the catch boost still apply) or cos
 /                         (the true direction, through walls)
-/   --policy P            who moves the cat: brain (default) or a scripted baseline (W.0): random, greedy
-/                         (true direction, through walls), reactive (best memoryless: the seen slice,
-/                         random while hidden), persist (reactive, but keeps its last seen heading).
-/                         planner (shortest path around walls, through doors: the ceiling with walls).
-/                         Scripted policies move 5 units a bar and turn learning off. Writes world_log.csv
 /   --efference           internal input: last bar's motor command (output slot a) lights row 1, column
 /                         OUT_OFF+a (an efference copy; W.1b, user 2026-10-29: a brain always has input)
+/ The world's flags (godot_run.q turns them into the game's settings; a brain on a tape takes none of them):
+/   --world LAYOUT        walls that block the cat, the mouse and sight: none (default), pillars, wall, rooms or random
+/   --see-through         walls block movement but not sight (W.2)
+/   --blink V:B           the mouse is visible for V bars, then hidden for B bars, repeating (W.1)
+/   --mice N              N mice; the nearest visible one is the one the cat sees and is rewarded on
+/   --evasive             a mouse near the cat steps away from it
+/   --distractor          a dog, which hunts the cat (--dog-sees 0: it only wanders). It enters the same vision input with
+/                         its own label (6); moving towards it when near is punished, and a bite punishes the last 20
+/                         bars' routes
+/   --layout-every N      with --world random: draw a new random layout every N bars (training on many)
+/   --mouse-step S        the jumping mouse's random step, every second (default 2.0; G.5)
+/   --field-size F        side of the (square, wrapped) field (default 100; wall layouts scale with it; G.5)
+/   --policy P            who moves the cat: brain (default) or a scripted baseline (W.0): random, greedy (true direction,
+/                         through walls), reactive (best memoryless: the seen slice, random while hidden), persist
+/                         (reactive, but keeps its last seen heading) or planner (shortest path around walls)
 /   --relearn-schedule S  re-learning test (G.4): flick between worlds, e.g. "A:10000,L180:5000,A:5000"
 /                         (A normal, L180/L90 legs rotated, E180 eyes rotated, FLEE goal flipped).
 /                         Sets the run length; writes relearn_log.csv and switches.csv
-/   --viz-port N          publish energy/cat/mouse frames to q/programs/viz/viz_server.q on port N (off by default)
-/   --viz-delay-ms N      sleep N ms after each step so the energy flow is watchable (only with --viz-port)
 / Headless: append < /dev/null so q exits when the run ends instead of staying in the REPL.
 
 / ================================================================
-/ The default world is the Godot game's (viewer plan G2.6): this command line is handed on to it (godot_run.q), and it
-/ starts the brain below in a process of its own. The rest of this file is for that brain (--external-world), for the
-/ baseline with the q world (--internal-world), and for a brain on a tape (--senses-from).
+/ The world is the Godot game's: this command line is handed on to it (godot_run.q), and it starts the brain below in a
+/ process of its own. The rest of this file is for that brain (--external-world), or one on a tape (--senses-from).
 / ================================================================
 part:{system "l q/programs/cat_mouse/",x,".q"}
-inGodot: not any .z.x in ("--internal-world";"--external-world";"--senses-from")
+inGodot: not any .z.x in ("--external-world";"--senses-from")
 if[inGodot; part "godot_run"];
 
 / Otherwise, load all modules first
-MODULES: ("brain/trinary";"brain/directions";"brain/synapses";"brain/scaling";"brain/brain";"world/vision";"brain/brain_engine";
-  "viz/viz";"world/relearn";"world/world";"brain/modular";"brain/rng";"brain/wire";"brain/watch")
+MODULES: "brain/",/:("trinary";"directions";"synapses";"scaling";"brain";"brain_engine";"modular";"wire";"watch")
 if[not inGodot; {system "l q/modules/",x,".q"} each MODULES];
 
 / ================================================================
 / The run, in parts (q/programs/cat_mouse/). All state is global, so loading them in order is the
 / same as one script; a runtime error stops the whole load with the failing part and line in the trace.
-/ The brain's parts are always loaded; the world's only when the run has the internal world.
 / ================================================================
 if[not inGodot;
-  part each ("config";"params";"state";"brain_side");
-  if[internalWorld; part each ("world_state";"world_side")];
-  part "common";
-  part $[external; "socket_loop"; fromTape; "tape_loop"; "bar_loop"];
-  if[not external; part "brain_outputs"];     / (socket_loop.q loads it when the world stops)
-  if[internalWorld; part "outputs"]];
+  part each ("config";"params";"state";"brain_side";"common");
+  part $[external; "socket_loop"; "tape_loop"];
+  if[fromTape; part "brain_outputs"]];     / (socket_loop.q loads it when the world stops)

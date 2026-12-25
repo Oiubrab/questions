@@ -1,9 +1,10 @@
 / Theory module (.theory) — the brain as an absorbing Markov chain (researchNotes/THEORY.md §2–3)
 / Used by q/programs/analysis/theory_checks.q and q/programs/analysis/policy_ceiling.q; the simulation doesn't load it.
-/ Requires .dirs and .vision (load after q/load.q).
+/ Requires .dirs (load after q/load.q).
 
 \d .theory
 
+PI: acos -1f
 nR:6; nC:12; NS:nR*nC*8              / primary brain: directed states (cell, incoming label)
 dr:`long$.dirs.dr; dc:`long$.dirs.dc
 
@@ -28,7 +29,7 @@ chain:{[syns;b]
 / Policy for one bar: A[s;a] = P(unit entering for slice s exits at slot a within 12 steps)
 policy:{[QR] {[Q;R;s] x:NS#0f; x[(8*2+s)+6]:1f; e:8#0f; do[12; e+:x mmu R; x:x mmu Q]; e}[QR 0;QR 1] each til 8}
 
-th:(0.5+til 8)*.vision.PI%4                           / slice centre angles
+th:(0.5+til 8)*PI%4                           / slice centre angles
 mv:flip (`float$dc; `float$dr)                        / move (dx,dy) for each action/slot
 mvU:mv%{sqrt sum x*x} each mv
 cosM:{[t] (mvU[;0]*cos t)+mvU[;1]*sin t} each th      / slice x action alignment
