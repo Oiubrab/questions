@@ -1,6 +1,6 @@
 # Plan: seeing the whole world without drowning in it
 
-**Status (2026-11-03):** written, not started. Waiting on the user's decisions in §7. Nothing here is built yet.
+**Status (2026-12-25):** written, not started; no encoding is built. Extended on 2026-12-25 with the user's points on telling things apart, the dog and pain (§1.1, §5.1, §7 decisions 9–12) and a first brain-free result (§8.1): today's small brain has room to treat a mouse and a dog as opposites, so what is missing is the learning. Waiting on the user's decisions in §7. The world now lives in the Godot game (viewer plan), so Stage E is built there, in `godot/game/`.
 
 **Why it exists.** The user (2026-11-03): "a real cat … doesn't just see the mouse, the cat sees the entire world. And in this case, if we just put, say, like four walls around the environment … all of the elements of the input vector would be lit up, and it would get no information about position of anything that it was seeking. … can we set up a proper environment first and then can we set up a way to input that environment into the vision that doesn't completely overwhelm the vision brain with useless or with non-differentiating information."
 
@@ -133,6 +133,16 @@ Three properties of the current system combine:
 
 So two problems need solving: **encoding** (the input must carry differences, not presence) and **disposal** (the brain needs a way to not act on input).
 
+### 1.1 The rule everything here serves (user, 2026-12-25)
+
+> "There has to be a way to distinguish. The cat needs a way to distinguish all of the objects and have all those distinct objects have distinct patterns within the brain, within all the parts of the brain. Otherwise, you just have confusion. … the problem with the pillar and the problem with the dog are kind of the same problem. The cat can't tell, so it doesn't know."
+
+What that means in this brain:
+- **A unit of energy carries no name.** Where it goes next depends only on the cell it is in and the side it came in from. Two things are different to the brain only while their units are in different cells, or came in from different sides.
+- **So a kind of thing needs its own places,** from the eye to the centre. Where two kinds' units reach the same cell from the same side, they are the same thing from there on.
+- **That is lost at the sight brain's exit today:** a mouse unit and a dog unit that leave by the same output enter the central brain in the same cell with the same label. The difference must have been acted on by then, or be given a label or cells of its own there.
+- **Measure:** for each brain, how well the kind of thing can be read from where its units are (1 of K kinds, in bits; task L.4).
+
 ## 2. How animals solve it (the design source)
 
 - **Retinas report contrast, not light.** Centre-surround cells (lateral inhibition) respond weakly to a uniform field and strongly to edges and small spots. A uniform wall filling the view sends little.
@@ -201,6 +211,7 @@ Each encoding maps the view table to the 8 input cells: a value of 0, 1 or 2 uni
 | V7 | salience cap (attention) | any of the above, but only the k most salient cells (k = 1 or 2) | as the base encoding | as the base, capped |
 | V8 | binocular (two eyes) | depth measured by the cat from the disparity between two eyes' images: (a) the encoder compares them, or (b) both images enter the brain, which must compare them | in the centre nothing is near; near a wall, the near slices light | lit as near or far, against a far wall: a depth jump |
 | V9 | motion parallax (one eye) | depth from how far a thing's direction shifts as the cat moves (the move is known: the cat made it) | as V8 | as V8 |
+| V10 | the picture itself (user, 2026-12-25; §5.1) | graded: a thing lights a blob of cells, as wide as it looks and as high as it is near | the wall's own wide blob | a narrow blob |
 
 Notes:
 - V2–V6 do the recognition the way an eye does it, from physical cues. V6L hands the brain the answer, so it's the upper-bound control.
@@ -298,6 +309,28 @@ So **at today's 8 slices, stereo sees almost nothing beyond the catch radius**. 
     - the share of wall-colour energy that ends in the rest outlet.
   - *Accept:* an encoding that matches V0 in the box while also seeing the walls means the cat recognised the mouse itself.
 
+### 5.1 Size, and things that hurt (user, 2026-12-25)
+
+> **The user:** "a dog is much bigger than a mouse. So if we just added more input cells, then we could make the dog visible across 2. … it would activate 2 input cells as opposed to the mouse's 1."
+
+**Two cells with one unit each hardly work; a graded blob might.** Units affect each other only when they meet: two in one cell choose with the average of their weights, and a full cell turns others away. Two single units side by side meet in 17% of bars, and 4% of them leave elsewhere than they would alone (§8.2), so such a dog is nearly a mouse at 3 plus a mouse at 4: twice the pull towards it (§8.1). With a graded blob (1, 2, 1 for a mouse; 1, 2, 2, 2, 1 for a dog) about a quarter leave elsewhere: the shape does change what the brain does.
+
+**The picture itself (V10; the user, 2026-12-25).** "I don't want to code in, like, input this is a dog, input this is a … mouse … it should just be able to interpret its environment and differentiate." The user's idea: each thing makes a blob, with a peak and tails, wider for a dog.
+- **Near mouse or far dog?** Width alone can't say: it is size divided by distance. Width and height together can, if height says only how near the thing is: near and narrow is small, far and just as wide is big. Cells hold 0 to 2 units, so height has two steps, which is coarse. More levels in a cell are a plan of their own (`LEVELS_PLAN.md`, branch `levels`); its first screen is the same search as V.S1, so run them together. Change over time (how it moves, how fast it grows) is the other cue, and needs memory or an eye that reports change (V4).
+- **It needs a finer eye.** At 8 slices of 45 degrees, a thing 6 units long fills one slice only within about 7 units; at 32 rays it fills one from about 30 units, and spans three at 10. Ties to decision 4.
+- **Unknown:** whether the difference can be learned as "go" against "flee", or is only spill-over from crowded cells.
+- [ ] **V.S1 Screen it before building it.** Find the best weights for mouse and dog blobs at several distances with units that do meet (the search of §8.1 leaves meetings out), against the size cells below. *Accept:* the score for each, mouse towards and dog away, and a choice for decision 9.
+
+**The alternative: the eye measures the size, and size picks the cells** (V5 extended). Surer, but part of the interpreting is then done by us, not learned. It has the same near-mouse, far-dog confusion unless the eye allows for distance. A thing that fills less than a slice lights the slice's "small" cell; a bigger one lights its "big" cell; a wall, which goes on across several slices, lights its "long" cell. Each size then has its own places, as §1.1 asks, and it is recognition from a physical property. Colour (V6) works the same way and can be combined with it.
+
+**Two units can say "near".** The dog's own cell could send 2 units when it is close. Once its routes lead away from it, 2 units outvote the mouse's 1, so danger wins over food when it is near. Today a mouse and a dog in sight send one unit each, and a tie goes to the lowest slot, whatever that is.
+
+**Things that hurt.** Tasks:
+- [ ] **V.P1 The dog's lesson.** Moving towards a near dog is punished with 1 call, while a wrong move from the mouse gets 4, the number the catch-rate plan found is needed. One call is worth 0.21 in log-weight for each use, against up to 0.73 that a used route gains anyway (the run's own start-up line: 4 calls 0.839, common mode 0.733). So routes towards the dog can grow even while they are punished. Give the dog the derived number of calls, and measure. *Accept:* 16 fresh paired seeds; the contacts with the dog, and the catches.
+- [ ] **V.P2 Pain from walls.** A move that a wall stops mildly punishes the routes that made it; touching a wall in passing is free, so the cat can still follow one. Today a blocked move costs nothing, and with the mouse in sight it is even rewarded as if it had been made. *Accept:* 16 paired seeds in pillars and rooms; the share of blocked moves, and the catches.
+- [ ] **V.P3 Bites reach the reward brain** (the user: "the bites should matter to the reward side of the brain"). Decision 10 says how.
+- **Order:** the encoding first, then these, one at a time. The user: "if the cat can't distinguish the mouse from the dog, then it's not that much of a point."
+
 ### Routing channels into the brain (decide after Stage S)
 
 There are three ways to feed several channels (say a wall channel and a mouse channel) into the brain:
@@ -391,9 +424,57 @@ There are three ways to feed several channels (say a wall channel and a mouse ch
    - **Start the ladder at C2 for results,** with C1 as the sanity check.
    - **Keep heat as a later rung:** like C1, it makes the mouse trivially identifiable.
 
+9. **Size cells** (§5.1): small, big and long cells for each slice, as the first encoding to build? **Updated 2026-12-25:** the user would rather the brain read the picture itself (V10) than be told; V.S1 compares the two first. **Earlier recommendation:** yes, beside colour (V6), through the same machinery: K cells per slice, filled by the eye from what it measures. Size needs no invented property: mouse, dog and wall already differ in it.
+10. **How a bite reaches the reward brain** (V.P3).
+   - (a) It costs food: satiety falls by one meal. The reward brain already reads satiety and is already punished for starving, so nothing new is wired.
+   - (b) A pain input of its own, in new cells of the reward brain, as §1.1 would have it: hunger and pain are different things.
+   - (c) Both.
+
+   **Recommendation:** (a) first, since it needs one line in the world and no new wiring. It does make a bite look like hunger, so go to (b) if the reward brain is shown to matter here. (Its strategic part hasn't helped in the open world so far.)
+11. **A sight brain for each kind, or one for all** (decision 5 again, with §8.1's numbers)? Both have room for two kinds. With four kinds, separate brains keep nearly the full score (0.86–0.92) where one shared brain reaches 0.72–0.86. **Recommendation:** decide on learning, not on room: whichever learns better in L.1–L.3.
+12. **This plan before `credit-trace`?** Both bear on telling things apart: this one gives each thing its own routes, that one makes rewards reach the routes that earned them. When a mouse and a dog are both in sight, a good move rewards both their routes. **Recommendation:** this plan first, up to L.2. Rewards can't follow separate routes that don't exist yet.
+
 ## 8. Results
 
-None yet.
+### 8.1 Is a small 2D brain the limit? (2026-12-25; `scripts/probes/tell_apart.py`, no learning)
+
+**The user's question:** "that might be the limitation of a 2-dimensional brain with a very, very small set of cells."
+
+**Method.** The brain is a Markov chain for each unit (THEORY.md), so the best weights it could have can be searched for directly, within its own weight range: a mouse's unit should leave towards the mouse, a dog's away from the dog. The score is the mean cosine to what is wanted; 0.92 is the most 8 directions allow. It is a local search (4 restarts), so a score is certainly possible, and a lower one may only be a harder search. Each unit is taken alone, so what units do to each other when they meet is left out (§8.2); that matters most for the first row. 12 steps.
+
+| Layout (sight + central rows) | Mouse, towards | Dog, away |
+|---|---|---|
+| Size: the dog lights 2 cells, the mouse 1 (3+3) | 0.52 | **−0.20** (towards it) |
+| Today: same cells, the dog under its own label (3+3) | 0.92 | 0.79 (0.92 with 24 steps) |
+| Own cells for each in one wide sight brain (3+3) | 0.79 | 0.85 (with 24 steps: 0.92, 0.79) |
+| A sight brain for each (3+3) | 0.92 | 0.86 |
+| Four kinds (towards, away, left, right), a sight brain for each (3+3, 24 steps) | 0.92 | 0.86, 0.86, 0.86 |
+| Four kinds, same cells, own labels (3+3) | 0.79 | 0.72, 0.86, 0.72 |
+
+Taller brains make little difference: a 6-row sight brain reaches 0.92 and 0.92 in the same 12 steps, and with 6 central rows the search found less, not more.
+
+**What trained brains do** (the 16 brains of `o_dog_brain_20261103`, 10,000 bars with a dog, the settings of that time): read from their final weights, a mouse's unit leaves towards the mouse (+0.61) and a dog's unit **towards the dog** (+0.30, positive in 16 of 16). The two leave by different slots 42% of the time, so the brain does treat them differently, but wrongly.
+
+**So the size of the brain isn't what stops it.** Weights that chase the mouse and flee the dog exist in today's brain, and learning doesn't find them. The suspects, in order: the dog's punishment is too weak to outweigh what every used route gains (V.P1); when both are in sight, a move's reward goes to both their routes (`CREDIT_TRACE_PLAN.md`); and nothing ever rewards moving away from the dog. This says nothing about memory, or about combinations of things, which may well need more brain.
+
+**Predictions** (fixed before any run):
+1. V.P1 alone lowers contacts with the dog, and the dog's units still leave towards it on average (above 0): punishment says "not that way", never "this way".
+2. Separate places for the dog (size or colour) without V.P1 don't stop the cat going to the dog.
+3. Both together bring the dog's score below 0 in at least 12 of 16 seeds.
+
+### 8.2 Does a group of lit cells act as more than its parts? (2026-12-25; `scripts/probes/units_meet.q`, no learning)
+
+The search in §8.1 took each unit alone. This runs the real propagation rule on the sight brain: 12 steps, 8,000 trials a pattern, the final weights of 8 trained brains (`cr_open_main_20261108`, seeds 17–24).
+
+| Lit cells | Two units met | Left elsewhere than the same cells lit alone |
+|---|---|---|
+| 1 (noise check) | 0% | 0.1% |
+| 1, 1 | 17% | 4% |
+| 1, 2, 1 | 55% | 23% |
+| 2, 2 | 34% | 24% |
+| 1, 2, 2, 2, 1 | 90% | 27% |
+
+With fresh, untrained weights the same shares are 1–3%, about the noise: only strong routes make a crowd matter. Part of the effect is plain crowding (cells and outputs hold 2 units). It shows that shape changes the output, not that the change is useful or can be learned; V.S1 asks the first.
 
 ## 9. Risks
 
@@ -425,3 +506,9 @@ None yet.
 - Colour separates the wall input from the mouse input but doesn't stop the wall channel flooding. Per-channel contrast and the rest outlet are still needed; colour + contrast + outlet is the expected winner.
 - Found a code constraint: the stacked primary state uses one column count for every brain (`.mod.stack`, usage indices), so a wider colour sight brain needs a generalised stack (V.C3).
 - New tasks V.C1–V.C4 and §7 decision 8.
+
+### 2026-12-25 — telling things apart, the dog, pain; is the brain too small?
+- The user watched the cat with pillars and with the dog, and asked how it could avoid what it can't tell. Added §1.1 (the user's rule), §5.1 (size, near, the dog's lesson, pain from walls, bites and the reward brain) and decisions 9–12.
+- Measured without learning (§8.1): today's brain has room to chase a mouse and flee a dog; a dog that lights two cells with one unit each doesn't work (units taken alone; corrected below); brains trained with a dog go towards it.
+- The dog itself now hunts the cat, and bites are visible (viewer plan G2.10, on `godot-world`), so results with a dog from before then are for a dog that only wandered.
+- The user's follow-up: a dog and a mouse as blobs of different width and height, and no labels coded in. Added V10, V.S1 and §8.2. **Correction:** I had said lit neighbours can't affect each other. They can, when units meet; it is rare for single units and common for graded blobs.
