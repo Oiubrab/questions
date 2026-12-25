@@ -1,11 +1,17 @@
-/ Cat-Mouse Learning Simulation — q/kdb-x port
-/ Mirrors src/programs/cat_mouse_learning.f90
+/ Cat-Mouse Learning Simulation
+/ By default the world is the Godot game, run without a window and in real time, and q is its brain (viewer plan G2.6).
+/ --internal-world runs the original q world instead: much faster, and what every result before 2026-12-24 used.
 
 / Usage (run from repo root):
 /   q q/programs/cat_mouse.q --seed 42 --bars 20000 [flags]
 / Flags:
 /   --seed N              RNG seed (or first positional arg); default: time of day
-/   --bars N              bars to simulate (default 20000)
+/   --bars N              how long to run, in bars of 0.1 s of the world's time (default 20000)
+/   --internal-world      the q world, in this process, in place of the Godot one. --walled-world, --shared-rng and
+/                         --viz-port need it
+/   --speed S             seconds of the world a second (default 4 here, 1 in the game's window; as fast as it goes with
+/                         --lockstep or a scripted --policy). Up to 8 the brain keeps up (researchNotes/LATENCY_RESULTS.md)
+/   (and any setting of the game by its own name, e.g. --speed, --tick-rate, --lockstep: godot/game/settings.gd)
 /   --output-dir DIR      where CSVs and weights go (default results/seed<N>/)
 /   --load-weights FILE   warm start from a weights_seed<N>.bin written by an earlier run
 /   --meta-only           same as --no-direct-rewards (no tactical per-bar rewards)
@@ -85,8 +91,11 @@
 /   --external-world      the world is another process (Godot), which connects over a WebSocket and drives the run
 /                         (q/programs/cat_mouse/socket_loop.q). Without --bars the run lasts until the world stops it.
 /                         Works with --record-senses. Writes the brain's files only
-/   --port N              the port it connects to, on this machine only (default 5100)
+/   --port N              the port it connects to, on this machine only (default 5100; 0: any free one, which it prints)
 /   --connect-timeout-s N leave if no world has connected after N seconds (default 120; 0 waits for ever)
+/   --time-stretch F      the world outside asks for F times as many moves a second as the brain's constants were found
+/                         with (10): windows counted in moves (rate, history, lookback, catch boost) grow by F, so they
+/                         span the same time. The Godot game sets it from its tick rate (default 1; viewer plan §10.3)
 /   --shared-rng          world and brain draw from one random stream, as in every run before 2026-12-24. By default each
 /                         has its own, so the brain's draws don't depend on the world's
 /   --sat-edges a,b,c,d   satiety scale edges (default 0.5,2,5,10; obstacles plan O.4)
@@ -118,30 +127,29 @@
 /   --viz-delay-ms N      sleep N ms after each step so the energy flow is watchable (only with --viz-port)
 / Headless: append < /dev/null so q exits when the run ends instead of staying in the REPL.
 
-/ Load all modules first
-\l q/modules/brain/trinary.q
-\l q/modules/brain/directions.q
-\l q/modules/brain/synapses.q
-\l q/modules/brain/scaling.q
-\l q/modules/brain/brain.q
-\l q/modules/world/vision.q
-\l q/modules/brain/brain_engine.q
-\l q/modules/viz/viz.q
-\l q/modules/world/relearn.q
-\l q/modules/world/world.q
-\l q/modules/brain/modular.q
-\l q/modules/brain/rng.q
-\l q/modules/brain/wire.q
+/ ================================================================
+/ The default world is the Godot game's (viewer plan G2.6): this command line is handed on to it (godot_run.q), and it
+/ starts the brain below in a process of its own. The rest of this file is for that brain (--external-world), for the
+/ baseline with the q world (--internal-world), and for a brain on a tape (--senses-from).
+/ ================================================================
+part:{system "l q/programs/cat_mouse/",x,".q"}
+inGodot: not any .z.x in ("--internal-world";"--external-world";"--senses-from")
+if[inGodot; part "godot_run"];
+
+/ Otherwise, load all modules first
+MODULES: ("brain/trinary";"brain/directions";"brain/synapses";"brain/scaling";"brain/brain";"world/vision";"brain/brain_engine";
+  "viz/viz";"world/relearn";"world/world";"brain/modular";"brain/rng";"brain/wire";"brain/watch")
+if[not inGodot; {system "l q/modules/",x,".q"} each MODULES];
 
 / ================================================================
 / The run, in parts (q/programs/cat_mouse/). All state is global, so loading them in order is the
 / same as one script; a runtime error stops the whole load with the failing part and line in the trace.
 / The brain's parts are always loaded; the world's only when the run has the internal world.
 / ================================================================
-part:{system "l q/programs/cat_mouse/",x,".q"}
-part each ("config";"params";"state";"brain_side");
-if[internalWorld; part each ("world_state";"world_side")];
-part "common";
-part $[external; "socket_loop"; fromTape; "tape_loop"; "bar_loop"];
-if[not external; part "brain_outputs"];     / (socket_loop.q loads it when the world stops)
-if[internalWorld; part "outputs"];
+if[not inGodot;
+  part each ("config";"params";"state";"brain_side");
+  if[internalWorld; part each ("world_state";"world_side")];
+  part "common";
+  part $[external; "socket_loop"; fromTape; "tape_loop"; "bar_loop"];
+  if[not external; part "brain_outputs"];     / (socket_loop.q loads it when the world stops)
+  if[internalWorld; part "outputs"]];

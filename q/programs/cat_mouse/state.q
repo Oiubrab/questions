@@ -45,6 +45,10 @@ if[loadWeights;
            metaBr`br; metaBr`inc0; metaBr`inc1; denseHistShape; histIdx);
   / 11 components: the 11th is the G.R5 slow memory M (only written with --two-timescale)
   if[not (count w) in 10 11; -2 "Weight file must have 10 or 11 components"; exit 1];
+  / a brain saved at another --time-stretch: its history covers another number of bars, so it starts with an empty one
+  if[(1_dims w 8)~1_dims denseHistShape; if[not count[w 8]=HISTORY_SIZE;
+    show "Note: the saved history has ",(string count w 8)," bars, this run keeps ",(string HISTORY_SIZE),": starting with an empty one";
+    w[8]: denseHistShape; w[9]: 0i]];
   if[not (dims each 10#w)~dims each expect;
     -2 "Weight file shape mismatch: got ",(.Q.s1 dims each w),", want ",.Q.s1 dims each expect;
     exit 1];
@@ -66,7 +70,7 @@ if[twoTS; slowM: $[loadWeights; $[11=count w; w 10; log `float$raze raze raze pr
 adaptThresh: 0.7; THRESH_MIN: 0.6; THRESH_MAX: 0.85
 bestDist: 0n     / set from the first senses message's distance (brainBar)
 lastRewDir: 0i; momStreak: 0i
-barsSinceProgress: 0i; PROGRESS_INTERVAL: 50i
+barsSinceProgress: 0i; PROGRESS_INTERVAL: 50i*TIME_STRETCH
 
 / ================================================================
 / TRACKING COUNTERS

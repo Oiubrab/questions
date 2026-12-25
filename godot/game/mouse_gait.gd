@@ -20,8 +20,8 @@ var max_speed: float
 var heading: float
 var _strength := 0.0       # of the current turn: -1 hard left .. 1 hard right
 var _length := 0           # of the current turn, in frames
-var _at := 0               # how far into it
-var _frame := 0
+var _at := 0.0             # how far into it
+var _swayed := 0.0         # how far into the sway
 
 
 func _init(cfg: Dictionary, rng: RandomNumberGenerator) -> void:
@@ -37,24 +37,24 @@ func _init(cfg: Dictionary, rng: RandomNumberGenerator) -> void:
 ## A new mouse faces anywhere.
 func born(rng: RandomNumberGenerator) -> void:
 	heading = rng.randf() * TAU
-	_at = 0
+	_at = 0.0
 	_length = 0
 
 
-## One frame: turn and sway.
-func steer(rng: RandomNumberGenerator) -> void:
+## Turn and sway for this many frames (at most one: fine world ticks are part of a frame long).
+func steer(rng: RandomNumberGenerator, frames := 1.0) -> void:
 	if _at >= _length:
 		_strength = rng.randf_range(-1.0, 1.0)
 		_length = rng.randi_range(1, turn_frames)
-		_at = 0
+		_at = 0.0
 	# the bell is centred on the turn, and an eighth of its length wide
 	var g := (_at - _length / 2.0) / (_length / 8.0)
-	heading += turn * _strength * exp(-g * g)
-	_at += 1
-	_frame += 1
-	heading += sway if _frame % sway_frames > sway_frames / 2.0 else -sway
+	heading += turn * _strength * exp(-g * g) * frames
+	_at += frames
+	_swayed = fmod(_swayed + frames, sway_frames)
+	heading += (sway if _swayed > sway_frames / 2.0 else -sway) * frames
 
 
-## Units a tick, with the cat this far away.
+## Units a second, with the cat this far away.
 func speed(cat_distance: float) -> float:
 	return minf(max_speed, nerve / maxf(cat_distance, 1e-6))

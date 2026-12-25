@@ -73,12 +73,12 @@ done
 id=$LIVE_ID; [ "$mode" = compare ] && id=$COMPARE_ID
 url="http://localhost:$DASH_PORT/#/$id"
 if [ "$mode" = live ] && [ "$sim" = 1 ]; then
-  env q q/programs/cat_mouse.q "${simflags[@]}" --viz-port "$VIZ_PORT" --viz-delay-ms "$SIM_DELAY_MS" \
+  env q q/programs/cat_mouse.q --internal-world "${simflags[@]}" --viz-port "$VIZ_PORT" --viz-delay-ms "$SIM_DELAY_MS" \
     --output-dir results/_dashboard_live < /dev/null > "$LOG_DIR/catbrain_sim.log" 2>&1 &
   pids+=($!)
-  echo "simulation: q q/programs/cat_mouse.q ${simflags[*]}   (log: $LOG_DIR/catbrain_sim.log)"
+  echo "simulation: q q/programs/cat_mouse.q --internal-world ${simflags[*]}   (log: $LOG_DIR/catbrain_sim.log)"
 elif [ "$mode" = live ]; then
-  echo "no simulation started: run one with  q q/programs/cat_mouse.q ... --viz-port $VIZ_PORT"
+  echo "no simulation started: run one with  q q/programs/cat_mouse.q --internal-world ... --viz-port $VIZ_PORT"
 fi
 echo "Cat Brain ($mode): $url"
 echo "Ctrl-C stops the servers started here."

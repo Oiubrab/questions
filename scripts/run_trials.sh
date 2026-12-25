@@ -7,7 +7,8 @@
 #   -l LABEL        output goes to results/LABEL/s<id>/
 #   -i IDS          space-separated brain ids
 #   -o OFFSET       run seed = id + OFFSET (default 0); lets several arms reuse ids with fresh RNG
-#   -j JOBS         parallel processes (default: nproc)
+#   -j JOBS         parallel processes. Default: all of nproc for runs that wait for nothing (--internal-world, --lockstep,
+#                   --senses-from), 3/8 of it for runs in real time, where a brain that waits for a processor hunts worse
 #   after --        extra flags for cat_mouse.q; the literal {id} is replaced by the brain id
 #
 # Example (REVIVAL_PLAN.md Phase 3, arm B):
@@ -18,7 +19,7 @@
 set -u
 cd "$(dirname "$0")/.." || exit 2
 
-LABEL=""; IDS=""; OFFSET=0; JOBS=$(nproc)
+LABEL=""; IDS=""; OFFSET=0; JOBS=""
 while getopts "l:i:o:j:" opt; do
   case $opt in
     l) LABEL=$OPTARG ;;
@@ -31,6 +32,13 @@ done
 shift $((OPTIND-1))
 [ "${1:-}" = "--" ] && shift
 FLAGS=("$@")
+if [ -z "$JOBS" ]; then
+  JOBS=$(nproc)
+  case " ${FLAGS[*]} " in
+    *" --internal-world "* | *" --lockstep "* | *" --senses-from "*) ;;
+    *) JOBS=$((JOBS * 3 / 8)); [ "$JOBS" -ge 1 ] || JOBS=1 ;;
+  esac
+fi
 if [ -z "$LABEL" ] || [ -z "$IDS" ]; then
   echo "usage: $0 -l LABEL -i \"IDS\" [-o OFFSET] [-j JOBS] [-- flags]" >&2; exit 2
 fi

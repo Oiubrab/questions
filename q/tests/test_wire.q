@@ -8,7 +8,7 @@
 -1 "test_wire";
 sen: `t`v`tick`vision`dogVision`visible`whiskers`blocked`satiety`goal`dist!(`senses;1i;1234i;3i;-1i;1b;0 0 1 0 0 0 0 0i;-1i;1f%3;-1f;31.2);
 jud: `t`v`bar`cos`dot`dist`dogCos`dogDist!(`judged;1i;7i;exp neg 1f;-4.85;2 xexp -40;0n;0n);
-{[m] .t.eq["decode[encode m] is m, types included: ",string m`t;.wire.decode .wire.encode m;m]} each (sen;jud;`t`v`bar!(`ate;1i;9i);`t`v`bar!(`bitten;1i;9i);`t`v`on!(`learning;1i;0b));
+{[m] .t.eq["decode[encode m] is m, types included: ",string m`t;.wire.decode .wire.encode m;m]} each (sen;jud;`t`v`bar!(`ate;1i;9i);`t`v`bar!(`bitten;1i;9i);`t`v`on!(`learning;1i;0b);`t`v`on`every!(`watch;1i;1b;50i);`t`v`part`cell!(`look;1i;0i;17i));
 / whole numbers arrive as JSON integers and must come back as floats
 .t.eq["a whole float stays a float";.wire.decode .wire.encode @[sen;`satiety`dist;:;(0f;100000000f)];@[sen;`satiety`dist;:;(0f;100000000f)]];
 system "S 4"; x: (2000?1f),(2000?1000f),exp neg 2000?30f;

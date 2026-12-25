@@ -14,7 +14,8 @@ var failed := 0
 func _init() -> void:
 	geometry()
 	world_rules()
-	mouse_gait()
+	gait()
+	steps()
 	scripted()
 	settings()
 	print("%d passed, %d failed" % [passed, failed])
@@ -62,7 +63,7 @@ func geometry() -> void:
 func make(overrides: Dictionary = {}) -> World:
 	var c := Settings.DEFAULTS.duplicate()
 	c["seed"] = 1
-	c["mouse-moves"] = "jumps"   # these rules are the q world's; mouse_gait() tests the default mouse
+	c.merge({"mouse-moves": "jumps", "tick-rate": 10.0, "even-steps": false}, true)   # the q world's rules; gait() and steps() test the defaults
 	c.merge(overrides, true)
 	return World.new(c)
 
@@ -116,7 +117,7 @@ func world_rules() -> void:
 
 
 ## The organic mouse (mouse_gait.gd): turns along a bell curve, sway, and nerves.
-func mouse_gait() -> void:
+func gait() -> void:
 	ok("the mouse is organic by default", Settings.DEFAULTS["mouse-moves"] == "organic")
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 4
@@ -150,11 +151,11 @@ func mouse_gait() -> void:
 	for i in 499:
 		g.steer(rng)
 	near("and back", g.heading, from - deg_to_rad(0.05))
-	near("nerves: 20 units away, 1 unit a tick", g.speed(20), 1)
-	near("never above the top speed", g.speed(1), 4)
+	near("nerves: 20 units away, 10 units a second", g.speed(20), 10)
+	near("never above the top speed", g.speed(1), 40)
 
 	# in the world, with no turning: it runs straight, and across the edges
-	var w := make({"mouse-moves": "organic", "mouse-turn-deg": 0.0, "mouse-sway-deg": 0.0, "mouse-max-speed": 0.6})
+	var w := make({"mouse-moves": "organic", "mouse-turn-deg": 0.0, "mouse-sway-deg": 0.0, "mouse-max-speed": 6.0})
 	w.mouse_x = 99.5; w.mouse_y = 50.0; w.cat_x = 90.0; w.cat_y = 50.0
 	w.gait.heading = 0.0
 	w.advance()
@@ -168,6 +169,36 @@ func mouse_gait() -> void:
 			v.apply(maxi(v.vision, 0), 1)
 	ok("the same seed is the same mouse", a.mouse_x == b.mouse_x and a.catches == b.catches)
 	ok("it stays in the field and gets caught (%d catches)" % a.catches, a.mouse_x >= 0 and a.mouse_x < 100 and a.catches > 25)
+
+
+## The default world's fine steps (plan §10.3): everything in seconds, cut by the tick rate.
+func steps() -> void:
+	var c := Settings.DEFAULTS.duplicate()
+	c["seed"] = 1
+	var w := World.new(c)
+	w.cat_x = 20.0; w.cat_y = 20.0; w.mouse_x = 60.0; w.mouse_y = 20.0
+	w.apply(0, 1)
+	near("a straight move is 1 unit", w.cat_x, 21)
+	w.apply(1, 1)
+	near("a diagonal move is 1 unit too", sqrt(pow(w.cat_x - 21, 2) + pow(w.cat_y - 20, 2)), 1)
+	# the same second at three tick rates: the stomach leaks alike, and a straight-running mouse gets as far
+	for rate: float in [10.0, 50.0, 60.0]:
+		c.merge({"tick-rate": rate, "mouse-turn-deg": 0.0, "mouse-sway-deg": 0.0, "mouse-max-speed": 5.0}, true)
+		w = World.new(c)
+		w.cat_x = 30.0; w.cat_y = 50.0; w.mouse_x = 40.0; w.mouse_y = 50.0
+		w.gait.heading = 0.0
+		w.satiety = 1.0
+		for i in int(rate):
+			w.advance()
+		near("%d ticks a second: the mouse runs 5 units in one" % rate, w.mouse_x, 45)
+		near("%d ticks a second: the stomach leaks e^(-1/20)" % rate, w.satiety, exp(-0.05))
+	# the sway, cut finer
+	c["mouse-sway-deg"] = 0.05
+	w = World.new(c)
+	var from := w.gait.heading
+	for i in 480:
+		w.advance()
+	near("the sway at 60 ticks a second", w.gait.heading, from - deg_to_rad(24))
 
 
 func scripted() -> void:
@@ -184,5 +215,5 @@ func scripted() -> void:
 func settings() -> void:
 	var c := Settings.parse(PackedStringArray(["--seed", "7", "--lockstep", "--speed", "4"]))
 	ok("settings parse: %s" % c["error"], c["error"] == "" and c["seed"] == 7 and c["lockstep"] and c["speed"] == 4.0)
-	for bad: Array in [["--sede", "7"], ["--seed"], ["--seed", "x"], ["--controller", "dog"], ["--speed", "0"], ["--field-size", "0"], ["--mouse-moves", "hops"], ["--mouse-frames", "0"]]:
+	for bad: Array in [["--sede", "7"], ["--seed"], ["--seed", "x"], ["--seed", "0"], ["--controller", "dog"], ["--speed", "0"], ["--field-size", "0"], ["--mouse-moves", "hops"], ["--mouse-fps", "0"], ["--time-stretch", "-1"]]:
 		ok("refused: %s" % " ".join(bad), Settings.parse(PackedStringArray(bad))["error"] != "")

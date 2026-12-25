@@ -47,6 +47,7 @@ run "--seed 5 --bars 200 --hebb 1000 --output-dir ",dir,"hebb";
 .t.eq["summary records the derived hebb 252 by default (Phase R)";sumOf["a";`hebb];252i];
 .t.eq["summary records --hebb 1000";sumOf["hebb";`hebb];1000i];
 .t.ok["--hebb 1000 changes primary synapses vs default";not (wa 0)~(get hsym `$dir,"hebb/weights_seed5.bin") 0];
+.t.ok["--seed 0 exits non-zero";`failed~@[run;"--seed 0 --bars 1 --output-dir ",dir,"s0";{`failed}]];
 .t.ok["--hebb 0 exits non-zero";`failed~@[run;"--seed 5 --bars 1 --hebb 0 --output-dir ",dir,"h0";{`failed}]];
 
 / --relearn-schedule (G.4) sets the run length, writes its outputs, and validates the schedule

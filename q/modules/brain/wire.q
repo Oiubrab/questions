@@ -13,6 +13,8 @@ FIELDS: (!) . flip (
   (`ate;    (enlist `bar)!enlist "i");
   (`bitten; (enlist `bar)!enlist "i");
   (`learning; (enlist `on)!enlist "b");
+  (`watch;  `on`every!"bi");
+  (`look;   `part`cell!"ii");
   (`judged; `bar`cos`dot`dist`dogCos`dogDist!"ifffff"))
 
 encode:{[m] p: system "P"; system "P ",string DIGITS; r: .j.j m; system "P ",string p; r}

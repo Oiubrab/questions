@@ -5,7 +5,7 @@ set -u
 cd "$(dirname "$0")/../.." || exit 2
 logs=$(mktemp -d)
 trap 'rm -r "$logs"' EXIT
-tests=(run_tests run_sim_tests)
+tests=(run_tests run_worlds_tests run_sim_tests)
 pids=()
 for t in "${tests[@]}"; do
   timeout "${TEST_TIMEOUT_S:-90}" godot --headless --path godot --script "res://tests/$t.gd" > "$logs/$t" 2>&1 &

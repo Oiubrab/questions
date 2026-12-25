@@ -5,6 +5,9 @@
 /   world: senses           brain: one bar, then move (which is also the request for the next senses)
 /   world: ate, bitten, judged    the brain learns; no answer
 /   world: learning (on or off)   the brain learns, or only watches (a person has the cat)
+/   world: watch (on or off)      after each move the brain also sends `state`, what every brain held at every step (.watch)
+/                                 and, every so many bars, `routes`: what it has learned
+/   world: look (part, cell)      the brain answers with `routes`, which holds that cell's synapses from then on
 /   world: stop             brain: writes its files and exits 0
 / With --bars N the brain says stop itself when senses arrive after bar N. If the world vanishes without a stop, the
 / brain writes its files, says so and exits 1; a message it can't use, or an error of its own, ends the run with exit 1.
@@ -13,14 +16,16 @@
 world: 0Ni        / the world's connection, once it has said hello
 bar: 0i
 say:{[m] neg[world] .wire.encode m}
+sayRoutes:{[] say .watch.routes[bar;prim`syns;metaBr`syns]}
 / write the brain's files and leave; `code` is the exit status
-finish:{[code] world:: 0Ni; part "brain_outputs"; exit code}
+finish:{[code] if[(.watch.on) & not null world; sayRoutes[]; neg[world][]]; world:: 0Ni; part "brain_outputs"; exit code}
 
 onHello:{[m]
   world:: .z.w;
   -1 "The world connected";
-  say `t`v`brain!(`hello;.wire.VERSION;`seed`architecture`senseRows`centralRows`cols`stepsPerBar`wiring`learning`bars`satEdges!
-    (userSeed;$[MODULAR;`modular;`single];$[MODULAR;SENSE_ROWS;0i];$[MODULAR;CENTRAL_ROWS;ROWS];COLS;STEPS_PER_BAR;wiringAngle;not noLearning;MAX_BARS_ARG;.brain.SAT_EDGES));
+  say `t`v`brain!(`hello;.wire.VERSION;`seed`architecture`senseRows`centralRows`cols`stepsPerBar`wiring`learning`bars`satEdges`grid!
+    (userSeed;$[MODULAR;`modular;`single];$[MODULAR;SENSE_ROWS;0i];$[MODULAR;CENTRAL_ROWS;ROWS];COLS;STEPS_PER_BAR;wiringAngle;not noLearning;MAX_BARS_ARG;.brain.SAT_EDGES;
+     `inOff`inLen`outOff`outLen`rewardRows`rewardCols`rewardEntry`rewardRow!(IN_OFF;IN_LEN;OUT_OFF;OUT_LEN;META_ROWS;META_COLS;META_ENTRY;META_INPUT_OFFSET)));
   say `t`v!(`ready;.wire.VERSION)}
 
 onSenses:{[s]
@@ -33,6 +38,9 @@ onSenses:{[s]
   / fromTick: the snapshot this move was decided on; brainUs: how long the brain took (plan §4.1)
   say m,`fromTick`brainUs!(s`tick;us);
   if[timingLog; barMicros,: us];
+  / after the move, so that watching never delays it
+  if[.watch.on; say .watch.message[`bar`out`rewardOut`slot`scope`magnitude!(bar;prim`out;metaBr`out;outAction;temporalScope;magnitude);((prim`su) 1;(metaBr`su) 1)];
+    if[$[0<.watch.every; 0i=bar mod .watch.every; 0b]; sayRoutes[]]];
   if[0i=bar mod 1000i; -1 "Progress: ",string bar]}
 
 onMessage:{[x]
@@ -41,6 +49,9 @@ onMessage:{[x]
   if[not .z.w=world; '"the first message must be hello"];
   if[t=`stop; -1 "The world stopped the run after ",(string bar)," bars"; finish 0];
   m: .wire.decode x;
+  / not senses and not events: these never reach the brain
+  if[t=`watch; .watch.on: m`on; .watch.every: m`every; .watch.lessons: (); if[.watch.on; sayRoutes[]]; :()];
+  if[t=`look; .watch.part: m`part; .watch.cell: m`cell; sayRoutes[]; :()];
   $[t=`senses; onSenses m; hear m]}
 
 .z.ws:{[x]
@@ -53,8 +64,9 @@ onMessage:{[x]
 .z.pg:.z.ps:{[x] '"this port only speaks to the world (WebSocket)"}
 .z.ph:{[x] .h.hn["404 Not Found";`txt;"this port only speaks to the world (WebSocket)"]}
 
-@[system;"p 127.0.0.1:",string PORT;{[e] -2 "Cannot listen on port ",(string PORT)," (",e,"): is another brain running?"; exit 1}];
--1 "Listening for the world on port ",string PORT;
+/ port 0: q takes a free one itself, in one step, so that no other process can slip in; the world reads which from this line
+@[system;"p 127.0.0.1:",$[PORT=0i; "0W"; string PORT];{[e] -2 "Cannot listen on port ",(string PORT)," (",e,"): is another brain running?"; exit 1}];
+-1 "Listening for the world on port ",string system "p";
 / checked every second against a deadline (q's timer also fires as soon as it is set)
 if[CONNECT_TIMEOUT_S>0;
   connectBy: .z.p+`timespan$1000000000*CONNECT_TIMEOUT_S;

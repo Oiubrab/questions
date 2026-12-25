@@ -74,11 +74,38 @@ w2: tapeOf["take2";(100#S),(enlist on 0b),100#100_S];
 w3: tapeOf["take3";(100#S),(enlist on 0b),(50#100_S),(enlist on 1b),50#150_S];
 .t.ok["handed back: learning goes on";not (w1 0)~w3 0];
 
+/ --time-stretch F (viewer plan G2.8): windows counted in bars reach F times as far, and nothing else changes
+run "--senses-from ",tape["open"]," --time-stretch 1 --output-dir ",dir,"stretch1";
+.t.ok["--time-stretch 1 is the default brain";all same["open_replay";"stretch1"] each BRAIN_FILES];
+long: 200#L where isS;
+stretched:{[n;ev;f]
+  (hsym `$tape n) 0: (enlist first read0 hsym `$tape "open"),long,ev;
+  run "--senses-from ",tape[n]," --depth-scaling off ",f," --output-dir ",dir,n;
+  get hsym `$dir,n,"/weights_seed5.bin"};
+ate:{[b] enlist .wire.encode `t`v`bar!(`ate;1i;b)};
+S0: stretched["s0";();"--time-stretch 5"]; S1: stretched["s1";ate 150i;"--time-stretch 5"];
+.t.eq["stretched by 5, the history keeps 500 bars";count S0 8;500];
+usedS:{[bars] any flat each 0<S0[8] bars-1};
+chg: not flat[S1 0]=flat S0 0;
+.t.ok["a catch at bar 150 boosts the 100 bars up to it, not 20";(all not chg and not usedS 51+til 100)&(sum chg)>sum chg and usedS 131+til 20];
+/ strategic: with the gate open from bar 1, a route used once is reinforced as often as unstretched (its scope in
+/ reference bars), but on every fifth bar only. Three catches at the end open the gate; the next bars show the rhythm
+early: {[f;k] d: 100#long; e: raze ate each 98 99 100i;
+  (hsym `$tape "g") 0: (enlist first read0 hsym `$tape "open"),d,e,k#100_long;
+  run "--senses-from ",tape["g"]," --depth-scaling off --hebb 1 --decay-mult 0 --time-stretch ",f," --output-dir ",dir,"g";
+  sum log flat (get hsym `$dir,"g/weights_seed5.bin") 0};
+g5: early["5"] each 3 4 5 6;
+.t.ok["stretched by 5, strategic reinforcement comes on every fifth bar";(1<g5[2]-g5 1)&(0.5>abs g5[1]-g5 0)&0.5>abs g5[3]-g5 2];
+/ a brain saved unstretched goes on in a finer world, with an empty history
+run "--senses-from ",tape["open"]," --time-stretch 5 --load-weights ",dir,"open/weights_seed5.bin --bars 1 --no-learning --output-dir ",dir,"finer";
+.t.ok["a brain saved at one stretch loads at another";(get[hsym `$dir,"finer/weights_seed5.bin"] 0)~get[hsym `$dir,"open/weights_seed5.bin"] 0];
+
 fails:{[n;f] .t.ok[n," exits non-zero";`failed~@[run;f," --output-dir ",dir,"bad";{`failed}]]}
 fails["a tape longer than recorded (--bars 401)";"--senses-from ",tape["open"]," --bars 401"];
 fails["a world flag without a world";"--senses-from ",tape["open"]," --world rooms"];
 fails["a file that isn't a tape";"--senses-from README.md"];
 fails["a missing tape";"--senses-from ",dir,"none.tape"];
 fails["--record-senses with --shared-rng";"--seed 5 --bars 1 --record-senses ",tape["x"]," --shared-rng"];
+fails["--time-stretch with the internal world";"--seed 5 --bars 1 --time-stretch 5"];
 system "rm -rf ",dir;
 .t.done[];

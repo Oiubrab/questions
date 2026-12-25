@@ -1,7 +1,7 @@
 / Viewer plan G0.3: record the viewer stream (--viz-port) for a range of bars, for the mock-up's real data.
 / Stands in for q/programs/viz/viz_server.q: it answers the same two calls the simulator makes.
 /   q q/programs/godot/record_bars.q -p PORT --from A --to B --out FILE
-/   q q/programs/cat_mouse.q ... --viz-port PORT < /dev/null
+/   q q/programs/cat_mouse.q --internal-world ... --viz-port PORT < /dev/null
 / Writes FILE (q binary, `set`): steps (bar step br mbr: every step's stacked primary energy and reward-brain energy)
 / and bars (bar mouse cat slice energy action catches align pressure). Exits when the simulator disconnects.
 

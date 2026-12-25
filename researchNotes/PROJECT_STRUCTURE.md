@@ -18,6 +18,7 @@
 │   │   │   │                    #           (runCycleSimple, used for the meta-brain, is identical)
 │   │   │   ├── rng.q            # .rng — separate random streams for the world and the brain
 │   │   │   ├── wire.q           # .wire — the messages between world and brain as JSON (sense tape, WebSocket)
+│   │   │   ├── watch.q          # .watch — copies what the brain holds at every step, for the game's brain view
 │   │   │   └── modular.q        # .mod — modular brain: split/stack the sight, touch and central brains, transfers, lesions
 │   │   ├── world/               # The environment the cat lives in
 │   │   │   ├── vision.q         # .vision — norm/dot helpers, vision slice, toroidal distance,
@@ -27,16 +28,17 @@
 │   │   │   └── relearn.q        # .relearn — re-learning worlds, schedule parsing, switch metrics (G.4)
 │   │   ├── analysis/            # Used by the analysis programs only; the simulation doesn't load them
 │   │   │   ├── theory.q         # .theory — absorbing-chain maths (chain, policy, stats)
-│   │   │   └── arms.q           # .arm — an experiment arm's run directories (s<id>/ holding a given file)
+│   │   │   └── arms.q           # .arm — an experiment arm's run directories (s<id>/ holding a given file), rows of a log per bar
 │   │   ├── lab/
 │   │   │   └── substrate.q      # .sub — lab-only configurable copy of propagation (wrap, bias,
 │   │   │                        #        temperature, order, hebb, sink); not in load.q
 │   │   └── viz/
 │   │       └── viz.q            # .viz — opt-in async publisher for the live viewer (--viz-port)
 │   ├── programs/                # Things you run: q q/programs/<path>.q [args] < /dev/null
-│   │   ├── cat_mouse.q          # The simulation's entry point: flag documentation, module loads, then the parts
+│   │   ├── cat_mouse.q          # The entry point: flag documentation; hands the run to the Godot world, or loads the parts
 │   │   ├── cat_mouse/           # The parts, loaded in this order (all run state is global, so they share variables)
-│   │   │   ├── config.q         #   command-line flags: parse, validate, defaults
+│   │   │   ├── godot_run.q      #   the default: turns the flags into the game's settings and runs it without a window
+│   │   │   ├── config.q         #   (the rest: the brain, and the q world of --internal-world) command-line flags: parse, validate, defaults
 │   │   │   ├── params.q         #   constants, RNG seed, output wiring, walls, viewer
 │   │   │   ├── state.q          #   the brain's state: brains, history, warm start, lesions, counters
 │   │   │   ├── world_state.q    #   the internal world's state: positions, satiety, per-bar record, simulation log, helpers
@@ -50,6 +52,8 @@
 │   │   │   └── outputs.q        #   end of run, with the internal world: simulation log, summary, world logs
 │   │   ├── analysis/            # Read finished runs in results/ (arguments are arm directories)
 │   │   │   ├── compare.q        # Paired multi-seed comparison of experiment arms
+│   │   │   ├── world_parity.q   # Do scripted cats hunt alike in the q world and the Godot world? (world_parity.sh)
+│   │   │   ├── latency_report.q # How fast can the world go before the brain hunts worse? (latency_experiment.sh)
 │   │   │   ├── target_report.q  # §0 target: last-epoch alignment per seed, seeds ≥ 0.7, paired CIs (catch-rate plan)
 │   │   │   ├── world_report.q   # Obstacle-world report: catches, visibility, behaviour while the mouse is hidden
 │   │   │   ├── relearn_report.q # Re-learning speed report: every switch metric, ratios, savings (G.4)
@@ -60,6 +64,7 @@
 │   │   │   ├── trace.q          # Energy-lineage probe: replays a brain, follows every unit to its exit slot (CREDIT_ASSIGNMENT.md)
 │   │   │   └── theory_checks.q  # Reproduces every verified number in THEORY.md
 │   │   ├── godot/
+│   │   │   ├── logs.q           # A finished game's logs in the formats the analysis programs read (the game runs it)
 │   │   │   ├── tape_client.q    # Plays a sense tape to the brain over its socket (stands in for the Godot world)
 │   │   │   └── spike_brain.q    # Viewer plan G0.2: a stand-in brain for the Godot world (WebSocket, JSON)
 │   │   ├── lab/
@@ -76,6 +81,7 @@
 │       ├── test_trinary.q       # Constants and shift
 │       ├── test_geometry.q      # Distances, vision slices, dot sign, history indexing
 │       ├── test_conservation.q  # Energy conservation and direction bookkeeping in propagation
+│       ├── test_godot_run.q     # The default run: flags become the game's settings; a real run leaves every log
 │       ├── test_golden.q        # P.0 golden run: seed 42 x 300 bars, MD5 of the serialised final state
 │       ├── test_relearn.q       # Re-learning worlds, schedule parsing, switch metrics on synthetic series
 │       ├── test_world.q         # Walls: hits, blocked moves, line of sight, wrapped copies, clear spawns
@@ -83,6 +89,7 @@
 │       ├── test_sparse_synapses.q  # Sparse usage/history, lookback batching, batched reward loops
 │       ├── test_substrate.q     # .sub matches .brain bit for bit by default; conserves under all settings
 │       ├── test_scaling.q       # .scale: exit-share chain matches .theory; the rules give today's constants
+│       ├── fixtures/            # golden_seed42.tape: a recorded sense tape, for test_golden.q
 │       ├── test_viz.q           # Viewer off = identical run; dead viewer tolerated; ring buffer wraps
 │       ├── test_wire.q          # The message format (exact round trip, refusals) and the two random streams
 │       ├── test_tape.q          # A run replayed from its sense tape is the same brain; late events credit their own bar
@@ -100,6 +107,9 @@
 │   │   ├── scaling_experiment.sh    # Phase R.5: derived vs fixed constants at central rows 3, 6, 9 (seeds 33-48)
 │   │   ├── depth_experiment.sh      # Phase D.4: learning scaled from the output vs off, central rows 3, 6, 9 (seeds 49-64)
 │   │   ├── world_experiment.sh     # Obstacle worlds: brain arms vs scripted baselines, per world
+│   │   ├── world_parity.sh         # Scripted cats in the q world and the Godot world, ten worlds (viewer plan G2)
+│   │   ├── godot_parity.sh         # The brain in the q world and the Godot world, four worlds (viewer plan G3)
+│   │   ├── latency_experiment.sh   # The brain at world speeds 1 to 64 against lockstep (viewer plan G7)
 │   │   ├── obstacles_closeout.sh   # Obstacles plan close-out batch (resumable; skips finished arms)
 │   │   └── META_EXPERIMENT_README.md
 │   ├── probes/
@@ -116,13 +126,19 @@
 │   ├── game/                    # The live game (viewer plan G2.1, G2.7)
 │   │   ├── game.tscn, game.gd   # Start panel, keys, headless runs and their exit status
 │   │   ├── settings.gd          # Every setting with its default (command line and start panel)
-│   │   ├── sim.gd               # The run, on its own thread: clock, brain process, controllers, take-over, logs
-│   │   ├── world.gd             # The open world: mouse, moves, catches, respawns, senses, satiety
+│   │   ├── sim.gd               # The run, on its own thread: clock, brain process, controllers, take-over, logs, replay
+│   │   ├── world.gd             # The world: mice, dog, moves, catches, bites, respawns, senses, satiety, re-learning worlds
+│   │   ├── walls.gd             # Walls: layouts, blocked moves, line of sight, whiskers, the way around them
+│   │   ├── policies.gd          # The scripted cats: random, greedy, reactive, persist, planner
 │   │   ├── mouse_gait.gd        # How the mouse runs: bell-curve turns, sway, faster when the cat is near
 │   │   ├── geometry.gd          # Wrapped distances, vision slices, directions (64-bit)
+│   │   ├── key.gd               # The on-screen key (H): what every mark and button means
 │   │   ├── hud.gd               # The panels, header buttons and focus view
-│   │   └── field_view.gd        # The field: animated cat and mouse, trails, sight
-│   ├── tests/                   # run_tests.gd (rules), run_sim_tests.gd (real brains), play_window.gd (real window)
+│   │   ├── brain_view.gd        # The brain beside the game: matrices, input and output vectors, slow motion
+│   │   ├── timeline.gd          # A replay's timeline: go anywhere, jump to the next catch, hidden mouse, blocked move …
+│   │   ├── field_camera.gd      # Zoom, look around, follow the cat across the wrapped edges
+│   │   └── field_view.gd        # The field: animated animals, walls, trails, sight, whiskers, where a hidden mouse was last seen
+│   ├── tests/                   # run_tests.gd (rules), run_worlds_tests.gd (walls, dog, scripts ...), run_sim_tests.gd (real brains, replay), play_window.gd (real window)
 │   └── spike/                   # G0.2 spike: a headless world that ticks in real time and applies the brain's moves
 ├── dashboards/                  # KX Dashboards definitions (Cat Brain live, Cat Brain Compare), connection,
 │   │                            #   builder and install script
@@ -140,6 +156,7 @@
 │   ├── THEORY.md                # Mathematical model, verified results, predictions
 │   ├── BAR_STRUCTURE.md         # One decision cycle step by step
 │   ├── BRAIN_WORLD_INTERFACE.md # What crosses between world and brain, and the message schema (viewer plan G0.1)
+│   ├── LATENCY_RESULTS.md       # What the brain can do per second, and what haste costs the hunt (viewer plan G7)
 │   ├── CROSS_FLOW_ARCHITECTURE.md  # Brain edges and pressure mechanisms
 │   ├── OPTIMIZATION_NOTES.md    # Runtimes and implementation notes
 │   └── PROJECT_STRUCTURE.md     # This file
@@ -163,6 +180,9 @@ weights_seed<N>.bin  weights_seed<N>.bin#      # full state for --load-weights (
 relearn_log.csv  switches.csv                   # with --relearn-schedule
 world_log.csv                                   # with --world, --blink, --policy, --mice, --evasive or --distractor
 state_log.bin                                   # with --log-state (I.2)
+run.json  moves.csv                             # Godot world: settings and machine, every move made (the world tape, for --replay)
+world_ticks.csv  timing.csv  brain_log.csv      # Godot world: the world at every tick; how fast the brain answered; its per-move log
+brain_frames.jsonl                              # Godot world with --record-brain: what every brain held at every step
 ```
 
 `scripts/run_trials.sh -l LABEL` writes `results/LABEL/s<id>/` (the same files plus `stdout.txt`). `scripts/experiments/phase3_experiment.sh` writes `results/p3_train/`, `results/p3_{A,B,C,D}/` and `results/p3_report.txt`.

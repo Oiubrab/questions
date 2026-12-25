@@ -2,34 +2,67 @@ extends RefCounted
 ## Every setting of the game, with its default. Give any of them after `--` on the command line
 ## (godot --path godot -- --seed 7 --speed 4); the start panel shows the ones a player changes.
 
+const World := preload("res://game/world.gd")
+
 const DEFAULTS := {
 	# --- the world ---
 	"seed": -1,              # the world's and the brain's random seed; -1 picks one
 	"field-size": 100.0,     # side of the square field; both animals wrap around its edges
 	"mouse-moves": "organic", # organic (runs, turns and bolts: mouse_gait.gd) | jumps (the old q world's random steps)
 	# organic: the constants of the user's first version, whose arena was about 10 pixels to one of our units
-	"mouse-frames": 6,       # frames of movement per tick (it ran 60 a second; a tick is 1/10 s)
+	"mouse-fps": 60.0,       # its frames a second: what "a frame" means below
 	"mouse-turn-deg": 11.25, # the sharpest turn, in degrees a frame at the top of its bell curve
 	"mouse-turn-frames": 300, # a turn lasts 1 to this many frames
 	"mouse-sway-deg": 0.05,  # the slow sway, in degrees a frame ...
 	"mouse-sway-frames": 1000, # ... and the frames it takes to sway there and back
-	"mouse-nerve": 20.0,     # speed in units a tick = this / distance to the cat ...
-	"mouse-max-speed": 4.0,  # ... up to this
+	"mouse-nerve": 200.0,    # speed in units a second = this / distance to the cat ...
+	"mouse-max-speed": 40.0, # ... up to this
 	# jumps:
 	"mouse-step": 2.0,       # units the mouse steps ...
-	"mouse-every": 10,       # ... every this many ticks, in a random direction
-	"move-scale": 5.0,       # units the cat moves per output count
+	"mouse-every-s": 1.0,    # ... every this many seconds, in a random direction
+	"cat-speed": 50.0,       # units a second the cat runs, for one unit of brain output a move
+	"even-steps": true,      # a diagonal move is as long as a straight one; false: 5 across and 5 down, as in the old q world
 	"catch-radius": 2.0,     # a move passing this close to the mouse catches it
 	"spawn-min": 30.0,       # a new mouse appears this far from the cat ...
 	"spawn-max": 45.0,       # ... to this far
-	"satiety-tau": 200.0,    # ticks for the food in the stomach to leak to 1/e
+	"satiety-tau-s": 20.0,   # seconds for the food in the stomach to leak to 1/e
 	"vision-slices": 8,      # directions the eyes tell apart
+	# --- harder worlds ---
+	"world": "none",         # walls: none | pillars | wall | rooms | random (walls.gd). They block the way and the view
+	"see-through": false,    # walls block the way but not the view
+	"blocks": 6,             # random: this many blocks ...
+	"block-min": 6.0,        # ... with sides from this long ...
+	"block-max": 20.0,       # ... to this long
+	"layout-every-s": 0.0,   # random: seconds between new layouts (0: never)
+	"spawn-clear": 2.0,      # animals appear at least this far from a wall
+	"whisker": 3.0,          # how far the whiskers reach
+	"blink": "",             # "V:B": the mouse shows itself for V seconds, then hides for B, over and over
+	"mice": 1,               # the cat attends to the nearest it can see
+	"evasive": false,        # mice run from the cat when it is ...
+	"evade-radius": 15.0,    # ... this close ...
+	"evade-speed": 20.0,     # ... at this speed if they jump (an organic mouse has its own)
+	"distractor": false,     # a dog, which bites
+	"dog-speed": 5.0,        # units a second it wanders, when organic
+	"relearn": "",           # re-learning test: worlds and seconds in turn, "A:1000,L180:500" (world.gd RELEARN)
 	# --- time ---
-	"tick-rate": 10.0,       # world ticks a second at speed 1 (one tick is one bar of the old q world)
+	# Everything above is in seconds, so the tick rate alone sets how finely the world and the cat's moves are cut.
+	# The old q world: --tick-rate 10 --even-steps false --mouse-moves jumps
+	"tick-rate": 50.0,       # world ticks a second at speed 1; the brain makes one move a tick
+	"brain-rate": 10.0,      # moves a second the brain's constants were found with ...
+	"time-stretch": 0,       # ... its windows of moves grow by this factor; 0: tick-rate / brain-rate, rounded (plan §10.3)
 	"speed": 1.0,            # multiplies the tick rate; 0 = as fast as possible (only when nothing runs in real time)
 	"lockstep": false,       # the world waits for each move (the baseline: no latency); normally it never waits
 	# --- who moves the cat ---
-	"controller": "brain",   # brain | keys (no brain at all) | greedy (straight at the mouse) | random
+	"controller": "brain",   # brain | keys (no brain at all) | a script: random greedy reactive persist planner (policies.gd)
+	"policy-hold-s": 0.1,    # seconds a script keeps a random choice
+	"plan-look": 5.0,        # planner: how far ahead it tries each direction
+	"plan-cell": 2.0,        # planner: the size of its map's cells ...
+	"plan-clear": 1.0,       # ... which must be this clear of walls
+	"replay": "",            # play a finished run again from its folder, move for move (its settings, no brain). Writes nothing, unless --out-dir says where
+	"compare": "",           # with --replay: a second finished run beside it, tick for tick
+	"record-brain": false,   # keep the brain's every step in brain_frames.jsonl, so that a replay shows it thinking (about 4 KB a move)
+	"record-span": "",       # ... only from second A to second B of the world, as A:B
+	"record-every": 1,       # ... and only every so many moves
 	"takeover": "watching",  # the brain while a person has the cat: watching (senses and thinks) or paused
 	# --- the brain process ---
 	"launch-brain": true,    # start the q brain; false connects to one already running on --port
@@ -44,16 +77,30 @@ const DEFAULTS := {
 	"run-for": 0,            # stop after this many ticks (0: no limit)
 	"run-for-s": 0.0,        # stop after this many seconds (0: no limit)
 	"out-dir": "",           # where logs and weights go, from the repo root; default results/godot/seed<seed>
+	"logs": true,            # at a clean end, write the logs the analysis programs read (q/programs/godot/logs.q)
 	"loop-sleep-us": 250,    # the simulation thread's rest between looks at the clock and the brain
 	# --- the screen ---
 	"focus": false,          # start with only the game on screen (key F)
+	"follow": false,         # start with the camera following the cat (key C)
+	"key": false,            # start with the key to every mark and button on screen (key H)
+	"zoom": 1.0,             # how far the camera is zoomed in at the start (the mouse wheel)
+	"brain-view": false,     # start with the brain beside the game (key B)
+	"brain-show": "all",     # which brain it shows first: all | sight | touch | central | reward
+	"brain-map": "activity", # what its cells show first: activity | learned | changed (key R)
+	"brain-routes-s": 1.0,   # how often the brain sends what it has learned while it is watched, in seconds of the world
+	"brain-change-s": 30.0,  # the span over which "changed" compares
+	"brain-cell": "",        # a cell whose synapses it opens: brain:row:column, from 1, like sight:1:5
+	"brain-slow": false,     # start it in slow motion (key M)
 	"shot": "",              # save the screen to this PNG after --shot-after-s seconds, then stop
 	"shot-after-s": 5.0,
 }
 const CHOICES := {
 	"mouse-moves": ["organic", "jumps"],
-	"controller": ["brain", "keys", "greedy", "random"],
+	"world": ["none", "pillars", "wall", "rooms", "random"],
+	"controller": ["brain", "keys", "random", "greedy", "reactive", "persist", "planner"],
 	"takeover": ["watching", "paused"],
+	"brain-map": ["activity", "learned", "changed"],
+	"brain-show": ["all", "sight", "touch", "central", "reward"],
 }
 
 
@@ -96,19 +143,41 @@ static func parse(args: PackedStringArray) -> Dictionary:
 	return out
 
 
+## "A:B", seconds -> [A, B]; empty for none, or if it can't be read.
+static func parse_span(text: String) -> Array:
+	var p := text.split(":")
+	return [p[0].to_float(), p[1].to_float()] if p.size() == 2 and p[0].is_valid_float() and p[1].is_valid_float() and p[0].to_float() >= 0.0 and p[1].to_float() > p[0].to_float() else []
+
+
 static func check(c: Dictionary) -> String:
 	for key: String in CHOICES:
 		if not c[key] in CHOICES[key]:
 			return "--%s must be one of: %s" % [key, ", ".join(CHOICES[key])]
-	for key: String in ["field-size", "mouse-every", "mouse-frames", "mouse-turn-frames", "mouse-sway-frames", "move-scale", "satiety-tau", "vision-slices", "tick-rate"]:
+	for key: String in ["field-size", "mouse-every-s", "mouse-fps", "brain-rate", "mouse-turn-frames", "mouse-sway-frames", "cat-speed", "satiety-tau-s", "vision-slices", "tick-rate", "mice", "blocks", "block-min", "whisker", "policy-hold-s", "plan-look", "plan-cell", "brain-routes-s", "brain-change-s", "record-every"]:
 		if c[key] <= 0:
 			return "--%s must be above 0" % key
-	for key: String in ["speed", "run-for", "run-for-s", "mouse-step", "mouse-nerve", "mouse-max-speed", "catch-radius", "port", "loop-sleep-us"]:
+	for key: String in ["speed", "run-for", "run-for-s", "time-stretch", "mouse-step", "mouse-nerve", "mouse-max-speed", "catch-radius", "port", "loop-sleep-us", "layout-every-s", "spawn-clear", "evade-radius", "evade-speed", "dog-speed", "plan-clear"]:
 		if c[key] < 0:
 			return "--%s must not be negative" % key
+	if c["seed"] == 0:
+		return "--seed can't be 0 (the brain's random generator has no such seed); -1 picks one"
 	if c["spawn-min"] > c["spawn-max"] or c["spawn-max"] > c["field-size"] / 2.0:
 		return "--spawn-min to --spawn-max must be a range within half the field"
-	if c["speed"] == 0.0 and c["controller"] == "brain" and not c["lockstep"]:
+	if c["block-min"] > c["block-max"] or c["block-max"] >= c["field-size"]:
+		return "--block-min to --block-max must be a range within the field"
+	if c["blink"] != "" and World.parse_blink(c["blink"]).is_empty():
+		return "--blink must be V:B, seconds in sight and seconds hidden"
+	if c["relearn"] != "" and World.parse_schedule(c["relearn"]).is_empty():
+		return "--relearn must be worlds and seconds, like A:1000,L180:500 (worlds: %s)" % ", ".join(World.RELEARN.keys())
+	if c["layout-every-s"] > 0.0 and c["world"] != "random":
+		return "--layout-every-s needs --world random"
+	if c["compare"] != "" and c["replay"] == "":
+		return "--compare needs --replay, the run to compare with"
+	if c["record-span"] != "" and parse_span(c["record-span"]).is_empty():
+		return "--record-span must be A:B, the seconds to record from and to"
+	if c["zoom"] < 1.0:
+		return "--zoom must be at least 1 (the whole field)"
+	if c["speed"] == 0.0 and c["controller"] == "brain" and not c["lockstep"] and c["replay"] == "":
 		return "--speed 0 (as fast as possible) needs --lockstep when a brain plays: a real-time world has a rate"
 	if not c["launch-brain"] and c["port"] == 0:
 		return "--launch-brain false needs the --port of the running brain"

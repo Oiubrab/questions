@@ -7,6 +7,8 @@
 /   --tape FILE        a tape written by --record-senses
 /   --port N           the brain's port (default 5100, as the brain's)
 /   --ending E         after the last bar: stop (say stop; default) or vanish (disconnect without a word)
+/   --states FILE      watch the brain: ask for its state messages and write them, one a line
+/   --every N          ... and what it has learned every N bars (default 100), with the synapses of cell --cell N (default 17)
 /   --moves FILE       write the move messages the brain sends, one a line
 /   --schema N         the schema version to claim in hello (default: the real one; another is refused by the brain)
 /   --connect-ms N     how long to keep trying to reach the brain (default 5000)
@@ -14,11 +16,12 @@
 
 \l q/modules/brain/wire.q
 args: .z.x
-KNOWN: ("--tape";"--moves";"--port";"--ending";"--schema";"--connect-ms")
+KNOWN: ("--tape";"--moves";"--states";"--every";"--cell";"--port";"--ending";"--schema";"--connect-ms")
 bad: (args where args like "--*") except KNOWN
 if[count bad; -2 "Unknown flag(s): ",", " sv bad; exit 1]
 flagVal:{[f;d] i: first where args like f; $[null i; d; args i+1]}
 PORT: "I"$flagVal["--port";"5100"]; ENDING: `$flagVal["--ending";"stop"]
+EVERY: "I"$flagVal["--every";"100"]; CELL: "I"$flagVal["--cell";"17"]
 SCHEMA: "I"$flagVal["--schema";string .wire.VERSION]; CONNECT_MS: "J"$flagVal["--connect-ms";"5000"]
 if[not ENDING in `stop`vanish; -2 "--ending must be stop or vanish"; exit 1]
 
@@ -28,6 +31,9 @@ blocks: (where lines like "{\"t\":\"senses\"*") cut lines
 sent: 0; ending: 0b
 MOVES: flagVal["--moves";""]
 if[count MOVES; (hsym `$MOVES) 0: (); movesH: neg hopen hsym `$MOVES]
+
+STATES: flagVal["--states";""]
+if[count STATES; (hsym `$STATES) 0: (); statesH: neg hopen hsym `$STATES]
 
 next1:{[]
   if[sent>0; {neg[h] x} each 1_blocks sent-1];           / what the last move led to
@@ -41,6 +47,9 @@ next1:{[]
 .z.ws:{[x]
   m: .j.k x; t: `$m`t;
   if[(t=`move)&count MOVES; movesH x];
+  if[t in `state`routes; if[count STATES; statesH x]; :()];
+  if[(t=`ready)&count STATES; neg[h] .wire.encode `t`v`on`every!(`watch;.wire.VERSION;1b;EVERY);
+    neg[h] .wire.encode `t`v`part`cell!(`look;.wire.VERSION;0i;CELL)];
   $[t in `ready`move; next1[];
     t=`hello; -1 "tape_client: the brain says ",.Q.s1 m`brain;
     t=`stop; [ending:: 1b; -1 "tape_client: the brain stopped after ",(string sent-1)," bars"];

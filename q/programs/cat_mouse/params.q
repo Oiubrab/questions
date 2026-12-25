@@ -42,7 +42,8 @@ META_INPUT_MAP_LEN: 5i
 OVERFLOW_OFFSET: 1i            / row offset into primary brain (0-indexed)
 OVERFLOW_MAP_LEN: 4i
 
-/ Strategic reinforcement (meta-brain outputs -> scope and magnitude) and the catch boost window, in bars
+/ Strategic reinforcement (meta-brain outputs -> scope and magnitude) and the catch boost window, in reference bars:
+/ with --time-stretch F each spans F times as many (brain_side.q)
 STRAT_SCOPE_MIN: 20i; STRAT_SCOPE_MAX: 120i; STRAT_SCOPE_PER_OUT: 40i   / scope = MIN | MAX & out[0] * PER_OUT
 STRAT_MAG_MIN: 1i              / magnitude = MIN | out[1]
 STRAT_MULT: 1.1                / strategic multiplier per lookback bar, per magnitude step, before the reward scale
@@ -51,9 +52,9 @@ CATCH_WINDOW: 20i              / bars of history the catch boost reaches back
 / the primary steps (2 per step at 12 steps), and its rewards use the step count 12, as when both were tied to 12.
 META_STEPS_PER_BAR: 24i
 META_REWARD_STEPS: 12i
-RATE_WINDOW: 200i
+RATE_WINDOW: 200i*TIME_STRETCH
 MAX_CATCHES_IN_WINDOW: 200i
-HISTORY_SIZE: 100i             / synapse history circular buffer depth
+HISTORY_SIZE: 100i*TIME_STRETCH   / synapse history circular buffer depth
 
 / ================================================================
 / CONSTANTS FROM THE EQUATIONS (Phase R; researchNotes/CONSTANT_SCALING.md; revival plan §2 point 10)

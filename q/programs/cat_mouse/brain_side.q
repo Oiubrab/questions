@@ -94,6 +94,7 @@ brainSense:{[s]
   if[efference & not null lastMoveSlot;
     r0: .brain.injectAdd[prim`br;prim`inc0;enlist 1i;enlist OUT_OFF+lastMoveSlot;.trinary.MEDIUM;7i];
     prim[`br]: r0 0; prim[`inc0]: r0 1];
+  if[.watch.on; .watch.start (inp;$[MODULAR;tin;`int$()];metaBr`inp)];
   lastMoveSlot:: 0Ni;     / set again by brainOnJudged if the body moves this bar
   }
 
@@ -107,8 +108,8 @@ brainThink:{[bar]
     / brain's top row this step (sight and touch share a column per direction, told apart by label)
     if[MODULAR;
       sightB:: .engine.runCycle[sightB]; touchB:: .engine.runCycle[touchB];
-      r0: .mod.transferIn[prim`br;prim`inc0;prim`inc1;IN_OFF;sightB`out;SIGHT_LABEL];
-      r0: .mod.transferIn[r0 0;r0 1;r0 2;IN_OFF;touchB`out;TOUCH_LABEL];
+      r0: .mod.transferIn[prim`br;prim`inc0;prim`inc1;IN_OFF;sightB`out;SIGHT_LABEL]; if[.watch.on; .watch.lost+: r0 3];
+      r0: .mod.transferIn[r0 0;r0 1;r0 2;IN_OFF;touchB`out;TOUCH_LABEL]; if[.watch.on; .watch.lost+: r0 3];
       prim[`br`inc0`inc1]: 3#r0];
     / Primary (single) or central (modular) brain step
     prim:: .engine.runCycle[prim];
@@ -122,6 +123,9 @@ brainThink:{[bar]
     if[0<META_SCHED step; accMetaOut: accMetaOut | metaBr`out];
     / the viewer shows the whole primary side: sight, touch and central stacked (modular brain)
     if[.viz.enabled; .viz.pubStep[bar;step;$[MODULAR; sightB[`br],touchB[`br],prim`br; prim`br];metaBr`br]];
+    if[.watch.on; $[MODULAR;
+      .watch.step[raze (sightB;touchB;prim)@\:`br;raze (sightB;touchB;prim)@\:`inc0;metaBr`br;metaBr`inc0;(sightB`out;touchB`out;prim`out;metaBr`out)];
+      .watch.step[prim`br;prim`inc0;metaBr`br;metaBr`inc0;(`int$();`int$();prim`out;metaBr`out)]]];
     step+:1i];
 
   / Copy accumulated outputs back
@@ -158,13 +162,16 @@ brainLearn:{[bar]
 
   / Strategic reinforcement rewards catching, so it is off in a FLEE world (G.4). It needs STRAT_GATE catches in the
   / last 200 bars (--strategic-gate; default 3); a high gate keeps it from cancelling punishment while hunting is poor
-  if[(not noLearning)&(not fleeNow)&((noDirectRewards & rateCounter>=1i) | rateCounter>=STRAT_GATE);
+  / With --time-stretch F the lookback covers F times as many bars and is applied every F-th bar, so each use of a
+  / route is still reinforced once per reference bar of the scope
+  if[(0i=bar mod TIME_STRETCH)&(not noLearning)&(not fleeNow)&((noDirectRewards & rateCounter>=1i) | rateCounter>=STRAT_GATE);
     / Reinforce primary brain synapses active during lookback window
     / lookback: bars bar-1, bar-2, ..., bar-temporalScope (clamped to history buffer depth)
-    lookback: $[noMetaRewards; `int$(); .syn.lookbackBars[bar;temporalScope;HISTORY_SIZE]];
+    lookback: $[noMetaRewards; `int$(); .syn.lookbackBars[bar;TIME_STRETCH*temporalScope;HISTORY_SIZE]];
     / Fortran applied x1.1 `magnitude` times (x1.1 or x1.21); the original q port
     / used magnitude*1.1 (x2.2) — restored to Fortran (REVIVAL_PLAN.md F17)
     mag: STRAT_MULT xexp magnitude;
+    if[count lookback; .watch.lesson[`strategic;count lookback]];
     lookbackSlots: .syn.histSlot[histIdx;bar;lookback;HISTORY_SIZE];
     prim[`syns]: $[DEPTH_ACTIVE;
       .syn.applySparseLookbackScaleR[prim`syns;hist[lookbackSlots];.syn.scaleMult[mag;REWARD_SCALE];depthER];
@@ -247,14 +254,15 @@ brainOnAte:{[m]
   / from the bar that made the catch. Off with --no-learning (F21: it used to
   / run anyway) and in a FLEE world, where catching is the opposite of the goal (G.4).
   if[(not noLearning)&not fleeNow;
+    .watch.lesson[`catch;TIME_STRETCH*CATCH_WINDOW];
     prim[`syns]: ({[histBuf;syns;i]
       $[DEPTH_ACTIVE; .syn.applySparseScaleR[syns;histBuf[i];CATCH_MULT;depthER]; .syn.applySparseScale[syns;histBuf[i];CATCH_MULT]]
       }[hist]/)[prim`syns;boostSlots m`bar]];
   }
 
-/ history slots of bar b and the bars before it, CATCH_WINDOW in all (fewer when b is so old that they are overwritten).
+/ history slots of bar b and the bars before it, TIME_STRETCH*CATCH_WINDOW in all (fewer when b is so old that they are overwritten).
 / j is slots back from the write head (1 = current bar); q's mod is floored
-boostSlots:{[b] j: (bNow-b)+1i+til CATCH_WINDOW; `int$(histIdx-j where j<=HISTORY_SIZE) mod HISTORY_SIZE}
+boostSlots:{[b] j: (bNow-b)+1i+til TIME_STRETCH*CATCH_WINDOW; `int$(histIdx-j where j<=HISTORY_SIZE) mod HISTORY_SIZE}
 
 / W.5 dog: touching it punishes the last 20 bars' routes (inverse of the catch boost)
 brainOnBitten:{[m]
@@ -309,7 +317,7 @@ brainDirect:{[j]
 
   / Momentum tracking
   $[jAction=lastRewDir; [momStreak+:1i]; [momStreak:: 0i]];
-  momBonus: `int$ 4i & momStreak+1i;
+  momBonus: `int$ 4i & 1i+momStreak div TIME_STRETCH;
 
   / Direction multiplier
   / Goal-relative direction score: equals dotP when chasing; negated in a FLEE world (G.4)
@@ -334,6 +342,7 @@ brainDirect:{[j]
     $[goalDot>adaptThresh;
       [reinforceCalls:`int$`float$dirMult*2.0;
        reinforceCalls+:momBonus-1i;
+       .watch.lesson[`reinforce;reinforceCalls];
        prim[`syns]: $[DEPTH_ACTIVE; .syn.applySparseReinforceNR[prim`syns;jSu;STEPS_PER_BAR;reinforceCalls;depthLamR];
          .syn.applySparseReinforceNL[prim`syns;jSu;STEPS_PER_BAR;reinforceCalls;REWARD_SCALE]];
        lastRewDir:: jAction];
@@ -341,19 +350,21 @@ brainDirect:{[j]
       / can beat the reinforcement every used route gets (nP > C, CATCH_RATE_ANALYSIS.md §3.1)
       goalDot<-0.01;
       [punishCalls:$[null PUNISH_CALLS; `int$1.0+epochProg*2.0; PUNISH_CALLS];
+       .watch.lesson[`punish;punishCalls];
        prim[`syns]: $[DEPTH_ACTIVE; .syn.applySparsePunishNR[prim`syns;jSu;STEPS_PER_BAR;punishCalls;depthLamR];
          .syn.applySparsePunishNL[prim`syns;jSu;STEPS_PER_BAR;punishCalls;REWARD_SCALE]];
        lastRewDir:: 0i; momStreak:: 0i];
       / Neutral move: 1 call from bar 2,001 by default; with --punish-calls, N calls from bar 1
       (currentEpoch>0i)|not null PUNISH_CALLS;
-      [prim[`syns]: $[DEPTH_ACTIVE; .syn.applySparsePunishNR[prim`syns;jSu;STEPS_PER_BAR;$[null PUNISH_CALLS;1i;PUNISH_CALLS];depthLamR];
+      [.watch.lesson[`punish;$[null PUNISH_CALLS;1i;PUNISH_CALLS]];
+       prim[`syns]: $[DEPTH_ACTIVE; .syn.applySparsePunishNR[prim`syns;jSu;STEPS_PER_BAR;$[null PUNISH_CALLS;1i;PUNISH_CALLS];depthLamR];
          .syn.applySparsePunishNL[prim`syns;jSu;STEPS_PER_BAR;$[null PUNISH_CALLS;1i;PUNISH_CALLS];REWARD_SCALE]];
        lastRewDir:: 0i; momStreak:: 0i];
       0]];
   }
 
 / Every name the brain side owns (state and settings): the world side never names one (test_split.q)
-BRAIN_NAMES: `bGoal`fleeNow`bVisible`bVision`bDogVision`bestDist`epochCatches`epochTowards`epochAway`epochPerp`currentEpoch,
+BRAIN_NAMES: `TIME_STRETCH`bGoal`fleeNow`bVisible`bVision`bDogVision`bestDist`epochCatches`epochTowards`epochAway`epochPerp`currentEpoch,
   `catchesThisEpoch`towardsEpoch`awayEpoch`perpEpoch`rateCounter`catchTs`catchCount`RATE_WINDOW`satCell`satCells,
   `metaBr`META_IN_LEN`DEPTH_ACTIVE`DEPTH_UPDATE`depthA`SCALE_GEOM`prim`DEPTH_LAB`depthLamR`REWARD_SCALE`DEPTH_GAMMA,
   `depthER`depthLog`MODULAR`sightB`SENSE_ROWS`IN_OFF`OUT_OFF`OUT_LEN`touchB`CENTRAL_ROWS`DOG_LABEL`noTouch,

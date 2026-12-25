@@ -5,12 +5,16 @@ extends Control
 
 const Geo := preload("res://game/geometry.gd")
 const Hud := preload("res://game/hud.gd")
+const Walls := preload("res://game/walls.gd")
 const CATCH_FLASH_S := 0.7
+const WALL := Color("39424f")
 const SIGHT_REACH := 32.0     # how far the vision wedge is drawn, in units (the eyes themselves see the whole field)
 
 var v := {}
 var heading := 0.0            # the drawn cat turns smoothly
 var mouse_heading := 0.0      # and so does the mouse
+var turned := {}              # the other animals' headings, by their place in the snapshot
+var walls: Walls = null       # those in the snapshot, to cut the drawn sight short at them
 var stride := 0.0             # distance walked, drives the legs
 
 
@@ -21,7 +25,7 @@ func _init() -> void:
 func _process(delta: float) -> void:
 	if v.is_empty():
 		return
-	var d: Vector2 = v["catDelta"]
+	var d: Vector2 = v["going"]
 	if d != Vector2.ZERO:
 		heading = lerp_angle(heading, d.angle(), 1.0 - exp(-14.0 * delta))
 		if not v["paused"]:
@@ -29,6 +33,13 @@ func _process(delta: float) -> void:
 	var m: Vector2 = v["mouseDelta"]
 	if m != Vector2.ZERO:
 		mouse_heading = lerp_angle(mouse_heading, m.angle(), 1.0 - exp(-14.0 * delta))
+	var i := 0
+	for a: Array in v["others"] + ([v["dog"]] if not v["dog"].is_empty() else []):
+		if a[1] != Vector2.ZERO:
+			turned[i] = lerp_angle(turned.get(i, 0.0), a[1].angle(), 1.0 - exp(-14.0 * delta))
+		i += 1
+	if walls == null or walls.rects != v["walls"]:
+		walls = Walls.new(v["field"], v["walls"])
 	queue_redraw()
 
 
@@ -41,15 +52,16 @@ func _draw() -> void:
 	for i in range(1, 10):
 		draw_line(Vector2(i * size.x / 10, 0), Vector2(i * size.x / 10, size.y), Color(Hud.FAINT, 0.35))
 		draw_line(Vector2(0, i * size.y / 10), Vector2(size.x, i * size.y / 10), Color(Hud.FAINT, 0.35))
-	if v["tick"] == 0:
+	for r: PackedFloat64Array in v["walls"]:
+		var box := Rect2(r[0] * k, r[1] * k, (r[2] - r[0]) * k, (r[3] - r[1]) * k)
+		draw_rect(box, WALL)
+		draw_rect(box, WALL.lightened(0.25), false, 1.5)
+	if v["tick"] == 0 or walls == null:
 		return
-	# how far through the current tick the wall clock is
-	var part := 1.0
-	if not v["paused"] and v["periodUs"] > 0 and v["status"] == "running":
-		part = clampf(float(Time.get_ticks_usec() - v["tickUs"]) / v["periodUs"], 0.0, 1.0)
-	var cat: Vector2 = (v["cat"] - v["catDelta"] * (1.0 - part)).posmod(field)
-	var mouse: Vector2 = (v["mouse"] - v["mouseDelta"] * (1.0 - part)).posmod(field)
-	_trail(v["trailMouse"], k, field, Hud.MOUSE, 0.25)
+	var cat := gliding(v, v["cat"], v["catDelta"])
+	var mouse := gliding(v, v["mouse"], v["mouseDelta"])
+	for i in v["trailMice"].size():
+		_trail(v["trailMice"][i], k, field, Hud.MOUSE, 0.25 if i == v["target"] else 0.12)
 	_trail(v["trailCat"], k, field, Hud.CAT, 0.45)
 
 	# sight: the lit slice, and the line to the nearest copy of the mouse
@@ -64,8 +76,13 @@ func _draw() -> void:
 		for g: Vector2 in _copies(c, reach):
 			var pts := PackedVector2Array([g])
 			for j in 13:
-				pts.append(g + Vector2.from_angle((v["vision"] + j / 12.0) * TAU / n) * reach)
-			draw_colored_polygon(pts, Color(Hud.SIGHT, 0.13))
+				# as far as the first wall (unless they can be seen through: then the mouse shows behind one)
+				var ray := Vector2.from_angle((v["vision"] + j / 12.0) * TAU / n) * reach
+				pts.append(g + ray * minf(1.0, walls.hit(cat.x, cat.y, ray.x / k, ray.y / k)))
+			for j in range(1, 13):
+				# (one triangle at a time: cut short by walls, the whole wedge may be too thin in places to fill)
+				if absf((pts[j] - g).cross(pts[j + 1] - g)) > 1.0:
+					draw_colored_polygon(PackedVector2Array([g, pts[j], pts[j + 1]]), Color(Hud.SIGHT, 0.13))
 			draw_line(g, g + to, Color(Hud.SIGHT, 0.45), 1.5, true)
 
 	# the watching brain's own idea of where to go, while a person drives
@@ -74,20 +91,51 @@ func _draw() -> void:
 		for g: Vector2 in _copies(c, 13.0 * k):
 			Hud.arrow(self, g + e * 0.35, g + e, Color(Hud.CENTRAL, 0.75), 3.0, 14.0)
 
-	# a catch: a ring where it happened
-	if not v["catch"].is_empty():
-		var age: float = (Time.get_ticks_usec() - v["catch"]["us"]) / 1e6
+	# a catch or a bite: a ring where it happened
+	for ring: Array in [[v["catch"], Hud.GOOD], [v["bite"], Hud.BAD]]:
+		if ring[0].is_empty():
+			continue
+		var age: float = (Time.get_ticks_usec() - ring[0]["us"]) / 1e6
 		if age < CATCH_FLASH_S:
 			var t := age / CATCH_FLASH_S
-			var at := Vector2(v["catch"]["x"], v["catch"]["y"]) * k
+			var at := Vector2(ring[0]["x"], ring[0]["y"]) * k
 			for g: Vector2 in _copies(at, 12.0 * k):
-				draw_arc(g, (2.0 + 9.0 * t) * k, 0, TAU, 48, Color(Hud.GOOD, 1.0 - t), 4.0, true)
+				draw_arc(g, (2.0 + 9.0 * t) * k, 0, TAU, 48, Color(ring[1], 1.0 - t), 4.0, true)
 
+	# whiskers, where there are walls to feel: those that touch one, and the way that was barred
+	if not v["walls"].is_empty():
+		for g: Vector2 in _copies(c, 6.0 * k):
+			for i in 8:
+				var dir := Vector2.from_angle(i * TAU / 8)
+				var barred: bool = v["blockedDir"] == i
+				draw_line(g, g + dir * v["whisker"] * k, Hud.BAD if barred else Color(Hud.TOUCH, 0.9 if v["touch"][i] else 0.12), 3.0 if barred else 2.0, true)
+
+	# a mouse the cat can't see: a ghost where it is, and a mark where it was last seen
+	if not v["visible"] and v["seenAt"] != Vector2.ZERO:
+		for g: Vector2 in _copies(v["seenAt"] * k, 5.0 * k):
+			draw_arc(g, 2.6 * k, 0, TAU, 32, Color(Hud.SIGHT, 0.5), 1.5, true)
+			draw_string(ThemeDB.fallback_font, g + Vector2(-20, 7), "?", HORIZONTAL_ALIGNMENT_CENTER, 40, 20, Color(Hud.SIGHT, 0.8))
 	for g: Vector2 in _copies(mouse * k, 4.0 * k):
-		_mouse(g, k * 0.62)
+		_mouse(g, k * 0.62, mouse_heading, 1.0 if v["visible"] else 0.3)
+	var i := 0
+	for a: Array in v["others"]:
+		for g: Vector2 in _copies(gliding(v, a[0], a[1]) * k, 4.0 * k):
+			_mouse(g, k * 0.62, turned.get(i, 0.0), 0.65)
+		i += 1
+	if not v["dog"].is_empty():
+		for g: Vector2 in _copies(gliding(v, v["dog"][0], v["dog"][1]) * k, 8.0 * k):
+			_dog(g, k * 0.75, turned.get(i, 0.0))
 	for g: Vector2 in _copies(c, 7.0 * k):
 		_cat(g, k * 0.62)
 	draw_set_transform(Vector2.ZERO)
+
+
+## Where an animal is now, on its way through the tick's step `by` to `to`: as far as the wall clock is through the tick.
+static func gliding(view: Dictionary, to: Vector2, by: Vector2) -> Vector2:
+	var part := 1.0
+	if not view["paused"] and view["periodUs"] > 0 and view["status"] == "running":
+		part = clampf(float(Time.get_ticks_usec() - view["tickUs"]) / view["periodUs"], 0.0, 1.0)
+	return (to - by * (1.0 - part)).posmod(view["field"])
 
 
 ## p, and its copies across the edges it is within `margin` pixels of.
@@ -143,15 +191,34 @@ func _cat(at: Vector2, sz: float) -> void:
 	draw_circle(h + Vector2(1.75, 0), 0.3, Color("8a4b14"))
 
 
-func _mouse(at: Vector2, sz: float) -> void:
-	draw_set_transform(at, mouse_heading, Vector2(sz, sz))
+func _mouse(at: Vector2, sz: float, facing: float, alpha: float) -> void:
+	draw_set_transform(at, facing, Vector2(sz, sz))
+	var pink := Color("d8a0a0", alpha)
 	var tail := PackedVector2Array()
 	for i in 8:
 		var t := i / 7.0
 		tail.append(Vector2(-1.7 - 2.8 * t, sin(t * 5.0) * 0.6))
-	draw_polyline(tail, Color("d8a0a0"), 0.3, true)
-	_ellipse(Vector2.ZERO, 2.0, 1.25, Hud.MOUSE)
+	draw_polyline(tail, pink, 0.3, true)
+	_ellipse(Vector2.ZERO, 2.0, 1.25, Color(Hud.MOUSE, alpha))
 	for s: float in [-1.0, 1.0]:
-		draw_circle(Vector2(1.0, 1.05 * s), 0.65, Color("d8a0a0"))
-		draw_circle(Vector2(1.55, 0.4 * s), 0.18, Hud.BG)
-	draw_circle(Vector2(2.05, 0), 0.22, Color("d8a0a0"))
+		draw_circle(Vector2(1.0, 1.05 * s), 0.65, pink)
+		draw_circle(Vector2(1.55, 0.4 * s), 0.18, Color(Hud.BG, alpha))
+	draw_circle(Vector2(2.05, 0), 0.22, pink)
+
+
+## The dog: bigger than the cat, square-shouldered, with hanging ears and a red collar.
+func _dog(at: Vector2, sz: float, facing: float) -> void:
+	draw_set_transform(at, facing, Vector2(sz, sz))
+	var coat := Hud.DOG
+	var dark := coat.darkened(0.4)
+	draw_line(Vector2(-4.0, 0), Vector2(-6.4, sin(Time.get_ticks_msec() / 90.0) * 1.2), coat, 0.9, true)
+	for leg: Array in [[2.2, 2.0], [2.2, -2.0], [-2.8, 2.0], [-2.8, -2.0]]:
+		_ellipse(Vector2(leg[0], leg[1]), 1.2, 0.7, dark)
+	_ellipse(Vector2(-0.6, 0), 4.2, 2.3, coat)
+	draw_line(Vector2(3.0, -1.6), Vector2(3.0, 1.6), Hud.BAD, 0.6, true)
+	draw_circle(Vector2(4.4, 0), 1.9, coat)
+	_ellipse(Vector2(6.0, 0), 1.3, 0.9, coat)
+	for s: float in [-1.0, 1.0]:
+		_ellipse(Vector2(3.9, 1.9 * s), 1.2, 0.6, dark)
+		draw_circle(Vector2(5.1, 0.8 * s), 0.3, Hud.BG)
+	draw_circle(Vector2(7.1, 0), 0.4, Hud.BG)

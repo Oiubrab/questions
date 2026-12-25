@@ -12,7 +12,7 @@ KNOWN_FLAGS: ("--seed";"--bars";"--output-dir";"--load-weights";
               "--two-timescale";"--tau-fast";"--tau-slow";"--viz-port";"--viz-delay-ms";
               "--punish-calls";"--strategic-gate";"--floor";"--decay-mult";"--steps-per-bar";"--separation-margin";"--hebb-margin";"--catch-ref";
               "--depth-scaling";"--depth-gamma";"--depth-update";"--timing-log";
-              "--shared-rng";"--record-senses";"--senses-from";"--external-world";"--port";"--connect-timeout-s")
+              "--shared-rng";"--record-senses";"--senses-from";"--external-world";"--internal-world";"--port";"--connect-timeout-s";"--time-stretch")
 / Fail on typos: a misspelt ablation flag would otherwise silently run the control arm
 badFlags: (args where args like "--*") except KNOWN_FLAGS
 if[count badFlags; -2 "Unknown flag(s): ",", " sv badFlags; exit 1]
@@ -29,11 +29,17 @@ external: hasFlag "--external-world"
 if[external & fromTape; -2 "--external-world and --senses-from are two sources of senses: choose one"; exit 1]
 if[(hasFlag "--port") & not external; -2 "--port needs --external-world"; exit 1]
 PORT: $[count flagVal "--port"; "I"$flagVal "--port"; 5100i]
-if[(null PORT)|not PORT within 1 65535i; -2 "--port must be a port number (1-65535)"; exit 1]
+if[(null PORT)|not PORT within 0 65535i; -2 "--port must be a port number (1-65535), or 0 for any free one"; exit 1]
 / a brain nobody connects to leaves, so a world that dies while starting doesn't leave one behind
 CONNECT_TIMEOUT_S: $[count flagVal "--connect-timeout-s"; "I"$flagVal "--connect-timeout-s"; 120i]
 if[(null CONNECT_TIMEOUT_S)|CONNECT_TIMEOUT_S<0i; -2 "--connect-timeout-s must be 0 (wait for ever) or a number of seconds"; exit 1]
+if[(hasFlag "--internal-world") & fromTape|external; -2 "--internal-world is a source of senses already: choose one"; exit 1]
 internalWorld: not fromTape|external
+/ --time-stretch F: the world asks for F times as many moves in the same time as the brain's constants were found with
+/ (10 a second). Every window counted in moves grows by F, so it spans the same time; nothing else changes (viewer plan §10.3)
+TIME_STRETCH: $[hasFlag "--time-stretch"; "I"$flagVal "--time-stretch"; 1i]
+if[(null TIME_STRETCH)|TIME_STRETCH<1i; -2 "--time-stretch must be a positive integer"; exit 1]
+if[internalWorld & TIME_STRETCH>1i; -2 "--time-stretch needs senses from outside: the internal world has one step size"; exit 1]
 / Without the internal world its settings would silently do nothing, so they abort
 WORLD_FLAGS: ("--world";"--see-through";"--blink";"--mice";"--evasive";"--distractor";"--layout-every";"--mouse-step";"--field-size";
   "--wrap-world";"--walled-world";"--policy";"--relearn-schedule";"--viz-port";"--viz-delay-ms";"--shared-rng")
@@ -55,7 +61,8 @@ WORLD_STREAM: 611953i                         / the world's stream starts from t
 userSeed: $[count flagVal "--seed"; "I"$flagVal "--seed";
   fromTape; `int$tapeHead`seed;
   (0<count args) & not (first args) like "--*"; "I"$first args;
-  `int$.z.t]
+  1i|`int$.z.t]
+if[(null userSeed)|userSeed=0i; -2 "--seed must be a whole number other than 0 (q's random generator has no seed 0)"; exit 1]
 / Bars override
 MAX_BARS_ARG: $[count flagVal "--bars"; "I"$flagVal "--bars"; 0Ni]
 if[fromTape;
@@ -229,7 +236,7 @@ DEPTH_ON: DEPTH_ON~"on"
 DEPTH_GAMMA: $[count flagVal "--depth-gamma"; "F"$flagVal "--depth-gamma"; 1f]
 if[(null DEPTH_GAMMA)|DEPTH_GAMMA<0f; -2 "--depth-gamma must be a non-negative number"; exit 1]
 / 100 bars: weights change little in 100 bars; a measurement costs about 0.03 s at 9 central rows (6% of the run)
-DEPTH_UPDATE: $[count flagVal "--depth-update"; "I"$flagVal "--depth-update"; 100i]
+DEPTH_UPDATE: $[count flagVal "--depth-update"; "I"$flagVal "--depth-update"; 100i*TIME_STRETCH]
 if[(null DEPTH_UPDATE)|DEPTH_UPDATE<1i; -2 "--depth-update must be a positive integer (bars)"; exit 1]
 .brain.hebbEnabled: not noLearning
 outputDir: flagVal "--output-dir"

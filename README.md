@@ -4,19 +4,23 @@ A **q/kdb-x** neural simulation in which an artificial cat learns to hunt a mous
 
 The project also asks a research question about *how* rewards should be delivered (see [Research status](#research-status)).
 
-> **Goal:** the cat reliably learns to head towards the mouse, and then finds it when it can't see it. Progress (16 seeds × 20,000 decisions, the current defaults): mean move alignment with the mouse direction is **0.68** (0 is random, ~0.90 is the best possible), against 0.41 with the original rewards and wiring. Every seed learns, typically within ~540 decisions. 7 of 16 seeds reach alignment 0.7 by 10,000 decisions; the target is 14 of 16. See the [revival plan](plans/completed/REVIVAL_PLAN.md) §0 and §6.
+> **Goal:** the cat reliably learns to head towards the mouse, and then finds it when it can't see it.
 >
-> **Status (October 2026):** revived after a pause. A full audit found and fixed serious bugs and re-ran the project's main experiment under controlled conditions; the headline result in earlier versions of this README did not hold up. That revival is complete ([REVIVAL_PLAN.md](plans/completed/REVIVAL_PLAN.md)). The active work is [obstacles and a hidden mouse](plans/completed/OBSTACLES_PLAN.md); a 3D world and 3D brain is planned (branch `3d`).
+> **The first half works.** In the open field all 16 of 16 test brains learn to head for the mouse: mean alignment of the moves with the direction to it is **0.83** (0 is random, about 0.90 the best possible) over a run of 10,000 decisions, against 0.41 with the original rewards and wiring. **The second half doesn't yet:** the brain has no memory of a mouse it can't see, and with walls a simple scripted cat still beats it ([results](researchNotes/OBSTACLES_RESULTS.md)).
+>
+> **Status (December 2026):** the world has moved into a live game built in Godot, with q as only the brain; that work is on the branch `godot-world`. Next are rewards that follow the energy (branch `credit-trace`).
 
 ---
 
 ## What it does
 
-- **The world:** a 100×100 field that wraps around at the edges for both animals (`--walled-world` restores the original box for the cat).
-  - The mouse wanders randomly (2 units every 10 decisions).
+- **The world** is a live game, drawn and run by Godot. It never waits for the brain: a brain that thinks too slowly misses moments.
+  - A 100×100 field that wraps around at the edges.
+  - The mouse scurries about: it turns, sways, and runs faster as the cat comes closer.
   - The cat sees only *which of 8 directions* the mouse lies in (45° vision slices).
-  - The cat moves 5 or 10 units per decision in one of 8 compass directions.
+  - The cat moves in one of 8 directions, up to 50 small steps a second, 50 units a second in all.
   - A **catch** is when the cat's path passes within 2 units of the mouse. The mouse then respawns 30–45 units away.
+  - The original world, written in q, is still there as a fast baseline (`--internal-world`): 10 decisions a second of 5 units each, and a mouse that jumps 2 units once a second.
 - **The brains** (since November 2026; `--single-brain` restores the original single 6×12 brain):
   - Grids of **trinary** neurons (LOW/MEDIUM/HIGH = 0/1/2 energy units), all of the same kind.
   - **Sight brain** (3×12): vision lights up one cell of its top row.
@@ -35,7 +39,7 @@ The project also asks a research question about *how* rewards should be delivere
 
 - **Harder worlds** (opt-in): walls that block movement and sight (`--world pillars|wall|rooms|random`), vision that blinks off (`--blink`), an evasive mouse, several mice, a dog to avoid, and scripted comparison cats (`--policy random|greedy|reactive|persist|planner`; the planner follows the shortest path around walls).
 
-With the modular brain (the default), a cat averages about 79 catches per 1000 decisions over 20,000 decisions, statistically the same as the original single brain (85). When the mouse can hide, it does worse than a simple scripted cat, and its brain holds no memory of where the mouse was ([obstacles plan](plans/completed/OBSTACLES_PLAN.md) §6).
+In the open field the modular brain (the default) does as well as the original single one, and with walls it does much better. When the mouse can hide, it does worse than a simple scripted cat, and its brain holds no memory of where the mouse was ([obstacles plan](plans/completed/OBSTACLES_PLAN.md) §6).
 
 ---
 
@@ -74,13 +78,16 @@ Full numbers and caveats are in [REVIVAL_PLAN.md §6](plans/completed/REVIVAL_PL
 
 ## Quick start
 
-**Requires:** [kdb-x](https://kx.com) with `q` on your `PATH`. **Run everything from the repository root**, because scripts load modules by relative path.
+**Requires:** [kdb-x](https://kx.com) with `q` on your `PATH`, and [Godot](https://godotengine.org) 4.8 for the world. **Run everything from the repository root**, because scripts load modules by relative path.
 
 ```bash
-# One run: 20,000 decisions, seed 42; writes results/seed42/
+# One run in the Godot world, without a window, at 4 times normal speed (about 8 minutes), seed 42; writes results/seed42/
 q q/programs/cat_mouse.q --seed 42 --bars 20000 < /dev/null
 
-# Same, but stay in the q session afterwards to query the live log table
+# The same in the original q world: 20,000 decisions in about 20 seconds
+q q/programs/cat_mouse.q --internal-world --seed 42 --bars 20000 < /dev/null
+
+# Stay in the q session afterwards to query the live log table
 q q/programs/cat_mouse.q --seed 42 --bars 5000
 q) select avg pressure, max catches by 1000 xbar bar from simLog
 
@@ -99,7 +106,8 @@ q/tests/run_all.sh
 | Flag | Meaning |
 |---|---|
 | `--seed N` | Random seed (default: time of day) |
-| `--bars N` | Number of decisions to simulate (default 20000) |
+| `--bars N` | How long to run, in tenths of a second of the world's time (default 20000); in the q world, the number of decisions |
+| `--internal-world` | Use the original q world instead of the Godot one |
 | `--output-dir DIR` | Where outputs go (default `results/seed<N>/`) |
 | `--load-weights FILE` | Start from a brain saved by an earlier run (`weights_seed<N>.bin`) |
 | `--meta-only` / `--no-direct-rewards` | Turn off direct (tactical) rewards |
@@ -114,13 +122,26 @@ An unknown flag stops the run with an error, so a typo can't silently run the wr
 godot --path godot          # Godot 4.8; or open the project in the editor and press F5
 ```
 
-Press Start: the game launches the q brain, and the cat learns to hunt live. K takes the cat (steer with the arrow keys or WASD) and hands it back; meanwhile the brain watches without learning, or is paused, as you choose. Space pauses, `.` steps one tick, + and − change the speed, F leaves only the game on screen, Esc stops and saves. So far it has the open world only.
+Press Start: the game launches the q brain, and the cat learns to hunt live. K takes the cat (steer with the arrow keys or WASD) and hands it back; meanwhile the brain watches without learning, or is paused, as you choose. Space pauses, `.` steps one tick, + and − change the speed, F leaves only the game on screen, Esc stops and saves.
+
+B (or "Show the brain") puts the brain beside the game: every brain as a matrix with its input vector above and its output vector below, lit by where the energy has just been. The drop-down picks one brain, or all of them together; clicking a brain opens it too. M plays one thought in slow motion, step by step.
+
+The start panel also sets the world: walls (`pillars`, `wall`, `rooms`, `random`), a mouse that hides every few seconds, several mice, mice that run from the cat, and a dog that bites. A mouse the cat can't see is drawn as a ghost, with a mark where it was last seen.
 
 ```bash
-godot --headless --path godot -- --run-for 2000 --seed 1 --speed 16   # the same game without a window; exits 1 if it fails
+godot --path godot -- --replay results/godot/seed1                                  # watch a finished run again, move for move
+godot --path godot -- --replay results/godot/seed1 --compare results/godot/seed2    # two runs side by side
+```
+
+A replay has a timeline: click it to go anywhere, or jump to the next catch, hidden mouse or blocked move. Start a run with `--record-brain` (or tick it in the start panel) to have the brain in the replay too.
+
+```bash
+godot --headless --path godot -- --run-for 10000 --seed 1 --speed 4   # the same game without a window; exits 1 if it fails
 ```
 
 Every setting and its default is in `godot/game/settings.gd`. Logs and weights go to `results/godot/seed<seed>/`.
+
+R switches the brain view between what the brain does now, what it has learned, and what learning changed lately; a click on a cell opens its 64 synapses. The mouse wheel zooms, dragging looks around, and C follows the cat.
 
 ### Dashboards (live viewer and run comparison)
 
@@ -137,10 +158,13 @@ It starts the viewer process and the KX Dashboards server, prints the address, a
 | File | Contents |
 |---|---|
 | `summary.csv` | One row: seed, settings, total catches, move directionality, mean pressure |
-| `epoch_summary.csv` | Catches and move counts for each 2000-decision epoch |
-| `simulation_log.csv` | One row per decision: positions, vision slice, brain energy, action, catches, pressure |
+| `epoch_summary.csv` | Catches and move counts for each epoch (200 seconds of the world's time) |
+| `simulation_log.csv` | One row per tick of the game (50 a second), or per decision in the q world: positions, vision slice, brain energy, action, catches, pressure |
 | `brain_state.csv`, `meta_brain_state.csv`, `synapse_state.csv` | Final brain state |
 | `weights_seed<N>.bin` (+ `.bin#`) | Full saved state, for `--load-weights` |
+| `run.json`, `moves.csv` | Godot world only: every setting, the machine, and every move the world made. Enough to play the run again (`--replay`) |
+| `timing.csv`, `world_ticks.csv` | Godot world only: how fast the brain answered; the world at every tick |
+| `brain_frames.jsonl` | With `--record-brain`: what every brain held at every step |
 
 ### Multi-seed experiments
 
@@ -165,6 +189,7 @@ See [scripts/experiments/META_EXPERIMENT_README.md](scripts/experiments/META_EXP
 | Plans not yet completed | Each has its own branch, with the plan in `plans/current/`: `godot-world` (in progress: the world in a Godot game, also the viewer, with q as the brain), `credit-trace` (rewards that follow the energy), `vision` (richer vision), `parameters` (no hard-coded values), `metronome` (a clock-like internal input), `imitation` (learning from a person's moves), `evolution` (an evolutionary search over the setup), `cell-network` (a brain built from many small cells), `3d` (a 3D world and brain, and the substrate research it builds on) |
 | [REVIVAL_PLAN.md](plans/completed/REVIVAL_PLAN.md) | The completed revival: design intent, audit findings, fixes, every result so far |
 | [KX_DASHBOARDS_PLAN.md](plans/completed/KX_DASHBOARDS_PLAN.md) | The completed live viewer and the side-by-side run comparison |
+| [LATENCY_RESULTS.md](researchNotes/LATENCY_RESULTS.md) | What the brain can do per second, and how fast the world can go before the cat hunts worse |
 | [THEORY.md](researchNotes/THEORY.md) | The mathematics: the brain as a Markov chain, learning as a reinforced urn, memory and reward arithmetic, testable predictions |
 | [BAR_STRUCTURE.md](researchNotes/BAR_STRUCTURE.md) | What happens in one decision cycle ("bar"), step by step, including every reward |
 | [CROSS_FLOW_ARCHITECTURE.md](researchNotes/CROSS_FLOW_ARCHITECTURE.md) | The brain's four input/output edges and the pressure mechanisms (mostly inactive in practice) |

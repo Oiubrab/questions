@@ -80,7 +80,24 @@ The brain never receives positions. The world-truth values are there because tod
 
 **World → brain, when a person takes the cat or hands it back** (`--takeover watching`, plan D11): `{"t":"learning","v":1,"on":false}`. With learning off the brain still senses, thinks and sends moves (the world draws them and doesn't apply them), its weights stand still, and those bars leave no routes in the history buffer. While a person drives, the world sends no `ate` or `judged`: the moves weren't the brain's. The food still counts in the body's `satiety`.
 
-**Viewer and control** (later tasks): `frame` (brain state, plan §5.2), `get` / `reply` (one cell's synapses, the route map).
+**World → brain, when someone opens or closes the brain view** (plan G4.1): `{"t":"watch","v":1,"on":true,"every":50}`. It starts and stops the `state` messages below, and `routes` every `every` bars (0: only when asked). `{"t":"look","v":1,"part":0,"cell":17}` (plan G5.1) asks for one cell's synapses: `part` 0 is the primary brain, 1 the reward brain, -1 none; `cell` counts row after row. Neither is one of the senses: they never reach the brain's own code or the sense tape.
+
+**Brain → world, one a bar while watched** (`state`, sent right after the bar's `move`; [watch.q](../q/modules/brain/watch.q)). Everything in it is a copy of a value the brain had already worked out, so a watched brain learns exactly what an unwatched one does (`test_socket.q`). A grid is a string of digits, one a cell, row after row; an array holds one entry a step.
+
+| Field | What |
+|---|---|
+| `bar`, `out`, `rewardOut`, `slot`, `scope`, `magnitude` | The bar, the central brain's 8 outputs, the reward brain's 5, the winning slot, and what the reward brain asked for (bars back, strength) |
+| `energy`, `into` | The stacked primary brain after each step: units in each cell (0–2), and the direction each unit came in by (1–8, 0 for none) |
+| `reward`, `rewardInto` | The same for the reward brain |
+| `sightLeft`, `touchLeft`, `centralLeft`, `rewardLeft` | What left each brain in each step, by output slot |
+| `lost` | Units lost so far in the bar because the central cell they entered was full |
+| `sight`, `touch`, `satiety` | The input vectors as they entered |
+| `used`, `rewardUsed` | The synapses used in the bar, as indices: `cell × 64 + inDir × 8 + outDir`, directions in the brain's own order |
+| `lessons` | What learning did since the last message: `[kind, count]` pairs (`reinforce`, `punish`, `strategic`, `catch`) |
+
+The brain's `hello` describes the drawing it needs in `grid`: where the inputs and outputs sit (`inOff inLen outOff outLen`), the reward brain's size (`rewardRows rewardCols`) and where its energy enters (`rewardEntry`, `rewardRow`).
+
+**Brain → world, what it has learned** (`routes`, plan G5.1): when watching starts, every `every` bars, in answer to `look`, and once more when the run stops. `share` holds, for every primary cell, the share of its energy that its weights would send each of the 8 ways, whichever way it came in and before ways that lead nowhere are left out (whole ten-thousandths, cell after cell); `level` the mean log of each cell's 64 weights (whole thousandths); `rewardShare` and `rewardLevel` the same for the reward brain; `part`, `cell` and `synapses` the 64 weights of the cell last asked for (8 incoming × 8 outgoing directions).
 
 **In q** (G1.2, G1.3): `.wire` ([wire.q](../q/modules/brain/wire.q)) encodes and decodes the messages, giving every field the schema's type; floats go out with 17 digits, so they arrive exact. [socket_loop.q](../q/programs/cat_mouse/socket_loop.q) (`--external-world --port N`) serves them, on this machine only.
 

@@ -25,6 +25,11 @@
 / Updated 2026-12-24 (viewer plan G1.2): world and brain draw from random streams of their own (q/modules/brain/rng.q), so a
 / brain replayed from its senses draws what it drew beside its world. Verified first: with --shared-rng the new code is
 / byte-identical to the old on 24 configurations (every output file), and gives all three previous digests below.
+/ Since 2026-12-24 (viewer plan G2.1) the default brain's digest comes from a sense tape, q/tests/fixtures/golden_seed42.tape:
+/ 300 bars of seed 42 recorded in the q world. No world is needed, so it still holds when the q world is retired. The same
+/ digest from the live q world is checked beside it, as long as that world is there. A tape's senses are fixed: when the brain
+/ changes by design, only the digest changes. To record it again (only if the messages change):
+/   q q/programs/cat_mouse.q --internal-world --seed 42 --bars 300 --record-senses q/tests/fixtures/golden_seed42.tape < /dev/null
 / Run from repo root: q q/tests/test_golden.q
 
 \l q/tests/harness.q
@@ -48,8 +53,10 @@ md5Path: hsym `$dir,"state.md5";
 md5Output: system "md5sum ",dir,"state.serialized";
 .t.ok["md5sum produced output";count md5Output];
 digest: 32#first md5Output;
-.t.eq["seed 42 300-bar final state matches golden MD5";digest;"4fc15a8a2e3a772da234b113420b8656"];
+GOLDEN: "4fc15a8a2e3a772da234b113420b8656"
+.t.eq["seed 42 300-bar final state matches golden MD5";digest;GOLDEN];
 system "rm -rf ",dir;
+.t.eq["the same brain on the recorded senses, with no world: the same MD5";digestOf "--senses-from q/tests/fixtures/golden_seed42.tape";GOLDEN];
 / The default before the streams were split
 .t.eq["--shared-rng reproduces the previous default's golden MD5";digestOf "--shared-rng";"ffbee86cc7c467840d7962df191bd156"];
 / The pre-2026-12-13 default (Phase R), restored by --depth-scaling off

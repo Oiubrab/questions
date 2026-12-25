@@ -22,8 +22,10 @@ near:{[name;got;want;tol] report[name;all tol>abs got-want;"got ",(.Q.s1 got),",
 / Boolean condition
 ok:{[name;cond] report[name;all cond;""]}
 
-/ Run q/programs/cat_mouse.q with the given flag string (output discarded), for tests that check what a run writes
-run:{[a] system "env q q/programs/cat_mouse.q ",a," < /dev/null > /dev/null 2>&1"}
+/ Run q/programs/cat_mouse.q with the given flag string (output discarded), for tests that check what a run writes.
+/ In the q world, unless the flags name another source of senses (the default, Godot, has tests of its own: godot/tests/)
+run:{[a] w: $[any 0<count each a ss/: ("--senses-from";"--external-world"); ""; "--internal-world "];
+  system "env q q/programs/cat_mouse.q ",w,a," < /dev/null > /dev/null 2>&1"}
 
 done:{[]
   -1 (string .t.passes)," passed, ",(string .t.fails)," failed";

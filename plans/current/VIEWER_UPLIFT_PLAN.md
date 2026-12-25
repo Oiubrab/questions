@@ -1,6 +1,6 @@
 # Plan: the world in Godot, the brain in q (viewer uplift)
 
-**Status (2026-12-24):** in progress, on branch `godot-world`. The world moves into a 2D game built in Godot; the q process becomes only a brain that meets the world through senses and moves; the viewer is that game; rewards don't change (D1). The Godot world becomes the default as soon as it runs. Decisions D1, D2, D6–D9 answered (§9); D3–D5 before G3. G0 and G1 are done: q runs as a brain alone, from a sense tape or over a WebSocket. The open world is live and playable (G2.1 and G2.7, each done but for what waits on G2.6's logs). Next: G2.6 for the open world (logs in today's formats, run scripts), which makes the Godot world the default.
+**Status (2026-12-25):** all tasks that don't need the user are done, on branch `godot-world`. The world is a live 2D game in Godot and the default; the q process is only a brain that meets it through senses and moves; the viewer is that game; rewards didn't change (D1). The same brain learns the same in both worlds (G3, §10.4), and it keeps up until the world runs about 8 times faster than normal (G7, §10.6). **Waiting for the user:** a look at the brain drawing (G4.3), the q world's and the old dashboards' fate (D3, G6.1), the parity criterion (D4), 16 directions (D13, G2.9), and a second machine if there is one (G7.4).
 
 **Why it exists.**
 - The user (2026-11-03) on today's dashboards: "way too simplistic. It needs a massive uplift. … the cat and the mouse and everything else is just a dot. … I can't even see input or output factors here."
@@ -216,41 +216,43 @@ A **recording** is the world's own record of a run (positions, walls, events) pl
 - [x] **G1.3** External world: the brain serves WebSocket and takes its senses from outside instead of the internal world (the port a flag with a documented default). Until G2.1 runs, the internal world is still the default; from G2.1 on it is the baseline `--internal-world`. *Accept:* a q test client that plays back a tape over the socket gives the same result as G1.2. *(2026-12-24: done. `socket_loop.q` (`--external-world --port N`, default 5100), `q/programs/godot/tape_client.q`, `test_socket.q`: byte-identical to the tape replay and to the original run)*
 
 ### G2 — The world in Godot
-- [~] **G2.1** *(2026-12-24: the world, its settings and its tests run; making it the default waits for G2.6's logs, which the analysis programs and run scripts read.)* Open world: wrapped field, the cat's body, the mouse's random step, catch test, respawn ring, seeded RNG, settings for every constant. Godot tests for geometry (ported from `test_geometry.q`). **When it runs, the Godot world becomes the default** for the open world (decision of 2026-12-13): `cat_mouse.q` and the run scripts start Godot, the internal q world becomes the baseline `--internal-world`, the golden test moves to a sense tape, and the revival plan's §2 records the principle. The obstacle worlds follow as each of G2.2–G2.5 runs.
-- [ ] **G2.2** Obstacle worlds: walls and layouts (`pillars wall rooms random`), line of sight, see-through, whiskers, blocked moves, clear spawns, layout redraws. Godot tests ported from `test_world.q`.
-- [ ] **G2.3** Blink and hidden mouse, the dog, several mice, the evasive mouse.
-- [ ] **G2.4** Controllers: the q brain, the scripted policies (`random greedy reactive persist planner`) and the keyboard.
-- [ ] **G2.5** Re-learning worlds: the schedule, eye and leg rotations, the FLEE goal; per-switch metrics.
-- [~] **G2.7** *(2026-12-24: everything but "writes the logs of G2.6".)* The game shell (§0): open the project (`godot --path godot`, or F5 in the editor), and Start launches the q brain (`env q …`, its flags from a settings panel and from the command line) and connects; Stop and closing the window end both cleanly. Cat and mouse sprites, live. The take-over key and arrow keys (G2.4's keyboard controller), with the brain paused or watching as `--takeover` says (D11). `--headless --run-for B|--run-for-s T` runs the same scene for a set time and exits 0 on a clean run, 1 otherwise. *Accept:* from a fresh checkout, opening the project and pressing Start shows the cat hunting live with no other command; the take-over key gives the cat to the arrow keys and back, marked in the logs as an intervention; `--run-for 2000` headless writes the logs of G2.6 and exits 0; a brain that fails to start is reported on screen and in the exit status.
-- [ ] **G2.6** Headless runner and logs: `simulation_log.csv`, `world_log.csv` and the relearn metrics in today's formats, plus a timing log (§4.1) and the world tape (§4.2); `--lockstep` for the baseline; `run_trials.sh`, `world_experiment.sh` and `relearn_experiment.sh` start Godot + q per seed and record the machine. *Accept (tapes):* a real-time run replayed from its world tape and sense tape gives identical logs on both sides. *Accept (G2):* the ported tests pass; for each scripted policy, which needs no brain, Godot and the q internal world give matching catch rates within noise over 16 seeds in every world; the analysis programs run unchanged on Godot runs.
+- [x] **G2.1** *(2026-12-24)* Open world: wrapped field, the cat's body, the mouse's random step, catch test, respawn ring, seeded RNG, settings for every constant. Godot tests for geometry (ported from `test_geometry.q`). **When it runs, the Godot world becomes the default** for the open world (decision of 2026-12-13): `cat_mouse.q` and the run scripts start Godot, the internal q world becomes the baseline `--internal-world`, the golden test moves to a sense tape, and the revival plan's §2 records the principle. The obstacle worlds follow as each of G2.2–G2.5 runs.
+- [x] **G2.2** *(2026-12-24; scripted cats hunt equally well in both worlds, §10.4)* Obstacle worlds: walls and layouts (`pillars wall rooms random`), line of sight, see-through, whiskers, blocked moves, clear spawns, layout redraws. Godot tests ported from `test_world.q`.
+- [x] **G2.3** *(2026-12-24; §10.4)* Blink and hidden mouse, the dog, several mice, the evasive mouse.
+- [x] **G2.4** *(2026-12-24; §10.4)* Controllers: the q brain, the scripted policies (`random greedy reactive persist planner`) and the keyboard.
+- [x] **G2.5** *(2026-12-24; per-switch metrics in the old bars, whatever the tick rate)* Re-learning worlds: the schedule, eye and leg rotations, the FLEE goal; per-switch metrics.
+- [x] **G2.7** *(2026-12-24)* The game shell (§0): open the project (`godot --path godot`, or F5 in the editor), and Start launches the q brain (`env q …`, its flags from a settings panel and from the command line) and connects; Stop and closing the window end both cleanly. Cat and mouse sprites, live. The take-over key and arrow keys (G2.4's keyboard controller), with the brain paused or watching as `--takeover` says (D11). `--headless --run-for B|--run-for-s T` runs the same scene for a set time and exits 0 on a clean run, 1 otherwise. *Accept:* from a fresh checkout, opening the project and pressing Start shows the cat hunting live with no other command; the take-over key gives the cat to the arrow keys and back, marked in the logs as an intervention; `--run-for 2000` headless writes the logs of G2.6 and exits 0; a brain that fails to start is reported on screen and in the exit status.
+- [x] **G2.8** *(2026-12-24)* Fine steps (user, 2026-12-24; D12): the cat moves 1 unit 50 times a second instead of 5 units 10 times, at the same speed, and a diagonal is as long as a straight move. World settings are in seconds, so the tick rate alone sets the grain. The brain's formulas don't change; its time axis is stretched (`--time-stretch F`, moves per reference move, here 5). Design and predictions: §10.3. *Accept:* at F = 1 the brain is byte-identical, and the old world comes back with settings; the arms of §10.3 are run and reported against the predictions; at speed 1 in real time the cat stands still in under 5% of ticks.
+- [ ] **G2.9** More directions (user, 2026-12-24; D13, open): 16 outputs, which need 16 vision slices to be worth having, and so a wider brain. Measured by itself, after G2.8.
+- [x] **G2.6** *(2026-12-25; command-line runs default to speed 4, see §10.6)* Headless runner and logs: `simulation_log.csv`, `world_log.csv` and the relearn metrics in today's formats, plus a timing log (§4.1) and the world tape (§4.2); `--lockstep` for the baseline; `run_trials.sh`, `world_experiment.sh` and `relearn_experiment.sh` start Godot + q per seed and record the machine. *Accept (tapes):* a real-time run replayed from its world tape and sense tape gives identical logs on both sides. *Accept (G2):* the ported tests pass; for each scripted policy, which needs no brain, Godot and the q internal world give matching catch rates within noise over 16 seeds in every world; the analysis programs run unchanged on Godot runs.
 
 ### G3 — Parity: measured, not a gate
-- [ ] **G3.1** Predictions written here before any run: arms, measures, seeds (fresh, the next unused block at the time) and the pass criterion (decision D4).
-- [ ] **G3.2** Paired experiment: default brain, the Godot world (the default) against the baseline `--internal-world`, **in lockstep** (so the port is measured apart from latency), in the open world (alignment, catches, seeds ≥ 0.7) and in pillars, rooms and blink (`world_report.q` measures). *Accept:* the criterion of D4 is met; results in §10 and a note in OBSTACLES_RESULTS or a new results note.
-- [ ] **G3.3** If the worlds differ beyond D4's margin, find why (G0.1's inventory is the checklist) and fix the Godot world; the Godot world stays the default throughout. Real time becomes the default as soon as G2.6 runs (its effect against lockstep is G7's first result).
+- [x] **G3.1** *(2026-12-24, §10.4; D4 is still the user's to confirm, so results are read against its recommendation)* Predictions written here before any run: arms, measures, seeds (fresh, the next unused block at the time) and the pass criterion (decision D4).
+- [x] **G3.2** *(2026-12-25, §10.4: D4's recommendation is met in all four worlds)* Paired experiment: default brain, the Godot world (the default) against the baseline `--internal-world`, **in lockstep** (so the port is measured apart from latency), in the open world (alignment, catches, seeds ≥ 0.7) and in pillars, rooms and blink (`world_report.q` measures). *Accept:* the criterion of D4 is met; results in §10 and a note in OBSTACLES_RESULTS or a new results note.
+- [x] **G3.3** *(2026-12-25, §10.4: no difference left to explain)* If the worlds differ beyond D4's margin, find why (G0.1's inventory is the checklist) and fix the Godot world; the Godot world stays the default throughout. Real time becomes the default as soon as G2.6 runs (its effect against lockstep is G7's first result).
 
 ### G4 — The viewer (first release)
-- [ ] **G4.1** Brain-state stream (§5.2) from q, opt-in, versioned. *Accept:* `test_viz.q`: stream off and on give byte-identical brain results; a dead viewer is tolerated.
-- [ ] **G4.2** World view (§5.1): sprites, trails, wrap ghosts, vision wedge, line of sight, whiskers, hidden ghost and last-seen marker, event flashes, camera.
-- [ ] **G4.3** Brain view: modules, wiring arrows, cells with fill, flow arrows and glow, step animation, transfers and losses, single-brain and taller central layouts. *Accept:* the energy drawn per brain equals the frame's sums every step, and units are conserved on screen as `test_conservation.q` asserts in code; the user judges the brain drawing and the step filmstrip readable on a live run (G0.3 could only show a still).
-- [ ] **G4.4** Senses and motor panel: sight compass, whiskers and blocked direction, satiety gauge, reward-brain outputs and their entry, outputter bars, the move against the true direction.
-- [ ] **G4.5** Numbers, timeline and controls: play, pause, one step, one bar, speed; the full and focus views (key F, §5.1). World speed control, and the timing measures of §4.1 live on screen (reaction time, ticks per bar, idle ticks, dropped snapshots). *Accept:* the on-screen timing measures equal the timing log; at the default speed on this machine, with the brain-state stream on and off, the idle-tick share recorded here. *Accept (G4):* on a `rooms --blink 20:20` run, an automated Godot test checks the drawn values against the logs and frames for a set of bars.
+- [x] **G4.1** *(2026-12-24; the test is in `test_socket.q`, since the stream goes over the socket)* Brain-state stream (§5.2) from q, opt-in, versioned. *Accept:* `test_viz.q`: stream off and on give byte-identical brain results; a dead viewer is tolerated.
+- [x] **G4.2** *(2026-12-24)* World view (§5.1): sprites, trails, wrap ghosts, vision wedge, line of sight, whiskers, hidden ghost and last-seen marker, event flashes, camera.
+- [~] **G4.3** *(2026-12-24: built and tested; waits for the user's judgement of the drawing on a live run.)* Brain view: modules, wiring arrows, cells with fill, flow arrows and glow, step animation, transfers and losses, single-brain and taller central layouts. *Accept:* the energy drawn per brain equals the frame's sums every step, and units are conserved on screen as `test_conservation.q` asserts in code; the user judges the brain drawing and the step filmstrip readable on a live run (G0.3 could only show a still).
+- [x] **G4.4** *(2026-12-24)* Senses and motor panel: sight compass, whiskers and blocked direction, satiety gauge, reward-brain outputs and their entry, outputter bars, the move against the true direction.
+- [x] **G4.5** *(2026-12-25: at normal speed the cat stands still 0.28% of the time with the brain view on, 0.24% with it off)* Numbers, timeline and controls: play, pause, one step, one bar, speed; the full and focus views (key F, §5.1). World speed control, and the timing measures of §4.1 live on screen (reaction time, ticks per bar, idle ticks, dropped snapshots). *Accept:* the on-screen timing measures equal the timing log; at the default speed on this machine, with the brain-state stream on and off, the idle-tick share recorded here. *Accept (G4):* on a `rooms --blink 20:20` run, an automated Godot test checks the drawn values against the logs and frames for a set of bars.
 
 ### G5 — Learning view, recording, compare
-- [ ] **G5.1** Routes used, reward events, live route map, change in log-weight; click a cell for its synapses. *Accept:* the live route map equals `.viz.routesFrom` on the saved weights at the end.
-- [ ] **G5.2** Recording, replay with scrubbing and jumps (next hidden episode, catch, blocked run, switch). *Accept:* scrubbing to bar b shows exactly recorded frame b.
-- [ ] **G5.3** Compare: two recordings side by side, synchronised by bar.
+- [x] **G5.1** *(2026-12-24; checked in `test_socket.q` and `run_sim_tests.gd`)* Routes used, reward events, live route map, change in log-weight; click a cell for its synapses. *Accept:* the live route map equals `.viz.routesFrom` on the saved weights at the end.
+- [x] **G5.2** *(2026-12-24; `going_back` in `run_sim_tests.gd`)* Recording, replay with scrubbing and jumps (next hidden episode, catch, blocked run, switch). *Accept:* scrubbing to bar b shows exactly recorded frame b.
+- [x] **G5.3** *(2026-12-24)* Compare: two recordings side by side, synchronised by bar.
 
 ### G7 — Latency: what the brain can do per second
-- [ ] **G7.1** Predictions written here before any run: arms, measures (§4.1 and the usual alignment and catches), seeds, and what counts as a real effect.
-- [ ] **G7.2** Speed sweep: the default brain at several world speeds (ticks per bar from well above 1 to below 1), with lockstep as the control, 16 seeds each, open world and one obstacle world. *Accept:* alignment, catches, idle ticks and reward delay as a curve against ticks per bar, with confidence intervals; the speed at which hunting degrades named; results in §10.
-- [ ] **G7.3** Time per information: decisions per second and the information carried from the vision input to the move per second, against world speed and brain size (`--central-rows` 3, 6, 9). *Accept:* a results note with the curves and the machine.
+- [x] **G7.1** *(2026-12-24, §10.5)* Predictions written here before any run: arms, measures (§4.1 and the usual alignment and catches), seeds, and what counts as a real effect.
+- [x] **G7.2** *(2026-12-25, researchNotes/LATENCY_RESULTS.md: hunting is within 10% of lockstep up to speed 8 and halves at 16)* Speed sweep: the default brain at several world speeds (ticks per bar from well above 1 to below 1), with lockstep as the control, 16 seeds each, open world and one obstacle world. *Accept:* alignment, catches, idle ticks and reward delay as a curve against ticks per bar, with confidence intervals; the speed at which hunting degrades named; results in §10.
+- [x] **G7.3** *(2026-12-25, researchNotes/LATENCY_RESULTS.md)* Time per information: decisions per second and the information carried from the vision input to the move per second, against world speed and brain size (`--central-rows` 3, 6, 9). *Accept:* a results note with the curves and the machine.
 - [ ] **G7.4** The same sweep on a second machine, if one is available, to check that ticks per bar, not the machine, explains the curve.
 
 ### G6 — Retire and document
 - [ ] **G6.1** Retire the q world code (D3) and the KX Dashboards viewer (`dashboards/`, `q/modules/viz/viz.q`'s old frames, `viz_server.q`), once the Godot viewer covers what they showed.
-- [ ] **G6.2** README, CLAUDE.md (commands, flags, architecture, layout), PROJECT_STRUCTURE and BAR_STRUCTURE updated; the obstacles plan's I.5 marked ready to watch.
-- [ ] **G6.3** Visual design pass: palette (legible, colour-blind safe), typography, legends, an on-screen key.
+- [x] **G6.2** *(2026-12-25; what G6.1 removes will need its own edits)* README, CLAUDE.md (commands, flags, architecture, layout), PROJECT_STRUCTURE and BAR_STRUCTURE updated; the obstacles plan's I.5 marked ready to watch.
+- [x] **G6.3** *(2026-12-24)* Visual design pass: palette (legible, colour-blind safe), typography, legends, an on-screen key.
 
 ## 7. Order and size
 
@@ -280,6 +282,11 @@ The game shell (G2.7) is built with G2.1, so the open world is playable live (wi
 4. **D4 — The parity criterion.** **Recommendation:** on fresh seeds, the paired difference (Godot − q world, same brain and rewards) in open-world alignment and catches, and in the pillars, rooms and blink measures, has a 95% CI that includes 0 and a point estimate within ±10%; and the open world keeps the share of seeds ≥ 0.7 that the q world has.
 5. **D5 — Watch early?** Build the viewer only after parity (G4 after G3), or start it against the internal world while the port goes on. **Recommendation: after parity**, unless you want to watch sooner.
 
+
+6. **D13 — 16 directions?** After G2.8 the paths may be smooth enough with 8. 16 outputs and 16 vision slices make a wider brain that starts from scratch, and every earlier result is for 8. **Recommendation:** decide after watching G2.8.
+
+**Answered (2026-12-24):**
+- **D12 — Fine steps, and what happens to the brain's time windows.** The user: the cat's movements "are very robotic … we need to really decrease the step size". Shown that the learning windows count moves: "the rewards aren't changing here. It's just the time delta … like in mathematics where you expand or squeeze your Cartesian plane. The formula itself isn't changing." So the windows stretch with the step, the formulas stay, and D1 stands. This supersedes D6 (one tick per old bar).
 
 **Answered (2026-12-13):**
 - **D11 — The brain while a person has the cat: (a) and (b) both,** as a setting (`--takeover paused|watching`, default `watching`, which is what the plan recommended). Paused: no senses, no learning. Watching: senses and thinking go on, the brain's move is drawn as a ghost arrow and not applied, learning off for those bars. Either way a person's play never changes the weights. **(c), learning from the person's moves, is its own plan** (`IMITATION_PLAN.md` (branch `imitation`)): the user isn't sure how a person's control could be given to the brain as something to learn from, and suspects that is why imitation came late in the evolution of brains.
@@ -342,6 +349,157 @@ Same machine as §10.1, CPU governor `powersave`, one run each, bars 201 on; the
 - **The cause is the CPU's power saving, not the socket or the code:** a core that rests between bars slows down, and each bar then starts on a slow core. §10.1's stand-in brain replayed batch times by busy-waiting, so it couldn't show this.
 - **With a real Godot process** (the spike world, dummy senses, 40 ticks a second, 1,200 ticks): brain median 4.5 ms, p99 28 ms, idle ticks 1.9%, reaction 1 tick (maximum 3); at 9 central rows 9.0 ms, p99 53 ms, idle ticks 2.1%. So the 25 ms tick is still met at the median, with about 5× headroom rather than §10.1's 16×.
 - **For G7:** record the CPU governor with the machine, and compare world speeds knowing that a busier brain runs on a faster core.
+
+### 10.3 G2.8: fine steps — design and predictions (2026-12-24, written before any run)
+
+**Measured first** (saved runs: 16 seeds, organic mouse, ticks 3,001–6,000): 98% of moves are one unit of output, and in 97% exactly one slot fires, so the cat has 8 moves of one size: 5 units straight, 7.07 diagonally, ten a second. Between moves it goes straight on in 45%, turns 45° in 17%, 90° in 30%, and more in 8%.
+
+**The stretch.** With F times as many moves in the same world time, every quantity must keep its meaning per second or per route use:
+
+| Quantity | Now | Stretched by F | Why |
+|---|---|---|---|
+| Direct reward, punishment, Hebb, weight decay, the reward brain's reward | per move | unchanged | they balance one another per use of a route, and that balance stays |
+| Rate window (strategic gate: 3 catches in it) | 200 moves | × F | the same seconds |
+| Strategic lookback; how often it is applied | 20–100 moves; every move | × F; every F-th move | each use of a route is reinforced exactly as many times as before |
+| History buffer | 100 moves | × F | it holds the lookback |
+| Catch boost's reach | 20 moves | × F | the same path to the mouse; there are F times fewer catches per move, so the boost per use is the same |
+| Adaptive threshold's progress interval; momentum streak; Phase D's re-measurement | 50; 1–4; 100 moves | × F | the same seconds |
+| Derived constants (steps per bar, punish calls, Hebb, decay) | from the brain and 0.1265 catches per move | unchanged | their formulas use catches × window, where F cancels |
+| Satiety, the mouse, the cat's speed | world | in seconds | D9 |
+
+So learning per move is the same, and learning per second is F times faster. What does change: neighbouring moves see nearly the same thing, so five lessons in a row are almost one lesson five times over (noisier weights); a catch needs a finer approach, because a 5-unit stride swept over mice that a 1-unit stride must reach; diagonals lose their 41% speed bonus.
+
+**Arms** (lockstep, seeds 1–16, 600 s of world time each, measured over the last 300 s): **A** today's steps (10 a second, long diagonals); **A′** the same with even diagonals; **B** fine steps, stretched; **C** fine steps, windows not stretched. Greedy (no brain) in A, A′ and B as the ceiling.
+
+**Predictions.**
+1. Alignment in B is at least 0.80, and within 0.05 of A′. All but at most one seed reach 0.7.
+2. Catches per minute fall from A to B by 10–30%, mostly in the greedy ceiling too; B's share of its ceiling is within 10 points of A's.
+3. C aims worse than B, and more of its seeds fail, because the strategic gate rarely opens early on.
+4. The path is smoother: its sideways swing (root mean square distance from the straight line across each second of travel without a catch) falls by at least 40% from A to B.
+5. The brain's median time per move stays under 3 ms, and the F-th moves with strategic reinforcement under 10 ms.
+
+**Results** (2026-12-24; 16 seeds an arm, last 300 of 600 s; mean over seeds):
+
+| Arm | Alignment (seeds ≥ 0.7) | Catches a minute: first / last 300 s | Greedy ceiling, last 300 s | Swing over a second, units (greedy) |
+|---|---|---|---|---|
+| A: today's steps, long diagonals | 0.874 (16/16) | 46.7 / 62.2 | 81.5 | 4.75 (2.19) |
+| A′: today's steps, even diagonals | 0.865 (16/16) | 31.9 / 43.7 | 67.4 | 3.83 (2.50) |
+| **B: fine steps, stretched** | **0.871 (16/16)** | **42.7 / 44.5** | 66.6 | 3.77 (2.29) |
+| C: fine steps, windows not stretched | 0.773 (15/16) | 26.5 / 34.7 | as B | 3.45 |
+
+1. **Held.** Alignment 0.871; B − A′ = +0.005 (95% CI −0.005 to +0.016); 16/16.
+2. **Held, narrowly.** Catches fall 28% from A to B, and B's share of its ceiling is 67% against A's 76%. The cause is the even diagonals, which take away the cat's 41% extra diagonal speed (A′ − A = −18.5 a minute, CI −22.5 to −14.5), not the fine steps (B − A′ = +0.8, CI −2.3 to +4.0).
+3. **Held.** Without the stretch the brain aims worse: B − C = +0.098 (CI +0.063 to +0.133), and +9.8 catches a minute (CI +4.8 to +14.9).
+4. **Failed.** The swing across a second falls by 21% from A to B, not 40%, and the fine steps add nothing to what even diagonals give (B − A′ = −0.06, CI −0.28 to +0.16). The strides are five times finer, which is what the eye sees, but over a second the cat still wanders about 3.8 units off its line, against 2.3 for the greedy cat. What remains is wrong picks and the 45° grain of sight and moves: evidence for D13.
+5. **Held.** 0.8 ms a move at the median, 1.0 ms on every fifth. In real time, one run each: at speed 1 the cat stands still in 1.4% of ticks, at speed 4 in 5.2%.
+
+Not predicted: B learns faster in world time (42.7 against 31.9 catches a minute in the first 300 s), as five times more lessons a second should give.
+
+### 10.4 G3: is the Godot world the q world? — design and predictions (2026-12-24, written before any run)
+
+**Question.** Does the same brain with the same rewards learn the same in the Godot world as in the q world it was ported from? Only the port is tested here. Latency is G7's subject, and the finer steps and organic mouse were measured in §10.3 and §11, so all three are switched off.
+
+**Arms**, paired by seed (the same seed gives the same starting weights; the worlds' own random numbers differ):
+- *q:* `--internal-world`.
+- *Godot:* `--tick-rate 10 --even-steps false --mouse-moves jumps --lockstep --speed 0`.
+
+**Worlds:** open, `--world pillars`, `--world rooms`, `--blink 20:20`. **Seeds** 81–96 (fresh; 65–80 are kept for the credit-trace plan), 10,000 bars, the default brain. Script: `scripts/experiments/godot_parity.sh`.
+
+**Measures:** mean alignment, catches, and in the open world the seeds whose last 2,000 bars reach alignment 0.7; `world_report.q` for the hidden-mouse measures.
+
+**Criterion:** D4 is still open. The results are reported against its recommendation (95% CI of the paired difference includes 0, point estimate within ±10%, no fewer seeds at 0.7).
+
+**Predictions:**
+1. *Open world:* alignment differs by less than 0.03 and catches by less than 8%, both CIs include 0, and the two worlds have the same number of seeds at 0.7, give or take one.
+2. *Pillars, rooms, blink:* the CIs include 0. Runs there differ from seed to seed by about half their mean, so with 16 seeds the CI on catches will be some ±25% wide, and at least one of the three point estimates may well fall outside ±10% by chance alone.
+3. *Scripted cats* (G2's acceptance, no brain, ten worlds): differences scatter like noise, with a standard deviation of about 1 standard error.
+
+**Result for prediction 3** (2026-12-24, `world_parity.sh 16`, 1,500 bars, seeds 1–16, all 50 pairs of world and script). Catches: 3 of 50 differences are beyond 2 standard errors (about 2.5 expected), the largest 2.9. Over all measures (catches, alignment, time in sight, blocked moves, bites) the 165 z scores have mean 0.03 and standard deviation 1.17, with 14 beyond 2 (7.5 expected). They aren't 165 independent ones: a script that ignores the dog gives the same run with and without it, for instance.
+
+**Follow-up, fixed before running it:** the pairs with an outlier, on 32 fresh seeds (17–48): open and pillars with `planner`, open, blink and mice with `reactive`, rooms with `persist`, mice and wall with `random`. A difference is real if the same measure comes back with the same sign and |z| > 2. For no real difference, the expected number is about 0.2.
+
+**Follow-up result:** no difference in catches came back (all eight |z| < 1.4). One other measure did, so by the rule above it counted as real: in `wall` with `random`, the mouse was in sight more often in Godot (z +2.8, then +2.6). Looking into it:
+- A random cat catches about 2 mice in such a run and the jumping mouse stays near where it started, so a run is close to one draw of a starting place, and 48 runs are few.
+- Measured again on many more starts, all fresh (2,000 in Godot, 320 in q): in sight 77.5% ± 0.3 and 77.2% ± 0.7 of the time, 1.92 ± 0.03 and 1.93 ± 0.08 catches a run. **The difference was chance.**
+- The search found one true difference, which is left as it is: where the centre of the field is inside a wall (`wall`, and some `random` layouts), q moves the mouse out but leaves the cat 30–45 units from the *centre*; Godot starts it 30–45 units from the *mouse*, as the rule says. It matters for the first moves of a run only.
+
+**Conclusion:** the scripted cats hunt equally well in both worlds, in all ten. G2's acceptance for the worlds is met.
+
+**Results, the brain in both worlds** (2026-12-24, seeds 81–96, 10,000 bars; paired differences Godot − q with 95% CIs):
+
+| World | Catches a run: q / Godot | Difference in catches | Alignment: q / Godot | Difference in alignment |
+|---|---|---|---|---|
+| Open | 1,110 / 1,101 | −9 (−78 to +54), −0.8% | 0.838 / 0.830 | −0.008 (−0.030 to +0.011) |
+| Pillars | 156 / 121 | **−35 (−65 to −6), −23%** | 0.447 / 0.398 | −0.049 (−0.120 to +0.019) |
+| Rooms | 30.1 / 36.5 | +6 (−1 to +15), +21% | 0.128 / 0.132 | +0.004 (−0.020 to +0.031) |
+| Blink | 546 / 524 | **−23 (−43 to −2), −4%** | 0.769 / 0.759 | −0.010 (−0.050 to +0.030) |
+
+- *Prediction 1 held:* the open world is the same in both, with 16 of 16 seeds at 0.7 in each.
+- *Prediction 2 failed for two of the three:* the CIs on catches in pillars and blink exclude 0.
+- **The senses were checked directly.** On four Godot runs (pillars twice, rooms, blink; 16,000 bars) every value sent to the brain was worked out again from the logged positions with the q world's own functions: sight, visibility, whiskers, blocked moves, satiety, and where each move led. All agree, except 3 whisker readings at a pillar's corner, where the log's 4 decimals decide.
+
+**Follow-up, fixed before running it:** pillars and blink again on 32 fresh seeds (97–128). If the CI on catches excludes 0 again in the same direction, the difference is real and G3.3 goes on looking for it; if not, it was chance.
+
+**Follow-up result** (seeds 97–128): pillars was chance (catches +3%, −27 to +36; alignment +0.004). **Blink came back:** catches −26 (−47 to −5), −4.9%; alignment −0.034 (−0.071 to +0.004). Over all 48 pairs the gap is in how fast the brain learns: alignment is 0.10 lower in bars 500–1,500 (z about −3) and equal from bar 4,000. The open world, pillars and rooms show no such gap.
+
+What was checked and is the same: the hidden part of the cycle and the phase of the mouse's steps in it, where the mouse respawns (distance and direction), and the brain itself (a Godot blink run's messages, played to the brain in the plain q loop, give the same weights to the last bit).
+
+**Second follow-up, fixed before running it:** blink again, 128 fresh seeds spread out (1,007 to 1,896, every 7th, because neighbouring seeds may not give independent luck), 2,000 bars, where the gap was. Measures: mean alignment over bars 501–1,500, and catches in the run. The difference is real if either has |z| > 2.5 with the sign it had. If neither has, the first two were chance, and the pooled numbers are reported.
+
+**Second follow-up result: chance.** Alignment over bars 501–1,500 is 0.506 in Godot and 0.474 in q (+0.032, z +1.5), and catches are 59.0 and 56.2 (+5%, z +1.2): no difference, and the other sign. Over all 176 pairs, catches in the first 2,000 bars differ by −1.5 ± 2.0 (z −0.75) and alignment by −0.006 ± 0.019.
+
+*About seeds:* q's generator is linear, so one given draw (the first, say, which places the cat) moves by the same amount from each seed to the next. Whole streams of neighbouring seeds are uncorrelated (mean −0.01 over 2,000 seeds), so a result that rests on many draws isn't affected. It does mean that 16 seeds in a row are not 16 independent starting places.
+
+**Third follow-up, fixed before running it:** the rooms estimate (+21% on 16 seeds, CI −1 to +15 catches) and pillars' (−6% over 48 pairs) are too wide to hold against D4's ±10%. Both worlds again, 10,000 bars, 96 fresh seeds (2,007 to 2,672, every 7th). D4's criterion is read from all pairs pooled: the 95% CI of the difference in catches includes 0 and the estimate is within ±10%.
+
+**Third follow-up result** (paired differences in catches, Godot − q, all pairs pooled):
+
+| World | Pairs | q / Godot | Difference | Meets D4's recommendation |
+|---|---|---|---|---|
+| Open | 16 | 1,110 / 1,101 | −0.8% (−79 to +54 catches) | yes |
+| Rooms | 112 | 30.4 / 29.7 | −2.2% (−4.0 to +2.7) | yes |
+| Pillars | 144 | 144 / 152 | +5.4% (−7.5 to +22.2) | yes |
+| Blink | 48 | 539 / 514 | **−4.6% (−40 to −9)** | within ±10%, but the CI excludes 0 |
+
+**Correction on blink.** The second follow-up was too narrow to settle it. It tested the first 2,000 bars, where the gap looked largest, and there it was chance. The 48 full-length pairs also differ after bar 2,000 (about −12 catches), which that test never looked at.
+
+**Fourth follow-up, fixed before running it:** blink, 10,000 bars, the same 96 seeds as the third. These 96 pairs are read by themselves, because the earlier 48 are what raised the question: if their CI on catches includes 0, the earlier gap was chance; if it excludes 0 with the same sign, the gap is real, and G3.3 stays open until its cause is found.
+
+**Fourth follow-up result: chance.** Catches 521.1 in Godot and 522.2 in q: −0.2% (−12.8 to +11.2 catches, z −0.2); alignment +0.001 (−0.021 to +0.024). No epoch differs by more than 1.4 standard errors. Pooled with the earlier 48 pairs: −1.7% (−18.9 to +1.1).
+
+**G3's conclusion:** the same brain learns and hunts the same in both worlds. All four worlds meet D4's recommendation: every pooled interval for catches includes 0, and the estimates are −0.8% (open), −2.2% (rooms), +5.4% (pillars) and −1.7% (blink). With these samples a true difference of up to about 4% in blink, 7% in the open field, and 13 to 15% in rooms and pillars could still go unseen. The lesson from the two detours: 16 or even 48 pairs gave "significant" differences here that 96 fresh pairs didn't confirm.
+
+### 10.5 G7: what the brain can do per second — design and predictions (2026-12-24, written before any run)
+
+**Question.** The world doesn't wait. How fast can it go before the brain hunts worse, and why does it: old senses, late rewards, or simply fewer moves?
+
+**Arms**, paired by seed (1–16), 300 s of world time each (15,000 ticks), the game's defaults (fine steps, organic mouse):
+- *Open world:* lockstep (the control: no latency), then real time at speeds 1, 4, 8, 16, 32 and 64.
+- *Pillars:* lockstep, 4, 16 and 64.
+- *Bigger brains* (G7.3), open world: `--central-rows 6` and `9`, lockstep, 4, 16 and 64.
+
+At most 6 runs at a time on this machine (8 cores), so that they don't slow each other; the load is recorded with each run. Script: `scripts/experiments/latency_experiment.sh`.
+
+**Measures.** Ticks per move, share of ticks the cat stood still, ticks from seeing to moving, how late the reward comes, senses never seen. Alignment (of the moves made) and catches per minute of world time, over the last 150 s. **Information:** the mutual information between the slice the brain saw and the way it moved, in bits a move (corrected for the number of samples), times moves a second.
+
+**Fewer moves or worse moves?** At speed S a brain that needs k ticks for a move has had 1/k of the lessons in the same world time. So each arm is also compared with the lockstep run of the same seed *at the same number of moves*. What is left after that is the cost of latency itself.
+
+**A real effect:** the 95% CI of the paired difference from lockstep excludes 0, and the difference is at least 0.05 in alignment or 10% in catches.
+
+**Predictions:**
+1. *Ticks per move* stay below 1.1 up to speed 4, and reach 1.1–1.4 at speed 8, 1.5–2.5 at 16, 3–4.5 at 32 and 6–9 at 64 (a move takes about 1–2 ms with its messages; a tick at speed 16 lasts 1.25 ms).
+2. *Aim barely suffers.* A picture a few ticks old is a few units old, and at 30 units that turns the direction to the mouse by a few degrees. At the same number of moves, alignment stays within 0.03 of lockstep at every speed up to 16, and within 0.10 at 64.
+3. *Catches fall with the moves.* A cat that moves every k-th tick runs at 1/k of its speed, so catches a minute fall at least in proportion to 1/k. They are 10% below lockstep at about speed 8, which is where hunting starts to degrade.
+4. *Late rewards cost nothing measurable,* because they are applied to the routes of the move they judge (part of prediction 2: no real effect at the same number of moves up to speed 16).
+5. *Pillars:* the same order, with wider intervals; the loss of catches at 16 and 64 is at least as large as in the open world.
+6. *Bigger brains* reach the same ticks per move at a speed about 1.6 times (6 rows) and 2.2 times (9 rows) lower.
+7. *Information:* about 1.2–1.8 of the 3 bits a move could carry, for the default brain in lockstep; less at 9 rows, which aims worse. Bits per second of world time rise with nothing but moves per tick, so they are flat up to speed 4. Per second of real time they level off once the brain is always busy, at roughly 500–1,000 moves a second.
+
+### 10.6 G7: results (2026-12-25)
+
+In [LATENCY_RESULTS.md](../../researchNotes/LATENCY_RESULTS.md), prediction by prediction. The default brain keeps up to about speed 8. Aim doesn't suffer from delay up to speed 16. Catches halve at 16, most likely because a cat that misses a fifth of its moves is slower than a frightened mouse. A loss of 6 to 10% in catches at speeds 1 to 8 is just below the size fixed as real, and its cause is open.
+
+**The default speed of command-line runs is 4** (G2.6): the fastest at which all three brain sizes still answered nearly every tick (1.01 to 1.04 ticks a move). 20,000 bars take 8.3 minutes. The game itself starts at 1, for watching. Runs that have nothing to wait for (lockstep, scripted cats) go as fast as they can. `run_trials.sh` runs 3/8 of the machine's threads at once in real time (6 here, as in the experiment), and all of them otherwise.
 
 ## 11. Progress Log
 
@@ -444,3 +602,59 @@ Same machine as §10.1, CPU governor `powersave`, one run each, bars 201 on; the
 - **Can the brain still learn to hunt it? Yes.** Lockstep, seeds 1–16, 6,000 ticks, measured from tick 3,001, organic against jumps: alignment 0.874 against 0.854 (difference +0.020, 95% CI −0.020 to +0.060), seeds at 0.7 or more 16/16 against 15/16, catches per 1,000 ticks 103.7 against 116.2 (−12.5, CI −22.3 to −2.6). So it aims as well and catches about 11% fewer. A scripted greedy cat goes from 145.6 to 135.9.
 - Also: the mouse's trail starts afresh after a catch (it drew a line to the next mouse), and the drawn mouse turns smoothly.
 - Tests: 14 more in `run_tests.gd`; the ported q rules are now tested with `jumps`.
+
+### 2026-12-24 — G2.8 done: fine steps
+- The user: the cat's movement is "very robotic", with "large jagged lines"; decrease the step, and perhaps add directions. Measured, designed and predicted in §10.3 before any run; the user approved the stretched windows as a change of time axis, not of rewards (D12).
+- **World:** settings in seconds (`cat-speed`, `mouse-every-s`, `mouse-nerve`, `satiety-tau-s` and so on), with `tick-rate` (now 50) setting the grain; `even-steps` makes diagonals as long as straight moves. `--tick-rate 10 --even-steps false` gives the world as it was, tick for tick over the 300 ticks checked at its start, middle and end.
+- **Brain:** `--time-stretch F` (default 1, set by the game from the tick rate). At 1, all 247 output files on 24 configurations are byte-identical. A brain saved at one stretch loads at another, with an empty history.
+- **Screen:** the cat's arrow and body follow its course over the last 0.2 s, because single moves now flicker by; averages are worked out ten times a second.
+- **For parity (G3)** use `--tick-rate 10 --even-steps false --mouse-moves jumps`.
+- Open for the user: even diagonals made the cat slower on average; `--cat-speed 60` would give back its old average pace. D13 (16 directions).
+
+### 2026-12-24 — the brain view (G4.1, G4.3, G4.4 for the open world)
+- The user asked for it now: "a matrix that represents the brain, and then input vector and an output vector … a whole bunch of colors or something really cool", for whichever brain is picked from a drop-down of the active ones, live while the brain plays. It was planned as G4.3; it is brought forward, ahead of G2.6.
+- **In the game:** B, or the header button, opens it beside the field. The drop-down lists the brains the run has (sight, touch, central, reward; two with `--single-brain`) and all of them together. Each is a matrix with its input vector above and its output vector below, one hue a brain, with the wires between brains. M is slow motion: one bar's thought, step by step, each unit travelling from cell to cell. Pointing at a cell reads it out; clicking a brain opens it. Below: what the last moves taught it, and two minutes of catch rate, alignment and satiety.
+- **The brain is very sparse** (about one or two units of energy at a time), so a plain picture of the cells would be nearly black. Each cell's colour is therefore how often it has been lit in the last moments, and the units themselves are white sparks on top.
+- **The stream** (`.watch`, messages `watch` and `state`, BRAIN_WORLD_INTERFACE.md §2) only copies. Watched and unwatched runs give identical weights and logs, and with nobody watching the 247 output files on 24 configurations are byte-identical to the reference.
+- **Its cost in real time** (seed 6, two 7-second runs each, share of ticks the cat stood still): speed 1, 0.3–0.9% hidden and 0.3% shown; speed 4, 3.1–3.4% hidden and 1.6–2.0% shown. So watching doesn't slow the brain measurably. (G4.5 asks for these numbers; its on-screen timing check is still to do.)
+- Not drawn in the brain view yet: whiskers against walls (no walls yet) and one cell's synapses on a click (G5.1).
+- Tests: 6 in `run_sim_tests.gd` (nothing sent unless watched, the drop-down, the energy drawn equals the energy sent, it stops when closed); `play_window.gd` opens it and plays slow motion.
+
+### 2026-12-24 — harder worlds on screen, the camera, and what the brain has learned (G4.2, G4.4, G4.5, G5.1)
+
+- **The harder worlds are drawn** (G4.2): walls, sight cut off at them, whiskers and the way that was barred, the dog, several mice, a hidden mouse as a ghost with a "?" where it was last seen, a red ring for a bite. The start panel offers walls, a hiding mouse, more mice, mice that run, and a dog. **Camera:** the wheel zooms, dragging looks around, C follows the cat; the field wraps, so following it never jumps (`field_camera.gd`).
+- **Charts** (G4.5): seconds with the mouse hidden are shaded, and catches, bites, blocked moves and changes of the world are marked. The timing list gained ticks for each move and the share of moments the brain never saw. **Test** `what_is_drawn`: on a `rooms` run with a blinking mouse, a dog and two mice, every tick looked at is drawn as the logs have it, and the figures on screen are those of `timing.csv`.
+- **What it has learned** (G5.1): the brain sends its route map once a second while watched. R switches the cells between what they do now, what they have learned (how settled each cell is, and its routes) and what learning changed in the last 30 s. The change is shown against the typical cell of the same brain, because decay lowers every weight all the time and coloured everything alike. A click on a cell opens its 64 synapses; a double click opens its brain. **Accept:** the last map equals the old viewer's formula on the saved weights (sharpness within 0.0001, same dominant routes).
+- **Bug found and fixed:** with several mice, the trail on screen jumped from one to the other whenever the cat changed its target, and the mouse glided from the wrong place for one tick. Each mouse now has a trail of its own; the logs were never affected.
+
+### 2026-12-24 — recording, replay with a timeline, two runs side by side (G5.2, G5.3); the golden test on a tape
+
+- **Recording** (`--record-brain`, or the start panel): the brain's own messages go to `brain_frames.jsonl`, each with the tick it came in (about 4 KB a move; `--record-span A:B` seconds and `--record-every K` moves limit it). The brain learns the same, as it does when it is watched.
+- **Replay** has a timeline: click or drag to go anywhere, ← → a second (shift: ten), and buttons or P and N for the catch, hidden mouse, blocked cat, bite, world switch or change of driver before and after. Going back starts the world again and runs it to that place without drawing, so it is exact by construction. **Accept:** seven jumps in a muddled order show the same positions, trails, charts and averages as a straight run-through, and exactly the recorded message of that move. After a run, "Watch it again" plays it.
+- **Compare** (`--replay A --compare B`): fields, numbers and timelines side by side, always at the same tick.
+- **Bug found and fixed:** a replay without `--out-dir` opened its logs in the folder of the run it was playing, and would have written over it. It now writes nothing unless told where.
+- **Golden test (G2.1):** the default brain's digest is now also taken from a recorded sense tape (`q/tests/fixtures/golden_seed42.tape`, 88 KB): the same MD5 as the live q world, with no world at all. The revival plan's §2 has the principle as point 12.
+
+### 2026-12-24 — the brain in both worlds (G3), and reports in one unit
+
+- **G3:** the open world gives the same learning in both worlds. In pillars and blink the first 16 seeds showed fewer catches in Godot. Pillars was chance on fresh seeds. Blink came back; 128 more seeds showed no gap in the first 2,000 bars, but that doesn't cover the rest of the run, so a full-length test follows (§10.4). On the way, a Godot run's messages were played to the brain in the plain q loop: the same weights to the last bit, so the connection changes nothing. Rooms and pillars, on 96 more seeds, meet D4's recommendation.
+- **Bug found and fixed:** `world_report.q`, `compare.q` and `target_report.q` counted the game's ticks as bars, so a run with fine steps (5 ticks a bar) showed a fifth of its catches per 1,000 bars, and "1–5 bars after losing sight" meant 0.1 s instead of 0.5 s. They now read the ticks per bar from the run (`.arm.stretch`). Runs at 10 ticks a second, and so all of G3, were never affected. Test: `test_godot_run.q`.
+- **Bug found and fixed (a test):** "the cat went after both mice in turn" rested on an untrained brain's luck in real time. It now has a run of its own with a scripted cat (`two_mice`).
+- `world_experiment.sh` and `relearn_experiment.sh` run on the Godot world unchanged, and take flags for every run (`ALL="--internal-world"`, `ALL="--speed 4"`).
+
+### 2026-12-24 — design pass (G6.3) and documents (G6.2), first part
+
+- **Palette measured** instead of judged by eye. Two brains' colours failed: touch (lilac) and sight (blue) were almost the same for red-blind eyes (OKLab ΔE 2.8, where 8 is the aim) and close even with full colour vision (11.4, floor 15). So did the green of a catch and the red of a bite (2.2 for green-blind eyes). Each now keeps its hue but differs in lightness as well: the worst pair of the five identity colours is 12, green against red is 21, and all are readable as small text.
+- **On-screen key** (H, or the Key button; `key.gd`, setting `--key`): what every mark in the field means and what every key does.
+- README, PROJECT_STRUCTURE, the header of `cat_mouse.q`, the experiments guide and the obstacles plan's I.5 are up to date with the Godot world as the default.
+- Both checked in pictures of a running game in `rooms` with a dog, two mice and a hiding mouse.
+- **Bug found and fixed:** with many games at once, two could be given the same port: the game looked for a free one, let go of it, and told the brain, and in between another process could take it (one run of 80 in the first latency batch failed like this). Now the brain takes a free port itself, in one step (`--port 0`), and the game reads which one from its log. Test: six games started together (`many_at_once`).
+- **Bug found and fixed:** seed 0 ended the run with q's bare `domain` error, because its generator has no seed 0. Both the game and q now refuse it and say why, and neither picks it by itself.
+
+### 2026-12-25 — how fast the world can go (G7), and the default speed (G2.6)
+
+- **G7.2, G7.3:** 19 arms of 16 runs; results in LATENCY_RESULTS.md and §10.6. Three of seven predictions failed in part, and the note says which.
+- The first batch stopped after five arms on the port bug and was run again from the start with the fix.
+- **G2.6 finished:** default speed and number of parallel runs, both chosen from G7's numbers. Tests: `test_godot_run.q`.
+- **G4.5 finished:** idle share at normal speed measured in a real window for 50 s, brain view on and off.
+- **G3 finished:** the hiding mouse on 96 fresh full-length pairs shows no difference, so the earlier gap was chance (§10.4).

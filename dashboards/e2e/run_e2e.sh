@@ -34,7 +34,7 @@ if [ "$mode" = compare ]; then
   exit
 fi
 # Real sim, slowed so the panels visibly change; stopped by the trap when the test ends
-env q q/programs/cat_mouse.q --seed 42 --bars 3000 --viz-port "$viz_port" --viz-delay-ms 5 \
+env q q/programs/cat_mouse.q --internal-world --seed 42 --bars 3000 --viz-port "$viz_port" --viz-delay-ms 5 \
   --output-dir results/_e2e_dashboards < /dev/null > /tmp/e2e_sim.log 2>&1 &
 pids+=($!)
 sleep 4
