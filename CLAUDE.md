@@ -16,6 +16,7 @@ A **q/kdb-x** simulation: a cat learns to hunt a mouse with grids of trinary neu
 |---|---|---|---|
 | `credit-trace` | `CREDIT_TRACE_PLAN.md` | not started, next | rewards that follow the energy |
 | `remeasure` | `REMEASURE_PLAN.md` | not started | the results that predate the reward brain's fix and walls that hurt, measured again; why rooms and corners are still hard |
+| `brain-sizes` | `BRAIN_SIZES_PLAN.md` | not started | every brain's rows, columns, input and output length as settings in the game; what each size does |
 | `vision` | `VISION_PLAN.md` | not started | seeing walls and other objects without flooding the sight brain; telling a mouse from a dog; 16 directions |
 | `levels` | `LEVELS_PLAN.md` | not started | more than three energy levels in a cell, without washing out the patterns |
 | `parameters` | `PARAMETERS_PLAN.md` | not started | removing hard-coded values |
