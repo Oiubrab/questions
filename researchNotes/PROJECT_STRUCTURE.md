@@ -16,6 +16,7 @@
 │   │   │   │                    #          overflow capture, pressure, drain
 │   │   │   ├── brain_engine.q   # .engine — initSystem (state dict), runCycle
 │   │   │   │                    #           (runCycleSimple, used for the meta-brain, is identical)
+│   │   │   ├── steer.q          # .steer — which outputs a person's key asks for (the routes to them: q/kernel/think.c)
 │   │   │   ├── wire.q           # .wire — the messages between world and brain as JSON (sense tape, WebSocket)
 │   │   │   ├── watch.q          # .watch — copies what the brain holds at every step, for the game's brain view
 │   │   │   └── modular.q        # .mod — modular brain: split/stack the sight, touch and central brains, transfers, lesions
@@ -75,6 +76,7 @@
 │       ├── test_scaling.q       # .scale: exit-share chain matches .theory; the rules give today's constants
 │       ├── test_reward_energy.q # The reward brain's energy reaches the cat; walls hurt
 │       ├── fixtures/            # Recorded senses (open field, walls and dog, switching worlds): the brain's tests need no world
+│       ├── test_mind_control.q  # A held key sends the energy to its output, by the likeliest route; only the routes used learn
 │       ├── test_wire.q          # The message format (exact round trip, refusals)
 │       ├── test_tape.q          # A run replayed from its sense tape is the same brain; late events credit their own bar
 │       ├── test_socket.q        # The brain over its WebSocket equals the tape replay; how runs end
@@ -86,6 +88,7 @@
 │   ├── experiments/             # Multi-arm experiments built on run_trials.sh, each ending in a report
 │   │   ├── fundamental.sh          # The two fundamental experiments, for every plan (FUNDAMENTAL_EXPERIMENTS.md)
 │   │   ├── phase3_experiment.sh    # The controlled re-test (train 16 brains, 4 arms, report)
+│   │   ├── teaching_experiment.sh  # Does driving the cat teach it? A scripted teacher, then the cat alone (teaching_report.py)
 │   │   ├── relearn_experiment.sh   # G.4 re-learning experiment (schedule + fresh controls + report)
 │   │   ├── catch_rate_experiment.sh # Catch-rate plan: open world, re-learning and guard worlds on seeds 17-32
 │   │   ├── scaling_experiment.sh    # Phase R.5: derived vs fixed constants at central rows 3, 6, 9 (seeds 33-48)

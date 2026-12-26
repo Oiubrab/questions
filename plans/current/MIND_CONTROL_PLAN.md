@@ -1,6 +1,6 @@
 # Plan: mind control (steering the brain when a person takes the cat)
 
-> **Status (2026-12-26): planned, not started** (branch `mind-control`). Nothing is built. §2 comes from reading the code and from calculations on brains already saved; the predictions in §6 were written before any run. Tick a task only when its acceptance check passes, with the date, and add to the progress log (§10). Decisions in §8 belong to the user.
+> **Status (2026-12-26): in progress** (branch `mind-control`). A held key steers the brain and the brain learns from it (S.1 to S.4); the scripted teacher works (S.6); the first teaching runs are under way (S.7). The user's decisions are at the top of §8. §2 comes from reading the code and from calculations on brains already saved; the predictions in §6 were written before any run. Tick a task only when its acceptance check passes, with the date, and add to the progress log (§10). Decisions in §8 belong to the user.
 
 ## 0. Goal
 
@@ -123,7 +123,7 @@ For the north star: a wrong guess teaches the cat only that one direction was wr
 **Stage B: the game**
 - [ ] **S.4 Take-over by steering** (§3 points 4, 6, 7 and 9). *Accept:* Godot tests that a held key moves the cat only that way, that the weights change while it is held and stay put when it isn't, that `watching` and `paused` behave as before, and that handing back works. In real time at normal speed, the cat answers a key within 2 ticks (40 ms).
 - [ ] **S.5 On screen** (§3 point 8). *Accept:* the energy drawn is the energy sent; the user takes the cat on a live run and judges whether it is clear and feels right.
-- [ ] **S.6 The stand-in teacher** (§3 point 10). *Accept:* the same seed gives the same lesson; the logs mark every taught move; the test world and flags are covered by tests.
+- [x] (2026-12-26) **S.6 The stand-in teacher** (§3 point 10). *Accept:* the same seed gives the same lesson; the logs mark every taught move; the test world and flags are covered by tests.
 
 **Stage C: does it help?**
 - [ ] **S.7 The runs** of §5, from a zsh script, `scripts/experiments/teaching_experiment.sh`, after a short smoke run that measures the cost. *Accept:* all runs complete; paired report; predictions scored.
@@ -131,6 +131,8 @@ For the north star: a wrong guess teaches the cat only that one direction was wr
 - [ ] **S.9 Write it down:** `researchNotes/TEACHING.md`; then README, CLAUDE.md, BAR_STRUCTURE.md, PROJECT_STRUCTURE.md and the revival plan's §2 (design intent). *Accept:* every number traces to a run in `results/`.
 
 ## 8. Decisions for the user
+
+**Decided by the user, 2026-12-26:** (1) the likeliest route. (2) Neither option as written: **the person is the teacher.** While they drive, the built-in lessons for direction, pace and letting go are off; use, meals, walls and bites teach (`--steer-lesson person`; `rules` is option (a), kept as an arm). **Pace:** keys 1 to 9, slowest to fastest. **Telemetry:** an opt-in upload, in a plan of its own after this one. Followed as recommended, and still open to change: (3) the cat stands still with no key held, (4) steering is the default. (6) no longer applies: `credit-trace` is done. **Open: (5),** closing `imitation` into this plan.
 
 1. **Which route does the energy take?** (a) The likeliest one: the way the brain would most probably have got there. (b) A draw among all routes that lead there, likelier ones more often. **Recommendation: (a).** It is closest to "the optimal direction", and repeated lessons land on the same synapses. (b) is nearer to how the brain moves energy by itself and may keep it more varied, so it is tested as an arm.
 2. **What does the brain learn from a steered move?** (a) What it would from its own: every rule as it is, so a move away from a visible mouse is weakened even though you made it. (b) That you are always right: the steered route is strengthened whatever the direction reward says. **Recommendation: (a).** It is "as if the data moved through that brain", and adds no new rule. (b) matters for detours, so it is tested as an arm.
@@ -149,3 +151,9 @@ For the north star: a wrong guess teaches the cat only that one direction was wr
 ## 10. Progress log
 
 - **2026-12-26.** Written at the user's request. Read the brain's bar, the take-over code and the messages between game and brain. Calculated §2's table from 32 saved brains (`results/g3_open_godot_20261224`, `results/g3_pillars_godot_20261224`, seeds 81–96) and 4 untrained ones. No cat was run and no code was changed.
+- **2026-12-26, later: built.** `main` merged in first. The routes are found in the C kernel (`routes()` in `q/kernel/think.c`; `q/modules/brain/steer.q` says which outputs a key asks for).
+  - *S.1:* on 60 small brains every steered unit took the likeliest of all routes, listed one by one. A steered bar takes 5.9 ms against 3.6 ms, so about 2.3 ms for the routes (limit 5).
+  - *S.2, acceptance not met as written:* steered energy never left by another output, but in the open field it arrived in time in 92.5% of bars (newborn) and 93 to 97% (4 trained brains), not 99%; with walls 100%. The cause is distance: 15 steps a bar for 44 central columns. With twice the steps 99.2% arrive. When none arrives the game makes the move and nothing is learned.
+  - *S.3, S.4:* tested, except the time from key to move at normal speed.
+  - *S.6:* `--teacher`, `--teach-from-s`, `--teach-for-s`. The same seed gives the same lesson and the same life after it, and the logs mark the taught moves `person`.
+  - All tests pass, and the golden digests are unchanged with nobody steering.

@@ -230,13 +230,14 @@ godot --path godot
 Press **Start**. A newborn cat stumbles about, and within a few minutes it is hunting.
 
 - **Open its head.** Press `B` to watch the energy move through all four brains, live. `M` plays a single thought in slow motion. `R` switches to what the brain has learned, and a click on a cell shows its 64 weights.
-- **Take its place.** Press `K` to steer the cat yourself, and `K` again to give it back.
+- **Teach it.** Press `K` to take the cat. Your key doesn't move its body: it steers the energy in its brain, and the brain learns from the routes that energy takes. Keys `1` to `9` set the pace. Press `K` again to let go, and see what it has learned.
 - **Make its life harder.** Add walls, more mice, mice that flee, mice that vanish, or a dog that hunts the cat.
 
 | Key | | Key | |
 |---|---|---|---|
 | `Space` | pause | `K` | take the cat, or give it back |
 | `.` | one step | arrows / `WASD` | steer |
+| `H` | what everything on screen means | `1` to `9` | how fast, while you steer |
 | `+` `−` | faster, slower | `B` `M` `R` | brain, slow motion, what it shows |
 | `C` | follow the cat | `F` | only the game |
 | mouse wheel | zoom | `Esc` | stop and save |
