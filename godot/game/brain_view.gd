@@ -138,15 +138,28 @@ func _build(info: Dictionary) -> void:
 	mods.clear()
 	var g: Dictionary = info["grid"]
 	var cols := int(info["cols"])
+	var narrow := int(info.get("senseCols", cols))      # the senses' own width; a recording from before 2026-12-26 has one width
 	var central := int(info["centralRows"])
 	if info["architecture"] == "modular":
 		var n := int(info["senseRows"])
-		_add("sight", "SIGHT BRAIN", Hud.SIGHT, n, cols, 0, "energy", "sightLeft", g)
-		_add("touch", "TOUCH BRAIN", Hud.TOUCH, n, cols, n, "energy", "touchLeft", g)
+		_add("sight", "SIGHT BRAIN", Hud.SIGHT, n, narrow, 0, "energy", "sightLeft", g)
+		_add("touch", "TOUCH BRAIN", Hud.TOUCH, n, narrow, n, "energy", "touchLeft", g)
 		_add("central", "CENTRAL BRAIN", Hud.CENTRAL, central, cols, 2 * n, "energy", "centralLeft", g)
+		# each sense enters by cells of its own, and each direction has as many outputs side by side
+		var c: Dictionary = mods.back()
+		if g.has("sightCols"):
+			c["in_at"] = PackedInt32Array(Array(g["sightCols"]) + Array(g["touchCols"]))
+			c["per"] = int(g["moveLen"]) / int(g["outLen"])
+			for k in ["in", "in_now"]:
+				var a := PackedFloat32Array()
+				a.resize(c["in_at"].size())
+				c[k] = a
+			c["in_len"] = c["in_at"].size()
 	else:
 		_add("central", "THE BRAIN", Hud.CENTRAL, central, cols, 0, "energy", "centralLeft", g)
 	_add("reward", "REWARD BRAIN", Hud.REWARD, int(g["rewardRows"]), int(g["rewardCols"]), 0, "reward", "rewardLeft", g)
+	for each in mods:
+		each["stride"] = int(g["rewardCols"]) if each["src"] == "reward" else cols      # the width of the grid it is sent in
 	menu.clear()
 	menu.add_item("All brains together")
 	menu.set_item_metadata(0, "all")
@@ -157,7 +170,7 @@ func _build(info: Dictionary) -> void:
 	var p := open_cell.split(":")
 	for m in mods:
 		if p.size() == 3 and p[0] == m["key"]:
-			_choose(int(m["src"] == "reward"), (m["r0"] + clampi(p[1].to_int(), 1, m["rows"]) - 1) * m["cols"] + clampi(p[2].to_int(), 1, m["cols"]) - 1)
+			_choose(int(m["src"] == "reward"), (m["r0"] + clampi(p[1].to_int(), 1, m["rows"]) - 1) * m["stride"] + clampi(p[2].to_int(), 1, m["cols"]) - 1)
 
 
 func pick(which: String) -> void:
@@ -173,12 +186,18 @@ func _add(key: String, title: String, col: Color, rows: int, cols: int, r0: int,
 	var n_in := cols if whole else int(g["inLen"])
 	var n_out := cols if whole else int(g["outLen"])
 	var m := {"key": key, "title": title, "col": col, "rows": rows, "cols": cols, "r0": r0, "src": src, "left": left,
-		"in_off": 0 if whole else int(g["inOff"]), "in_len": n_in, "out_off": 0 if whole else int(g["outOff"]), "out_len": n_out}
+		"in_off": 0 if whole else int(g["inOff"]), "in_len": n_in, "out_off": 0 if whole else int(g["outOff"]), "out_len": n_out, "per": 1}
+	m["in_at"] = PackedInt32Array(range(m["in_off"], m["in_off"] + n_in))      # the column each input enters at
 	for k: Array in [["heat", rows * cols], ["spark", rows * cols], ["edge", rows * cols * 8], ["in", n_in], ["out", n_out], ["in_now", n_in], ["out_now", n_out]]:
 		var a := PackedFloat32Array()
 		a.resize(k[1])
 		m[k[0]] = a
 	mods.append(m)
+
+
+## Where cell i of a brain is in what the brain sends: the brains stand one below the other in one grid as wide as the widest.
+func _sent(m: Dictionary, i: int) -> int:
+	return (m["r0"] + i / int(m["cols"])) * m["stride"] + i % int(m["cols"])
 
 
 ## Keep the newest route map, and those it is compared with.
@@ -197,7 +216,7 @@ func _leads(m: Dictionary, i: int, d: int) -> bool:
 	var tr: int = i / int(m["cols"]) + DR[d]
 	var tc: int = i % int(m["cols"]) + DC[d]
 	if tr == m["rows"]:
-		return tc >= m["out_off"] and tc < m["out_off"] + m["out_len"]
+		return tc >= m["out_off"] and tc < m["out_off"] + m["out_len"] * m["per"]
 	return tr >= 0 and tc >= 0 and tc < m["cols"]
 
 
@@ -207,7 +226,7 @@ func learned_shares(m: Dictionary, i: int) -> PackedFloat32Array:
 	if not _learned.is_empty():
 		var all: Array = _learned.back()["rewardShare" if m["src"] == "reward" else "share"]
 		for d in 8:
-			out.append(all[(m["r0"] * m["cols"] + i) * 8 + d] if _leads(m, i, d) else 0.0)
+			out.append(all[_sent(m, i) * 8 + d] if _leads(m, i, d) else 0.0)
 		var sum := 0.0
 		for x in out:
 			sum += x
@@ -232,7 +251,7 @@ func learned_change(m: Dictionary, i: int) -> float:
 
 func _moved(m: Dictionary, i: int) -> float:
 	var key := "rewardLevel" if m["src"] == "reward" else "level"
-	var j: int = m["r0"] * m["cols"] + i
+	var j := _sent(m, i)
 	return (_learned.back()[key][j] - _learned[0][key][j]) * 1e-3
 
 
@@ -251,19 +270,20 @@ func _absorb(s: Dictionary) -> void:
 	var a := 1.0 - exp(-1.0 / (GLOW_S * float(v["tickRate"])))
 	for m in mods:
 		var n: int = m["rows"] * m["cols"]
-		var from: int = m["r0"] * m["cols"]
+		var at := PackedInt32Array(range(n).map(func(i: int) -> int: return _sent(m, i)))
 		var units := PackedFloat32Array()
 		units.resize(n)
 		var steps: Array = s[m["src"]]
 		for step: String in steps:
 			var b := step.to_ascii_buffer()
 			for i in n:
-				units[i] += b[from + i] - 48
+				units[i] += b[at[i]] - 48
 		var used := PackedFloat32Array()
 		used.resize(n * 8)
 		for idx: float in s["rewardUsed" if m["src"] == "reward" else "used"]:
-			var cell := int(idx) / 64 - from
-			if cell >= 0 and cell < n:
+			var row: int = int(idx) / 64 / int(m["stride"]) - m["r0"]
+			var cell: int = row * m["cols"] + int(idx) / 64 % int(m["stride"])
+			if row >= 0 and row < m["rows"]:
 				used[cell * 8 + int(idx) % 8] = 1.0
 		for i in n:
 			m["heat"][i] += (units[i] / steps.size() - m["heat"][i]) * a
@@ -292,10 +312,12 @@ func _entered(m: Dictionary, s: Dictionary) -> PackedFloat32Array:
 			return PackedFloat32Array(s["satiety"])
 	if mods.size() == 2:
 		return PackedFloat32Array(s["sight"])       # the single brain sees for itself
-	var a := _sum(s["sightLeft"], m["in_len"])
-	var b := _sum(s["touchLeft"], m["in_len"])
+	var a := _sum(s["sightLeft"], m["out_len"])
+	var b := _sum(s["touchLeft"], m["out_len"])
+	if m["in_len"] == a.size() + b.size():
+		return a + b                                # sight's entry cells, then touch's
 	for i in a.size():
-		a[i] += b[i]
+		a[i] += b[i]                                # before 2026-12-26 they shared theirs
 	return a
 
 
@@ -378,13 +400,14 @@ func _draw_all() -> void:
 		x += m["cols"] * p + gap
 	var top: float = mods[0]["out_y"] + 24 + 74 if senses else mods[1]["out_y"] + 24 + 74
 	var room := size.y - 244 - top - 148
-	var q := Vector2(52, minf(52.0, room / central["rows"]))
+	var q := Vector2(minf(52.0, (size.x - 48) / central["cols"]), minf(52.0, room / central["rows"]))
 	# the single brain stands to the left, so the reward brain's wires reach its right side
 	_place(central, Vector2((size.x - q.x * central["cols"]) / (2.0 if senses else 6.0), top), q, true)
 	for m in mods:
 		if m["key"] in ["sight", "touch"]:
 			for i in m["out_len"]:
-				_wire(_out_at(m, i) + Vector2(0, 12), _in_at(central, i) - Vector2(0, 28), m, i)
+				var k: int = i + (m["out_len"] if m["key"] == "touch" and central["in_len"] > m["out_len"] else 0)
+				_wire(_out_at(m, i) + Vector2(0, 12), _in_at(central, k) - Vector2(0, 28), m, i)
 		elif m["key"] == "reward" and _built_for["grid"]["rewardEntry"] == "right":
 			for i in m["out_len"]:
 				var r := int(_built_for["grid"]["rewardInto"][i])
@@ -406,11 +429,11 @@ func _cell_at(m: Dictionary, r: int, c: int) -> Vector2:
 
 
 func _in_at(m: Dictionary, i: int) -> Vector2:
-	return Vector2(m["grid_at"].x + (m["in_off"] + i + 0.5) * m["pitch"].x, m["in_y"])
+	return Vector2(m["grid_at"].x + (m["in_at"][i] + 0.5) * m["pitch"].x, m["in_y"])
 
 
 func _out_at(m: Dictionary, i: int) -> Vector2:
-	return Vector2(m["grid_at"].x + (m["out_off"] + i + 0.5) * m["pitch"].x, m["out_y"])
+	return Vector2(m["grid_at"].x + (m["out_off"] + (i + 0.5) * m["per"]) * m["pitch"].x, m["out_y"])
 
 
 ## Dark to the brain's own colour to nearly white, for 0 to 1.
@@ -428,7 +451,8 @@ func _grid(m: Dictionary, labels: bool) -> void:
 	# the vectors: what enters on top, what leaves below
 	var box := Vector2(pitch.x - 6, 20)
 	for i in m["in_len"]:
-		_vector_box(Rect2(_in_at(m, i) - box / 2, box), col, m["in"][i], m["in_now"][i] > 0)
+		var whose: Color = col if m["in_len"] <= m["out_len"] else Hud.SIGHT if i < m["out_len"] else Hud.TOUCH      # which sense enters here
+		_vector_box(Rect2(_in_at(m, i) - box / 2, box), whose, m["in"][i], m["in_now"][i] > 0)
 	for i in m["out_len"]:
 		_vector_box(Rect2(_out_at(m, i) - box / 2, box), col, m["out"][i], m["out_now"][i] > 0)
 	_vector_names(m, labels)
@@ -453,7 +477,7 @@ func _grid(m: Dictionary, labels: bool) -> void:
 				var moved := learned_change(m, i) / most
 				fill = Hud.TILE.lerp(UP if moved > 0.0 else DOWN, sqrt(absf(moved)))
 			draw_rect(rect, fill)
-			if chosen[0] == int(m["src"] == "reward") and chosen[1] == m["r0"] * m["cols"] + i:
+			if chosen[0] == int(m["src"] == "reward") and chosen[1] == _sent(m, i):
 				draw_rect(rect, Color.WHITE, false, 2.5)
 			_cells.append({"rect": rect, "mod": m, "cell": i})
 	# units from the senses that found their central cell full are lost
@@ -496,7 +520,7 @@ func _target(m: Dictionary, r: int, c: int, d: int) -> Vector2:
 	var tr := r + DR[d]
 	var tc := c + DC[d]
 	if tr == m["rows"]:
-		var slot: int = tc - m["out_off"]
+		var slot: int = floori(float(tc - m["out_off"]) / m["per"])
 		return _out_at(m, slot) - Vector2(0, 10) if slot >= 0 and slot < m["out_len"] else Vector2.INF
 	return _cell_at(m, tr, tc) if tr >= 0 and tc >= 0 and tc < m["cols"] else Vector2.INF
 
@@ -528,7 +552,9 @@ func _vector_names(m: Dictionary, big: bool) -> void:
 		_text("sees" if m["key"] == "sight" else "feels", Vector2(m["grid_at"].x, m["in_y"] + 4), 11, Hud.MUTED)
 		return
 	for i in m["in_len"]:
-		var n := SLICES[i] if m["key"] == "sight" or mods.size() == 2 else WAYS[i]
+		var n := SLICES[i] if m["key"] == "sight" or mods.size() == 2 else WAYS[i % WAYS.size()]
+		if i < m["in_len"] and m["key"] == "central" and m["in_len"] > m["out_len"]:
+			continue                  # two entry cells a direction: the wires' colours say which sense; the outputs name the ways
 		_text(n, Vector2(_in_at(m, i).x - p.x / 2, m["in_y"] - 15), 12, Hud.MUTED, HORIZONTAL_ALIGNMENT_CENTER, p.x)
 	if m["key"] == "central":
 		for i in m["out_len"]:
@@ -567,11 +593,10 @@ func _thought(m: Dictionary) -> void:
 	if s >= steps.size():
 		return
 	var part := smoothstep(0.0, 0.7, _at - s)
-	var from: int = m["r0"] * m["cols"]
 	var into: String = _shown["rewardInto" if m["src"] == "reward" else "into"][s]
 	for r in m["rows"]:
 		for c in m["cols"]:
-			var i: int = from + r * m["cols"] + c
+			var i := _sent(m, r * m["cols"] + c)
 			var units: int = steps[s].unicode_at(i) - 48
 			if units == 0:
 				continue
@@ -581,7 +606,7 @@ func _thought(m: Dictionary) -> void:
 			var pr: int = r + (DR[d] if d >= 0 else 0)
 			var pc: int = c + (DC[d] if d >= 0 else 0)
 			var inside: bool = d >= 0 and pr >= 0 and pr < m["rows"] and pc >= 0 and pc < m["cols"]
-			if inside and s > 0 and steps[s - 1].unicode_at(from + pr * m["cols"] + pc) > 48:
+			if inside and s > 0 and steps[s - 1].unicode_at(_sent(m, pr * m["cols"] + pc)) > 48:
 				_dot(_cell_at(m, pr, pc).lerp(at, part), m["pitch"], 1.0)
 			elif r == 0:
 				_dot((at - Vector2(0, m["pitch"].y / 2 + 12)).lerp(at, part), m["pitch"], 1.0)
@@ -739,9 +764,9 @@ func _draw_synapses() -> void:
 		return
 	var owner: Dictionary
 	for m in mods:
-		if (m["src"] == "reward") == (chosen[0] == 1) and chosen[1] >= m["r0"] * m["cols"] and chosen[1] < (m["r0"] + m["rows"]) * m["cols"]:
+		if (m["src"] == "reward") == (chosen[0] == 1) and chosen[1] >= m["r0"] * m["stride"] and chosen[1] < (m["r0"] + m["rows"]) * m["stride"]:
 			owner = m
-	var i: int = chosen[1] - owner["r0"] * owner["cols"]
+	var i: int = (chosen[1] / int(owner["stride"]) - owner["r0"]) * owner["cols"] + chosen[1] % int(owner["stride"])
 	var w: Array = _learned.back()["synapses"]
 	var pitch := 23.0
 	var box := Vector2(8 * pitch + 48, 8 * pitch + 104)
@@ -779,7 +804,7 @@ func _gui_input(e: InputEvent) -> void:
 	for c in _cells:
 		if c["rect"].has_point(b.position):
 			var m: Dictionary = c["mod"]
-			var here := [int(m["src"] == "reward"), int(m["r0"] * m["cols"] + c["cell"])]
+			var here := [int(m["src"] == "reward"), _sent(m, c["cell"])]
 			if b.double_click:
 				pick("all" if show_which != "all" else m["key"])
 				_choose(-1, 0)

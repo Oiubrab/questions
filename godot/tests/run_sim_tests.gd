@@ -236,18 +236,19 @@ func watching_the_brain() -> void:
 		for i in m["rows"] * m["cols"]:
 			fair = fair and absf(_total(view.learned_shares(m, i)) - 1.0) < 1e-3
 	ok("every cell's learned shares add up to all of its energy", fair)
-	view._choose(0, view.mods[2]["r0"] * 12 + 29)       # central brain, row 3, column 6
+	var mid: int = 2 * int(view.mods[2]["cols"]) + 5
+	view._choose(0, view._sent(view.mods[2], mid))       # central brain, row 3, column 6
 	await until(s, func(now: Dictionary) -> bool: return int(now["routes"]["part"]) == 0)
 	var r: Dictionary = s.view()["routes"]
 	view._learn(r)
 	var sums := PackedFloat32Array([0, 0, 0, 0, 0, 0, 0, 0])
 	for i in 64:
 		sums[i % 8] += r["synapses"][i] * BrainView.BIAS[i % 8]
-	var shares := view.learned_shares(view.mods[2], 29)
+	var shares := view.learned_shares(view.mods[2], mid)
 	var worst := 0.0
 	for d in 8:      # a cell in the middle of the bottom row: every way leads somewhere
 		worst = maxf(worst, absf(sums[d] / _total(sums) - shares[d]))
-	ok("the synapses of the cell clicked add up to its routes on the map (%f)" % worst, int(r["cell"]) == 101 and r["synapses"].size() == 64 and worst < 1e-3)
+	ok("the synapses of the cell clicked add up to its routes on the map (%f)" % worst, int(r["cell"]) == view._sent(view.mods[2], mid) and r["synapses"].size() == 64 and worst < 1e-3)
 	s.post("watch", false)
 	await create_timer(0.3).timeout
 	var last := int(s.view()["states"].back()["bar"])

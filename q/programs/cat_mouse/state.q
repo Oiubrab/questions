@@ -6,8 +6,10 @@
 / INITIALIZE BRAIN SYSTEMS
 / ================================================================
 / Primary brain (6x12)
-prim: .engine.initSystem[ROWS;COLS;IN_LEN;OUT_LEN;IN_OFF;OUT_OFF]
+prim: .engine.initSystem[ROWS;COLS;IN_LEN;MOVE_LEN;IN_OFF;OUT_OFF]
 prim[`su]: .syn.emptySparseUsage[]
+/ the columns beside the narrower senses are padding, at the floor from the start as .mod.stack keeps them
+if[MODULAR; prim[`syns]: .mod.pad[COLS;8 8#.syn.MIN_STRENGTH;SENSE_COLS#/:(2*SENSE_ROWS)#prim`syns],(2*SENSE_ROWS)_prim`syns]
 
 / Meta-brain (3x5)
 metaBr: .engine.initSystem[META_ROWS;META_COLS;META_IN_LEN;META_OUT_LEN;META_IN_OFF;META_OUT_OFF]
