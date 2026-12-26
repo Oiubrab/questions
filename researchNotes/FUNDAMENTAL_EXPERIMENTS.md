@@ -147,3 +147,9 @@ Aim at a mouse in sight, by its direction (slice k is slot k's direction):
 | 6 | 0.65 | 0.42 | 0.27 | 0.12 | −0.03 | −0.04 | 0.02 | 0.04 | 0.51 [0.49, 0.53] |
 
 With a dog the cat can hunt only mice in low-numbered directions. Directions differ in nothing but their number and where they leave the brain, and in the open field, where fewer senses speak, the slope is absent. Another rule for ties hasn't been run yet, so how much of the collapse at level 4 it explains is unknown: aim in direction 0 falls too.
+
+## 6. The brain whose rewards follow the energy (2026-12-26)
+
+A shorter form of both experiments, new default against the old brain, seeds 65–80 (`CREDIT_TRACE_PLAN.md` §6). §5 is from the brain before the 1-to-1 wiring, so compare with the "old" column here. Catches per 1,000 bars, old and new: open field 75 and 77, 6 walls 37 and 47, 6 walls + 3 mice 71 and 79, the same + a dog 18 and 39. After walls or a dog come, the new cat does as well as one raised in that world. **Its habits hardly change there beyond ordinary drift: it copes, but it doesn't find a new strategy.**
+
+**A stricter measure of "did it change its strategy?":** compare its habits just after the change with those late in the *new* world, against a cat raised there at the same age. Habits before and after the change also differ because the cat senses new things, even when it has learned nothing.

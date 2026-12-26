@@ -56,7 +56,7 @@ for id in ${=IDS}; do
     [[ " $STAGES " == *" climb "* ]] && job $OUT/$name/climb/s$id "$flags --conditions $CLIMB"
     if [[ " $STAGES " == *" change "* ]]; then
       for c in $CHANGES; do
-        p=(${(s.:.)c}); job $OUT/$name/$p[1]/s$id "$flags --conditions $p[2]:$HALF,$p[3]:$HALF,$p[2]:$BACK"
+        p=(${(s.:.)c}); job $OUT/$name/$p[1]/s$id "$flags --conditions $p[2]:$HALF,$p[3]:$HALF$( (( BACK )) && print ",$p[2]:$BACK")"      # BACK=0: no return
       done
     fi
   done

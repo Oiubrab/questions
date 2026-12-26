@@ -1,6 +1,6 @@
 # Plan: rewards that follow the energy (the brain's profile and its history)
 
-> **Status (2026-12-13): planned, not started (on branch `credit-trace`).** Analysis done: [CREDIT_ASSIGNMENT.md](../../researchNotes/CREDIT_ASSIGNMENT.md). **Updated 2026-12-26:** the reward brain's energy now arrives in full (viewer plan, last log entries), which changes §1 for today's brain and adds §2b, task C.11 and decision 11. **Later the same day** the user settled how a catch is rewarded: one reward, §2c. Nothing in §5 is built. The predictions in §3 were written before any run; tick a task only when its acceptance check passes, and add to the progress log (§8). Decisions in §7 belong to the user.
+> **Completed 2026-12-26.** Built: the averaged move, the energy trace, lessons that reach only the energy they are about, one reward for a catch (§5). Tested with both fundamental experiments in a shorter form (§6): more catches in every world with walls, most of all with a dog; no new strategy when the world changes; still stuck at walls. Not done, and for other plans: the reward for closing in (§2a, C.8 to C.10), telling a dog from a mouse and seeing walls (`vision`). The analysis behind it is [CREDIT_ASSIGNMENT.md](../../researchNotes/CREDIT_ASSIGNMENT.md); §1 to §4 describe the brain as it was before.
 
 ## 0. Goal
 
@@ -192,17 +192,52 @@ Open world (depth 9 to 20,000 bars, scored at 10k and 20k), re-learning `A:10000
 - **C.11** Answered by C.0 and C.3: no vote is settled any more.
 
 ### The proximity-and-approach reward (§2a)
-- [ ] **C.8** Analysis and write-up (no runs): what R does to learning at depth 3 against today's direct reward (expected sizes of the two terms per bar, on existing logs), where R enters (§7 decision 7), the form of g and dt (decisions 8–9), the sensed separation (decision 10), FLEE and the dog. Then predictions added to §3 before any run.
-- [ ] **C.9** Build: the sensed separation as an input from the world; R and its use as decided; flags for every constant (documented defaults); the old direct reward kept as the baseline arm. Acceptance: tests for the rule's terms on hand-made moves (approach, retreat, sideways, near and far), and that the baseline arm reproduces the golden digest.
-- [ ] **C.10** Test against today's reward and against the trace arms of §4 on fresh seeds; results in §6.
+- *(not done, parked)* **C.8** Analysis and write-up (no runs): what R does to learning at depth 3 against today's direct reward (expected sizes of the two terms per bar, on existing logs), where R enters (§7 decision 7), the form of g and dt (decisions 8–9), the sensed separation (decision 10), FLEE and the dog. Then predictions added to §3 before any run.
+- *(not done, parked)* **C.9** Build: the sensed separation as an input from the world; R and its use as decided; flags for every constant (documented defaults); the old direct reward kept as the baseline arm. Acceptance: tests for the rule's terms on hand-made moves (approach, retreat, sideways, near and far), and that the baseline arm reproduces the golden digest.
+- *(not done, parked)* **C.10** Test against today's reward and against the trace arms of §4 on fresh seeds; results in §6.
 
 ### Test
 - [x] **C.13** *(first of all tasks)* Build the two fundamental experiments (their note, §4): several dogs and a schedule of conditions in the game, one driver, one report; then run both on today's brain as the reference for every plan. Predictions for today's brain go into the note before the run. *Accept:* game tests for several dogs and for each kind of change; the brain gets no message about a change; the same seed gives the same walls whatever the brain; a run without the new settings is unchanged, move for move; the scripted cats give sensible curves (the planner above the reactive cat, the reactive cat above the random one, at every level); the reference is in the note.
 - [x] **C.12** The measures of §0, in `q/modules/analysis/strategy.q`, from logs the runs already write (senses, moves). *Accept:* on scripted cats whose answers are known: the reactive and the random cat score no plan, and the persisting and the planning cat, which remember, score clearly above them; a control with moves shuffled among moments with the same senses scores zero. Built before C.6.
-- [ ] **C.6** Both fundamental experiments, cut to what decides this plan (the user, 2026-12-26: two hours was far too much): `new=` (the default) against `old=--steer lowest --meta-when always --catch-reward legacy --credit shared`, seeds 65–80, lives of 16,000 bars. Rising complexity: open field, 6 walls, 6 walls + 3 mice, the same + a dog (the open field and the 3 mice are the first halves of the lives that change). Changes: walls come, a dog comes. Predictions CT1–CT4 in §3, at these levels only; CT5 and the look-back arm are dropped, and so is the return to the first world.
-- [ ] **C.7** Report the two experiments first, with both goals of §0 side by side for every arm; score CT1–CT5; say what the cat does at walls (hits, hits in a row, time to get away, moves along a wall, waiting near one). Results in §6 and in FUNDAMENTAL_EXPERIMENTS.md as the new reference.
+- [x] **C.6** Both fundamental experiments, cut to what decides this plan (the user, 2026-12-26: two hours was far too much): `new=` (the default) against `old=--steer lowest --meta-when always --catch-reward legacy --credit shared`, seeds 65–80, lives of 16,000 bars. Rising complexity: open field, 6 walls, 6 walls + 3 mice, the same + a dog (the open field and the 3 mice are the first halves of the lives that change). Changes: walls come, a dog comes. Predictions CT1–CT4 in §3, at these levels only; CT5 and the look-back arm are dropped, and so is the return to the first world.
+- [x] **C.7** Reported in §6: both experiments, CT1–CT4, walls, and whether the strategy changes.
 
 ## 6. Results
+
+### The full test (C.6; 2026-12-26, `results/fe_final`, seeds 65–80, new brain against old, paired)
+
+Catches per 1,000 bars, bars 4,001–8,000 of each life:
+
+| World | old | new | difference [95%] | better in |
+|---|---|---|---|---|
+| open field | 75.4 | 76.7 | +1.3 [−1.5, +4.2] | 10/16 |
+| 6 walls | 37.0 | 46.5 | +9.5 [+4.5, +14.8] | 13/16 |
+| 6 walls, 3 mice | 71.4 | 78.9 | +7.5 [+3.8, +11.6] | 14/16 |
+| 6 walls, 3 mice, a dog | 18.4 | 39.0 | +20.6 [+16.0, +25.0] | 16/16 |
+
+**When the world changes** at bar 8,000 (catches per 1,000 bars; "raised there": the same brain in the new world from birth, at the same age):
+
+| | before | first 2,000 bars | last 2,000 of 8,000 | raised there |
+|---|---|---|---|---|
+| walls come, new | 76.8 | 43.2 | 47.3 | 47.1 |
+| walls come, old | 76.5 | 34.2 | 32.1 | 40.9 |
+| a dog comes, new | 78.1 | 34.9 | 42.3 | 40.2 |
+| a dog comes, old | 71.9 | 19.3 | 23.6 | 22.0 |
+
+**It copes with a change, but doesn't find a new strategy.**
+- After a change the new cat does as well as one raised in that world (+0.2 [−3.3, +3.8] with walls, +2.1 [−3.1, +7.3] with the dog). The old cat was left worse off by walls (−8.8 [−14.9, −2.2]).
+- Its habits (which way it goes for each sight of the mouse, with or without a wall in reach) hardly go on changing inside the new world. With walls no more than a raised cat's drift at the same age (+0.003 [−0.023, +0.026]); with the dog a little more (+0.018 [+0.004, +0.033], on a scale of 0 to 1), while catches rise by 7.4 [+3.4, +11.7]. It doesn't come nearer to the raised cats' habits.
+- The big shift when the dog comes (0.45) is there at once, so most of it is a response to a new sight, not something learned.
+- So it goes on aiming at the mouse, which works in all these worlds. Bites hardly fall (18.3 to 15.9 per 1,000 bars).
+
+**At walls** it isn't better in the plain 6-wall world: hits 208 per 1,000 bars against the old brain's 133, hit again at once 74% against 47%, moving by a wall 9% of the time against 22%. With the dog, hits are 92 against 177. No ambush: about 1% of catches follow a second of waiting by a wall.
+
+**Predictions:** CT1 held (at the one dog level run). CT2 held (+26% and +11%). CT3 held. CT4 held: it settles higher after both changes, and where walls come its first 1,000 bars (45.9) are already at its settled level (45.6), with a dip to 40.4 between. CT5 wasn't tested.
+
+**Not run:** two dogs, 10 walls, walls that move, a dog leaving, few mice, the return to the first world.
+
+### Quick checks while building
+
 
 **Quick checks on today's brain** (seeds 901–908, 8,000 bars, the second half; catches per 1,000 bars; hits: moves in 1,000 stopped by a wall, with 6 walls). They guided the building and are no substitute for C.6.
 
@@ -285,4 +320,5 @@ Open world (depth 9 to 20,000 bars, scored at 10k and 20k), re-learning `A:10000
   - **Pain for the whole bar taught the wrong thing:** more of it meant fewer hits and worse aim. The user, the same day: hitting a wall should be painful; moving along it or off it should be fine. With the trace only the energy that went into the wall is hurt.
   - Recordings from before today don't say on which side of the mouse a move went; on them the lesson is shared by the whole bar. A new recording, `walls_seed7.tape`, does.
   - Fixed: `CHANGES=""` in `fundamental.sh` meant the default changes, not none.
-- **Left:** C.6 and C.7.
+- **2026-12-26. C.6 and C.7 done** (§6). The new brain catches more in every world with walls, most of all with a dog, and does as well after a change as a cat raised in the new world. It does not work out a new strategy, and it still gets stuck at walls. The first start of the test lost its 64 changing lives, because `BACK=0` gave the game a condition of 0 bars; fixed in `fundamental.sh`, and those lives run again. The two scripts that measured this are kept beside the results (`final.py`, `change.py`).
+- **2026-12-26. Plan completed** at the user's word and merged into `main` by pull request.
