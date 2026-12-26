@@ -24,7 +24,7 @@ The project also asks a research question about *how* rewards should be delivere
   - Grids of **trinary** neurons (LOW/MEDIUM/HIGH = 0/1/2 energy units), all of the same kind.
   - **Sight brain** (3×12): vision lights up one cell of its top row.
   - **Touch brain** (3×12): eight "whiskers" light when a wall is within 3 units in that direction, and more strongly just after the cat bumped into one.
-  - **Central brain** (3×20): what flows out of the sight and touch brains enters its top row, each by cells of its own (one for sight and one for touch in every direction, side by side); whatever reaches its bottom row picks the move. The 8 output slots are wired in the same angle order as the vision slices.
+  - **Central brain** (5×20): what flows out of the sight and touch brains enters its top row, each by cells of its own (one for sight and one for touch in every direction, side by side); whatever reaches its bottom row picks the move. Each of the reward brain's five outputs enters a row of its own at its right side. The 8 output slots are wired in the same angle order as the vision slices.
   - Each neuron has **64 synapse weights**, one for each (incoming direction, outgoing direction) pair. So where energy goes next depends on where it came from.
   - Energy is **conserved** while it moves; this is enforced by tests.
 - **Learning:**

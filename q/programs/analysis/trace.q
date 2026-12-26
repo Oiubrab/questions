@@ -38,7 +38,8 @@ vis:(neg WARM+NB)#LG`visionSlice; satc:(neg WARM+NB)#satAll
 MW:(get hsym `$WF) 1
 META:.engine.initSystem[3i;5i;5i;5i;0i;0i]; META[`syns]:MW; META[`su]:.syn.emptySparseUsage[]
 MSCHED:`int$deltas floor (24*1+til S)%S                       / meta cycles in each primary step (params.q META_SCHED)
-MOFF:1; MLAB:8i                                               / meta output -> central right column from row 1, label 8
+if[CR<5; -2 "trace: before 2026-12-26 a central brain this short shared its rows out between the meta outputs; use that version's trace.q"; exit 1]
+MOFF:.brain.metaOff[CR;5]; MLAB:8i                            / meta output -> central right column, a row each, label 8
 FIXED:(enlist "1")~getenv`TRACE_FIXED                                 / TRACE_FIXED=1: no meta latch (see runBar)
 side:5#0i
 

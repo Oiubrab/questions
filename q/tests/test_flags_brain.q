@@ -24,7 +24,7 @@ run "--seed 5 --bars 300 --random-tie --output-dir ",dir,"tie";
 run "--seed 5 --bars 300 --two-timescale --tau-fast 20 --tau-slow 50 --output-dir ",dir,"tts";
 wt: get hsym `$dir,"tts/weights_seed5.bin";
 .t.eq["--two-timescale saves 11 components";count wt;11];
-.t.eq["slow memory has one value per primary synapse (9 stacked rows of 20)";count wt 10;9*20*64];
+.t.eq["slow memory has one value per primary synapse (11 stacked rows of 20)";count wt 10;11*20*64];
 .t.eq["summary records two-timescale settings";(sumOf["tts";`twoTimescale];sumOf["tts";`tauFast];sumOf["tts";`tauSlow]);(1b;20f;50f)];
 .t.ok["--two-timescale changes learning vs default";not (get hsym `$dir,"a/weights_seed5.bin")~10#wt];
 run "--seed 5 --bars 0 --two-timescale --load-weights ",dir,"tts/weights_seed5.bin --output-dir ",dir,"tts2";
@@ -34,8 +34,8 @@ run "--seed 5 --bars 0 --load-weights ",dir,"tts/weights_seed5.bin --output-dir 
 .t.ok["--tau-slow without --two-timescale exits non-zero";`failed~@[run;"--seed 5 --bars 1 --tau-slow 50 --output-dir ",dir,"ts0";{`failed}]];
 
 / Modular brain (default since 2026-11-02): sight 3 + touch 3 + central rows, stacked in the weights file
-.t.eq["summary records the modular default";(sumOf["a";`architecture];sumOf["a";`centralRows];sumOf["a";`touch];sumOf["a";`metaEntry]);(`modular;3i;1b;`right)];
-.t.eq["default weights stack 3+3+3 = 9 rows of 20 cells (the central brain's width)";count each (wa 0;wa 2;first wa 0);9 9 20];
+.t.eq["summary records the modular default";(sumOf["a";`architecture];sumOf["a";`centralRows];sumOf["a";`touch];sumOf["a";`metaEntry]);(`modular;5i;1b;`right)];
+.t.eq["default weights stack 3+3+5 = 11 rows of 20 cells (the central brain's width)";count each (wa 0;wa 2;first wa 0);11 11 20];
 run "--seed 5 --bars 100 --single-brain --output-dir ",dir,"single";
 run "--seed 5 --bars 100 --central-rows 6 --output-dir ",dir,"c6";
 .t.eq["--single-brain: one 6-row brain, recorded";(count (get hsym `$dir,"single/weights_seed5.bin") 0;sumOf["single";`architecture];sumOf["single";`touch]);(6;`single;0b)];
@@ -50,6 +50,10 @@ run "--seed 5 --bars 200 --meta-entry none --output-dir ",dir,"mnone";
 .t.eq["--meta-entry recorded";(sumOf["mtop";`metaEntry];sumOf["mnone";`metaEntry]);`top`none];
 .t.ok["--meta-entry top and none change the run";(not (logOf "a")~logOf "mtop")&not (logOf "a")~logOf "mnone"];
 .t.ok["--meta-entry xyz exits non-zero";`failed~@[run;"--seed 5 --bars 1 --meta-entry xyz --output-dir ",dir,"me0";{`failed}]];
+.t.ok["--central-rows 4: too few rows for the reward brain's 5 outputs, refused";`failed~@[run;"--seed 5 --bars 1 --central-rows 4 --output-dir ",dir,"cr4";{`failed}]];
+run "--seed 5 --bars 1 --central-rows 4 --meta-entry none --output-dir ",dir,"cr4n";
+.t.eq["... but enough when nothing enters at the side";count (get hsym `$dir,"cr4n/weights_seed5.bin") 0;10];
+.t.eq["--meta-entry top: 16 sense cells and 5 for the reward brain make it 21 wide";count first (get hsym `$dir,"mtop/weights_seed5.bin") 0;21];
 .t.ok["--central-rows with --single-brain exits non-zero";`failed~@[run;"--seed 5 --bars 1 --single-brain --central-rows 5 --output-dir ",dir,"me1";{`failed}]];
 
 / I.2 state log, I.4 lesions, compute times (viewer plan §4.1)
@@ -59,7 +63,7 @@ tl: ("IF";enlist ",") 0: hsym `$dir,"tim/timing_log.csv";
 .t.ok["--timing-log reads the clock only: the run is unchanged";(get hsym `$dir,"tim/weights_seed5.bin")~get hsym `$dir,"a/weights_seed5.bin"];
 run "--senses-from ",.t.ROOMS," --seed 5 --bars 300 --log-state --output-dir ",dir,"st";
 sl: get hsym `$dir,"st/state_log.bin";
-.t.eq["--log-state: one brain state (9 rows x 20) per bar";(count sl`br;count first sl`br);300 180];
+.t.eq["--log-state: one brain state (11 rows x 20) per bar";(count sl`br;count first sl`br);300 220];
 seen: 1b in/: (1+til 300)#\:sl`visible;
 .t.ok["--log-state: last-seen slice is held through hidden bars (there are some)";(any h)&all (sl[`lastSeen] where h: seen & not sl`visible) within 0 7];
 run "--seed 5 --bars 50 --no-learning --lesion 7:5 --load-weights ",dir,"a/weights_seed5.bin --output-dir ",dir,"les";

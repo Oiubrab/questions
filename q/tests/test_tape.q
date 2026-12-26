@@ -15,7 +15,7 @@ tape:{[n] dir,n,".tape"}
 
 / (updated later on 2026-12-25 and on 2026-12-26 with the brain, see test_golden.q; run_sim_tests.gd compares a live brain with its tape)
 / the brain's log beside its world, when each tape was recorded (2026-12-25, in the original q world); weights: test_golden.q
-beside: `OPEN`ROOMS`RELEARN!("7aa38ba7a238fb1c7eba658734bd4e34";"af99119b0aec43f9a54df3b6b0db1d1a";"e1ac56d98e86ba14de4937ff0f67bbee");
+beside: `OPEN`ROOMS`RELEARN!("8510f0084c2830da49e0e37f2a9c22a0";"ece462336e3fd9ef680873830007a9eb";"944108fe0e7286b26cdf67a94c1060dd");
 {[k]
   run "--senses-from ",(.t k)," --output-dir ",d: dir,string k;
   .t.eq["replayed from its tape, the brain does what it did beside its world: ",.t k;raze string md5 "c"$read1 hsym `$d,"/brain_log.csv";beside k]} each key beside;

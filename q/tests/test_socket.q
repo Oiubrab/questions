@@ -55,12 +55,12 @@ sh: 8 cut 1e-4*(last ro)`share;
 .t.eq["one state message per bar, naming its bar";`int$st@\:`bar;al`bar];
 .t.eq["it names the winning slot";`int$st@\:`slot;al`outAction];
 en: {sum each "J"$/:'x`energy} each st;
-.t.eq["12 steps, 9x20 cells each";distinct raze {(count x`energy;count first x`energy;count first x`reward)} each st;12 180 15];
+.t.eq["17 steps, 11x20 cells each";distinct raze {(count x`energy;count first x`energy;count first x`reward)} each st;17 220 15];
 .t.eq["the last step's energy is the energy the brain logged";last each en;`long$al`brainEnergy];
 / from step to step the primary brain only loses what the central brain put out, and units with nowhere to land
 .t.ok["energy is conserved from step to step on screen, too";all {[s;e]
   o: sum each "J"$/:'s`centralLeft; l: `long$s`lost; (1_deltas e)~neg (1_o)+1_deltas l}'[st;en]];
-.t.ok["the routes used are the brain's (inside 9x20 cells x 64 routes)";all {all (x`used) within 0 11519} each st];
+.t.ok["the routes used are the brain's (inside 11x20 cells x 64 routes)";all {all (x`used) within 0 14079} each st];
 .t.ok["lessons are reported";all ("reinforce";"punish") in raze {first each x`lessons} each st];
 
 .t.eq["--bars 100: the brain stops the run, cleanly";play["limit";"--seed 5 --bars 100";"--tape ",.t.ROOMS];0 0i];

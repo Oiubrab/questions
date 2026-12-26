@@ -29,7 +29,7 @@
 /   --pg-eta E            step size for --pg-update (default 0.3)
 /   --rpe                 with --pg-update: reward = cosine minus its running average (G.R1)
 /   --rpe-rate B          running-average rate for --rpe (default 0.01, ~100 moves)
-/   --hebb N              unconditional per-use reinforcement of a route (derived; 252 for today's brain; original 1000; G.R3)
+/   --hebb N              unconditional per-use reinforcement of a route (derived; 243 for today's brain; original 1000; G.R3)
 /   --weight-ratio R      synapse cap = R x floor (G.R4). Without it the cap is 2,000,000 whatever the floor
 /                         (ratio 20,000 at the default floor 100; 80,000 at the original 25). Lower R keeps
 /                         every route explorable (MAX-MIN Ant System); R x floor >= 1000 so initial weights fit
@@ -45,7 +45,7 @@
 /                         --two-timescale). The meta-brain's decay is unchanged
 / Phase R (since 2026-11-08; researchNotes/CONSTANT_SCALING.md): steps per bar, punish calls, hebb and the decay
 / multiplier are DERIVED from the brain's configuration at start-up (q/modules/brain/scaling.q) unless their own flag
-/ is given. Today's brain gives 12 / 4 / 252 / x0.5; --central-rows 6 gives 20 / 3 / 308. They're printed and recorded.
+/ is given. Today's brain gives 17 / 3 / 243 / x0.5; --central-rows 6 gives 20 / 3 / 308. They're printed and recorded.
 /   --steps-per-bar S     propagation steps per bar (derived: a bar passes the share of an untrained input's energy
 /                         that the tested brain passes in 12 steps)
 /   --separation-margin M punish calls: the fewest with n x P >= M x common mode (default 1.1)
@@ -67,10 +67,11 @@
 / Brain architecture (default since 2026-11-02, the user's design): separate sight, touch and reward
 / brains feed a central brain, whose output moves the cat (q/modules/brain/modular.q).
 /   --single-brain        the original architecture: one 6x12 brain with vision in its top row (baseline)
-/   --central-rows N      rows of the central brain (default 3); it is 20 wide, 2 entry cells a direction (sight, touch); sight and touch brains are 3x12
+/   --central-rows N      rows of the central brain (default 5, which is also the least: one for each output of the reward brain,
+/                         or 2 with --meta-entry top or none). It is 20 wide, 2 entry cells a direction (sight, touch)
 /   --no-touch            the touch brain gets no input (ablation; it is silent anyway without walls)
 /   --meta-entry E        where the reward brain's output enters: right (the central brain's right
-/                         column, as in the original), top (the free top-row cells beside sight/touch)
+/                         column, a row for each output), top (top-row cells beside sight's and touch's; 21 wide)
 /                         or none (it only sets the strategic reinforcement). Default right
 / Structure probes (obstacles plan I.2, I.4):
 /   --lesion R:C[,R:C..]  no route leads into stacked cell (R,C) (needs --no-learning; I.4)

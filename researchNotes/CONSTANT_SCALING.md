@@ -103,7 +103,7 @@ Hebb also depends on λ through P: at reward scale 1, h would be about 15,000. T
 
 - **Floor 100 and cap 2,000,000:** the weight scale; only ratios matter, and h is derived against them.
 - **Strategic gate (3 catches in 200 bars), scope range, catch window, history depth:** time constants in bars, set by the task, not the brain's size.
-- **Columns:** the brain is 12 columns wide with vision and outputs at columns 2–9; `--central-rows` is the only size control today. A wider brain would need new infrastructure; the rules above take any shape. *(2026-12-26: the central brain is 20 wide, with an entry cell and an output a direction for each of its two senses. The rules give today's brain the same values, 12 steps, 4 calls, hebb 252; `--central-rows 6` now gives 20 steps, 3 calls, hebb 308.)*
+- **Columns:** the brain is 12 columns wide with vision and outputs at columns 2–9; `--central-rows` is the only size control today. A wider brain would need new infrastructure; the rules above take any shape. *(2026-12-26: the central brain is 20 wide, with an entry cell and an output a direction for each of its two senses. With 3 rows the rules gave it the same values, 12 steps, 4 calls, hebb 252. Later that day it got 5 rows, one for each output of the reward brain: 17 steps, 3 calls, hebb 243. `--central-rows 6` now gives 20 steps, 3 calls, hebb 308, and fewer than 5 rows are refused.)*
 
 ## 7. R.2: why the gate arm can't re-learn
 

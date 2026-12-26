@@ -4,7 +4,7 @@ A **bar** is one decision by the cat. Everything below happens once per bar, in 
 
 Parameter values are the current defaults in `cat_mouse.q` (since 2026-10-29: cosine reward, reward scale 0.25, hebb 250, wrapped world, angle wiring, satiety meta-brain; since 2026-11-02: the modular brain and no direct reward while the mouse is hidden; the flags that restore the originals are noted where they apply).
 
-**The brains (since 2026-11-02, the user's design).** A **sight brain** (3×12) and a **touch brain** (3×12) feed a **central brain** (3×20, `--central-rows`), each by entry cells of its own, whose output moves the cat; the **reward brain** (the 3×5 meta-brain, input = satiety) feeds the central brain too. All four are the same kind of system. Between bars, sight, touch and central are kept stacked top to bottom as one 9-row "primary" state (rows 0–2 sight, 3–5 touch, 6–8 central; 20 columns wide, of which the senses use the first 12 and the rest is empty padding), so every reward, history, decay and save rule below reaches all three. `--single-brain` restores the original single 6×12 primary brain. Code: `q/modules/brain/modular.q`. Known oddities are marked ⚠, with the finding ID from [REVIVAL_PLAN.md](../plans/completed/REVIVAL_PLAN.md).
+**The brains (since 2026-11-02, the user's design).** A **sight brain** (3×12) and a **touch brain** (3×12) feed a **central brain** (5×20, `--central-rows`), each by entry cells of its own, whose output moves the cat; the **reward brain** (the 3×5 meta-brain, input = satiety) feeds the central brain too. All four are the same kind of system. Between bars, sight, touch and central are kept stacked top to bottom as one 11-row "primary" state (rows 0–2 sight, 3–5 touch, 6–10 central; 20 columns wide, of which the senses use the first 12 and the rest is empty padding), so every reward, history, decay and save rule below reaches all three. `--single-brain` restores the original single 6×12 primary brain. Code: `q/modules/brain/modular.q`. Known oddities are marked ⚠, with the finding ID from [REVIVAL_PLAN.md](../plans/completed/REVIVAL_PLAN.md).
 
 ---
 
@@ -29,14 +29,14 @@ Parameter values are the current defaults in `cat_mouse.q` (since 2026-10-29: co
   - The brain has to *learn* which output direction matches which slice; nothing pre-wires them.
 
 ## 3. Meta-brain (reward brain) cross-flow into the central brain
-- The **previous** bar's meta-brain output (5 values) is written into the right column of the central brain (the primary brain with `--single-brain`), rows 1–5, with incoming-direction label 8. A brain too short for them shares its rows out: in the default 3-row central brain outputs 0, 2 and 4 enter row 1, and 1 and 3 enter row 2 (since 2026-12-25; before, outputs 2–4 were dropped).
-- `--meta-entry top` instead adds outputs 0, 1, 3, 4 into the free top-row cells 0, 1, 10, 11; `--meta-entry none` injects nothing. Measured in the obstacles plan §6: none is ruinous with walls, top trades open-world precision for pillars; the right edge stays the default.
+- The **previous** bar's meta-brain output (5 values) is written into the right column of the central brain (the primary brain with `--single-brain`), each into a row of its own (`.brain.metaRows`), with incoming-direction label 8: rows 0–4 of the 5-row central brain, rows 1–5 of a taller one. (Until 2026-12-26 the central brain had 3 rows and the five shared two of them.)
+- `--meta-entry top` instead adds each output into a top-row cell of its own that no sense enters (the brain is then 21 columns wide); `--meta-entry none` injects nothing. Measured in the obstacles plan §6: none is ruinous with walls, top trades open-world precision for pillars; the right edge stays the default.
 - It passes through a pressure throttle (see [CROSS_FLOW_ARCHITECTURE.md](CROSS_FLOW_ARCHITECTURE.md)).
 - ⚠ This *overwrites* cell values, so it can create or destroy energy (F16).
 - `--ablate-meta` replaces this input with zeros.
 
-## 4. Propagation: 12 primary steps, 24 meta steps
-For each of `STEPS_PER_BAR` = 12 steps:
+## 4. Propagation: 17 primary steps, 24 meta steps
+For each of `STEPS_PER_BAR` = 17 steps (derived from the brain's size; 12 until 2026-12-26, when the central brain had 3 rows):
 - **Modular brain:** first a sight step and a touch step (each as below). The units that left their bottom rows this step enter the central brain's top row, each sense by cells of its own (`.mod.transferIn`): slot j's place is columns 2+2j (sight) and 3+2j (touch), and the two outputs below it both move the cat in direction j (`.mod.fold`). A unit adds to what is in its cell; one that finds it full is lost. (Until 2026-12-26 both senses entered at column 2+j.) Then the central brain steps.
 - **Primary (single) or central brain step** (`.engine.runCycle`):
   1. On the first step only, copy the input into the top row (cols 2–9) with incoming-direction label 7.
