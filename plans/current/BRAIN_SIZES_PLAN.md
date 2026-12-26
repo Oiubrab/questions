@@ -2,6 +2,11 @@
 
 > **Status (2026-12-26): planned, not started** (branch `brain-sizes`). Nothing is built and no brain of a new size has been run. §2 comes from reading the code and from calculations; the predictions in §5 were written before any run. Tick a task only when its acceptance check passes, with the date, and add to the progress log (§9). Decisions in §7 belong to the user.
 
+> **Changed by the user's rule of 2026-12-26, before the plan is started:** "if you have outputs that are mapping into another brain, it should map 1 to 1 … for a downstream brain, it can't be smaller than all of the inputs that are facing it. Or at least the surface can't be smaller." So:
+> - **Minimum sizes:** each edge of a brain has at least one cell for every output that enters by it, all the brains on that edge added up. The settings refuse less, and the start panel shows the minimum. On `main` this already holds for the central brain (`q/programs/cat_mouse/params.q`): 5 rows for the reward brain's 5 outputs, 16 top cells for sight and touch.
+> - **§3 point 2 no longer applies between brains** where it lets outputs share a cell (16 into 8). Connections are 1 to 1. It can still join the central outputs to the 8 moves, which aren't a brain.
+> - **The central brain is 5×20 now, not 3×12**, with an entry cell for each sense in every direction. §1, §2's tables, §4's sizes and §5's predictions were written for 3×12 and need redoing when the plan is started. Brains of different widths already stack, by padding (`.mod.stack`).
+
 ## 0. Goal
 
 The user (2026-12-26): "I just want to check out brain components of different sizes. So a brain that has 9 rows instead of 3, or 100 columns instead of 12 … the output of this plan might simply just be to add to documentation regarding what certain sizes look like within the architecture that's sitting there now." And: "add some feature into the game that allows the user to decide on the brain sizes of all of the brain components and all of the input and output lengths for each of those brains."
