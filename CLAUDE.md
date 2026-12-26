@@ -37,6 +37,7 @@ A **q/kdb-x** simulation: a cat learns to hunt a mouse with grids of trinary neu
 | `mind-control` | `MIND_CONTROL_PLAN.md` | not started | when a person takes the cat, their key steers the brain's own energy to that move's output, so the brain learns from it |
 | `evolution` | `EVOLUTION_PLAN.md` | not started | an evolutionary search over the setup (settings first, structure later) |
 | `cell-network` | `CELL_NETWORK_PLAN.md` | not started | today's grid treated as one cell, with the brain built from about a hundred such cells joined by links that learn |
+| `offload` | `OFFLOAD_PLAN.md` | not started | research only: more computing power for bigger brains and more runs, from this machine used better or from rented ones |
 | `3d` | `3D_PLAN.md` | not started | a 3D world and brain, plus the carried substrate research |
 
 - **New plan** (user, 2026-12-26): all of these steps are part of writing a plan, done straight away and without asking:
