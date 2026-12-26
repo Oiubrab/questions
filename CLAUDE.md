@@ -30,6 +30,7 @@ A **q/kdb-x** simulation: a cat learns to hunt a mouse with grids of trinary neu
 | `brain-sizes` | `BRAIN_SIZES_PLAN.md` | not started | every brain's rows, columns, input and output length as settings in the game; what each size does |
 | `vision` | `VISION_PLAN.md` | not started | seeing walls and other objects without flooding the sight brain; telling a mouse from a dog; 16 directions |
 | `memory` | `MEMORY_PLAN.md` | not started | a memory the brain writes and reads as energy: the last sight, a memory brain with a loop, or a notebook of past hunts |
+| `cat-speed` | `CAT_SPEED_PLAN.md` | not started | the brain chooses how fast the cat moves, not only which way: a speed brain after the central brain, or output cells that mean speed |
 | `levels` | `LEVELS_PLAN.md` | not started | more than three energy levels in a cell, without washing out the patterns |
 | `parameters` | `PARAMETERS_PLAN.md` | not started | removing hard-coded values |
 | `metronome` | `METRONOME_PLAN.md` | not started | a sparse clock-like internal input at a fixed spot, replacing the removed random `--spontaneous` |
