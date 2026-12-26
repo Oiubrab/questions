@@ -1,6 +1,6 @@
 # Plan: a picture the brain can read
 
-**Status (2026-12-26):** rewritten around the user's direction of that day (§1); in progress, in stages: walls (V.W1) and bodies (E.1), the test of shapes (V.S1), the eyes, the brain, learning. Decisions 1, 2 and 4 are answered (§7). The first version (labels, cells for each kind, colour channels, ten encodings, a world in q) is `git show ac1b19a:plans/current/VISION_PLAN.md`.
+**Status (2026-12-26):** stage 1 is done; **stage 2 waits for decision 6 (§7): with walls in view the brain can't pick out the mouse (§8.9).** Rewritten around the user's direction of that day (§1); in stages: walls (V.W1) and bodies (E.1), the test of shapes (V.S1), the eyes, the brain, learning. Decisions 1, 2 and 4 are answered (§7). The first version (labels, cells for each kind, colour channels, ten encodings, a world in q) is `git show ac1b19a:plans/current/VISION_PLAN.md`.
 
 **How to use this document:** `[ ]` not started, `[~]` partly done, `[x]` done and verified. Tick a task only after its acceptance check passes. Every session appends to the log (§10). Decisions in §7 belong to the user. Task names that other plans refer to (V.S1, V.C3, V.16) keep their meaning.
 
@@ -64,7 +64,7 @@ PLANNED left eye:  N receptors all round ─► left sight brain  ─┐
 ## 3. Stage S: can it work? No learning, no new world
 
 - [x] **V.S1** *(2026-12-26, §8.8; mouse and dog. Walls and several things at once were left out)* **Best possible weights for whole patterns.** The search of §8.1 for today's brain (17 steps, the averaged move), with units that meet. Two eyes, two sight brains, one central brain. Patterns: mouse, dog and wall at several distances and directions, made by the eye's one rule. Wanted: towards the mouse, away from the dog, not into the wall. Vary the receptors per eye (16, 32), the eyes' separation (2, 4), one eye against two, and the receptor rule (§4). Found weights are checked in the real propagation rule. *Accept:* a table of scores, with the control that units don't meet, which should fail on the dog.
-- [x] **V.S2 Go or stop.** *(2026-12-26: go, by a narrow margin, §8.8.)* Go if some set-up scores at least 0.5 for the mouse and 0.3 for the dog (0.92 is the most possible), with two eyes better than one. *(The scores are for the two together, on single animals at 3 to 40 and 5 to 30 units.)* If none does, bring the result to the user before building: the substrate would need a better way for units to act on each other (decision 6).
+- [~] **V.S2 Go or stop.** *(2026-12-26: go without walls, narrowly, §8.8; **stop with walls in view, §8.9**: waiting for decision 6.)* Go if some set-up scores at least 0.5 for the mouse and 0.3 for the dog (0.92 is the most possible), with two eyes better than one. *(The scores are for the two together, on single animals at 3 to 40 and 5 to 30 units.)* If none does, bring the result to the user before building: the substrate would need a better way for units to act on each other (decision 6).
 
 The levels plan's first screen (`levels` S.1) is the same search with fuller cells: build it so that the number of levels is a setting.
 
@@ -77,11 +77,11 @@ The levels plan's first screen (`levels` S.1) is the same search with fuller cel
 
 - [x] **E.1 Bodies** *(2026-12-26, §8.6)* (decided by the user, 2026-12-26: "the game itself has to be modified somewhat here in order to give dogs and mice some kind of width … the wall already has width, but clearly the dogs and mice need some as well"). Today both are points in the world. Mouse and dog get a radius, as settings: 1 and 3 to start, so the dog is three times as wide. The drawing follows it, so that what you see is what the cat sees. **Bodies touch** (decision 2): the cat has one too (radius 1). It catches a mouse and is bitten by a dog when the bodies meet anywhere along its move, and no body goes into a wall. So a catch stays at 2 units between centres (1 + 1), a bite goes from 2 to 4 (1 + 3), and a gap under 6 units keeps a dog out. Each body is a collision shape, a circle, as the user suggested; the tests are worked out exactly by the world itself (`walls.gd`, `geometry.gd`), not by Godot's physics engine, which runs on a clock of its own and knows no wrapped field, so that lockstep runs stay fast and repeatable. *Accept:* game tests; with all radii 0 and the old catch radius, runs are unchanged, move for move.
 - [ ] **E.2 The two eyes.** From each eye, N receptors all round look out; each finds the first surface in its way: wall, mouse or dog, with nearer things hiding farther ones. **All** mice and dogs are seen, not one the world picked. What kind it was is logged for scoring and never sent. Where the eyes sit: decision 3. *Accept:* tests on hand-made scenes: a disc at a known distance covers the expected receptors; its place shifts by 2·atan(b/2d) between the eyes; a mouse in front of a wall hides it; at most 0.3 ms a move for both eyes with 10 blocks.
-- [ ] **E.3 The receptor rule: one for everything.** Candidates, compared in V.S1 and E.4:
+- [~] **E.3 The receptor rule: one for everything.** Candidates, compared in V.S1 and E.4:
    - (a) **filled:** 0, 1 or 2 units by how much of the receptor's angle something fills. The plainest; walls flood it.
    - (b) **edges:** a receptor speaks where its view differs from its neighbour's (a jump in distance). A wall is two edges far apart, a mouse two edges close together, a dog in between. An even view sends nothing. This is how real retinas work.
    - (c) **change:** a receptor speaks when its view changes. Added to (b) at most, since a still thing disappears.
-- [ ] **E.4 Load and information, without a brain.** From scripted cats' runs in the worlds of the fundamental experiments, plus four walls round the field (the user's example): units per move, how often most receptors are lit, and how well direction, distance and kind can be read from the input. *Accept:* (a) carries next to nothing about the mouse inside four walls, which confirms the problem; one rule is chosen for V.B1, with the table shown to the user.
+- [~] **E.4 Load and information, without a brain.** *(2026-12-26: done for random blocks, §8.9; the game's own runs and four walls round the field are left)* From scripted cats' runs in the worlds of the fundamental experiments, plus four walls round the field (the user's example): units per move, how often most receptors are lit, and how well direction, distance and kind can be read from the input. *Accept:* (a) carries next to nothing about the mouse inside four walls, which confirms the problem; one rule is chosen for V.B1, with the table shown to the user.
 - [ ] **E.5 The message.** `senses` carries both eyes' receptors in place of `vision` and `dogVision`. A new schema version; BRAIN_WORLD_INTERFACE.md and `.wire` follow. Tapes of the old kind still play. *Accept:* wire and tape tests.
 - [ ] **E.6 See what it sees.** The brain view shows both eyes' input and both sight brains, and the field can show the rays.
 
@@ -114,7 +114,12 @@ Marks to beat (§6 of the credit-trace plan and §8.4–8.5, 16 cats): catches p
 3. **Where do the eyes sit?** The cat has no heading. (a) Either side of the way it last moved. (b) On a fixed east–west line, which is blind to distance due east and west. (c) A true heading, with the picture turning with the cat: a big change to what the outputs mean. **Recommendation: (a),** as a setting. V.S1 favours 8 apart (4 was a little worse), wider than the cat itself, whose radius is 1.
 4. **What teaches the cat about dogs?** **Answered 2026-12-26: the bite alone.** "The bite alone is fine. We're really focusing here on vision." The lesson for each move towards a near dog goes (a flag keeps it for the baseline).
 5. **When does the reward brain's energy move the cat?** (a) When the last move had no output: nothing else is moving it. (b) When no mouse is in sight, which means the world naming the mouse. (c) Always; with the averaged move that lost 90% of catches in the open. **Recommendation: (a).**
-6. **If V.S1 says the brain can't read shapes,** what then? (a) A better way for units to act on each other in a cell (the `levels` plan's question). (b) Receptors of several widths: some answer to small things, some to big ones, the same for everything. Real eyes have these, but the eye then does part of the interpreting. **Recommendation:** decide with the table in hand.
+6. **With walls in view the cat can't pick out the mouse (§8.9). What should the eye do about it?** Every option treats all things alike; none names a kind.
+   - (a) **The eye reports what moves.** Walls stand still, so sight is silent about them and the whiskers feel them. Mouse and dog are told apart about as well as without walls (0.37 and 0.20). Walls aren't recognised by sight until the brain can handle more.
+   - (b) **Receptors of two widths,** some for narrow things and some for wide ones. Walls are seen, the mouse stands out (0.40 to 0.52), and the dog is lost (−0.15 to −0.08). The eye does part of the interpreting.
+   - (c) **The brain first:** a better way for units to act on each other in a cell (the `levels` plan's question), and the eyes afterwards. It would have to come with (a) or (b) or cells for moving and still things: the plain outline picture holds too little even for a strong reader.
+
+   **Recommendation: (a),** and walls by sight once (c) is solved.
 7. **A way to ignore input?** A rest outlet: central output cells that move nothing, so that energy can leave without a pull. **Recommendation:** only if the chosen receptor rule still leaves the cat freezing.
 8. **Colour** (the user's idea of 2026-11-03: "we color each of our objects differently"). A colour for each kind would be a label by another name, which §1 rules out; overlapping or varying colours wouldn't be. **Recommendation:** leave it out until size, shape and distance have been tried.
 9. **Should the touch brain forget by the clock?** (Decision 14 of the first version.) It fades whether used or not, halving in about 11 s. (a) Leave it. (b) A brain that nothing entered doesn't fade. **Recommendation:** look at it after V.W1, once touch has something worth keeping.
@@ -267,6 +272,29 @@ The best weights a search could find for "towards a mouse, away from a dog", fro
 - **Steps matter:** 17 steps a move gave a sum of about 0.5, 30 about 0.7.
 - These are the best weights, found by a search that sees every scene thousands of times. Whether the cat's own learning finds them is L.1. It is a local search, so better ones may exist.
 
+### 8.9 The same test with walls in view (E.3 and E.4, 2026-12-26; `scripts/probes/read_shapes.c`, no learning rule)
+
+§8.8 had one animal in an empty field. Here the cat stands among 6 random blocks, as in the fundamental experiments' worlds. Two eyes 8 apart, 16 receptors each; mouse and dog always in clear sight. Two scores, both the mean cosine to "towards the mouse, away from the dog":
+- **Brain:** the best weights a one-minute search finds for our brain (30 steps, 3+5 rows, 16 outputs an eye), the walls brought in one by one. Two seeds where two numbers are given.
+- **Reader:** an ordinary network trained on the same pictures. What it reaches is certainly in the picture. Its check: 0.94 and 0.91 without walls.
+
+| What a receptor reports | Units a move | Brain: mouse | dog | Reader: mouse | dog |
+|---|---|---|---|---|---|
+| filled, **no walls** | 5 | 0.51 | 0.23 | 0.94 | 0.91 |
+| filled | 39 | 0.00 | 0.05 | 0.19 | 0.23 |
+| outline: only where something is nearer than what is beside it | 23 | 0.01, 0.03 | 0.02, 0.01 | 0.38 | 0.13 |
+| outline, 32 receptors an eye (brain: 5+5 rows, 45 steps) | 30 | 0.02 | −0.02 | 0.34 | 0.08 |
+| outline, own cells for narrow and wide things | 23 | 0.40, 0.52 | −0.08, −0.15 | 0.65 | 0.30 |
+| outline, own cells for spots and edges | 23 | 0.22 | −0.03 | | |
+| outline, own cells for moving and still things | 23 | −0.21, −0.22 | 0.34, 0.38 | **0.79** | **0.69** |
+| outline, only things that move | 3.5 | 0.37 | 0.20 | as without walls | |
+
+- **Walls swamp the picture.** A mouse is 1 to 3 units among about 20. With no dog at all, the outline still gives the brain only 0.14 for the mouse.
+- **The picture is a limit of its own:** at one glance and three levels of energy, a far block looks like a near mouse, and even the reader mostly fails. Finer receptors don't help. Movement does.
+- **The brain is the second limit.** With moving and still things on cells of their own the answer is in the picture, and the best weights found only flee everything that moves, in a deeper brain too (5+5 rows, 40 steps).
+- Rule 1 of §8.8 ("edges only") was unfair: it compared how full receptors were, so a mouse beyond about 20 units was invisible. The outline compares distances, as E.3 (b) says.
+- These are local searches of a minute: a score is certainly possible, a low one may be a harder search. In the search, what moves is known; in the game the eye would have to tell it from the cat's own movement.
+
 ## 9. Risks
 
 - **The brain can't read shapes** (§2 point 6). V.S1 comes first for that reason.
@@ -316,3 +344,4 @@ The best weights a search could find for "towards a mouse, away from a dog", fro
 - Probes for §8.4 and §8.5: `scripts/probes/wall_habits.py`, `whisker_routes.py` (with `export_weights.q`), `mouse_and_dog.py`.
 - **The user answered decisions 1, 2 and 4** the same day: all fixes belong in this plan, in stages; bodies touch as well as show; the bite alone teaches about dogs. The yardstick in §0 is theirs. Work begins.
 - **Stage 1 done:** bodies (E.1), the wall lesson (V.W1), only the bite teaches about dogs (V.B3), and the test of shapes (V.S1, V.S2: go, narrowly). The default brain changed: `--relief 0 --dog-lesson near` is the one before, byte for byte. Next: the two eyes in the game (E.2 to E.5), then the two sight brains (V.B1).
+- **Stage 2 begun, and stopped at the gate.** The shape test had no walls in it. With 6 blocks in view the go no longer holds (§8.9): no receptor rule tried passes both marks. V.S2 is open again and decision 6 is rewritten with the options. Nothing of the eyes is built. New in `read_shapes.c`: walls, five more receptor rules, and the reader.
