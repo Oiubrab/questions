@@ -27,7 +27,8 @@ A **q/kdb-x** simulation: a cat learns to hunt a mouse with grids of trinary neu
 |---|---|---|---|
 | `remeasure` | `REMEASURE_PLAN.md` | not started | the results that predate the reward brain's fix and walls that hurt, measured again; why rooms and corners are still hard |
 | `brain-sizes` | `BRAIN_SIZES_PLAN.md` | not started | every brain's rows, columns, input and output length as settings in the game; what each size does |
-| `training-wheels` | `TRAINING_WHEELS_PLAN.md` | not started; suggested next | teach a newborn with every hard-coded lesson, let go when a background test says it can stand, save the brain, and let it live on being fed alone; a reward brain that can be in charge |
+| `relearn` | `RELEARN_PLAN.md` | not started; suggested before `training-wheels` | today's brain can't unlearn (legs reversed: no catches again) and goes silent within a few moves without its senses; finds what broke it when the two eyes came, then a shape in which energy can reach every direction and stay |
+| `training-wheels` | `TRAINING_WHEELS_PLAN.md` | not started; suggested after `relearn` | teach a newborn with every hard-coded lesson, let go when a background test says it can stand, save the brain, and let it live on being fed alone; a reward brain that can be in charge |
 | `reverse` | `REVERSE_PLAN.md` | next, after `vision` | small: an output that backs the cat away from where it was heading, to get off walls and corners |
 | `memory` | `MEMORY_PLAN.md` | not started | a memory the brain writes and reads as energy: the last sight, a memory brain with a loop, or a notebook of past hunts |
 | `levels` | `LEVELS_PLAN.md` | not started | more than three energy levels in a cell, without washing out the patterns |
