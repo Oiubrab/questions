@@ -105,6 +105,14 @@ For the north star: a wrong guess teaches the cat only that one direction was wr
 6. **No memory appears:** aim on the first five moves after the mouse disappears is within 0.05 of *alone* in every arm.
 7. **Following only the likeliest route** learns faster than drawing among routes, and leaves less spontaneity.
 
+**Adapted to today's brain (2026-12-26, before any run of these).** §5 was written for the brain before the two eyes. The runs now use the fundamental experiments' setting (`--lockstep --tick-rate 10`), the open field and 6 walls, a lesson of 2,000 moves and then 2,000 alone, seeds 601–616 (`scripts/experiments/teaching_experiment.sh`). The *bare* arms, with the built-in lesson for direction off for the whole life, are the game's case: the teacher takes that lesson's place. Predictions:
+
+- **T1.** *Bare*, open field: taught by *reactive*, the cat catches more alone than its untaught twin (interval excluding 0).
+- **T2.** *Bare*: *random* doesn't help, so it is what is taught that counts.
+- **T3.** With the built-in lessons on, *reactive* makes no clear difference in the open: they already teach direction.
+- **T4.** With 6 walls, *reactive* helps the *bare* cat less than in the open.
+- **T5.** *Planner* is no better than *reactive*.
+
 ## 7. Tasks
 
 **Stage A: the brain can be steered**
