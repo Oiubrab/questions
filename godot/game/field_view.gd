@@ -9,9 +9,14 @@ const Walls := preload("res://game/walls.gd")
 const CATCH_FLASH_S := 0.7
 const BITE_SHAKE := 0.9        # how far the bitten cat is thrown about, in units ...
 const BITE_LUNGE := 2.5        # ... and how far the dog leaps at it
-const DOG_JAWS := 6.0          # the dog's place is where its jaws are, this far from its middle (in its own units)
+## The drawings' scale for a body of radius 1, so that a body fills its circle (one without a size is drawn as if it had the usual one)
+const CAT_FILLS := 0.62
+const MOUSE_FILLS := 0.62
+const DOG_FILLS := 0.25
+const USUAL := [1.0, 1.0, 3.0]
 const WALL := Color("39424f")
-const SIGHT_REACH := 32.0     # how far the vision wedge is drawn, in units (the eyes themselves see the whole field)
+const EYES_AT := 9.0           # how far from the cat the ring of what its eyes see is drawn, in units, and how thick
+const EYES_THICK := 1.6
 
 var v := {}
 var heading := 0.0            # the drawn cat turns smoothly
@@ -37,7 +42,7 @@ func _process(delta: float) -> void:
 	if m != Vector2.ZERO:
 		mouse_heading = lerp_angle(mouse_heading, m.angle(), 1.0 - exp(-14.0 * delta))
 	var i := 0
-	for a: Array in v["others"] + ([v["dog"]] if not v["dog"].is_empty() else []):
+	for a: Array in v["others"] + v["dogs"]:
 		if a[1] != Vector2.ZERO:
 			turned[i] = lerp_angle(turned.get(i, 0.0), a[1].angle(), 1.0 - exp(-14.0 * delta))
 		i += 1
@@ -67,30 +72,16 @@ func _draw() -> void:
 		_trail(v["trailMice"][i], k, field, Hud.MOUSE, 0.25 if i == v["target"] else 0.12)
 	_trail(v["trailCat"], k, field, Hud.CAT, 0.45)
 
-	# sight: the lit slice, and the line to the nearest copy of the mouse
+	# sight: round the cat, the colours each eye has in front of it (outside the left one, inside the right one)
 	var c := cat * k
-	var to := Vector2(Geo.delta(cat.x, mouse.x, field), Geo.delta(cat.y, mouse.y, field)) * k
-	var n: int = v["slices"]
-	for g: Vector2 in _copies(c, SIGHT_REACH * k):
-		for s in n:
-			draw_line(g, g + Vector2.from_angle(s * TAU / n) * SIGHT_REACH * k, Color(Hud.SIGHT, 0.12), 1.0, true)
-	if v["vision"] >= 0:
-		var reach := maxf(SIGHT_REACH * k, to.length() + 14.0)
-		for g: Vector2 in _copies(c, reach):
-			var pts := PackedVector2Array([g])
-			for j in 13:
-				# as far as the first wall (unless they can be seen through: then the mouse shows behind one)
-				var ray := Vector2.from_angle((v["vision"] + j / 12.0) * TAU / n) * reach
-				pts.append(g + ray * minf(1.0, walls.hit(cat.x, cat.y, ray.x / k, ray.y / k)))
-			for j in range(1, 13):
-				# (one triangle at a time: cut short by walls, the whole wedge may be too thin in places to fill)
-				if absf((pts[j] - g).cross(pts[j + 1] - g)) > 1.0:
-					draw_colored_polygon(PackedVector2Array([g, pts[j], pts[j + 1]]), Color(Hud.SIGHT, 0.13))
-			draw_line(g, g + to, Color(Hud.SIGHT, 0.45), 1.5, true)
+	for g: Vector2 in _copies(c, (EYES_AT + 3 * EYES_THICK) * k):
+		for i in v["seen"].size():
+			var at: float = EYES_AT + (1 - i) * EYES_THICK * 1.1
+			Hud.eye_ring(self, g, at * k, (at + EYES_THICK) * k, v["seen"][i])
 
 	# the watching brain's own idea of where to go, while a person drives
 	if v["person"] and v["ghost"] >= 0:
-		var e := Vector2(Geo.DIR_X[v["ghost"]], Geo.DIR_Y[v["ghost"]]).normalized() * 13.0 * k
+		var e := Vector2.from_angle(v["ghost"] * TAU / 8) * 13.0 * k
 		for g: Vector2 in _copies(c, 13.0 * k):
 			Hud.arrow(self, g + e * 0.35, g + e, Color(Hud.CENTRAL, 0.75), 3.0, 14.0)
 
@@ -118,23 +109,30 @@ func _draw() -> void:
 		for g: Vector2 in _copies(v["seenAt"] * k, 5.0 * k):
 			draw_arc(g, 2.6 * k, 0, TAU, 32, Color(Hud.SIGHT, 0.5), 1.5, true)
 			draw_string(ThemeDB.fallback_font, g + Vector2(-20, 7), "?", HORIZONTAL_ALIGNMENT_CENTER, 40, 20, Color(Hud.SIGHT, 0.8))
-	for g: Vector2 in _copies(mouse * k, 4.0 * k):
-		_mouse(g, k * 0.62, mouse_heading, 1.0 if v["visible"] else 0.3)
+	var big := [0, 1, 2].map(func(j: int) -> float: return v["sizes"][j] if v["sizes"][j] > 0.0 else USUAL[j])
+	for g: Vector2 in _copies(mouse * k, 4.0 * k * big[1]):
+		_body(g, v["sizes"][1] * k, Hud.MOUSE)
+		_mouse(g, k * MOUSE_FILLS * big[1], mouse_heading, 1.0 if v["visible"] else 0.3)
 	var i := 0
 	for a: Array in v["others"]:
-		for g: Vector2 in _copies(gliding(v, a[0], a[1]) * k, 4.0 * k):
-			_mouse(g, k * 0.62, turned.get(i, 0.0), 0.65)
+		for g: Vector2 in _copies(gliding(v, a[0], a[1]) * k, 4.0 * k * big[1]):
+			_body(g, v["sizes"][1] * k, Hud.MOUSE)
+			_mouse(g, k * MOUSE_FILLS * big[1], turned.get(i, 0.0), 0.65)
 		i += 1
 	var hurt := 0.0                # 1 at the bite, falling to 0
 	if not v["bite"].is_empty():
 		hurt = maxf(0.0, 1.0 - (Time.get_ticks_usec() - v["bite"]["us"]) / 1e6 / CATCH_FLASH_S)
-	if not v["dog"].is_empty():
-		for g: Vector2 in _copies(gliding(v, v["dog"][0], v["dog"][1]) * k, 12.0 * k):
-			_dog(g, k * 0.75, turned.get(i, 0.0), v["dogMood"], hurt)
+	for d: Array in v["dogs"]:
+		var bit := hurt if v["dogs"].size() == 1 or d[2] == "rests" else 0.0    # of several, the one that rests is the one that bit
+		for g: Vector2 in _copies(gliding(v, d[0], d[1]) * k, 4.0 * k * big[2]):
+			_body(g, v["sizes"][2] * k, Hud.DOG)
+			_dog(g, k * DOG_FILLS * big[2], turned.get(i, 0.0), d[2], bit)
+		i += 1
 	# a bitten cat turns red and is shaken, until the bite's ring has faded
 	var shake := Vector2(sin(hurt * 43.0), cos(hurt * 31.0)) * hurt * BITE_SHAKE * k
-	for g: Vector2 in _copies(c, 7.0 * k):
-		_cat(g + shake, k * 0.62, Hud.CAT.lerp(Hud.BAD, hurt))
+	for g: Vector2 in _copies(c, 7.0 * k * big[0]):
+		_body(g, v["sizes"][0] * k, Hud.CAT)
+		_cat(g + shake, k * CAT_FILLS * big[0], Hud.CAT.lerp(Hud.BAD, hurt))
 	draw_set_transform(Vector2.ZERO)
 
 
@@ -199,6 +197,14 @@ func _cat(at: Vector2, sz: float, coat := Hud.CAT) -> void:
 	draw_circle(h + Vector2(1.75, 0), 0.3, Color("8a4b14"))
 
 
+## The circle an animal takes up in the world: what is seen of it, and what can be touched.
+func _body(at: Vector2, radius: float, col: Color) -> void:
+	draw_set_transform(Vector2.ZERO)
+	if radius > 0.0:
+		draw_circle(at, radius, Color(col, 0.10))
+		draw_arc(at, radius, 0, TAU, 40, Color(col, 0.35), 1.0, true)
+
+
 func _mouse(at: Vector2, sz: float, facing: float, alpha: float) -> void:
 	draw_set_transform(at, facing, Vector2(sz, sz))
 	var pink := Color("d8a0a0", alpha)
@@ -218,7 +224,7 @@ func _mouse(at: Vector2, sz: float, facing: float, alpha: float) -> void:
 ## it bites, falling to 0.
 func _dog(at: Vector2, sz: float, facing: float, mood: String, bite: float) -> void:
 	# it leaps forward and back again
-	at += Vector2.from_angle(facing) * (sin(bite * PI) * BITE_LUNGE - DOG_JAWS) * sz
+	at += Vector2.from_angle(facing) * (sin(bite * PI) * BITE_LUNGE) * sz
 	draw_set_transform(at, facing, Vector2(sz, sz))
 	var coat := Hud.DOG
 	var dark := coat.darkened(0.4)

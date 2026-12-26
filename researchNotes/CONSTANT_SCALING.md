@@ -63,6 +63,8 @@ A wrong route only falls if nP > C (CATCH_RATE_ANALYSIS §3.1). C must be bounde
 - **Strategic at its floor:** scope 20, magnitude 1, which is what the meta-brain outputs on about 94% of bars. If the meta-brain raises scope or magnitude, strategic can beat punishment; that is the meta-brain exercising its authority (revival §2 point 5), not a failure of the rule.
 - **Catch boost at the best memoryless catch rate:** the scripted reactive cat's 126.5 per 1,000 bars in the open world (Measured, OBSTACLES_RESULTS). The brain is memoryless (§3.6 of the analysis), so it can't collect more catch boost than that for long. Walled worlds catch less, so the rule is conservative there.
 
+**Since 2026-12-26** (one reward for a catch) the undirected gain is that reward alone, λ ln 1.5 = 0.101 for a route used once in a hunt, which gives 1 call and hebb 51 for today's brain. The rest of this section is `--catch-reward legacy`.
+
 So C_ref = λ (20 ln 1.1 + 20 × 0.1265 × ln 1.5) = 0.733 at λ = 0.25, and
 
 $$n = \min\{\,n : nP \ge m_{\text{sep}}\, C_{\text{ref}}\,\}$$
@@ -103,7 +105,7 @@ Hebb also depends on λ through P: at reward scale 1, h would be about 15,000. T
 
 - **Floor 100 and cap 2,000,000:** the weight scale; only ratios matter, and h is derived against them.
 - **Strategic gate (3 catches in 200 bars), scope range, catch window, history depth:** time constants in bars, set by the task, not the brain's size.
-- **Columns:** the brain is 12 columns wide with vision and outputs at columns 2–9; `--central-rows` is the only size control today. A wider brain would need new infrastructure; the rules above take any shape.
+- **Columns:** the brain is 12 columns wide with vision and outputs at columns 2–9; `--central-rows` is the only size control today. A wider brain would need new infrastructure; the rules above take any shape. *(2026-12-26: the central brain is 20 wide, with an entry cell and an output a direction for each of its two senses. With 3 rows the rules gave it the same values, 12 steps, 4 calls, hebb 252. Later that day it got 5 rows, one for each output of the reward brain: 17 steps, 3 calls, hebb 243. `--central-rows 6` now gives 20 steps, 3 calls, hebb 308, and fewer than 5 rows are refused.)*
 
 ## 7. R.2: why the gate arm can't re-learn
 

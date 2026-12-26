@@ -22,6 +22,13 @@ e: (); do[30; e,:sum x mmu QR2 1; x: x mmu QR2 0]
 .t.near["exit share by step matches the .theory chain (single 6x12 brain)";Fs;sums e;1e-12];
 .t.near["today's brain passes 0.599 of an untrained input per 12-step bar";F3 11;0.5993827;1e-6];
 
+/ today's brain: 20 central columns, an entry cell and an output cell a direction for each of two senses
+N: @[R;`centCols`senses;:;20 2]
+QN: .theory.chainMod[flat 3;3#enlist 20#enlist 8 8#1f;.dirs.vBias]
+x: avg {[Q;s] @[(count Q)#0f;(8*2+s)+6;:;1f]}[QN 0] each til 8
+e: (); do[61; e,:sum x mmu QN 1; x: x mmu QN 0]
+.t.near["exit share by step matches the .theory chain (an entry cell for each sense)";.scale.exitCdf[N;.dirs.vBias;60];60#1_sums e;1e-12];
+
 Fref: F3 11
 st:{[c] .scale.steps[.scale.exitCdf[@[R;`centRows;:;c];.dirs.vBias;400];Fref]}
 .t.eq["steps per bar: today's brain keeps 12";st 3;12i];
@@ -50,6 +57,9 @@ A9: .scale.rowSignal[G3;fw 9;.dirs.vBias;LAB]
 .t.near["signal strength per row matches the Python reference (fixed brain, central rows 3)";A9;0.189114574859 0.167400959671 0.247270447315 0.137712021224 0.162242273477 0.250840660572 0.375644559153 0.473354594596 1;1e-9];
 uni:{[nR] nR#enlist 12#enlist 8 8#500i}
 prof:{[c] .scale.rowSignal[@[R;`centRows;:;c];uni 6+c;.dirs.vBias;LAB]}
+AN: .scale.rowSignal[N;.mod.pad[20;8 8#500i] uni 9;.dirs.vBias;LAB]
+.t.ok["today's wider central brain: 9 rows, bottom 1, all in (0,1]";(9=count AN)&(1f=last AN)&all (AN>0f)&AN<=1f];
+.t.eq["... and what the padding beside the senses holds doesn't matter";AN;.scale.rowSignal[N;(.mod.pad[20;8 8#7i] uni 6),.mod.pad[20;8 8#500i] uni 3;.dirs.vBias;LAB]];
 P369: prof each 3 6 9
 .t.ok["bottom central row is 1, every row in (0,1] (central rows 3, 6, 9)";all {(1f=last x)&all (x>0f)&x<=1f} each P369];
 / (the top central row sits slightly above the one below it: vision traffic is concentrated where it enters)
@@ -74,4 +84,16 @@ eR: 0.5+til[9]%16
 Sc: .syn.applySparseLookbackScaleR[W9;HU;1.1;eR]
 .t.eq["strategic: a synapse used k times in row r moves by 1.1^(k x eR[r])";Sc[0;0;0;3];`int$W9[0;0;0;3]*1.1 xexp 3*eR 0];
 .t.eq["strategic: the last row (index 6911: row 8, col 11) uses its own exponent";Sc[8;11;7;7];`int$W9[8;11;7;7]*1.1 xexp 2*eR 8];
+/ networks of any brains (whole eyes): the energy let run gives what the matrices give, on the brain of one named mouse
+W: 20; tops: (0 3 12 7;3 3 12 6;6 5 20 0)
+NW: .scale.net[.kernel.shape[W;tops;(`int$2+til 8;`int$2+til 8;`int$2+til 16);.mod.entry[2i;8i;2i] each 0 1;2];2;(2+til 8;2+til 8)]
+GM: `modular`senseRows`centRows`nC`inOff`inLen`outOff`outLen`centCols`senses!(1b;3;5;12;2;8;2;8;20;2)
+.t.near["network: exit share by step";.scale.netCdf[NW;.dirs.vBias;60];.scale.exitCdf[GM;.dirs.vBias;60];1e-9];
+system "S 11"; ws: .syn.init[11;W]; ws: `int$(`float$ws) xexp 1.5     / uneven, like a brain that has learned
+sN: .scale.netSignal[NW;ws;.dirs.vBias]; sO: .scale.rowSignal[GM;ws;.dirs.vBias;`vision`sight`touch!7 7 6]
+/ (relative to one of its own rows: the bottom row, 1 by definition, is weighted by all energy here, and by sight's alone there)
+.t.near["network: signal strength of the sight rows";(3#sN)%sN 2;(3#sO)%sO 2;1e-3];
+.t.ok["... of the central rows";all 0.01>abs (sN-sO) 6+til 5];
+.t.ok["... and roughly of touch's, weighted now by where its energy goes";all 0.1>abs (sN-sO) 3 4 5];
+
 .t.done[];

@@ -29,7 +29,7 @@
 /   --pg-eta E            step size for --pg-update (default 0.3)
 /   --rpe                 with --pg-update: reward = cosine minus its running average (G.R1)
 /   --rpe-rate B          running-average rate for --rpe (default 0.01, ~100 moves)
-/   --hebb N              unconditional per-use reinforcement of a route (derived; 252 for today's brain; original 1000; G.R3)
+/   --hebb N              unconditional per-use reinforcement of a route (derived; 243 for today's brain; original 1000; G.R3)
 /   --weight-ratio R      synapse cap = R x floor (G.R4). Without it the cap is 2,000,000 whatever the floor
 /                         (ratio 20,000 at the default floor 100; 80,000 at the original 25). Lower R keeps
 /                         every route explorable (MAX-MIN Ant System); R x floor >= 1000 so initial weights fit
@@ -39,13 +39,33 @@
 /                         original rule (bad moves 1 + 2 x epoch/numEpochs calls, neutral 1 call from bar 2,001)
 /   --wall-punish N       a move that a wall stopped gets N punish calls (derived: as many as a wrong move; 0: none, as
 /                         before 2026-12-25)
-/   --strategic-gate N    strategic reinforcement needs >= N catches in the last 200 bars (default 3)
+/ Rewards that follow the energy (credit-trace plan, since 2026-12-26):
+/   --wall-pain rows|full|net   how that is measured out: less in rows whose choices don't matter yet, the same in every row,
+/                         or that on top of what the same use has just added (config.q)
+/   --pull-away N         in a move that a wall stopped, what pulled away from it is strengthened by N reinforce calls
+/   --lacking L           0 to 1: judge each pull by how much more it pointed to the mouse than the whole move did (0: only by its own direction)
+/   --pull-cost C         0 to 1: judge each pull by its cosine to the mouse less C, in proportion, so that one that is right by chance fades
+/   --pull-gain G         with --pull-cost: calls for a pull a whole 1 above or below what it costs (default 4)
+/   --let-go on|off       outputs of the sight brains that lead nowhere: energy can be seen and let go without pushing the cat
+/   --let-go-gain G       a move that came out short with the mouse in sight weakens what was let go, each unit by its share of what was missing (0: not judged)
+/   --relief N            the first free move after a hit strengthens what pulled along the wall or off it, by N reinforce calls
+/                         (4; 0: none, as before 2026-12-26)
+/   --dog-lesson bite|near   what teaches about dogs: the bite alone, or also each move towards a near one, as before
+/   --credit own|wall|shared  who learns from a move: each output from its own direction to the mouse, and from a wall only
+/                         what went into it (own, default); only the second (wall); every route used in the bar (shared)
+/   --catch-reward one|legacy  one reward for every route of the hunt, its reach and strength set by the reward brain
+/                         (default); or the old catch boost and strategic reward
+/   --hunt-memory N       how far back the hunt is remembered, in tenths of a second (default 600)
+/   --move-reward on|off  the lesson for each move's direction (default on; off: the catch and walls teach alone)
+/   --meta-when idle|always|still  when the reward brain's energy enters the central brain: when the cat senses nothing (idle; the default
+/                         with --eyes 0), after a move that went nowhere (still; the default with whole eyes), or in every bar
+/   --strategic-gate N    (--catch-reward legacy) strategic reinforcement needs >= N catches in the last 200 bars (default 3)
 /   --floor F             weight floor (default 100; original 25; 1-999). Initial weights stay 25-1000
 /   --decay-mult D        scale the primary brain's decay loss by D (derived; 0.5; original 1; not with
 /                         --two-timescale). The meta-brain's decay is unchanged
 / Phase R (since 2026-11-08; researchNotes/CONSTANT_SCALING.md): steps per bar, punish calls, hebb and the decay
 / multiplier are DERIVED from the brain's configuration at start-up (q/modules/brain/scaling.q) unless their own flag
-/ is given. Today's brain gives 12 / 4 / 252 / x0.5; --central-rows 6 gives 21 / 3 / 332. They're printed and recorded.
+/ is given. Today's brain gives 17 / 1 / 51 / x0.5; --central-rows 6 gives 20 / 1 / 60. They're printed and recorded.
 /   --steps-per-bar S     propagation steps per bar (derived: a bar passes the share of an untrained input's energy
 /                         that the tested brain passes in 12 steps)
 /   --separation-margin M punish calls: the fewest with n x P >= M x common mode (default 1.1)
@@ -67,10 +87,16 @@
 / Brain architecture (default since 2026-11-02, the user's design): separate sight, touch and reward
 / brains feed a central brain, whose output moves the cat (q/modules/brain/modular.q).
 /   --single-brain        the original architecture: one 6x12 brain with vision in its top row (baseline)
-/   --central-rows N      rows of the central brain (default 3); sight and touch brains are 3x12
+/   --central-rows N      rows of the central brain (default 5, which is also the least: one for each output of the reward brain,
+/                         or 2 with --meta-entry top or none). It is 20 wide, 2 entry cells a direction (sight, touch)
+/   --eyes N              whole eyes (vision plan): 2 or 1 (default 0: none, the world names the mouse and the dog) report all they see, by receptors all round, each eye with a
+/                         sight brain of its own; 0: the world names one mouse and one dog, as until 2026-12-26. From a tape: its own
+/   --receptors N         directions an eye tells apart (default 16), each with 6 cells: 3 kinds of cone, for narrow and for wide things
+/   --eye-outputs N       outputs of each sight brain: 8 or a multiple (default 16), each with an entry cell of its own in the centre
+/   --drain on|off        above a tenth full, the brain loses a little energy each bar (default on)
 /   --no-touch            the touch brain gets no input (ablation; it is silent anyway without walls)
 /   --meta-entry E        where the reward brain's output enters: right (the central brain's right
-/                         column, as in the original), top (the free top-row cells beside sight/touch)
+/                         column, a row for each output), top (top-row cells beside sight's and touch's; 21 wide)
 /                         or none (it only sets the strategic reinforcement). Default right
 / Structure probes (obstacles plan I.2, I.4):
 /   --lesion R:C[,R:C..]  no route leads into stacked cell (R,C) (needs --no-learning; I.4)
@@ -111,6 +137,11 @@
 /   --distractor          a dog, which hunts the cat (--dog-sees 0: it only wanders). It enters the same vision input with
 /                         its own label (6); moving towards it when near is punished, and a bite punishes the last 20
 /                         bars' routes
+/   --dogs N              N dogs instead of one; the cat sees the nearest in sight
+/   --conditions S        conditions that change during a life: "b0m1d0:8000,b6m3d1:8000" is 8,000 bars with no walls and
+/                         one mouse, then 8,000 with 6 random blocks, 3 mice and a dog (w1 at the end: another layout).
+/                         Sets the run length; instead of --world, --mice, --dogs, --distractor and --relearn-schedule
+/                         (researchNotes/FUNDAMENTAL_EXPERIMENTS.md)
 /   --layout-every N      with --world random: draw a new random layout every N bars (training on many)
 /   --mouse-step S        the jumping mouse's random step, every second (default 2.0; G.5)
 /   --field-size F        side of the (square, wrapped) field (default 100; wall layouts scale with it; G.5)
@@ -131,7 +162,7 @@ inGodot: not any .z.x in ("--external-world";"--senses-from")
 if[inGodot; part "godot_run"];
 
 / Otherwise, load all modules first
-MODULES: "brain/",/:("trinary";"directions";"synapses";"scaling";"brain";"brain_engine";"modular";"wire";"watch")
+MODULES: "brain/",/:("trinary";"directions";"synapses";"modular";"scaling";"brain";"brain_engine";"wire";"watch";"trace";"kernel")
 if[not inGodot; {system "l q/modules/",x,".q"} each MODULES];
 
 / ================================================================

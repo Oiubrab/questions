@@ -3,6 +3,7 @@ extends RefCounted
 ## (godot --path godot -- --seed 7 --speed 4); the start panel shows the ones a player changes.
 
 const World := preload("res://game/world.gd")
+const Policies := preload("res://game/policies.gd")
 
 const DEFAULTS := {
 	# --- the world ---
@@ -22,11 +23,26 @@ const DEFAULTS := {
 	"mouse-every-s": 1.0,    # ... every this many seconds, in a random direction
 	"cat-speed": 50.0,       # units a second the cat runs, for one unit of brain output a move
 	"even-steps": true,      # a diagonal move is as long as a straight one; false: 5 across and 5 down, as in the old q world
-	"catch-radius": 2.0,     # a move passing this close to the mouse catches it
+	# bodies: circles of this radius, seen and felt (vision plan E.1). They meet in a catch or a bite, and none goes into a wall.
+	# Until 2026-12-26 every animal was a point: --cat-size 0 --mouse-size 0 --dog-size 0 --catch-radius 2
+	"cat-size": 1.0,
+	"mouse-size": 1.0,
+	"dog-size": 3.0,
+	"catch-radius": 0.0,     # bodies this far apart still meet
 	"spawn-min": 30.0,       # a new mouse appears this far from the cat ...
 	"spawn-max": 45.0,       # ... to this far
 	"satiety-tau-s": 20.0,   # seconds for the food in the stomach to leak to 1/e
-	"vision-slices": 8,      # directions the eyes tell apart
+	# eyes (vision plan). They report whatever is in front of each receptor, by its colour and how wide it looks (eyes.gd)
+	"eyes": 2,               # two eyes or one. They see everything in view alike: nothing names a mouse or a dog for the brain, or picks one out
+	"sight": 0.0,            # how far they see, whatever is there (0: as far as the field goes, half its side each way)
+	"eye-receptors": 16,     # directions an eye tells apart, all round: a multiple of 8
+	"eye-apart": 8.0,        # units between the two, either side of the way the cat last moved; near a wall they are closer
+	"eye-narrow-deg": 15.0,  # what looks at most this wide goes to the cells for narrow things
+	"mouse-colour": "1,0.2,0.2",  # how strongly a mouse sends back red, green and blue, from 0 to 1 ...
+	"dog-colour": "0.2,1,0.2",
+	"wall-colour": "0.2,0.2,1",
+	"colour-vary": 0.3,      # ... and how far each animal and each block of wall may be from its kind's colour. All alike: camouflage
+	"vision-slices": 8,      # directions told apart by the scripted cats and in the logs
 	# --- harder worlds ---
 	"world": "none",         # walls: none | pillars | wall | rooms | random (walls.gd). They block the way and the view
 	"see-through": false,    # walls block the way but not the view
@@ -41,12 +57,15 @@ const DEFAULTS := {
 	"evasive": false,        # mice run from the cat when it is ...
 	"evade-radius": 15.0,    # ... this close ...
 	"evade-speed": 20.0,     # ... at this speed if they jump (an organic mouse has its own)
-	"distractor": false,     # a dog, which bites. An organic one (--mouse-moves) hunts the cat:
+	"dogs": 0,               # dogs, which bite; the cat attends to the nearest it can see. Organic ones (--mouse-moves) hunt the cat:
+	"distractor": false,     # ... the same as --dogs 1
 	"dog-speed": 5.0,        # ... it wanders at this many units a second ...
 	"dog-sees": 30.0,        # ... until it sees the cat this close (0: it never hunts, and is elsewhere after a bite) ...
 	"dog-chase-speed": 30.0, # ... then runs at it this fast ...
 	"dog-rest-s": 3.0,       # ... and after a bite sits still for this many seconds
 	"relearn": "",           # re-learning test: worlds and seconds in turn, "A:1000,L180:500" (world.gd RELEARN)
+	"conditions": "",        # walls, mice and dogs that change during a run, and seconds, in turn: "b0m1d0:1000,b6m3d1:500" is no walls
+	                         # and 1 mouse, then 6 blocks, 3 mice and a dog; w1 after it: another layout (world.gd parse_conditions)
 	# --- time ---
 	# Everything above is in seconds, so the tick rate alone sets how finely the world and the cat's moves are cut.
 	# The old q world: --tick-rate 10 --even-steps false --mouse-moves jumps
@@ -58,6 +77,9 @@ const DEFAULTS := {
 	# --- who moves the cat ---
 	"controller": "brain",   # brain | keys (no brain at all) | a script: random greedy reactive persist planner (policies.gd)
 	"policy-hold-s": 0.1,    # seconds a script keeps a random choice
+	"policy-pace": 1.0,      # how fast a script goes: 1 is cat-speed
+	"policy-paces": "",      # ... or by the situation, "far:near:blind:wall": the mouse in sight further than policy-near, nearer, none in sight, a wall at its whiskers
+	"policy-near": 15.0,
 	"plan-look": 5.0,        # planner: how far ahead it tries each direction
 	"plan-cell": 2.0,        # planner: the size of its map's cells ...
 	"plan-clear": 1.0,       # ... which must be this clear of walls
@@ -88,7 +110,7 @@ const DEFAULTS := {
 	"key": false,            # start with the key to every mark and button on screen (key H)
 	"zoom": 1.0,             # how far the camera is zoomed in at the start (the mouse wheel)
 	"brain-view": false,     # start with the brain beside the game (key B)
-	"brain-show": "all",     # which brain it shows first: all | sight | touch | central | reward
+	"brain-show": "all",     # which brain it shows first: all | left | right | touch | central | speed | reward
 	"brain-map": "activity", # what its cells show first: activity | learned | changed (key R)
 	"brain-routes-s": 1.0,   # how often the brain sends what it has learned while it is watched, in seconds of the world
 	"brain-change-s": 30.0,  # the span over which "changed" compares
@@ -103,7 +125,7 @@ const CHOICES := {
 	"controller": ["brain", "keys", "random", "greedy", "reactive", "persist", "planner"],
 	"takeover": ["watching", "paused"],
 	"brain-map": ["activity", "learned", "changed"],
-	"brain-show": ["all", "sight", "touch", "central", "reward"],
+	"brain-show": ["all", "left", "right", "eye", "sight", "touch", "central", "speed", "reward"],
 }
 
 
@@ -146,6 +168,12 @@ static func parse(args: PackedStringArray) -> Dictionary:
 	return out
 
 
+## "r,g,b" -> [r, g, b]; empty if it can't be read.
+static func parse_colour(text: String) -> Array:
+	var p := Array(text.split(","))
+	return p.map(func(x: String) -> float: return x.to_float()) if p.size() == 3 and p.all(func(x: String) -> bool: return x.is_valid_float() and x.to_float() >= 0.0 and x.to_float() <= 1.0) else []
+
+
 ## "A:B", seconds -> [A, B]; empty for none, or if it can't be read.
 static func parse_span(text: String) -> Array:
 	var p := text.split(":")
@@ -156,24 +184,38 @@ static func check(c: Dictionary) -> String:
 	for key: String in CHOICES:
 		if not c[key] in CHOICES[key]:
 			return "--%s must be one of: %s" % [key, ", ".join(CHOICES[key])]
-	for key: String in ["field-size", "mouse-every-s", "mouse-fps", "brain-rate", "mouse-turn-frames", "mouse-sway-frames", "cat-speed", "satiety-tau-s", "vision-slices", "tick-rate", "mice", "blocks", "block-min", "whisker", "policy-hold-s", "plan-look", "plan-cell", "brain-routes-s", "brain-change-s", "record-every"]:
+	for key: String in ["field-size", "mouse-every-s", "mouse-fps", "brain-rate", "mouse-turn-frames", "mouse-sway-frames", "cat-speed", "satiety-tau-s", "vision-slices", "tick-rate", "mice", "blocks", "block-min", "whisker", "policy-hold-s", "policy-pace", "plan-look", "plan-cell", "brain-routes-s", "brain-change-s", "record-every"]:
 		if c[key] <= 0:
 			return "--%s must be above 0" % key
-	for key: String in ["speed", "run-for", "run-for-s", "time-stretch", "mouse-step", "mouse-nerve", "mouse-max-speed", "catch-radius", "port", "loop-sleep-us", "layout-every-s", "spawn-clear", "evade-radius", "evade-speed", "dog-speed", "dog-sees", "dog-chase-speed", "dog-rest-s", "plan-clear"]:
+	for key: String in ["speed", "run-for", "run-for-s", "time-stretch", "mouse-step", "mouse-nerve", "mouse-max-speed", "catch-radius", "cat-size", "mouse-size", "dog-size", "eye-apart", "eye-narrow-deg", "sight", "colour-vary", "port", "loop-sleep-us", "layout-every-s", "dogs", "spawn-clear", "evade-radius", "evade-speed", "dog-speed", "dog-sees", "dog-chase-speed", "dog-rest-s", "plan-clear"]:
 		if c[key] < 0:
 			return "--%s must not be negative" % key
+	if not c["eyes"] in [1, 2]:
+		return "--eyes must be 1 or 2 (0, where the world named a mouse and a dog for the brain, was removed on 2026-12-26)"
+	if c["eye-receptors"] < 8 or c["eye-receptors"] % 8 != 0:
+		return "--eye-receptors must be a multiple of 8"
+	for key: String in ["mouse-colour", "dog-colour", "wall-colour"]:
+		if parse_colour(c[key]).is_empty():
+			return "--%s must be red,green,blue, each from 0 to 1" % key
 	if c["seed"] == 0:
 		return "--seed can't be 0 (the brain's random generator has no such seed); -1 picks one"
 	if c["spawn-min"] > c["spawn-max"] or c["spawn-max"] > c["field-size"] / 2.0:
 		return "--spawn-min to --spawn-max must be a range within half the field"
 	if c["block-min"] > c["block-max"] or c["block-max"] >= c["field-size"]:
 		return "--block-min to --block-max must be a range within the field"
+	if c["policy-paces"] != "" and Policies.parse_paces(c["policy-paces"]).is_empty():
+		return "--policy-paces must be four paces above 0: far:near:blind:wall"
 	if c["blink"] != "" and World.parse_blink(c["blink"]).is_empty():
 		return "--blink must be V:B, seconds in sight and seconds hidden"
 	if c["relearn"] != "" and World.parse_schedule(c["relearn"]).is_empty():
 		return "--relearn must be worlds and seconds, like A:1000,L180:500 (worlds: %s)" % ", ".join(World.RELEARN.keys())
 	if c["layout-every-s"] > 0.0 and c["world"] != "random":
 		return "--layout-every-s needs --world random"
+	if c["conditions"] != "":
+		if World.parse_conditions(c["conditions"]).is_empty():
+			return "--conditions must be conditions and seconds, like b0m1d0:1000,b6m3d1:500 (b blocks, m mice, d dogs, w which layout)"
+		if c["world"] != "none" or c["relearn"] != "" or c["mice"] != 1 or c["dogs"] != 0 or c["distractor"]:
+			return "--conditions says itself how many walls, mice and dogs there are: leave out --world, --mice, --dogs, --distractor and --relearn"
 	if c["compare"] != "" and c["replay"] == "":
 		return "--compare needs --replay, the run to compare with"
 	if c["record-span"] != "" and parse_span(c["record-span"]).is_empty():

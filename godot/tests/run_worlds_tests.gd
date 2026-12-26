@@ -8,6 +8,7 @@ const Walls := preload("res://game/walls.gd")
 const World := preload("res://game/world.gd")
 const Policies := preload("res://game/policies.gd")
 const Settings := preload("res://game/settings.gd")
+const Eyes := preload("res://game/eyes.gd")
 
 var passed := 0
 var failed := 0
@@ -17,8 +18,14 @@ func _init() -> void:
 	walls()
 	planner()
 	walled_world()
+	bodies()
+	sight()
 	hiding()
 	animals()
+	pack()
+	changing()
+	any_way()
+	any_pace()
 	relearning()
 	cats()
 	settings()
@@ -42,11 +49,11 @@ func make(overrides: Dictionary = {}) -> World:
 	return World.new(config(overrides))
 
 
-## The q world's rules (its tick rate, steps and jumping mice), unless overridden.
+## The q world's rules (its tick rate, steps, jumping mice and animals that are points), unless overridden.
 func config(overrides: Dictionary) -> Dictionary:
 	var c := Settings.DEFAULTS.duplicate()
 	c["seed"] = 1
-	c.merge({"mouse-moves": "jumps", "tick-rate": 10.0, "even-steps": false}, true)
+	c.merge({"mouse-moves": "jumps", "tick-rate": 10.0, "even-steps": false, "cat-size": 0.0, "mouse-size": 0.0, "dog-size": 0.0, "catch-radius": 2.0}, true)
 	c.merge(overrides, true)
 	return c
 
@@ -110,6 +117,139 @@ func planner() -> void:
 	ok("it goes straight for a mouse within reach", c.choose(w) == 0)
 
 
+const BODIES := {"cat-size": 1.0, "mouse-size": 1.0, "dog-size": 3.0, "catch-radius": 0.0}
+
+
+## Bodies with a width: they meet, and walls stop them at their edge (vision plan E.1).
+func bodies() -> void:
+	var b := Walls.new(100, [[40, 40, 60, 60]])
+	near("a body of radius 1 is stopped at its edge", 30 + 20 * b.reach(30, 50, 20, 0, 1.0), 38.95)
+	near("it passes the block with room to spare", b.hit(30, 38.9, 40, 0, 1.0), INF)
+	ok("but not where its edge would scrape it", b.hit(30, 39.1, 40, 0, 1.0) < 1.0)
+	near("and slides along it when it just touches", b.hit(30, 39, 40, 0, 1.0), INF)
+	var gap := Walls.new(100, [[40, 0, 50, 48], [40, 53, 50, 99]])
+	ok("a gap of 5 lets a cat through and keeps a dog out", gap.hit(30, 50.5, 30, 0, 1.0) == INF and gap.hit(30, 50.5, 30, 0, 3.0) < 1.0)
+	var w := make(BODIES)
+	near("cat and mouse meet at 2, as far as a catch reached before", w.catch_radius, 2.0)
+	near("cat and dog at 4", w.bite_radius, 4.0)
+	for off: Array in [[1.9, true], [2.1, false]]:
+		w = make(BODIES)
+		w.cat_x = 20.0; w.cat_y = 20.0; w.mouse_x = 25.0; w.mouse_y = 20.0 + off[0]
+		ok("a mouse %s to the side of the path: caught %s" % off, w.apply(0, 1)["caught"] == off[1])
+	for off: Array in [[3.9, true], [4.1, false]]:
+		w = make(BODIES.merged({"dogs": 1}))
+		w.cat_x = 20.0; w.cat_y = 20.0; w.mouse_x = 70.0; w.mouse_y = 70.0; w.dog.x = 22.0; w.dog.y = 20.0 + off[0]
+		ok("a dog %s to the side of the path: bitten %s" % off, w.apply(0, 1)["bitten"] == off[1])
+	for moves: String in ["jumps", "organic"]:
+		w = make(BODIES.merged({"world": "random", "mouse-moves": moves, "mice": 3, "dogs": 2}))
+		var c := Policies.new(config({"controller": "random"}))
+		var out := true
+		for i in 3000:
+			w.advance()
+			w.apply(c.choose(w), 1, false)
+			out = out and not w.walls.inside(w.cat_x, w.cat_y, 0.999)
+			for a: World.Animal in w.mice + w.dogs:
+				out = out and not w.walls.inside(a.x, a.y, a.size - 0.001)
+		ok("%s: no part of anybody is ever inside a wall" % moves, out)
+
+
+## Which receptors report anything, and by which cells: receptor -> [units of its six cells].
+func lit(cells: Array) -> Dictionary:
+	var out := {}
+	for i in cells.size() / Eyes.CELLS:
+		var six := cells.slice(i * Eyes.CELLS, (i + 1) * Eyes.CELLS)
+		if six.max() > 0:
+			out[i] = six
+	return out
+
+
+const RED := [1.0, 0.0, 0.0]
+const GREEN := [0.4, 1.0, 0.0]
+const BLUE := [0.0, 0.0, 1.0]
+
+
+## The eyes report what is in front of each receptor: how much of it, and its colour (vision plan E.2, E.3).
+func sight() -> void:
+	var e := Eyes.new(16, 15.0, 100.0)            # 22.5 degrees a receptor
+	ok("nothing there, nothing reported", lit(e.look([], [])).is_empty())
+	var s := lit(e.look([[12.0, 2.0, 1.0, RED]], []))
+	ok("a mouse 12 away: one receptor, the red cone for narrow things, one unit", s == {0: [1, 0, 0, 0, 0, 0]})
+	s = lit(e.look([[10.0, 0.0, 1.0, RED]], []))
+	ok("across the line between two receptors both see it", s.keys() == [0, 15])
+	s = lit(e.look([[10.0, 2.0, 3.0, GREEN]], []))
+	ok("a dog there is wide, fills one and part of those beside it, and sends green and a little red", s == {0: [0, 0, 0, 1, 2, 0], 1: [0, 0, 0, 0, 1, 0], 15: [0, 0, 0, 0, 1, 0]})
+	s = lit(e.look([[30.0, 6.0, 3.0, GREEN]], []))
+	ok("from far away it looks as narrow as a mouse", s == {0: [0, 1, 0, 0, 0, 0], 1: [0, 1, 0, 0, 0, 0]} or s == {0: [0, 2, 0, 0, 0, 0]} or s == {0: [1, 2, 0, 0, 0, 0]})
+	var wall := [20.0, -30.0, 24.0, 30.0, BLUE]
+	s = lit(e.look([], [wall]))
+	ok("a wall fills all it covers", s.keys() == [0, 1, 2, 13, 14, 15] and s[0] == [0, 0, 0, 0, 0, 2])
+	s = lit(e.look([[12.0, 2.0, 1.0, RED]], [wall]))
+	ok("a mouse before the wall is seen instead of it", s[0] == [1, 0, 0, 0, 0, 0] and s[15] == [0, 0, 0, 0, 0, 2])
+	s = lit(e.look([[30.0, 6.0, 1.0, RED]], [wall]))
+	ok("behind it, it isn't", s[0] == [0, 0, 0, 0, 0, 2])
+	ok("turned eyes (a re-learning world) report it elsewhere", lit(e.look([[12.0, 2.0, 1.0, RED]], [], 4)).keys() == [4])
+	# two eyes, either side of the way it goes
+	var plain := {"eyes": 2, "eye-receptors": 32, "cat-size": 1.0, "mouse-size": 1.0, "dog-size": 3.0, "catch-radius": 0.0, "mouse-step": 0.0}
+	for d: float in [10.0, 20.0, 40.0]:
+		var w := make(plain)
+		w.cat_x = 20.0; w.cat_y = 50.0; w.mouse_x = 20.0 + d; w.mouse_y = 50.0
+		w.advance()
+		var part := atan2(4.0, d)
+		ok("%d away: the left eye sees it to the right, the right eye to the left, further apart the nearer" % d,
+			lit(w.seen[0]).has(int(part / (TAU / 32))) and lit(w.seen[1]).has(31 - int(part / (TAU / 32))))
+	var w := make(plain)
+	w.cat_x = 20.0; w.cat_y = 50.0; w.mouse_x = 40.0; w.mouse_y = 50.0
+	w.apply(2, 1)
+	w.advance()
+	ok("after a move south the eyes are east and west of it", w.eyes_at[0].is_equal_approx(Vector2(4, 0)) and w.eyes_at[1].is_equal_approx(Vector2(-4, 0)))
+	var m := w.senses()
+	ok("the message says what the eyes see, and not what or where anything is", m["left"].size() == 192 and m["right"].size() == 192 and not m.has("vision") and not m.has("dogVision"))
+	w = make(plain.merged({"eyes": 1}, true))
+	w.advance()
+	ok("one eye: nothing from the other", w.senses()["left"].size() == 192 and w.senses()["right"].is_empty() and w.eyes_at.size() == 1 and w.eyes_at[0] == Vector2.ZERO)
+	# one limit on how far it sees, for everything alike (the user, 2026-12-26: "that would have to be for everything")
+	for far: float in [0.0, 20.0]:
+		w = make(plain.merged({"sight": far, "dogs": 1, "eye-receptors": 16}, true))
+		w.walls = Walls.new(100, [[20.0, 80.0, 30.0, 90.0]])
+		w.cat_x = 50.0; w.cat_y = 50.0
+		w.mouse_x = 75.0; w.mouse_y = 50.0; w.dog.x = 50.0; w.dog.y = 21.0
+		w._look()
+		ok("sight %s: mouse, dog and wall further away than that are %s" % [far, "unseen" if far > 0.0 else "seen"], lit(w.seen[0]).is_empty() == (far > 0.0) and (lit(w.seen[0]).size() >= 3 or far > 0.0))
+		w.mouse_x = 65.0; w.dog.y = 35.0
+		w.walls = Walls.new(100, [[40.0, 62.0, 60.0, 72.0]])
+		w._look()
+		ok("sight %s: nearer, each is seen" % far, lit(w.seen[0]).size() >= 5)
+	# the whole of a walled world: eyes stay out of walls, everybody in clear sight is seen, and it is quick
+	w = make(plain.merged({"world": "random", "blocks": 10, "mice": 3, "dogs": 2, "eye-receptors": 16, "mouse-moves": "organic"}, true))
+	var blind := make({"world": "random", "blocks": 10, "mice": 3, "dogs": 2, "mouse-moves": "organic", "cat-size": 1.0, "mouse-size": 1.0, "dog-size": 3.0, "catch-radius": 0.0, "mouse-step": 0.0})
+	var c := Policies.new(config({"controller": "random"}))
+	var out := true
+	var found := true
+	var same := true
+	var us := 0
+	for i in 500:
+		w.advance()
+		blind.advance()
+		var t := Time.get_ticks_usec()
+		w._look()
+		us += Time.get_ticks_usec() - t
+		same = same and w.mouse_x == blind.mouse_x and w.dogs[1].y == blind.dogs[1].y
+		for at: Vector2 in w.eyes_at:
+			out = out and not w.walls.inside(w.cat_x + at.x, w.cat_y + at.y, 0.0)
+		if w.visible and w.distance() < 20.0:
+			found = found and w.seen[0].max() > 0
+		var way := c.choose(w)
+		w.apply(way, 1)
+		blind.apply(way, 1)
+	ok("no eye is ever inside a wall", out)
+	ok("a near mouse in clear sight lights the eyes", found)
+	ok("eyes and colours change nobody's luck", same)
+	ok("both eyes take %.2f ms a move among 10 blocks (at most 0.5)" % (us / 500e3), us < 500 * 500)
+	var alike := make(plain.merged({"mice": 4}))
+	ok("no two mice have quite the same colour", alike.mice[0].colour != alike.mice[1].colour and alike.mice[0].colour[0] > 0.6)
+	ok("a colour that isn't one is refused", Settings.check(Settings.DEFAULTS.merged({"mouse-colour": "1,2,0"}, true)) != "" and Settings.check(Settings.DEFAULTS.duplicate()) == "")
+
+
 func walled_world() -> void:
 	for name: String in ["pillars", "wall", "rooms", "random"]:
 		for moves: String in ["jumps", "organic"]:
@@ -135,7 +275,10 @@ func walled_world() -> void:
 	ok("the move into it is blocked", r["blocked"])
 	near("and stops short of it", w.cat_x, 19.95)
 	ok("the brain is told that it was", r["judged"]["blocked"])
-	ok("a free move wasn't", not w.apply(4, 1)["judged"]["blocked"])
+	ok("and which way the wall is", r["judged"]["wall"] == 0.0)
+	var off: Dictionary = w.apply(4, 1)["judged"]
+	ok("a free move wasn't", not off["blocked"])
+	ok("and tells of no wall", off["wall"] == null)
 	w.apply(0, 1)
 	w.apply(0, 1)
 	near("the order is still judged by its direction to the mouse", r["judged"]["cos"], 1)
@@ -178,8 +321,9 @@ func animals() -> void:
 		w.mice[i].x = [80.0, 60.0, 10.0][i]
 		w.mice[i].y = 50.0
 	w.advance()
-	ok("of several mice it attends to the nearest", w.target == 1 and w.vision == 0)
-	w.apply(0, 2)
+	ok("of several mice a scripted cat attends to the nearest", w.target == 1 and w.vision == 0)
+	var told: Array = w.apply(0, 2)["judged"]["mice"]
+	ok("the brain is told the way to every mouse in sight, and picks for itself %s" % [told], told.size() == 3 and told.count(0.0) == 2 and told.count(4.0) == 1)
 	ok("which it catches, and only that one", w.catches == 1 and w.mice[0].x == 80.0 and w.mice[2].x == 10.0 and w.mice[1].x != 60.0)
 	w = make({"mice": 2, "world": "pillars"})
 	w.cat_x = 18.0; w.cat_y = 26.0
@@ -187,6 +331,14 @@ func animals() -> void:
 	w.mice[1].x = 18.0; w.mice[1].y = 60.0
 	w.advance()
 	ok("one in sight comes before a nearer one behind a wall", w.target == 1)
+	ok("and only that one is told of", w.apply(2, 1)["judged"]["mice"] == ([2.0] as Array[float]))
+	# two mice in one path, or both on the cat: each is a catch
+	w = make({"mice": 2})
+	w.cat_x = 50.0; w.cat_y = 50.0
+	w.mice[0].x = 54.0; w.mice[0].y = 50.0
+	w.mice[1].x = 58.0; w.mice[1].y = 50.0
+	w.apply(0, 2)
+	ok("whichever mouse it runs into is caught, both if it is both", w.catches == 2)
 	# the evasive mouse
 	w = make({"evasive": true})
 	w.cat_x = 50.0; w.cat_y = 50.0; w.mouse_x = 60.0; w.mouse_y = 50.0
@@ -204,10 +356,9 @@ func animals() -> void:
 	w = make({"distractor": true})
 	w.cat_x = 50.0; w.cat_y = 50.0; w.mouse_x = 50.0; w.mouse_y = 80.0; w.dog.x = 57.0; w.dog.y = 50.0
 	w.advance()
-	ok("the dog is seen in a slice of its own", w.senses()["dogVision"] == 0 and w.senses()["vision"] == 2)
+	ok("the dog is seen in a slice of its own", w.dog_vision == 0 and w.vision == 2)
 	var r := w.apply(0, 1)
-	near("the move is judged against the dog too: straight at it", r["judged"]["dogCos"], 1)
-	near("from 7 units away", r["judged"]["dogDist"], 7)
+	ok("nothing names it to the brain", not r["judged"].keys().any(func(k: String) -> bool: return k.contains("dog")) and not w.senses().keys().any(func(k: String) -> bool: return k.contains("dog")))
 	ok("and passes close enough to be bitten", not r["bitten"] and not w.apply(4, 1)["bitten"] and w.apply(0, 2)["bitten"] and w.bites == 1)
 	var d := sqrt(pow(Geo.delta(w.cat_x, w.dog.x, 100), 2) + pow(Geo.delta(w.cat_y, w.dog.y, 100), 2))
 	ok("then the dog is elsewhere", d >= 30.0 - 1e-9)
@@ -246,20 +397,149 @@ func animals() -> void:
 	w.advance()
 	ok("--dog-sees 0: it never hunts or bites a cat that stands still, and is elsewhere after a bite", w.dog_mood == "wanders" and not w.rest()
 		and w.apply(0, 1)["bitten"] and Vector2(Geo.delta(w.cat_x, w.dog.x, 100), Geo.delta(w.cat_y, w.dog.y, 100)).length() > 29.0)
-	ok("no dog: nothing is said of one", make().senses()["dogVision"] == -1 and make().apply(0, 1)["judged"]["dogCos"] == null)
+
+
+## Several dogs (researchNotes/FUNDAMENTAL_EXPERIMENTS.md).
+func pack() -> void:
+	var hunt := {"dogs": 2, "mouse-moves": "organic", "tick-rate": 50.0, "even-steps": true, "mouse-max-speed": 0.0}
+	var w := make(hunt)
+	ok("two dogs", w.dogs.size() == 2)
+	w.cat_x = 50.0; w.cat_y = 50.0
+	w.dogs[0].x = 70.0; w.dogs[0].y = 50.0
+	w.dogs[1].x = 50.0; w.dogs[1].y = 65.0
+	w.advance()
+	ok("the log speaks of the nearer one", w.dog_target == 1 and w.dog_vision == 2)
+	ok("both hunt it", w.dogs.all(func(d: World.Animal) -> bool: return d.mood == "chases"))
+	w.cat_x = 50.0; w.cat_y = 50.0
+	w.dogs[0].x = 50.5; w.dogs[0].y = 50.0
+	w.dogs[1].x = 90.0; w.dogs[1].y = 90.0
+	ok("one bites", w.rest() and w.bites == 1)
+	ok("and rests; the other doesn't", w.dogs[0].rest == 150 and w.dogs[1].rest == 0)
+	w.dogs[1].x = 50.0; w.dogs[1].y = 50.5
+	ok("so the other can still bite", w.rest() and w.bites == 2)
+	w = make({"dogs": 2, "world": "pillars"})
+	w.cat_x = 18.0; w.cat_y = 26.0
+	w.dogs[0].x = 34.0; w.dogs[0].y = 26.0
+	w.dogs[1].x = 18.0; w.dogs[1].y = 60.0
+	w.advance()
+	ok("a dog in sight comes before a nearer one behind a wall", w.dog_target == 1 and w.dog_vision >= 0)
+	ok("--distractor is one dog", make({"distractor": true}).dogs.size() == 1)
+
+
+## Conditions that change during a run.
+func changing() -> void:
+	var c := World.parse_conditions("b6m3d1:2,b10m1d0w1:0.5")
+	ok("a schedule of conditions is read %s" % [c], c.size() == 2 and c[0][0]["blocks"] == 6 and c[0][0]["mice"] == 3 and c[0][0]["dogs"] == 1
+		and c[0][0]["layout"] == 0 and c[1][0]["layout"] == 1 and c[1][1] == 0.5)
+	var w := make({"mouse-moves": "organic", "conditions": "b0m1d0:2,b6m1d0:2,b6m1d0w1:2,b6m3d2w1:2,b6m1d1w1:2,b0m1d0:2,b6m1d0:2,b10m1d0:2"})
+	var seen := []
+	var held := true
+	var stayed := true
+	var was := Vector2(w.cat_x, w.cat_y)
+	for i in 160:
+		w.advance()
+		if i % 20 == 0:
+			seen.append({"rects": w.walls.rects.duplicate(), "n": [w.walls.rects.size(), w.mice.size(), w.dogs.size()], "name": w.condition["name"]})
+			stayed = stayed and (Vector2(w.cat_x, w.cat_y) == was or w.walls.inside(was.x, was.y, w.spawn_clear))
+		held = held and not w.walls.inside(w.cat_x, w.cat_y, 0) and (w.mice + w.dogs).all(func(a: World.Animal) -> bool: return not w.walls.inside(a.x, a.y, 0))
+		held = held and w.target < w.mice.size() and (w.dogs.is_empty() or w.dog_target < w.dogs.size())
+		held = held and (not w.walls.rects.is_empty() or w.touch.max() == 0) and (not w.dogs.is_empty() or w.dog_vision == -1)
+		w.apply(i % 8, 1)
+		was = Vector2(w.cat_x, w.cat_y)
+	ok("walls, mice and dogs come and go on time %s" % [seen.map(func(s: Dictionary) -> Array: return s["n"])],
+		seen.map(func(s: Dictionary) -> Array: return s["n"]) == [[0, 1, 0], [6, 1, 0], [6, 1, 0], [6, 3, 2], [6, 1, 1], [0, 1, 0], [6, 1, 0], [10, 1, 0]])
+	ok("nobody is ever in a wall, feels one that has gone, or sees a dog that has gone", held)
+	ok("the cat stays where it was, unless a wall fell on it", stayed)
+	ok("another layout is another", seen[1]["rects"] != seen[2]["rects"])
+	ok("and the first one comes back as it was", seen[1]["rects"] == seen[6]["rects"])
+	ok("more blocks are the same ones and some more", seen[7]["rects"].slice(0, 6) == seen[6]["rects"])
+	ok("the message to the brain says nothing of a change", w.senses().keys() == make().senses().keys())
+	# whatever the cat does, the walls of a seed are the same ones
+	var other := make({"mouse-moves": "organic", "conditions": "b0m1d0:2,b6m3d1:2"})
+	for i in 25:
+		other.advance()
+		other.apply(0, 2)
+	ok("the walls depend on the seed alone", other.walls.rects == seen[1]["rects"] and make({"world": "random"}).walls.rects == seen[1]["rects"]
+		and make({"conditions": "b6m1d0:1", "seed": 2}).walls.rects != seen[1]["rects"])
+
+
+## The cat can go any way, not only the eight (credit-trace plan §2d).
+func any_way() -> void:
+	for even: bool in [true, false]:
+		var w := make({"even-steps": even})
+		w.cat_x = 50.0; w.cat_y = 50.0; w.mouse_x = 80.0; w.mouse_y = 50.0
+		var r := w.apply(0.5, 1)
+		near("0.5 is halfway between E and SE", rad_to_deg(atan2(r["dy"], r["dx"])), 22.5, 1e-9)
+		near("one step long" if even else "with uneven steps, on the square the eight lie on", Vector2(r["dx"], r["dy"]).length() if even else r["dx"], 5.0, 1e-5)
+		near("and it is judged by where it really went", r["judged"]["cos"], cos(PI / 8), 1e-9)
+		var a := make({"even-steps": even}).apply(3.0, 1)
+		var b := make({"even-steps": even}).apply(3.0001, 1)
+		ok("nothing jumps at one of the eight", absf(a["dx"] - b["dx"]) + absf(a["dy"] - b["dy"]) < 0.002)
+	var p := make({"world": "pillars"})
+	p.cat_x = 18.0; p.cat_y = 26.0; p.mouse_x = 40.0; p.mouse_y = 26.0
+	var slant := p.apply(7.7, 1)
+	ok("a wall stops it on any heading", slant["blocked"])
+	ok("and lies straight on, whatever the heading", slant["judged"]["wall"] == 0.0)
+	p.advance()
+	ok("and is felt by the nearest whisker", p.senses()["blocked"] == 0)
+	var turned := make({"relearn": "L180:100"})
+	turned.cat_x = 50.0; turned.cat_y = 50.0
+	turned.advance()
+	near("turned legs turn any heading", turned.apply(0.5, 1)["dx"], -5.0, 1e-9)
+
+
+## A pace needn't be a whole number (cat-speed plan S.1): the body goes that much further, catches on the way, and walls stop it.
+func any_pace() -> void:
+	for p: float in [0.25, 0.8, 1.0, 1.37, 2.0]:
+		near("pace %s straight" % p, make({"cat-speed": 50.0}).apply(0, p)["dx"], 5.0 * p)
+		var slant := make({"even-steps": true}).apply(0.5, p)
+		near("pace %s in between two directions" % p, sqrt(slant["dx"] * slant["dx"] + slant["dy"] * slant["dy"]), 5.0 * p)
+	var w := make()
+	w.mouse_x = Geo.wrap(w.cat_x + 9.0, 100)
+	w.mouse_y = w.cat_y
+	ok("a mouse out of reach at pace 1.3", not w.apply(0, 1.3)["caught"])
+	w = make()
+	w.mouse_x = Geo.wrap(w.cat_x + 9.0, 100)
+	w.mouse_y = w.cat_y
+	ok("is caught on the way at pace 1.5", w.apply(0, 1.5)["caught"])
+	var set_ := {"controller": "reactive", "policy-paces": "2:1.5:0.5:0.25", "policy-near": 15.0}
+	w = make(set_)
+	var cat := Policies.new(config(set_))
+	w.touch = [0, 0, 0, 0, 0, 0, 0, 0]
+	w.vision = 0
+	w.mouse_y = w.cat_y
+	w.mouse_x = Geo.wrap(w.cat_x + 30, 100)
+	near("a scripted cat's pace: the mouse far away", cat.pace(w), 2.0)
+	w.mouse_x = Geo.wrap(w.cat_x + 10, 100)
+	near("near", cat.pace(w), 1.5)
+	w.vision = -1
+	near("not in sight", cat.pace(w), 0.5)
+	w.touch = [0, 0, 1, 0, 0, 0, 0, 0]
+	near("and a wall at its whiskers, whatever it sees", cat.pace(w), 0.25)
+	near("one pace for everything", Policies.new(config({"policy-pace": 1.25})).pace(w), 1.25)
+	ok("paces that can't be read are refused", Settings.check(config({"policy-paces": "1:2:3"})) != "" and Settings.check(config({"policy-paces": "1:2:3:0"})) != "" and Settings.check(config({"policy-paces": "1:2:3:0.5"})) == "")
+
+
+## The slice (0 E .. 7 NE) in which an eye's cells for red, the mouse's colour, report the most.
+func _mostly(cells: Array) -> int:
+	var by := [0, 0, 0, 0, 0, 0, 0, 0]
+	var n := cells.size() / Eyes.CELLS
+	for i in n:
+		by[int((i + 0.5) * 8 / n + 0.5) % 8] += cells[i * Eyes.CELLS] + cells[i * Eyes.CELLS + 3]
+	return by.find(by.max())
 
 
 func relearning() -> void:
-	var w := make({"relearn": "A:1,L180:1,L90:1,E180:1,FLEE:1,A:1"})
+	var w := make({"relearn": "A:1,L180:1,L90:1,E180:1,FLEE:1,A:1", "mouse-size": 1.0})
 	var got := {}
 	for i in 65:
 		w.advance()
 		w.cat_x = 50.0; w.cat_y = 50.0; w.mouse_x = 80.0; w.mouse_y = 51.0
-		w.vision = Geo.slice(30, 1, 8)
+		w._look()
 		var s := w.senses()
 		w.apply(0, 1)
 		var moved := Vector2(w.cat_x - 50.0, w.cat_y - 50.0)
-		got[[i / 10, w.relearn]] = [s["vision"], moved, s["goal"]]
+		got[[i / 10, w.relearn]] = [_mostly(s["left"]), moved, s["goal"]]
 	ok("the schedule: %s" % [got.keys()], got.keys() == [[0, "A"], [1, "L180"], [2, "L90"], [3, "E180"], [4, "FLEE"], [5, "A"], [6, "A"]])
 	ok("A: as it is", got[[0, "A"]] == [0, Vector2(5, 0), 1])
 	ok("L180: ordered east, the legs go west", got[[1, "L180"]] == [0, Vector2(-5, 0), 1])
@@ -304,7 +584,8 @@ func cats() -> void:
 
 
 func settings() -> void:
-	for good: String in ["--world rooms --see-through", "--blink 2:2", "--relearn A:10,FLEE:5", "--world random --layout-every-s 100", "--mice 3 --evasive --distractor"]:
+	for good: String in ["--world rooms --see-through", "--blink 2:2", "--relearn A:10,FLEE:5", "--world random --layout-every-s 100", "--mice 3 --evasive --distractor", "--dogs 3 --world rooms", "--conditions b0m1d0:10,b6m3d2w1:5 --blink 2:2"]:
 		ok("accepted: " + good, Settings.parse(good.split(" "))["error"] == "")
-	for bad: String in ["--world maze", "--blink 2", "--blink 0:2", "--relearn A", "--relearn B:10", "--relearn A:0", "--world wall --layout-every-s 100", "--mice 0", "--block-min 30"]:
+	for bad: String in ["--world maze", "--blink 2", "--blink 0:2", "--relearn A", "--relearn B:10", "--relearn A:0", "--world wall --layout-every-s 100", "--mice 0", "--block-min 30", "--dogs -1", "--conditions b0m1d0", "--conditions b0m0d0:10", "--conditions b6m1d0:0", "--conditions m1d0:5",
+			"--conditions b6m1d0:5 --world rooms", "--conditions b6m1d0:5 --dogs 1", "--conditions b6m1d0:5 --relearn A:10"]:
 		ok("refused: " + bad, Settings.parse(bad.split(" "))["error"] != "")

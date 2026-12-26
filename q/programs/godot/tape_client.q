@@ -8,7 +8,7 @@
 /   --port N           the brain's port (default 5100, as the brain's)
 /   --ending E         after the last bar: stop (say stop; default) or vanish (disconnect without a word)
 /   --states FILE      watch the brain: ask for its state messages and write them, one a line
-/   --every N          ... and what it has learned every N bars (default 100), with the synapses of cell --cell N (default 17)
+/   --every N          ... and what it has learned every N bars (default 100), with the synapses of cell --cell N (default 25)
 /   --moves FILE       write the move messages the brain sends, one a line
 /   --schema N         the schema version to claim in hello (default: the real one; another is refused by the brain)
 /   --connect-ms N     how long to keep trying to reach the brain (default 5000)
@@ -21,7 +21,7 @@ bad: (args where args like "--*") except KNOWN
 if[count bad; -2 "Unknown flag(s): ",", " sv bad; exit 1]
 flagVal:{[f;d] i: first where args like f; $[null i; d; args i+1]}
 PORT: "I"$flagVal["--port";"5100"]; ENDING: `$flagVal["--ending";"stop"]
-EVERY: "I"$flagVal["--every";"100"]; CELL: "I"$flagVal["--cell";"17"]
+EVERY: "I"$flagVal["--every";"100"]; CELL: "I"$flagVal["--cell";"25"]
 SCHEMA: "I"$flagVal["--schema";string .wire.VERSION]; CONNECT_MS: "J"$flagVal["--connect-ms";"5000"]
 if[not ENDING in `stop`vanish; -2 "--ending must be stop or vanish"; exit 1]
 

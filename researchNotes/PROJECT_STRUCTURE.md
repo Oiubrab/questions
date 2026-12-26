@@ -22,7 +22,8 @@
 │   │   ├── analysis/            # Used by the analysis programs only; the brain doesn't load them
 │   │   │   ├── theory.q         # .theory — absorbing-chain maths (chain, policy, stats)
 │   │   │   ├── arms.q           # .arm — an experiment arm's run directories (s<id>/ holding a given file), rows of a log per bar
-│   │   │   └── relearn.q        # .relearn — re-learning schedules: parsing, switch metrics (G.4)
+│   │   │   ├── relearn.q        # .relearn — re-learning schedules: parsing, switch metrics (G.4)
+│   │   │   └── strategy.q       # .strat — measures of strategy from what a cat sensed and did: plan, variety, habits and how far apart they are
 │   │   └── lab/
 │   │       └── substrate.q      # .sub — lab-only configurable copy of propagation (wrap, bias,
 │   │                            #        temperature, order, hebb, sink); not in load.q
@@ -40,12 +41,14 @@
 │   │   │   └── brain_outputs.q  #   end of run, the brain's files: weights, final states, its logs
 │   │   ├── analysis/            # Read finished runs in results/ (arguments are arm directories)
 │   │   │   ├── compare.q        # Paired multi-seed comparison of experiment arms
+│   │   │   ├── fundamental_report.q # The two fundamental experiments: levels, strategies, climb, changes (world and body), arms compared, activity (fundamental.sh)
+│   │   │   ├── dark_tape.q      # A tape of senses that go silent: what a brain still holds then (fundamental.sh, stage dark)
 │   │   │   ├── latency_report.q # How fast can the world go before the brain hunts worse? (latency_experiment.sh)
 │   │   │   ├── target_report.q  # §0 target: last-epoch alignment per seed, seeds ≥ 0.7, paired CIs (catch-rate plan)
 │   │   │   ├── world_report.q   # Obstacle-world report: catches, visibility, behaviour while the mouse is hidden
 │   │   │   ├── relearn_report.q # Re-learning speed report: every switch metric, ratios, savings (G.4)
 │   │   │   ├── policy_ceiling.q # Weights-only predicted alignment vs measured, per arm (G.R0)
-│   │   │   ├── structure.q      # I.1/I.3: carry-over and dominant-route loops from saved weights
+│   │   │   ├── structure.q      # I.1/I.3: carry-over and dominant-route loops from saved weights (brains from before the two eyes)
 │   │   │   ├── decode.q         # I.2: decode the last-seen slice from logged brain states (--log-state)
 │   │   │   ├── lesion_report.q  # I.4: lesion maps (written by scripts/probes/lesion_map.sh)
 │   │   │   ├── trace.q          # Energy-lineage probe: replays a brain, follows every unit to its exit slot (CREDIT_ASSIGNMENT.md)
@@ -81,6 +84,7 @@
 ├── scripts/                     # Shell drivers. All cd to the repo root themselves
 │   ├── run_trials.sh            # Run many brain ids in parallel → results/<label>/s<id>/ (the building block)
 │   ├── experiments/             # Multi-arm experiments built on run_trials.sh, each ending in a report
+│   │   ├── fundamental.sh          # The two fundamental experiments, for every plan (FUNDAMENTAL_EXPERIMENTS.md)
 │   │   ├── phase3_experiment.sh    # The controlled re-test (train 16 brains, 4 arms, report)
 │   │   ├── relearn_experiment.sh   # G.4 re-learning experiment (schedule + fresh controls + report)
 │   │   ├── catch_rate_experiment.sh # Catch-rate plan: open world, re-learning and guard worlds on seeds 17-32
@@ -105,7 +109,7 @@
 │   │   ├── game.tscn, game.gd   # Start panel, keys, headless runs and their exit status
 │   │   ├── settings.gd          # Every setting with its default (command line and start panel)
 │   │   ├── sim.gd               # The run, on its own thread: clock, brain process, controllers, take-over, logs, replay
-│   │   ├── world.gd             # The world: mice, dog, moves, catches, bites, respawns, senses, satiety, re-learning worlds
+│   │   ├── world.gd             # The world: mice, dogs, conditions that change, moves, catches, bites, respawns, senses, satiety, re-learning worlds
 │   │   ├── walls.gd             # Walls: layouts, blocked moves, line of sight, whiskers, the way around them
 │   │   ├── policies.gd          # The scripted cats: random, greedy, reactive, persist, planner
 │   │   ├── mouse_gait.gd        # How the mouse runs: bell-curve turns, sway, faster when the cat is near
@@ -138,7 +142,8 @@
 │   └── PROJECT_STRUCTURE.md     # This file
 ├── README.md
 ├── CLAUDE.md                    # Instructions for AI coding assistants
-└── LICENSE                      # GNU GPLv3
+├── LICENSE                      # Apache 2.0
+└── NOTICE                       # Copyright, and the software this runs on but does not include
 ```
 
 ## Module load order
@@ -154,7 +159,7 @@ summary.csv  epoch_summary.csv  simulation_log.csv
 brain_state.csv  meta_brain_state.csv  synapse_state.csv
 weights_seed<N>.bin  weights_seed<N>.bin#      # full state for --load-weights (11th component with --two-timescale)
 relearn_log.csv  switches.csv                   # with --relearn-schedule
-world_log.csv                                   # with --world, --blink, --policy, --mice, --evasive or --distractor
+world_log.csv                                   # with --world, --blink, --policy, --mice, --evasive, --distractor, --dogs or --conditions
 state_log.bin                                   # with --log-state (I.2)
 run.json  moves.csv                             # Godot world: settings and machine, every move made (the world tape, for --replay)
 world_ticks.csv  timing.csv  brain_log.csv      # Godot world: the world at every tick; how fast the brain answered; its per-move log

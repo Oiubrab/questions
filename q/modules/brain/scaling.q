@@ -1,7 +1,7 @@
 / Scaling module (.scale): constants derived from the brain's configuration at start-up
 / (researchNotes/CONSTANT_SCALING.md; revival plan §2 point 10: "if I request a larger brain, some of these
 / constants ... should scale based on the mathematics automatically").
-/ Requires .dirs and .syn. Used by q/programs/cat_mouse/params.q; tested by q/tests/test_scaling.q.
+/ Requires .dirs, .syn and .mod. Used by q/programs/cat_mouse/params.q; tested by q/tests/test_scaling.q.
 
 \d .scale
 
@@ -23,20 +23,22 @@ grid:{[nR;nC;outOff;outLen;bias]
   (M;E)}
 
 / F(t), t = 1..T: share of a vision unit's energy that has reached the outputter within t steps, averaged over the
-/ input columns. g is the geometry, a dict `modular`senseRows`centRows`nC`inOff`inLen`outOff`outLen. Modular: the
-/ sight brain (senseRows) steps first and what leaves it enters the central brain's top row (column inOff+slot) and
+/ input columns. g is the geometry, a dict `modular`senseRows`centRows`nC`inOff`inLen`outOff`outLen`centCols`senses (nC: a sense brain's
+/ width; centCols: the central brain's, into which `senses` brains each enter by cells of their own, .mod.entry). Modular: the
+/ sight brain (senseRows) steps first and what leaves it enters the central brain's top row (at sight's own column for the slot) and
 / moves again in the same step, as in the bar loop. Single brain: senseRows is ignored; the brain has centRows rows.
 exitCdf:{[g;bias;T]
-  C:grid[g`centRows;g`nC;g`outOff;g`outLen;bias];
+  C:grid[g`centRows;g`centCols;g`outOff;g[`outLen]*g`senses;bias];
   x0:@[(g[`nC]*$[g`modular;g`senseRows;g`centRows])#0f;g[`inOff]+til g`inLen;:;1f%g`inLen];
   if[not g`modular; e:(); x:x0; do[T; e,:sum x mmu C 1; x:x mmu C 0]; :sums e];
   G:grid[g`senseRows;g`nC;g`outOff;g`outLen;bias];
-  e:(); xs:x0; xc:(g[`nC]*g`centRows)#0f;
-  do[T; o:xs mmu G 1; xs:xs mmu G 0; xc:@[xc;g[`inOff]+til g`outLen;+;o]; e,:sum xc mmu C 1; xc:xc mmu C 0];
+  e:(); xs:x0; xc:(g[`centCols]*g`centRows)#0f; en:.mod.entry[g`inOff;g`outLen;g`senses;0];
+  do[T; o:xs mmu G 1; xs:xs mmu G 0; xc:@[xc;en;+;o]; e,:sum xc mmu C 1; xc:xc mmu C 0];
   sums e}
 / The reference: the brain the constants were tested on (CATCH_RATE_PLAN.md §6): modular, sight and central 3x12,
-/ vision and outputs at columns 2-9, 12 steps per bar. S is chosen so any brain passes the share REF passes per bar.
-REF: `modular`senseRows`centRows`nC`inOff`inLen`outOff`outLen!(1b;3;3;12;2;8;2;8)
+/ vision and outputs at columns 2-9, 12 steps per bar (sight and touch then still entered the central brain by the same cells:
+/ one set of entrances, senses 1). S is chosen so any brain passes the share REF passes per bar.
+REF: `modular`senseRows`centRows`nC`inOff`inLen`outOff`outLen`centCols`senses!(1b;3;3;12;2;8;2;8;12;1)
 REF_STEPS: 12
 HORIZON: 400                   / steps searched for S (a brain needing more is rejected)
 
@@ -131,7 +133,7 @@ rowMean:{[sig;vis;nC]
 
 / Signal strength a_r of every row of the primary state, top to bottom, relative to the bottom central row and capped
 / at 1. g: the geometry (as exitCdf). lab: incoming labels `vision`sight`touch (vision enters the top row from above;
-/ sight and touch outputs enter the central brain's top row at columns inOff+slot). Modular: one joint chain for
+/ sight and touch outputs enter the central brain's top row each at columns of its own, .mod.entry). Modular: one joint chain for
 / sight then central, weighted by the traffic of a vision unit spread evenly over the input columns; touch from the
 / touch-to-central chain, weighted evenly over its states. Single brain: one chain, traffic from vision.
 rowSignal:{[g;syns;bias;lab]
@@ -142,16 +144,76 @@ rowSignal:{[g;syns;bias;lab]
     x0:@[(count H)#0f;inS;:;1f%g`inLen];
     a:rowMean[cellSens[H;`float${x=/:x} til ol;C`T;C`X;bias];visits[C;x0];nC];
     :1f&a%last a];
-  sr:g`senseRows; cr:g`centRows;
-  Cc:chainW[sr _ sr _ syns;bias;oo;ol]; Hc:hitting[Cc;Cc`R];
-  entS:(8*g[`inOff]+til ol)+lab[`sight]-1; entT:(8*g[`inOff]+til ol)+lab[`touch]-1;
-  Cs:chainW[sr#syns;bias;oo;ol]; Hs:hitting[Cs;Cs[`R] mmu Hc entS];
-  Ct:chainW[sr#sr _ syns;bias;oo;ol]; Ht:hitting[Ct;Ct[`R] mmu Hc entT];
+  sr:g`senseRows; cW:g`centCols; n:g`senses; own:{[nC;x] nC#/:x}[nC];   / own: a sense brain's columns of the stack, without the padding
+  D:`float$((til ol*n) div n)=\:til ol;                         / output cell -> the direction it moves the cat
+  Cc:chainW[sr _ sr _ syns;bias;oo;ol*n]; Hc:hitting[Cc;Cc[`R] mmu D];
+  entS:(8*.mod.entry[g`inOff;ol;n;0])+lab[`sight]-1; entT:(8*.mod.entry[g`inOff;ol;n;n-1])+lab[`touch]-1;
+  Cs:chainW[own sr#syns;bias;oo;ol]; Hs:hitting[Cs;Cs[`R] mmu Hc entS];
+  Ct:chainW[own sr#sr _ syns;bias;oo;ol]; Ht:hitting[Ct;Ct[`R] mmu Hc entT];
   vS:visits[Cs;@[(count Hs)#0f;inS;:;1f%g`inLen]];
   vC:visits[Cc;@[(count Hc)#0f;entS;:;vS mmu Cs`R]];
   a:rowMean[cellSens[Hs;Hc entS;Cs`T;Cs`X;bias];vS;nC],
     rowMean[cellSens[Ht;Hc entT;Ct`T;Ct`X;bias];(count Ht)#1f;nC],
-    rowMean[cellSens[Hc;`float${x=/:x} til ol;Cc`T;Cc`X;bias];vC;nC];
+    rowMean[cellSens[Hc;D;Cc`T;Cc`X;bias];vC;cW];
+  1f&a%last a}
+
+/ ---- the same two measures for a network of any brains (.kernel.shape; vision plan V.B1), worked out by letting the energy run ----
+/ A sight brain 100 columns wide is too big for the matrix solutions above, and each state has only 8 ways on.
+
+/ g: .kernel.shape's network; per: output cells a direction; ins: each sense's input columns. For each brain: where each of the
+/ 8 routes of each directed state leads: a state of the same brain, ns + an output, or ns + nC for nowhere
+net:{[g;per;ins]
+  nC: g`nC; b: 4 cut g`b; o: nC cut g`o;
+  one:{[nC;b;o]
+    n: b[1]*b 2; r: (til n) div b 2; c: (til n) mod b 2;
+    to: {[nC;b;o;n;r;c;d] tr: r+.dirs.dr d; tc: c+.dirs.dc d; s: o 0|tc&nC-1;
+      ?[(tr>=0)&(tr<b 1)&(tc>=0)&tc<b 2; (8*(tr*b 2)+tc)+7-d; ?[(tr=b 1)&(tc>=0)&(tc<b 2)&s>=0; (8*n)+s; (8*n)+nC]]}[nC;b;o;n;r;c] each til 8;
+    `ns`cells`to!(8*n;b 1 2;to[;(til 8*n) div 8])}[nC]'[b;o];
+  `nC`per`b`parts`e`ins!(nC;per;b;one;nC cut g`e;`long$ins)}
+/ each route's share of its state's energy: bias x weight over the routes that lead somewhere. ws: 8 vectors, one a route
+shares:{[nC;part;bias;ws] w: bias*ws*part[`to]<nC+part`ns; w%\:0.0000000001|sum w}
+/ energy x one step on: (inside; what left, by output)
+onward:{[nC;part;p;x] y: @[(1+nC+part`ns)#0f;raze part`to;+;raze x*/:p]; (part[`ns]#y;nC#part[`ns]_y)}
+/ F(t): share of the eyes' energy that has left the central brain within t steps, untrained (as exitCdf)
+netCdf:{[n;bias;T]
+  nC: n`nC; p: {[nC;bias;q] shares[nC;q;bias;8#enlist q[`ns]#1f]}[nC;bias] each n`parts; nb: count p; eyes: nb-2;
+  xs: {[n;eyes;k] @[(n[`parts;k;`ns])#0f;6+8*n[`ins] k;:;1f%eyes*count n[`ins] k]}[n;eyes] each til eyes; xc: n[`parts;nb-1;`ns]#0f; e: ();
+  do[T;
+    r: onward[nC]'[eyes#n`parts;eyes#p;xs]; xs: r[;0]; away: sum {[n;r;k] sum r[k;1] where n[`e;k]<0}[n;r] each til eyes;
+    k: 0; while[k<eyes; m: where (0<r[k;1])&n[`e;k]>=0; xc: @[xc;(8*n[`e;k] m)+n[`b;k;3]-1;+;r[k;1] m]; k+:1];
+    q: onward[nC;last n`parts;last p;xc]; xc: q 0; e,: away+sum q 1];
+  sums e}
+
+SETTLED: 1e-4; LONGEST: 600      / the energy still inside when a measurement stops, and the most steps it follows it
+/ a_r of every row, as rowSignal: how much a choice in that row changes the direction its energy leaves by in the end
+netSignal:{[n;syns;bias]
+  nC: n`nC; nb: count n`b; dirs: 8; cells: nC cut 64 cut .syn.flat syns;
+  p: {[n;cells;bias;k] b: n[`b;k]; w: `float$8 cut raze raze (b 2)#/:cells b[0]+til b 1; shares[n`nC;n[`parts;k];bias;flip w]}[n;cells;bias] each til nb;
+  / where each state's energy leaves in the end. ends: for each output, the share for each direction
+  hit:{[nC;part;p;ends]
+    h: 8 0N#(8*part`ns)#0f; i: 0; more: 1f;
+    while[(i<LONGEST)&more>SETTLED;
+      g: {[to;p;hx] sum p*hx to}[part`to;p] each h,'(flip ends),\:0f; more: max abs raze g-h; h: g; i+:1];
+    h}[nC];
+  run:{[nC;part;p;x] seen: x; left: nC#0f; i: 0;
+    while[(i<LONGEST)&SETTLED<sum x; r: onward[nC;part;p;x]; x: r 0; seen+: x; left+: r 1; i+:1]; (seen;left)}[nC];
+  own: `float$((til nC) div n`per)=\:til dirs;
+  hc: hit[n[`parts;nb-1];p nb-1;own];
+  into: {[n;hc;k] (n[`e;k]>=0)*flip hc[;0|(8*n[`e] k)+n[`b;k;3]-1]}[n;hc] each til nb-1;
+  hs: {[n;hit;p;into;k] hit[n[`parts;k];p k;into k]}[n;hit;p;into] each til nb-1;
+  flow: {[n;run;p;k] run[n[`parts;k];p k;@[n[`parts;k;`ns]#0f;6+8*n[`ins] k;:;1f%count n[`ins] k]]}[n;run;p] each til nb-1;
+  x: {[n;flow;x;k] m: where n[`e;k]>=0; @[x;(8*n[`e;k] m)+n[`b;k;3]-1;+;flow[k;1] m]}[n;flow]/[n[`parts;nb-1;`ns]#0f;til nb-1];
+  vc: first run[n[`parts;nb-1];p nb-1;x];
+  / mean difference between two routes of a state, over the pairs of routes it has, as cellSens. By cell: it doesn't depend on the way in
+  sens:{[part;h;ends;bias]
+    hx: h,'(flip ends),\:0f; to: part[`to;;8*til (part`ns) div 8]; ok: to<(part`ns)+count ends;
+    pr: raze (til 8),/:'(1+til 8)_\:til 8;
+    d: {[hx;to;p] 0.5*sum abs hx[;to p 0]-hx[;to p 1]}[hx;to] each pr;
+    w: {[ok;bias;p] bias[p 0]*bias[p 1]*ok[p 0]&ok p 1}[ok;bias] each pr;
+    (sum w*d)%0.0000000001|sum w};
+  mean:{[part;s;v] rw: part[`cells;1]; t: rw cut sum each 8 cut v; s: rw cut s; {[t;s] $[0f<sum t; (sum t*s)%sum t; avg s]}'[t;s]};
+  a: raze {[n;sens;mean;hs;flow;into;bias;k] q: n[`parts;k]; mean[q;sens[q;hs k;into k;bias];flow[k;0]]}[n;sens;mean;hs;flow;into;bias] each til nb-1;
+  a,: mean[n[`parts;nb-1];sens[n[`parts;nb-1];hc;own;bias];vc];
   1f&a%last a}
 
 \d .

@@ -1,10 +1,12 @@
 / Master loader — load all modules in dependency order
 / Usage: \l q/load.q
-/ After loading, all .trinary, .dirs, .syn, .scale, .brain, .engine namespaces are available.
+/ After loading, all .trinary, .dirs, .syn, .mod, .scale, .brain, .engine namespaces are available.
 
 \l q/modules/brain/trinary.q
 \l q/modules/brain/directions.q
 \l q/modules/brain/synapses.q
+\l q/modules/brain/modular.q
 \l q/modules/brain/scaling.q
 \l q/modules/brain/brain.q
 \l q/modules/brain/brain_engine.q
+\l q/modules/brain/kernel.q
