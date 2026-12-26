@@ -327,7 +327,7 @@ So **at today's 8 slices, stereo sees almost nothing beyond the catch radius**. 
 
 **Things that hurt.** Tasks:
 - [ ] **V.P1 The dog's lesson.** Moving towards a near dog is punished with 1 call, while a wrong move from the mouse gets 4, the number the catch-rate plan found is needed. One call is worth 0.21 in log-weight for each use, against up to 0.73 that a used route gains anyway (the run's own start-up line: 4 calls 0.839, common mode 0.733). So routes towards the dog can grow even while they are punished. Give the dog the derived number of calls, and measure. *Accept:* 16 fresh paired seeds; the contacts with the dog, and the catches.
-- [ ] **V.P2 Pain from walls.** A move that a wall stops mildly punishes the routes that made it; touching a wall in passing is free, so the cat can still follow one. Today a blocked move costs nothing, and with the mouse in sight it is even rewarded as if it had been made. *Accept:* 16 paired seeds in pillars and rooms; the share of blocked moves, and the catches.
+- [x] **V.P2 Pain from walls.** *(2026-12-25: done early, on `godot-world`, because the user saw the cat push into walls; punished as much as a wrong move, `--wall-punish`. Pillars: blocked moves 55% → 8%, catches 139 → 601; rooms: 76% → 49%, 31 → 60, together with a fix that lets all of the reward brain's energy through; viewer plan, last log entry.)* A move that a wall stops mildly punishes the routes that made it; touching a wall in passing is free, so the cat can still follow one. Until then a blocked move cost nothing, and with the mouse in sight it was even rewarded as if it had been made. *Accept:* 16 paired seeds in pillars and rooms; the share of blocked moves, and the catches.
 - [ ] **V.P3 Bites reach the reward brain** (the user: "the bites should matter to the reward side of the brain"). Decision 10 says how.
 - **Order:** the encoding first, then these, one at a time. The user: "if the cat can't distinguish the mouse from the dog, then it's not that much of a point."
 
@@ -442,8 +442,20 @@ There are three ways to feed several channels (say a wall channel and a mouse ch
 
    **Recommendation:** (a) first, since it needs one line in the world and no new wiring. It does make a bite look like hunger, so go to (b) if the reward brain is shown to matter here. (Its strategic part hasn't helped in the open world so far.)
 11. **A sight brain for each kind, or one for all** (decision 5 again, with §8.1's numbers)? Both have room for two kinds. With four kinds, separate brains keep nearly the full score (0.86–0.92) where one shared brain reaches 0.72–0.86. **Recommendation:** decide on learning, not on room: whichever learns better in L.1–L.3.
-12. **This plan before `credit-trace`?** Both bear on telling things apart: this one gives each thing its own routes, that one makes rewards reach the routes that earned them. When a mouse and a dog are both in sight, a good move rewards both their routes. **Recommendation:** this plan first, up to L.2. Rewards can't follow separate routes that don't exist yet.
+12. **This plan before `credit-trace`?** Both bear on telling things apart: this one gives each thing its own routes, that one makes rewards reach the routes that earned them. When a mouse and a dog are both in sight, a good move rewards both their routes. **Recommendation:** this plan first, up to L.2. Rewards can't follow separate routes that don't exist yet. **Answered 2026-12-26: `credit-trace` first.** The user agreed ("that sounds good") after §8.3: since the reward brain's energy arrives in full, most moves are ties.
 13. **16 directions** (V.16; D13 of the viewer plan)? A wider brain starts from scratch, and every result so far is for 8. **Recommendation:** the greedy ceiling first, since it is cheap; build the brain only if the ceiling rises clearly.
+14. **Should the touch brain forget by the clock?** (The user, 2026-12-25: is it "in stasis" when nothing touches the cat?) It isn't: all weights fade all the time, used or not, halving in about 11 s of the game. So an unused touch brain goes back to blank: a strong route is flat again after one to two minutes, and in the open field all of its choices are. It can always relearn; what it can't do is remember walls from one long gap to the next.
+   - (a) Leave it.
+   - (b) Fade by use: a brain that nothing entered doesn't fade in that move.
+   - (c) A slower clock for touch.
+
+   **Recommendation:** measure (b) against (a), in pillars and rooms, now that walls teach something worth keeping.
+15. **How should the brains' votes be settled?** (§8.3) Today every unit counts the same, and ties go to the lowest slot number.
+   - (a) Sight sends 2 units when it sees the mouse, and votes are counted. Better at walls (+31% catches in pillars), worse in the open (−27%).
+   - (b) Let the brain learn whom to listen to: rewards that follow the energy (`credit-trace`) would strengthen the sense whose unit made the good move, instead of every route used.
+   - (c) Leave it.
+
+   **Moved to `CREDIT_TRACE_PLAN.md` §2b, C.11 and decision 11** (branch `credit-trace`), 2026-12-26. **Recommendation:** (b). A fixed priority is our interpreting, not the cat's, and (a) shows it costs elsewhere. It also answers decision 12 differently: since the reward brain's energy arrives in full, most moves are ties, so rewards that follow the energy matter more than they did. First find out why (a) loses in the open.
 
 ## 8. Results
 
@@ -487,6 +499,26 @@ The search in §8.1 took each unit alone. This runs the real propagation rule on
 
 With fresh, untrained weights the same shares are 1–3%, about the noise: only strong routes make a crowd matter. Part of the effect is plain crowding (cells and outputs hold 2 units). It shows that shape changes the output, not that the change is useful or can be learned; V.S1 asks the first.
 
+### 8.3 Touch drowns sight: the vote at a wall (2026-12-25, after V.P2)
+
+The user, watching: "as soon as it hits the wall, it immediately runs away from the mouse … it's almost like there's … a cross term"; and at a corner "it just gets stuck". Both are real.
+
+**The cross term.** 16 cats in pillars, at the game's fine steps: aim with the mouse in sight is 0.74 away from walls, −0.14 on the move after a hit, and 0.41 half a second later. Before walls hurt, the move after a hit was at 0.18: the wall's lesson makes the turn away sharper. Trained brains with learning off and a mouse in sight: aim 0.77 with nothing touching, 0.21 with a wall ahead, **0.09 with a wall behind**, which isn't in the way at all. So it isn't the mouse's routes being unlearned. It is the vote: every sense sends units of the same size, the slot with the most wins, and near a wall about 3.3 slots tie at one unit. A slot within 45 degrees of the mouse is among them about 9 times in 10, but **a tie goes to the lowest slot number**, which means nothing.
+
+**The corner.** With no mouse in sight the reward brain pushes one way; at the reach of the whiskers (3 units) touch pushes back; and the cat goes to and fro. 98% of the stuck time is within 3 units of a corner, with 8% of moves blocked. It has no memory of having just been there.
+
+**Three remedies tried** in a scratch copy (16 fresh seeds, 433–448, 200 s, fine steps; 95% CI of the paired difference). Predicted: each lifts the aim just after a hit above 0.3. **None did on the first move;** the two with 2 units reach it by the second.
+
+| | Now | Votes added as arrows | Sight sends 2 units, votes counted | Both |
+|---|---|---|---|---|
+| Pillars, catches | 54 | 33 [−33, −10] | **71 [+7, +27]** | 68 [+4, +24] |
+| Aim 1 / 2 / 5 moves after a hit | −0.01 / −0.02 / 0.09 | 0.21 / 0.19 / 0.19 | 0.24 / 0.37 / 0.54 | 0.24 / 0.33 / 0.53 |
+| Stuck in one place, all 16 cats | 493 s | 83 s | 192 s | 169 s |
+| Open field, catches | **136** | 60 [−85, −68] | 100 [−48, −23] | 94 [−52, −33] |
+| Open field, aim | 0.81 | 0.58 | 0.76 [−0.08, −0.03] | 0.77 |
+
+Nothing is adopted: the best remedy near walls costs a quarter of the catches in the open, and why isn't known. Decision 15.
+
 ## 9. Risks
 
 - **The outlet becomes a do-nothing attractor.** Under the usage reinforcement, the brain could dump everything there and sit still. Watch the share of bars with no move, and compare with the starving-satiety punishment, which should push against it.
@@ -524,3 +556,8 @@ With fresh, untrained weights the same shares are 1–3%, about the noise: only 
 - The dog itself now hunts the cat, and bites are visible (viewer plan G2.10, on `godot-world`), so results with a dog from before then are for a dog that only wandered.
 - The user's follow-up: a dog and a mouse as blobs of different width and height, and no labels coded in. Added V10, V.S1 and §8.2. **Correction:** I had said lit neighbours can't affect each other. They can, when units meet; it is rare for single units and common for graded blobs.
 - **16 directions moved here** (the user's choice, as the viewer plan closed): V.16 and decision 13.
+
+### 2026-12-26 — V.P2 done early; the vote at a wall; what waits here
+- The user saw the cat stand still with the mouse hidden, push into walls, turn away from the mouse at a wall, and stick at corners. The first two are fixed on `main` (V.P2 ticked). The others are measured in §8.3: the vote went to `credit-trace` (decision 15), and the to and fro at corners to `REMEASURE_PLAN.md` M.4 (branch `remeasure`).
+- The user asked whether an idle touch brain is "in stasis". It isn't; it forgets by the clock (decision 14, open).
+- Decision 12 answered: `credit-trace` goes first.
