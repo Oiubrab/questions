@@ -287,7 +287,7 @@ The best weights a search could find for "towards a mouse, away from a dog", fro
 | outline, own cells for narrow and wide things | 23 | 0.40, 0.52 | −0.08, −0.15 | 0.65 | 0.30 |
 | outline, own cells for spots and edges | 23 | 0.22 | −0.03 | | |
 | outline, own cells for moving and still things | 23 | −0.21, −0.22 | 0.34, 0.38 | **0.79** | **0.69** |
-| outline, only things that move | 3.5 | 0.37 | 0.20 | as without walls | |
+| outline, only things that move | 3.5 | 0.37 | 0.20 | 0.82 | 0.72 |
 
 - **Walls swamp the picture.** A mouse is 1 to 3 units among about 20. With no dog at all, the outline still gives the brain only 0.14 for the mouse.
 - **The picture is a limit of its own:** at one glance and three levels of energy, a far block looks like a near mouse, and even the reader mostly fails. Finer receptors don't help. Movement does.
