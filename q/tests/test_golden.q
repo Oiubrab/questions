@@ -41,6 +41,9 @@
 / Updated 2026-12-26 (the user: "touch and sight need to enter the central brain in two distinct vectors"): each sense has entry
 / cells of its own in the central brain, which is 20 columns wide instead of 12. Every digest of the modular brain changed; the
 / single brain's didn't, and the derived constants (12 steps, 4 punish calls, hebb 252, decay x0.5) are the same.
+/ Updated 2026-12-26 again (the user: outputs "should map 1 to 1", and a brain "can't be smaller than all inputs facing it"): each
+/ of the reward brain's five outputs enters a row of its own, so the central brain has 5 rows instead of 3 (17 steps, 3 punish
+/ calls, hebb 243). The 6-row central brain and the single brain already had a row for each, and their digests are the same.
 / Run from repo root: q q/tests/test_golden.q
 
 \l q/tests/harness.q
@@ -54,21 +57,21 @@ digestOf:{[name;tape;flags]
   raze string md5 "c"$-8! get hsym `$d,f}
 check:{[name;tape;flags;want] .t.eq[name,": ",tape," ",flags;digestOf[name;tape;flags];want]}
 
-GOLDEN: "2ba59bfb50cd23ca20a66e90e9d74c3c"
+GOLDEN: "134eab49c212d565dd30d0f05a9ddeab"
 check["the default brain";"golden_seed42";"";GOLDEN];
-check["walls, touch, a hidden mouse, a dog, as it is now";"rooms_seed34";"";"01ab19d55e2474a0d3d5108e9d6ef4ca"];
+check["walls, touch, a hidden mouse, a dog, as it is now";"rooms_seed34";"";"955ed163f397977377447e1a8d9fac7a"];
 / from here on with the old rule for the move
-LOWEST: "8975d0fa1f6291978fa89c9950b96425"
+LOWEST: "b5be249296ade7fba0d9a892b811f7d0"
 check["before the averaged move";"golden_seed42";"--steer lowest";LOWEST];
 / the default before Phase D, and the one before 2026-11-08, restored by flags
-check["before Phase D";"golden_seed42";"--steer lowest --depth-scaling off";"8878cd49c45e50ba100612ba97878fef"];
-check["before the catch-rate plan";"golden_seed42";"--steer lowest --depth-scaling off --punish-calls legacy --floor 25 --decay-mult 1";"7afead8849a76f4ad06ab9a8f3777b13"];
+check["before Phase D";"golden_seed42";"--steer lowest --depth-scaling off";"4ed95ba02839fd756d4c40e2b692d7a3"];
+check["before the catch-rate plan";"golden_seed42";"--steer lowest --depth-scaling off --punish-calls legacy --floor 25 --decay-mult 1";"664c08ce9b4d585b69965b457975362a"];
 / what an open field doesn't exercise: touch, a hidden mouse, a dog and its bites; turned eyes and fleeing; other brains
-check["walls, touch, a hidden mouse, a dog";"rooms_seed34";"--steer lowest";"9143ac22f982be7f8eb21de8ae72da8a"];
-check["worlds that switch";"relearn_seed5";"--steer lowest";"a521e28f2c7d48b3ddd898221e410155"];
+check["walls, touch, a hidden mouse, a dog";"rooms_seed34";"--steer lowest";"ff056784e3f9edf7cb4b185cd25af086"];
+check["worlds that switch";"relearn_seed5";"--steer lowest";"ca18ac8c6e192cb87365fdaad5f040a3"];
 check["one brain";"rooms_seed34";"--steer lowest --single-brain";"0a29afad61da51e23f52913c77d50963"];
 check["a taller central brain";"rooms_seed34";"--steer lowest --central-rows 6";"d797329dcbabf23f0e74b88b73837f71"];
-check["rarer options";"rooms_seed34";"--steer random --efference --hidden-reward cos --meta-entry top";"1e8b2244c4a2b17e67c81257b4df42cd"];
-check["stretched time";"rooms_seed34";"--steer lowest --time-stretch 5";"dec563b948cf1090abd6dc70acb02e0b"];
+check["rarer options";"rooms_seed34";"--steer random --efference --hidden-reward cos --meta-entry top";"ee9ffed243c854db48382b60a3eac0ef"];
+check["stretched time";"rooms_seed34";"--steer lowest --time-stretch 5";"4dda696a5b53acf6c3745d7424dcd2ea"];
 system "rm -rf ",dir;
 .t.done[];

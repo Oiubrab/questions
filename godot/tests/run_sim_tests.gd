@@ -220,7 +220,7 @@ func watching_the_brain() -> void:
 		for grid: String in ["energy", "reward"]:
 			for step: String in b[grid]:
 				for c in step.to_ascii_buffer():
-					sent += (c - 48) / 12.0
+					sent += (c - 48) / float(b[grid].size())
 		for i in view.mods.size():
 			drawn += before[i] + (_total(view.mods[i]["heat"]) - before[i]) / a
 		if absf(sent - drawn) > 1e-3:
@@ -236,8 +236,8 @@ func watching_the_brain() -> void:
 		for i in m["rows"] * m["cols"]:
 			fair = fair and absf(_total(view.learned_shares(m, i)) - 1.0) < 1e-3
 	ok("every cell's learned shares add up to all of its energy", fair)
-	var mid: int = 2 * int(view.mods[2]["cols"]) + 5
-	view._choose(0, view._sent(view.mods[2], mid))       # central brain, row 3, column 6
+	var mid: int = (int(view.mods[2]["rows"]) - 1) * int(view.mods[2]["cols"]) + 5
+	view._choose(0, view._sent(view.mods[2], mid))       # central brain, bottom row, column 6
 	await until(s, func(now: Dictionary) -> bool: return int(now["routes"]["part"]) == 0)
 	var r: Dictionary = s.view()["routes"]
 	view._learn(r)

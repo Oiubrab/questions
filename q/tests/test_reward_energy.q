@@ -13,14 +13,18 @@ if[0=count .z.x;
 
 -1 "test_reward_energy";
 / ---- where the reward brain's outputs enter ----
-.t.eq["6 rows: the five outputs enter rows 1-5, as in the original brain";.brain.metaRows[6;1i;5];1 2 3 4 5i];
-.t.eq["3 rows: they share rows 1 and 2";.brain.metaRows[3;1i;5];1 2 1 2 1i];
-.t.ok["9 rows: nothing beyond row 5";1 2 3 4 5i~.brain.metaRows[9;1i;5]];
-enter:{[nR;v] r: .brain.applyThrottledMetaInput[`int$v;1i;0f;(nR;12)#0i;(nR;12)#0i]; (last each r 0;last each r 1)}
-.t.eq["each output alone reaches a 3-row brain with its energy";{sum enter[3;@[5#0;x;:;1]] 0} each til 5;5#1i];
-.t.eq["two outputs that share a row arrive together";enter[3;1 0 1 0 0];(0 2 0i;0 8 0i)];
-.t.eq["a full cell holds two";enter[3;2 0 2 0 1] 0;0 2 0i];
-.t.eq["nothing sent, nothing enters";enter[3;5#0] 0;0 0 0i];
+rowsIn:{[nR] .brain.metaRows[nR;.brain.metaOff[nR;5];5]}
+.t.eq["5 rows, as many as the outputs: one each, from the top";rowsIn 5;0 1 2 3 4i];
+.t.eq["6 rows: the five outputs enter rows 1-5, as in the original brain";rowsIn 6;1 2 3 4 5i];
+.t.eq["9 rows: rows 1-5 too";rowsIn 9;1 2 3 4 5i];
+.t.ok["4 rows: too few for five outputs, an error, never a shared cell";`no~@[rowsIn;4;{`no}]];
+.t.eq["today's central brain has a row for every output of the reward brain";(`long$CENTRAL_ROWS;count distinct .brain.metaRows[CENTRAL_ROWS;META_INPUT_OFFSET;META_OUT_LEN]);5 5];
+.t.ok["... and a top cell for every output of the senses";(OUT_LEN*SENSES)=count distinct raze ENTRY];
+enter:{[nR;v] r: .brain.applyThrottledMetaInput[`int$v;.brain.metaOff[nR;5];0f;(nR;12)#0i;(nR;12)#0i]; (last each r 0;last each r 1)}
+.t.eq["each output alone enters its own row";{first where 0<enter[5;@[5#0;x;:;1]] 0} each til 5;til 5];
+.t.eq["all of them at once, at full strength: each arrives whole, with label 8";enter[5;5#2];(5#2i;5#8i)];
+.t.eq["different amounts stay apart";enter[5;2 0 1 0 2] 0;2 0 1 0 2i];
+.t.eq["nothing sent, nothing enters";enter[5;5#0] 0;5#0i];
 
 / ---- 500 bars with nothing in sight: what enters the reward brain leaves it, and moves the cat ----
 blank: `t`v`tick`vision`dogVision`visible`whiskers`blocked`satiety`goal`dist!(`senses;1i;1i;-1i;-1i;0b;8#0i;-1i;0f;1f;30f);

@@ -5,7 +5,7 @@
 # leads into that cell), all with the same seed and flags; then q/programs/analysis/lesion_report.q.
 #
 # Usage: [BARS=2000] [CELLS="r:c ..."] scripts/probes/lesion_map.sh results/ARM [-- extra cat_mouse flags]
-#   CELLS default: the sight brain (stacked rows 0-2) and the central brain (rows 6-8) of the
+#   CELLS default: the sight brain (stacked rows 0-2) and the central brain (rows 6-10) of the
 #   default modular brain; the touch brain (rows 3-5) is silent without walls.
 #   Output: results/lesion_<ARM>/s<id>/<cell>/ and results/lesion_<ARM>/report.txt
 set -u
@@ -14,7 +14,7 @@ ARM=${1%/}; shift
 [ "${1:-}" = "--" ] && shift
 EXTRA="$*"
 BARS=${BARS:-2000}
-CELLS=${CELLS:-$(for r in 0 1 2 6 7 8; do for c in $(seq 0 11); do printf "%s:%s " "$r" "$c"; done; done)}
+CELLS=${CELLS:-$(for r in 0 1 2; do for c in $(seq 0 11); do printf "%s:%s " "$r" "$c"; done; done; for r in 6 7 8 9 10; do for c in $(seq 0 19); do printf "%s:%s " "$r" "$c"; done; done)}
 OUT="results/lesion_$(basename "$ARM")"
 mkdir -p "$OUT"
 jobs_file=$(mktemp)

@@ -16,7 +16,19 @@ SENSE_COLS: 12i
 / for a label that lasted one move. Now each of the 8 directions has a place across the central brain, with one entry cell
 / for each sense, side by side, and as many outputs below it. Another sense is one more here: the brain grows 8 columns wider
 SENSES: $[MODULAR; 2i; 1i]
-COLS: SENSE_COLS+OUT_LEN*SENSES-1i
+META_ROWS: 3i; META_COLS: 5i
+META_IN_LEN: 5i; META_OUT_LEN: 5i
+META_IN_OFF: 0i; META_OUT_OFF: 0i
+/ A brain is at least as big as what feeds it: every output that enters it has a cell of its own on the edge it enters by, 1 to 1
+/ (user, 2026-12-26: "for a downstream brain ... the surface can't be smaller than all inputs facing it. So if it has a reward
+/ that's coming on the side that's 5 outputs, then it has to be at least 5 rows"). Top edge: the senses, and the reward brain
+/ with --meta-entry top. Right edge: the reward brain (--meta-entry right). Two rows are the least a brain can have at all
+COLS: (SENSE_COLS+OUT_LEN*SENSES-1i)|(OUT_LEN*SENSES)+META_OUT_LEN*`int$META_ENTRY=`top
+MIN_CENTRAL_ROWS: 2i|META_OUT_LEN*`int$META_ENTRY=`right
+if[MODULAR;
+  if[null CENTRAL_ROWS; CENTRAL_ROWS: 2i|META_OUT_LEN];       / the same for every --meta-entry, so that they compare
+  if[CENTRAL_ROWS<MIN_CENTRAL_ROWS;
+    -2 "--central-rows must be at least ",(string MIN_CENTRAL_ROWS),$[META_ENTRY=`right; ": the reward brain's ",(string META_OUT_LEN)," outputs each enter a row of their own"; ""]; exit 1]]
 ROWS: $[MODULAR; (2i*SENSE_ROWS)+CENTRAL_ROWS; 6i]
 ENTRY: .mod.entry[IN_OFF;OUT_LEN;SENSES] each til SENSES     / each sense's columns of the central top row
 SIGHT_COLS: first ENTRY; TOUCH_COLS: last ENTRY
@@ -26,13 +38,9 @@ MAX_BARS: $[not null MAX_BARS_ARG; MAX_BARS_ARG; 20000i]
 EPOCH_SIZE: 2000i
 fleeNow: 0b                    / re-learning worlds (G.4): the goal is to flee, as the senses say each bar
 
-META_ROWS: 3i; META_COLS: 5i
-META_IN_LEN: 5i; META_OUT_LEN: 5i
-META_IN_OFF: 0i; META_OUT_OFF: 0i
-
-/ Meta cross-flow: metaBr output enters rows 2-6 of primary brain (0-indexed: rows 1-5)
-META_INPUT_OFFSET: 1i          / row offset into primary brain (0-indexed)
-META_INPUT_MAP_LEN: 5i
+/ Meta cross-flow: each metaBr output enters a row of its own in the right column, from this row down (0-indexed)
+META_INPUT_OFFSET: .brain.metaOff[$[MODULAR; CENTRAL_ROWS; ROWS];META_OUT_LEN]
+META_INPUT_MAP_LEN: META_OUT_LEN
 OVERFLOW_OFFSET: 1i            / row offset into primary brain (0-indexed)
 OVERFLOW_MAP_LEN: 4i
 
@@ -53,7 +61,7 @@ HISTORY_SIZE: 100i*TIME_STRETCH   / synapse history circular buffer depth
 / ================================================================
 / CONSTANTS FROM THE EQUATIONS (Phase R; researchNotes/CONSTANT_SCALING.md; revival plan §2 point 10)
 / Each is derived from this brain's configuration unless its own flag was given. Today's brain gives
-/ 12 steps per bar, 4 punish calls, hebb 252, primary decay x0.5.
+/ 17 steps per bar, 3 punish calls, hebb 243, primary decay x0.5 (12, 4 and 252 until 2026-12-26, with 3 central rows).
 / ================================================================
 / Steps per bar: a bar passes the same share of an untrained vision unit's energy as the tested brain does in 12 steps
 SCALE_GEOM: `modular`senseRows`centRows`nC`inOff`inLen`outOff`outLen`centCols`senses!(MODULAR;SENSE_ROWS;$[MODULAR;CENTRAL_ROWS;ROWS];SENSE_COLS;IN_OFF;IN_LEN;OUT_OFF;OUT_LEN;COLS;SENSES)

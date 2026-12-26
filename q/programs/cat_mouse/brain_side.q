@@ -74,9 +74,8 @@ brainSense:{[s]
     touchB[`inp]: tin];
 
   / ---- META-BRAIN CROSS-FLOW: apply previous bar's metaBr output ----
-  / right (default): overwrite the right column, rows 1-5 (rows beyond the brain are dropped).
-  / top (modular test): add into the first four top-row cells that no sense enters (FREE_TOP), from
-  / outputs 0 1 3 4 (output 2 has no entry cell). none: no energy; the reward brain then acts only
+  / right (default): overwrite the right column, each output in a row of its own (.brain.metaRows).
+  / top (modular test): add into top-row cells that no sense enters (FREE_TOP), one for each output. none: no energy; the reward brain then acts only
   / through the strategic scope and magnitude.
   / --meta-when idle: only when the cat senses nothing (no mouse, no dog, no whisker, not stopped)
   idle: (s[`vision]<0i)&(s[`dogVision]<0i)&(s[`blocked]<0i)&not any 0<s`whiskers;
@@ -85,9 +84,7 @@ brainSense:{[s]
     [r0: .brain.applyThrottledMetaInput[sideMetaInp;META_INPUT_OFFSET;brainPressure;prim`br;prim`inc0];
      prim[`br]: r0 0; prim[`inc0]: r0 1];
     META_ENTRY=`top;
-    [mv: sideMetaInp 0 1 3 4;
-     n: (count mv)&count FREE_TOP;
-     r0: .mod.transferIn[prim`br;prim`inc0;prim`inc1;FREE_TOP;n#mv;META_LABEL];
+    [r0: .mod.transferIn[prim`br;prim`inc0;prim`inc1;FREE_TOP;sideMetaInp;META_LABEL];
      prim[`br`inc0`inc1]: 3#r0];
     0];
 

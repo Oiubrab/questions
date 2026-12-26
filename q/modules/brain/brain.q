@@ -203,10 +203,12 @@ applyMetaInput:{[metaInp;metaOff;br;inc0]
   inc0: @[inc0; activeRows; :; newInc0Rows];
   (br;inc0)}
 
-/ The row of a brain with nR rows that each of n meta outputs enters: metaOff, metaOff+1, ... and round again when the brain
-/ is too short for them all. (Until 2026-12-25 outputs beyond the last row were dropped: three of five in the 3-row
-/ central brain, so whatever the reward brain sent there never moved the cat.)
-metaRows:{[nR;metaOff;n] $[nR>metaOff; `int$metaOff+(til n) mod nR-metaOff; `int$n#0N]}
+/ The row of a brain with nR rows that each of n meta outputs enters: a row of its own, from metaOff down. One output, one cell
+/ (user, 2026-12-26: "if you have outputs that are mapping into another brain, it should map 1 to 1"), so a brain too short
+/ for them is an error. (In the 3-row central brain three of the five were dropped until 2026-12-25, then all five shared 2 cells.)
+metaRows:{[nR;metaOff;n] if[nR<metaOff+n; '"metaRows: ",(string n)," outputs need as many rows, from row ",(string metaOff)," of ",string nR]; `int$metaOff+til n}
+/ ... and the first of those rows: row 1, below the corner, as in the original brain, when there is room for it
+metaOff:{[nR;n] `int$0|1&nR-n}
 
 / Throttled version: apply meta input with probability = f(pressure)
 / Valve 1: p<0.3 -> full flow, 0.3-0.6 -> linear taper, >0.6 -> cut off
@@ -215,15 +217,13 @@ applyThrottledMetaInput:{[metaInp;metaOff;pressure;br;inc0]
   if[flowRate<=0.0; :(br;inc0)];
   nC: count br 0;
   br_rows: metaRows[count br;metaOff;count metaInp];
-  active: where (not null br_rows) & metaInp>0i;
+  active: where metaInp>0i;
   if[0=count active; :(br;inc0)];
   / Probabilistic filter: keep each active position independently with prob = flowRate
   active: active where (count[active]?1.0)<flowRate;
   if[0=count active; :(br;inc0)];
-  / outputs that share a row arrive together, up to a full cell
-  sharing: group br_rows active;
-  activeRows: key sharing;
-  vals: `int$2 & sum each metaInp[active] value sharing;
+  activeRows: br_rows active;
+  vals: metaInp active;
   c: nC-1i;
   newBrRows:   {[c;row;v] @[row;c;:;v]}[c]'[br[activeRows];   vals];
   newInc0Rows: {[c;row;v] @[row;c;:;v]}[c]'[inc0[activeRows]; `int$count[activeRows]#8i];
