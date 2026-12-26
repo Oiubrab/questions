@@ -26,7 +26,7 @@ opt:{[k] S`$k}
 F: `int$run`stretch
 
 T: load0["world_ticks.csv";`tick`mouseX`mouseY`catX`catY`vision`visible`sinceSeen`driver`moves`dist`alignment`blocked`caught`bitten`satiety`goal`world!"IFFFFIBISIIFBBBFIS"]
-M: load0["moves.csv";`bar`fromTick`appliedTick`driver`dir`dist`alignment`caught`roundTripUs`brainUs`cosine!"IIISIIFBFFF"]
+M: load0["moves.csv";`bar`fromTick`appliedTick`driver`dir`dist`alignment`caught`roundTripUs`brainUs`cosine!"IIISFIFBFFF"]
 if[0=count T; -2 "no ticks in ",dir; exit 1]
 n: count T
 brained: has "brain_log.csv"
@@ -67,6 +67,7 @@ inBars:{[x] string `long$R*"F"$x}
 blinkBars: $[count b: opt "blink"; ":" sv inBars each ":" vs b; ""]
 relearnBars: $[relearn; "," sv {p: ":" vs x; p[0],":",inBars p 1} each "," vs opt "relearn"; ""]
 moved: 0i<T`dist
+conditionBars: $[count opt "conditions"; "," sv {p: ":" vs x; p[0],":",inBars p 1} each "," vs opt "conditions"; ""]
 worldSummary: `seed`bars`catches`totalMoves`towards`away`perp`meanPressure`meanAlignment`acquisitionTime`relearnSchedule`wrapWorld`world`blink`policy`seeThrough`visibleFrac`alignVisible`alignHidden`blockedFrac`catchTimeMed`mouseStep`fieldSize`mice`evasive`distractor`dogContacts`layoutEvery!
   (`int$opt "seed"; `int$n; `int$sum T`caught; `int$count side; `int$sum 1i=side`s; `int$sum -1i=side`s; `int$sum 0i=side`s;
   avg simLog`pressure; avg al; $[null acq; 0Ni; `int$1+acq]; `$relearnBars; 1b;
@@ -74,7 +75,7 @@ worldSummary: `seed`bars`catches`totalMoves`towards`away`perp`meanPressure`meanA
   avg (T`blocked) where moved; $[any T`caught; `float$med deltas 0,1+where T`caught; 0n];
   opt "mouse-step"; opt "field-size"; `int$opt "mice"; opt "evasive"; opt "distractor"; `int$sum T`bitten; $[0f<x: opt "layout-every-s"; `int$R*x; 0Ni])
 / of the Godot world only: how finely time was cut, and how it ran
-gameSummary: `tickRate`stretch`speed`lockstep`mouseMoves!(opt "tick-rate";F;opt "speed";opt "lockstep";`$opt "mouse-moves")
+gameSummary: `tickRate`stretch`speed`lockstep`mouseMoves`dogs`conditions!(opt "tick-rate";F;opt "speed";opt "lockstep";`$opt "mouse-moves";`int$(opt "dogs")|`int$opt "distractor";`$ssr[conditionBars;",";"|"])
 summary: enlist worldSummary,gameSummary
 if[(policy in `brain`tape) & has "brain_summary.csv";
   / the brain's half goes in as it stands, column by column
@@ -84,7 +85,7 @@ if[not policy in `brain`tape; summary: update noLearning:1b from summary]
 saveCsv["summary.csv";summary];
 
 / ---- world_log.csv ----
-if[(not (opt "world")~"none")|(count opt "blink")|(not policy in `brain`person`tape)|(1<opt "mice")|(opt "evasive")|opt "distractor";
+if[(not (opt "world")~"none")|(count opt "blink")|(not policy in `brain`person`tape)|(1<opt "mice")|(opt "evasive")|(opt "distractor")|(0<opt "dogs")|0<count opt "conditions";
   saveCsv["world_log.csv";select bar:tick, visible, sinceSeen, moved:0i<dist, blocked, alignment, caught from T]]
 
 / ---- relearn_log.csv, switches.csv ----

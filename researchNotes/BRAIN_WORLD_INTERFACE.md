@@ -41,7 +41,7 @@
 
 JSON over WebSocket (D2). q serves; Godot connects. Every message has `t` (type) and `v` (schema version).
 
-**Start of run.** Godot sends `{"t":"hello","v":1,"world":{seed, settings, tick rate}}`; q answers `{"t":"hello","v":1,"brain":{seed, architecture, senseRows, centralRows, cols, stepsPerBar, wiring, learning, bars, satEdges}}`, then `ready`. A version mismatch stops both.
+**Start of run.** Godot sends `{"t":"hello","v":1,"world":{seed, settings, tick rate}}`; q answers `{"t":"hello","v":1,"brain":{seed, architecture, senseRows, senseCols, centralRows, cols, stepsPerBar, wiring, learning, bars, satEdges}}`, then `ready`. A version mismatch stops both.
 
 **End of run.** Either side sends `{"t":"stop","v":1}`: the world when it is done, the brain when it has lived its `--bars`. The brain then writes its files and exits 0. If the world disconnects without a `stop`, the brain still writes its files, says so, and exits 1. If the brain can't use a message, or fails, it sends `{"t":"error","v":1,"why":"…"}` and exits 1.
 
@@ -62,17 +62,19 @@ JSON over WebSocket (D2). q serves; Godot connects. Every message has `t` (type)
 - `goal`: +1 chase, −1 flee (re-learning worlds; +1 otherwise).
 - `dist`: the true distance to the mouse now (today's `prevDist`; the brain's adaptive threshold starts from the first one).
 
+**With whole eyes** (`--eyes 1` or `2`; vision plan, 2026-12-26; off by default) `senses` also carries `left` and `right`: what each cell of each eye reports, 0 to 2 units, 6 cells a receptor in angle order (red, green and blue cone for a thing that looks narrow, then the same three for a wide one). `vision` and `dogVision` are then −1: the world names nothing. Without eyes both are empty lists, which is also what a message without them means, so older tapes play as they did. The brain's `hello` adds, in `grid`, `eyes` and `senses`: for each sense brain its rows, columns, first row in the stack, inputs, the columns above its outputs (`outs`) and the central columns they enter by (`entry`; outputs beyond those lead nowhere, `--let-go`). In `state`, both eyes' cells travel in one list, and so do their outputs.
+
 **World → brain, the moment each happens** (events; changed in G1.1 from fields of the next `senses`, see §3):
 
 ```json
 {"t":"ate","v":1,"bar":1229}
 {"t":"bitten","v":1,"bar":1229}
-{"t":"judged","v":1,"bar":1229,"cos":0.97,"dot":4.85,"dist":26.4,"dogCos":null,"dogDist":null,"blocked":false}
+{"t":"judged","v":1,"bar":1229,"cos":0.97,"dot":4.85,"dist":26.4,"dogCos":null,"dogDist":null,"blocked":false,"sin":-0.24,"wall":null}
 ```
 
 - `ate`: the cat caught the mouse with this bar's move (sent before the mouse respawns). The brain records it for its catch rate and applies the catch boost.
 - `bitten`: the cat touched the dog (sent before the dog respawns). The brain applies the inverse boost.
-- `judged`: sent when a move has been applied (none when the cat didn't move): which bar's move it was; `cos`, the move's cosine to the mouse it was aimed at (today's `dotP`; the PG reward uses the same value; null when the cat was on the mouse); `dot`, the unnormalised move on that direction (the `--raw-dot-reward` baseline's `dotP`); `dist`, the distance after the move and any respawn (today's `currDist`); with a dog, `dogCos`, the move's cosine to the dog, and `dogDist`, the dog's distance before the move; `blocked` (since 2026-12-25), whether a wall stopped it (a message without it means no). Measured by the world from its own state, exactly as the single loop computed them.
+- `judged`: sent when a move has been applied (none when the cat didn't move): which bar's move it was; `cos`, the move's cosine to the mouse it was aimed at (today's `dotP`; the PG reward uses the same value; null when the cat was on the mouse); `dot`, the unnormalised move on that direction (the `--raw-dot-reward` baseline's `dotP`); `dist`, the distance after the move and any respawn (today's `currDist`); with a dog, `dogCos`, the move's cosine to the dog, and `dogDist`, the dog's distance before the move; `blocked` (since 2026-12-25), whether a wall stopped it (a message without it means no); since 2026-12-26 `sin`, on which side of the mouse the move went (positive: further on in angle order), and `wall`, which way the wall that stopped it lies, as a direction of the cat's own legs (0, 2, 4 or 6; null if none did). Measured by the world from its own state, exactly as the single loop computed them.
 
 The brain never receives positions. The world-truth values are there because today's rules read them; replacing them with sensed ones is CREDIT_TRACE_PLAN §2a.
 

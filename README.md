@@ -1,196 +1,335 @@
 # ForWhoseAdvantage
 
-A **q/kdb-x** neural simulation in which an artificial cat learns to hunt a mouse. The cat has no neural-network library, no gradients and no backpropagation. Its "brain" is a set of small grids of three-state neurons that pass units of energy to their neighbours along weighted routes: a sight brain and a touch brain feed a central brain that moves the cat, and a reward brain driven by hunger feeds the central brain too. Learning means strengthening the routes that were in use when something good happened.
+**Can a mind grow out of nothing but energy finding its way?**
 
-The project also asks a research question about *how* rewards should be delivered (see [Research status](#research-status)).
+This is an attempt to find out. It starts with a cat, a mouse, and a brain of 187 cells. Nobody programs the hunt into it. Energy enters the brain from its senses and wanders from cell to cell until some of it falls out as movement. Routes that get used grow stronger. Routes that lead to food grow stronger still. Everything else fades.
 
-> **Goal:** the cat reliably learns to head towards the mouse, and then finds it when it can't see it.
->
-> **The first half works.** In the open field all 16 of 16 test brains learn to head for the mouse: mean alignment of the moves with the direction to it is **0.83** (0 is random, about 0.90 the best possible) over a run of 10,000 decisions, against 0.41 with the original rewards and wiring. **The second half doesn't yet:** the brain has no memory of a mouse it can't see, and with walls a simple scripted cat still beats it ([results](researchNotes/OBSTACLES_RESULTS.md)).
->
-> **Status (December 2026):** the world is a live game built in Godot, with q as only the brain. Next are rewards that follow the energy (branch `credit-trace`).
+There is no backpropagation, no training data and no neural-network library. About a thousand decisions after birth, the cat can hunt.
 
----
+```mermaid
+flowchart LR
+    W(["🌍 The world<br/>a live game"]) -- "sight, touch, hunger" --> B["🧠 The brain<br/>energy wandering<br/>through cells"]
+    B -- "movement" --> W
+    B -- "used routes grow,<br/>unused ones fade" --> B
+    W -- "a meal, a wall, a bite" --> B
 
-## What it does
+    classDef world fill:#1f6f54,stroke:#4cc79a,color:#ffffff
+    classDef brain fill:#5b3a8c,stroke:#b48cf2,color:#ffffff
+    class W world
+    class B brain
+```
 
-- **The world** is a live game, drawn and run by Godot. It never waits for the brain: a brain that thinks too slowly misses moments.
-  - A 100×100 field that wraps around at the edges.
-  - The mouse scurries about: it turns, sways, and runs faster as the cat comes closer.
-  - The cat sees only *which of 8 directions* the mouse lies in (45° vision slices).
-  - The cat moves in one of 8 directions, up to 50 small steps a second, 50 units a second in all.
-  - A **catch** is when the cat's path passes within 2 units of the mouse. The mouse then respawns 30–45 units away.
-- **The brains** (since November 2026; `--single-brain` restores the original single 6×12 brain):
-  - Grids of **trinary** neurons (LOW/MEDIUM/HIGH = 0/1/2 energy units), all of the same kind.
-  - **Sight brain** (3×12): vision lights up one cell of its top row.
-  - **Touch brain** (3×12): eight "whiskers" light when a wall is within 3 units in that direction, and more strongly just after the cat bumped into one.
-  - **Central brain** (3×12): what flows out of the sight and touch brains enters its top row; whatever reaches its bottom row picks the move. The 8 output slots are wired in the same angle order as the vision slices.
-  - Each neuron has **64 synapse weights**, one for each (incoming direction, outgoing direction) pair. So where energy goes next depends on where it came from.
-  - Energy is **conserved** while it moves; this is enforced by tests.
-- **Learning:**
-  - **Direct ("tactical") rewards:** every decision, routes used on a move towards the mouse are strengthened, and routes used on a move away are weakened.
-  - **Catch boost:** after each catch, routes used in the last 20 decisions are boosted.
-  - **Hebbian strengthening and decay:** every use strengthens a route a little, and all routes slowly decay.
-- **The reward brain (meta-brain):**
-  - A 3×5 brain whose input is the cat's **satiety**: a store of food that each catch fills and time drains. Energy enters its input on the left when the cat is starving and on the right when it's full, and its only reward is to be full.
-  - Its output sets how far back (20–80 decisions) and how strongly to apply a "strategic" reinforcement of past routes. That reinforcement fires whenever the catch rate is high enough.
-  - Its output is also fed into the side of the central brain. When the cat can't see the mouse, that is what keeps it moving.
+**The mouse is the excuse. The goal is a general system that learns,** one where structure, strategy and creativity emerge from energy moving through a brain and nobody has to write them in. Catching a mouse is the simplest problem that lets such a thing start to grow, so that is where it begins. The world then gets harder, and we see what the brain makes of it.
 
-- **Harder worlds** (opt-in): walls that block movement and sight (`--world pillars|wall|rooms|random`), vision that blinks off (`--blink`), an evasive mouse, several mice, a dog to avoid, and scripted comparison cats (`--policy random|greedy|reactive|persist|planner`; the planner follows the shortest path around walls).
-
-In the open field the modular brain (the default) does as well as the original single one, and with walls it does much better. When the mouse can hide, it does worse than a simple scripted cat, and its brain holds no memory of where the mouse was ([obstacles plan](plans/completed/OBSTACLES_PLAN.md) §6).
+[How it works](#how-it-works) · [What it can do today](#what-it-can-do-today) · [Where it is going](#where-it-is-going) · [Meet the cat](#meet-the-cat) · [Run an experiment](#run-an-experiment) · [Read more](#read-more)
 
 ---
 
-## Research status
+## How it works
 
-**The question (branch `reaction-dissaccociation`):** do fast tactical rewards interfere with the slower, meta-brain-controlled strategic reinforcement? In other words, does a trained cat do *better* if direct rewards are switched off and only the meta-brain's reinforcement remains ("meta-only" mode)?
+### One rule, everywhere
 
-**The earlier claim** was "+15%: meta-only beats training". It came from the older Fortran version and **does not stand**:
-- In the Fortran code, the meta-brain's strategic reinforcement only ran during the first 100 decisions of each run. After that, the meta-brain had no effect at all.
-- The comparison set the *best* of 30 trained brains, already warmed up, against the *average* of all 30 runs from scratch, including the early phase before any of them had learned.
-- The q port that followed had arithmetic bugs that produced phantom catches. These are now fixed.
+Each cell holds 0, 1 or 2 units of energy. At every step a cell with energy passes one unit to a neighbour, chosen by chance, with stronger routes more likely. Energy is never created or lost as it moves through a brain; the tests enforce it.
 
-**Controlled re-test (October 2026).** 16 brains were trained, and each was continued for 10,000 decisions in four conditions. Results are paired by brain, with bootstrap 95% confidence intervals:
+The twist is that a cell's choice depends on **where the energy came from**. Every cell has 64 weights, one for each pair of way in and way out. So what the brain learns is *turns*, and paths of energy can cross in the same cell without being confused.
 
-| Condition (from the same trained brain) | Catches per 1000 decisions | vs meta-only |
+```mermaid
+flowchart LR
+    A["⬇️ a unit arrives<br/>from above"] --> C(("cell"))
+    C == "strong route<br/>very likely" ==> D["down"]
+    C -- "weaker route<br/>now and then" --> E["down and right"]
+    C -. "faint route<br/>rarely" .-> F["right"]
+    D -.-> G["the route that was used<br/>is now a little stronger"]
+
+    classDef cell fill:#b3541e,stroke:#ffb27a,color:#ffffff
+    classDef note fill:#2d4a6b,stroke:#7fb2e5,color:#ffffff
+    class C cell
+    class G note
+```
+
+For a unit that came in from direction $d$, the chance of leaving in direction $o$ is
+
+```math
+P(o \mid d) = \frac{b_o \, W(d,o)}{\sum_{o'} b_{o'} \, W(d,o')}
+```
+
+where $W$ is the learned weight and $b$ is a gentle downward pull, summed over the neighbours that have room. That makes the whole brain a probability machine that rewires itself as it runs, and much of its behaviour [can be worked out on paper](researchNotes/THEORY.md).
+
+### Four small brains, one creature
+
+All four are grids of the same cells under the same rule. They differ only in what feeds them and where their energy goes.
+
+```mermaid
+flowchart TD
+    eye(["👁️ Where is the mouse?<br/>8 directions"]) --> S["<b>Sight brain</b><br/>3 × 12 cells"]
+    whisk(["〰️ Whiskers<br/>is there a wall in reach?"]) --> T["<b>Touch brain</b><br/>3 × 12 cells"]
+    belly(["🍽️ Stomach<br/>starving … full"]) --> R["<b>Reward brain</b><br/>3 × 5 cells"]
+
+    S --> C["<b>Central brain</b><br/>5 × 20 cells"]
+    T --> C
+    R -- "moves the cat when it senses nothing,<br/>decides how much a meal teaches" --> C
+    C --> M(["🐾 Movement<br/>the average of everything<br/>that came out"])
+
+    classDef sense fill:#1f6f54,stroke:#4cc79a,color:#ffffff
+    classDef brain fill:#5b3a8c,stroke:#b48cf2,color:#ffffff
+    classDef reward fill:#8a2f4b,stroke:#f08cab,color:#ffffff
+    classDef move fill:#b3541e,stroke:#ffb27a,color:#ffffff
+    class eye,whisk,belly sense
+    class S,T,C brain
+    class R reward
+    class M move
+```
+
+The **reward brain** is the unusual one. When the cat eats, it decides how much of the hunt gets the credit, and how strongly, in all three of the others. It is a brain that shapes how other brains learn, and it has a simpler want of its own: *be full*. That is the seed of a hierarchy, with systems setting the goals of other systems of the same kind.
+
+### What shapes the routes
+
+| | When | What it does |
 |---|---|---|
-| A — keep training (direct + meta rewards) | **31.1** | |
-| B — meta-only (no direct rewards) | 15.7 | — |
-| C — meta-only, strategic reinforcement off too | 22.8 | +45% (CI just includes 0) |
-| D — meta-only, meta-brain's output zeroed | 16.0 | +2% (no effect) |
+| **Use** | every time energy takes a route | Strengthens it a little, whatever came of it. This keeps the brain able to explore and to retool. |
+| **Direction** | every move, while the mouse is in sight | Each output's own routes are strengthened if it pointed at the mouse and weakened if it didn't. |
+| **Food** | a catch | Strengthens the routes used in the hunt that led there, detours included. The reward brain decides how far back to reach. |
+| **Pain** | a wall or a dog | A wall weakens only the routes that pushed into it. A bite weakens those of the last two seconds. |
+| **Time** | always | Everything slowly fades, so old habits can come apart and make room. |
 
-What this shows:
-- **Switching off direct rewards halves performance** (−49%, CI −66% to −31%). It also keeps falling over time, from 20 to 11 catches per 1000 decisions over the run.
-- **The meta-brain contributes nothing measurable:** zeroing its output changes nothing.
-- **A minority of brains (3 of 16) do better without direct rewards,** while others collapse. Testing only the best trained brain, as the old experiment did, will tend to pick out exactly these cases.
+### The world doesn't wait
 
-Full numbers and caveats are in [REVIVAL_PLAN.md §6](plans/completed/REVIVAL_PLAN.md#6-results).
+The world is a game built in [Godot](https://godotengine.org). The brain is written in [q](https://kx.com), a language made for racing through streams of data. They are separate programs, and only senses and moves pass between them. In the live game, a brain that thinks too slowly misses the moment.
 
-**Since then (October 2026, all paired over 16 seeds):**
-- Gentler, cosine-based rewards and angle-ordered output wiring took alignment from 0.41 to 0.68. Both are now the defaults.
-- The meta-brain was redesigned around satiety (hunger vs fullness). In the open world it still doesn't help: removing it *raises* alignment by about 0.06.
-- Re-learning after the world changes takes a few hundred to a few thousand decisions, and gets no faster with practice.
-- November 2026: the brain became modular (sight, touch and reward brains feeding a central brain), and was tested in nine worlds with walls and a hidden mouse against scripted cats ([results and verdicts](researchNotes/OBSTACLES_RESULTS.md)). Touch and the modular layout are clear wins with walls. But the brain has no memory of where the mouse was, and a scripted cat that simply moves at random when it loses sight still beats it in 8 of the 9 worlds.
+```mermaid
+sequenceDiagram
+    participant W as 🌍 World (Godot)
+    participant B as 🧠 Brain (q)
+    loop up to 50 times a second
+        W->>B: what the cat sees, feels and how full it is
+        Note over B: energy moves for 17 steps,<br/>some of it reaches the outputs
+        B->>W: which way, how far
+        Note over W: the cat moves, the mouse runs
+        W-->>B: how it went: closer, blocked, bitten, fed
+        Note over B: the routes that did it<br/>grow or shrink
+    end
+```
 
 ---
 
-## Quick start
+## What it can do today
 
-**Requires:** [kdb-x](https://kx.com) with `q` on your `PATH`, and [Godot](https://godotengine.org) 4.8 for the world. **Run everything from the repository root**, because scripts load modules by relative path.
+### It learns to hunt, every time
+
+Sixteen cats, each born with its own random brain, in an open field. All sixteen learned.
+
+```mermaid
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#e07b39"}}}}%%
+xychart-beta
+    title "A newborn learns to aim (average of 16 cats)"
+    x-axis "Decisions since birth" [100, 200, 300, 400, 500, 600, 700, 800, 900, 1000]
+    y-axis "Aim: 0 is random, 1 is straight at the mouse" 0 --> 1
+    line [0.32, 0.38, 0.47, 0.53, 0.65, 0.69, 0.77, 0.82, 0.84, 0.87]
+```
+
+### It copes when its world changes
+
+Here walls appear halfway through a life. The brain isn't told. Its catches fall, and it carries on hunting **as well as a cat that grew up among walls** (47 catches per 1,000 decisions for each). The same holds when a dog arrives.
+
+```mermaid
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#e07b39"}}}}%%
+xychart-beta
+    title "Walls appear after 8,000 decisions (average of 16 cats)"
+    x-axis "Thousands of decisions since birth" [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
+    y-axis "Mice caught per 1,000 decisions" 0 --> 90
+    bar [45, 76, 79, 79, 76, 77, 77, 76, 46, 40, 42, 49, 43, 45, 46, 49]
+```
+
+### It still has a lot to learn
+
+We measure it against scripted cats that never learn. The *reflex* cat runs straight at any mouse it can see and wanders when it can't. The *planner* knows the whole map and always takes the shortest path. Mice caught per 1,000 decisions:
+
+| World | Random cat | **Our cat** | Reflex cat | Planner |
+|---|--:|--:|--:|--:|
+| Open field | 1 | **77** | 85 | 107 |
+| 6 walls | 1 | **47** | 57 | 100 |
+| 6 walls, 3 mice | 3 | **79** | 101 | 132 |
+| 6 walls, 3 mice, a dog | 3 | **39** | 101 | 136 |
+
+These are the walls it is up against now:
+
+- **It has no memory.** When the mouse slips behind a wall, it is forgotten within a move.
+- **It copes with change, but doesn't invent.** After its world changes it hunts well with its old habits. It doesn't find a new strategy.
+- **It is poor at telling a dog from a mouse.** One dog halves its catches, and it goes on getting bitten.
+- **It gets stuck on walls,** often pushing into the same one again.
+
+The plans below take these on.
+
+<details>
+<summary><b>How these numbers were made</b></summary>
+
+<br/>
+
+- Sixteen cats per world (seeds 65–80), with the world waiting for each decision, ten to a second, so that every run can be repeated exactly. The catches in the table are from decisions 4,001 to 8,000 of each life. The scripted cats lived in the same worlds, for 6,000 decisions.
+- Aim is the cosine of the angle between the move and the direction to the mouse, over moves with a mouse in sight. A newborn starts a little above 0 because its outputs are laid out in the same order as its sight, which gives it a slight lean the right way.
+- Results vary a great deal between brains, so nothing here rests on a single run. Conditions are compared over 16 cats or more, paired by seed, with confidence intervals. For the two experiments below, the predictions were written down first.
+- The sources are the [credit-trace results](plans/completed/CREDIT_TRACE_PLAN.md#6-results) and [the two fundamental experiments](researchNotes/FUNDAMENTAL_EXPERIMENTS.md). The two charts were drawn from the logs of the same runs.
+
+</details>
+
+---
+
+## Where it is going
+
+Two experiments judge every change to the brain. **Rising complexity:** more walls, more mice, more dogs, one step at a time. **Changing conditions:** the world shifts in the middle of a life. A catch rate in one fixed world can't show whether something understands its world. These begin to.
+
+```mermaid
+flowchart LR
+    N["🐈 <b>Today</b><br/>learns to hunt<br/>what it can see"]
+    N --> SEE["👁️ <b>See</b><br/>two eyes, real shapes,<br/>dog from mouse"]
+    N --> REM["💭 <b>Remember</b><br/>energy that stays,<br/>an inner clock"]
+    N --> ACT["🐾 <b>Act</b><br/>choose its speed,<br/>learn from a person"]
+    SEE --> GROW["🧬 <b>Grow</b><br/>bigger brains, evolution,<br/>brains of brains, 3D"]
+    REM --> GROW
+    ACT --> GROW
+    GROW --> G(["✨ <b>A general system<br/>that learns</b><br/>structure, strategy,<br/>creativity"])
+
+    classDef now fill:#1f6f54,stroke:#4cc79a,color:#ffffff
+    classDef next fill:#2d4a6b,stroke:#7fb2e5,color:#ffffff
+    classDef grow fill:#5b3a8c,stroke:#b48cf2,color:#ffffff
+    classDef goal fill:#b3541e,stroke:#ffb27a,color:#ffffff
+    class N now
+    class SEE,REM,ACT next
+    class GROW grow
+    class G goal
+```
+
+Every step has a written plan on a branch of its own:
+
+| | The question | Plan |
+|---|---|---|
+| **See** | Can it tell a mouse from a dog by nothing but the pattern each makes in its two eyes? *(done: the difference reaches its output, but it hasn't learned to keep away from the dog)* | [vision](plans/completed/VISION_PLAN.md) |
+| **Remember** | Can the brain write to a memory and read it back, as energy? | [memory](https://github.com/Oiubrab/questions/blob/memory/plans/current/MEMORY_PLAN.md) |
+| | Does a quiet inner clock keep it alive when nothing happens? | [metronome](https://github.com/Oiubrab/questions/blob/metronome/plans/current/METRONOME_PLAN.md) |
+| **Act** | Can it choose how fast to move as well as where? | [cat-speed](https://github.com/Oiubrab/questions/blob/cat-speed/plans/current/CAT_SPEED_PLAN.md) |
+| | Can it back away from a wall instead of having to turn? *(next)* | [reverse](https://github.com/Oiubrab/questions/blob/reverse/plans/current/REVERSE_PLAN.md) |
+| | When a person takes the controls, can the brain learn from them? | [mind-control](https://github.com/Oiubrab/questions/blob/mind-control/plans/current/MIND_CONTROL_PLAN.md), [imitation](https://github.com/Oiubrab/questions/blob/imitation/plans/current/IMITATION_PLAN.md) |
+| **Grow** | What if a whole grid is only *one cell*, and the brain is a hundred of them, with links that learn? | [cell-network](https://github.com/Oiubrab/questions/blob/cell-network/plans/current/CELL_NETWORK_PLAN.md) |
+| | What does each brain's size do, and what do more energy levels add? | [brain-sizes](https://github.com/Oiubrab/questions/blob/brain-sizes/plans/current/BRAIN_SIZES_PLAN.md), [levels](https://github.com/Oiubrab/questions/blob/levels/plans/current/LEVELS_PLAN.md) |
+| | Could evolution design a better brain than we can? | [evolution](https://github.com/Oiubrab/questions/blob/evolution/plans/current/EVOLUTION_PLAN.md) |
+| | What happens in a 3D brain, in a 3D world? | [3d](https://github.com/Oiubrab/questions/blob/3d/plans/current/3D_PLAN.md) |
+| **Solid ground** | Do the older results still stand, are any numbers still set by hand, and where does more computing power come from? | [remeasure](https://github.com/Oiubrab/questions/blob/remeasure/plans/current/REMEASURE_PLAN.md), [parameters](https://github.com/Oiubrab/questions/blob/parameters/plans/current/PARAMETERS_PLAN.md), [offload](https://github.com/Oiubrab/questions/blob/offload/plans/current/OFFLOAD_PLAN.md) |
+
+---
+
+## Meet the cat
+
+You need [KDB-X](https://kx.com), with `q` on your `PATH`, and [Godot 4.8](https://godotengine.org). It is developed and tested on Linux.
 
 ```bash
-# One run in the Godot world, without a window, at 4 times normal speed (about 8 minutes), seed 42; writes results/seed42/
+git clone https://github.com/Oiubrab/questions.git
+cd questions
+godot --path godot
+```
+
+Press **Start**. A newborn cat stumbles about, and within a few minutes it is hunting.
+
+- **Open its head.** Press `B` to watch the energy move through all four brains, live. `M` plays a single thought in slow motion. `R` switches to what the brain has learned, and a click on a cell shows its 64 weights.
+- **Take its place.** Press `K` to steer the cat yourself, and `K` again to give it back.
+- **Make its life harder.** Add walls, more mice, mice that flee, mice that vanish, or a dog that hunts the cat.
+
+| Key | | Key | |
+|---|---|---|---|
+| `Space` | pause | `K` | take the cat, or give it back |
+| `.` | one step | arrows / `WASD` | steer |
+| `+` `−` | faster, slower | `B` `M` `R` | brain, slow motion, what it shows |
+| `C` | follow the cat | `F` | only the game |
+| mouse wheel | zoom | `Esc` | stop and save |
+
+Every run can be watched again, move for move, or beside another one:
+
+```bash
+godot --path godot -- --replay results/godot/seed1
+godot --path godot -- --replay results/godot/seed1 --compare results/godot/seed2
+```
+
+---
+
+## Run an experiment
+
+Run everything from the root of the repository. `< /dev/null` makes q exit when it is done.
+
+```bash
+# One life without a window: 20,000 bars of 0.1 s, about 8 minutes. Writes to results/seed42/
 q q/programs/cat_mouse.q --seed 42 --bars 20000 < /dev/null
 
-# As fast as it goes, and the same every time: the world waits for the brain, and moves in coarse steps (under a minute)
-q q/programs/cat_mouse.q --seed 42 --bars 20000 --lockstep --tick-rate 10 --even-steps false --mouse-moves jumps < /dev/null
+# The same length in under a minute, and identical every time: the world waits for the brain
+q q/programs/cat_mouse.q --seed 42 --bars 20000 --lockstep --tick-rate 10 \
+  --even-steps false --mouse-moves jumps < /dev/null
 
-# Stay in the q session afterwards to query the live log table
-q q/programs/cat_mouse.q --seed 42 --bars 5000
-q) select avg pressure, max catches by 1000 xbar bar from simLog
+# A life that changes: an open field first, then 6 walls, 3 mice and a dog
+q q/programs/cat_mouse.q --seed 42 --conditions "b0m1d0:8000,b6m3d1:8000" < /dev/null
 
-# Continue from a saved brain without direct rewards ("meta-only")
-q q/programs/cat_mouse.q --seed 7 --bars 10000 \
-  --load-weights results/seed42/weights_seed42.bin --meta-only < /dev/null
+# Both fundamental experiments on the default brain: 16 cats, about 30 minutes
+scripts/experiments/fundamental.sh mytest
 
-# Tests (must pass after any code change)
-q/tests/run_all.sh
+# Your own idea against the default, on the same 16 cats
+ARMS="today=;noTouch=--no-touch" scripts/experiments/fundamental.sh myidea
+
+# The tests
+q/tests/run_all.sh && scripts/godot/run_tests.sh
 ```
 
-`< /dev/null` makes q exit when the run ends. Without it, q stays open at its prompt.
+Every option is described at the top of [cat_mouse.q](q/programs/cat_mouse.q) (the brain) and in [settings.gd](godot/game/settings.gd) (the world). A misspelt option stops the run, so you can't measure the wrong thing by accident.
 
-### Command-line flags (`q/programs/cat_mouse.q`)
+<details>
+<summary><b>What a run leaves behind</b></summary>
 
-| Flag | Meaning |
-|---|---|
-| `--seed N` | Random seed (default: time of day) |
-| `--bars N` | How long to run, in tenths of a second of the world's time (default 20000) |
-| `--lockstep` | The world waits for the brain, so nothing is missed and a seed gives the same run every time |
-| `--output-dir DIR` | Where outputs go (default `results/seed<N>/`) |
-| `--load-weights FILE` | Start from a brain saved by an earlier run (`weights_seed<N>.bin`) |
-| `--meta-only` / `--no-direct-rewards` | Turn off direct (tactical) rewards |
-| `--no-meta-rewards` | Turn off the meta-brain-controlled strategic reinforcement |
-| `--ablate-meta` | Treat the meta-brain's output as all zeros (a control condition) |
-
-An unknown flag stops the run with an error, so a typo can't silently run the wrong condition.
-
-### The live game
-
-```bash
-godot --path godot          # Godot 4.8; or open the project in the editor and press F5
-```
-
-Press Start: the game launches the q brain, and the cat learns to hunt live. K takes the cat (steer with the arrow keys or WASD) and hands it back; meanwhile the brain watches without learning, or is paused, as you choose. Space pauses, `.` steps one tick, + and − change the speed, F leaves only the game on screen, Esc stops and saves.
-
-B (or "Show the brain") puts the brain beside the game: every brain as a matrix with its input vector above and its output vector below, lit by where the energy has just been. The drop-down picks one brain, or all of them together; clicking a brain opens it too. M plays one thought in slow motion, step by step.
-
-The start panel also sets the world: walls (`pillars`, `wall`, `rooms`, `random`), a mouse that hides every few seconds, several mice, mice that run from the cat, and a dog that bites. A mouse the cat can't see is drawn as a ghost, with a mark where it was last seen.
-
-```bash
-godot --path godot -- --replay results/godot/seed1                                  # watch a finished run again, move for move
-godot --path godot -- --replay results/godot/seed1 --compare results/godot/seed2    # two runs side by side
-```
-
-A replay has a timeline: click it to go anywhere, or jump to the next catch, hidden mouse or blocked move. Start a run with `--record-brain` (or tick it in the start panel) to have the brain in the replay too.
-
-```bash
-godot --headless --path godot -- --run-for 10000 --seed 1 --speed 4   # the same game without a window; exits 1 if it fails
-```
-
-Every setting and its default is in `godot/game/settings.gd`. Logs and weights go to `results/godot/seed<seed>/`.
-
-R switches the brain view between what the brain does now, what it has learned, and what learning changed lately; a click on a cell opens its 64 synapses. The mouse wheel zooms, dragging looks around, and C follows the cat.
-
-### Outputs (per run)
+<br/>
 
 | File | Contents |
 |---|---|
-| `summary.csv` | One row: seed, settings, total catches, move directionality, mean pressure |
-| `epoch_summary.csv` | Catches and move counts for each epoch (200 seconds of the world's time) |
-| `simulation_log.csv` | One row per tick of the game (50 a second): positions, vision slice, brain energy, action, catches, pressure |
-| `brain_state.csv`, `meta_brain_state.csv`, `synapse_state.csv` | Final brain state |
-| `weights_seed<N>.bin` (+ `.bin#`) | Full saved state, for `--load-weights` |
-| `run.json`, `moves.csv` | Every setting, the machine, and every move the world made. Enough to play the run again (`--replay`) |
-| `timing.csv`, `world_ticks.csv` | How fast the brain answered; the world at every tick |
-| `brain_frames.jsonl` | With `--record-brain`: what every brain held at every step |
+| `summary.csv` | One row: the settings, the catches, the aim |
+| `epoch_summary.csv` | Catches and moves for each stretch of the life |
+| `simulation_log.csv` | Every decision: positions, what the cat saw, what it did |
+| `world_ticks.csv`, `moves.csv`, `run.json` | The world at every tick, every move, every setting: enough to replay the run |
+| `timing.csv` | How quickly the brain answered |
+| `brain_state.csv`, `meta_brain_state.csv`, `synapse_state.csv` | The brain as it was at the end |
+| `weights_seed<N>.bin` and `.bin#` | The whole brain, to carry on with (`--load-weights`) |
+| `brain_frames.jsonl` | Every step of every brain, if you ask for it (`--record-brain`) |
 
-### Multi-seed experiments
+</details>
 
-Results vary a lot from seed to seed. One trained brain scored 1 catch where another scored 570 under the same condition. So **compare conditions across many seeds, paired by brain**:
+<details>
+<summary><b>Where things are</b></summary>
 
-```bash
-scripts/run_trials.sh -l myrun -i "1 2 3 4 5 6 7 8" -- --bars 10000          # parallel runs
-q q/programs/analysis/compare.q results/myrun results/otherrun < /dev/null           # paired stats
-scripts/experiments/phase3_experiment.sh                                                # the full re-test above
-```
+<br/>
 
-See [scripts/experiments/META_EXPERIMENT_README.md](scripts/experiments/META_EXPERIMENT_README.md).
+| Folder | Contents |
+|---|---|
+| `q/modules/brain/` | The brain: cells, routes, rewards, and the constants worked out from its size |
+| `q/programs/` | The programs: a cat's life, the analyses, the lab |
+| `godot/game/` | The world, the animals, the live view of the brain, replays |
+| `scripts/experiments/` | Experiments over many cats |
+| `researchNotes/` | What we know |
+| `plans/completed/` | What was tried, what was predicted and what came of it |
+
+</details>
 
 ---
 
-## Documentation
+## Read more
 
-| Document | Covers |
+| If you want to know | Read |
 |---|---|
-| [OBSTACLES_RESULTS.md](researchNotes/OBSTACLES_RESULTS.md) | **Read first:** what every element did in every world, what to keep, what to do next |
-| [OBSTACLES_PLAN.md](plans/completed/OBSTACLES_PLAN.md) | The completed obstacles plan: harder worlds, a hidden mouse, internal-structure probes |
-| Plans not yet completed | Each has its own branch, with the plan in `plans/current/`: `godot-world` (in progress: the world in a Godot game, also the viewer, with q as the brain), `credit-trace` (rewards that follow the energy), `vision` (richer vision), `parameters` (no hard-coded values), `metronome` (a clock-like internal input), `imitation` (learning from a person's moves), `evolution` (an evolutionary search over the setup), `cell-network` (a brain built from many small cells), `3d` (a 3D world and brain, and the substrate research it builds on) |
-| [REVIVAL_PLAN.md](plans/completed/REVIVAL_PLAN.md) | The completed revival: design intent, audit findings, fixes, every result so far |
-| [KX_DASHBOARDS_PLAN.md](plans/completed/KX_DASHBOARDS_PLAN.md) | The completed live viewer and the side-by-side run comparison |
-| [LATENCY_RESULTS.md](researchNotes/LATENCY_RESULTS.md) | What the brain can do per second, and how fast the world can go before the cat hunts worse |
-| [THEORY.md](researchNotes/THEORY.md) | The mathematics: the brain as a Markov chain, learning as a reinforced urn, memory and reward arithmetic, testable predictions |
-| [BAR_STRUCTURE.md](researchNotes/BAR_STRUCTURE.md) | What happens in one decision cycle ("bar"), step by step, including every reward |
-| [CROSS_FLOW_ARCHITECTURE.md](researchNotes/CROSS_FLOW_ARCHITECTURE.md) | The brain's four input/output edges and the pressure mechanisms (mostly inactive in practice) |
-| [OPTIMIZATION_NOTES.md](researchNotes/OPTIMIZATION_NOTES.md) | Runtime costs, why propagation is a fold, Fortran-era history |
-| [PROJECT_STRUCTURE.md](researchNotes/PROJECT_STRUCTURE.md) | Directory layout |
-| [scripts/experiments/META_EXPERIMENT_README.md](scripts/experiments/META_EXPERIMENT_README.md) | How to run and analyse controlled experiments |
-| [CLAUDE.md](CLAUDE.md) | Instructions for AI coding assistants working in this repo |
+| Why it behaves as it does, in mathematics | [THEORY](researchNotes/THEORY.md) |
+| What happens in a single decision, step by step | [BAR_STRUCTURE](researchNotes/BAR_STRUCTURE.md) |
+| How the brains are joined | [CROSS_FLOW_ARCHITECTURE](researchNotes/CROSS_FLOW_ARCHITECTURE.md) |
+| How a reward finds the routes that earned it | [CREDIT_ASSIGNMENT](researchNotes/CREDIT_ASSIGNMENT.md), [the credit-trace plan](plans/completed/CREDIT_TRACE_PLAN.md) |
+| How the brain sets its own constants as it grows | [CONSTANT_SCALING](researchNotes/CONSTANT_SCALING.md) |
+| How it is tested | [FUNDAMENTAL_EXPERIMENTS](researchNotes/FUNDAMENTAL_EXPERIMENTS.md) |
+| What each part did in every world | [OBSTACLES_RESULTS](researchNotes/OBSTACLES_RESULTS.md) (an older brain; being measured again) |
+| How fast the world can go before the cat falls behind | [LATENCY_RESULTS](researchNotes/LATENCY_RESULTS.md) |
+| How to connect the brain to a world of your own | [BRAIN_WORLD_INTERFACE](researchNotes/BRAIN_WORLD_INTERFACE.md) |
+| The ideas behind the design, and how it got here | [REVIVAL_PLAN](plans/completed/REVIVAL_PLAN.md) |
 
-## History
+The project began in Fortran in June 2024 and moved to q in 2026. The Fortran brain is still in the history: `git show c6f1c17:src/programs/cat_mouse_learning.f90`.
 
-The project was written in Fortran (later with OpenMP and GPU support), then ported to q/kdb-x in March 2026. The Fortran source is still in git history, e.g. `git show c6f1c17:src/programs/cat_mouse_learning.f90`.
-
-## License
+If the question interests you, [open an issue](https://github.com/Oiubrab/questions/issues). Ideas, doubts and strange cats are all welcome.
 
 [GNU General Public License v3](LICENSE)

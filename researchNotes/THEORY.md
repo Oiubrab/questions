@@ -283,3 +283,27 @@ The design intent (REVIVAL_PLAN.md §2) is that a higher system sets how much re
 ```bash
 q q/programs/analysis/theory_checks.q < /dev/null     # sections 1-3 always; 4-5 need results/p3_* (Phase 3)
 ```
+
+## Why the cat gets stuck at corners (2026-12-26)
+
+The user, playing in `pillars`: "as soon as it hits a corner of the pillar, it just stays there". Measured in 12 newborn cats (`--eyes 0`, seeds 11–22, 4,000 moves each at 50 a second, lockstep; `scripts/probes/corners.py`) and in the user's own game.
+
+**The move.** With u_k units leaving by output k, which points along e_k (45° apart), the cat goes along F = Σ u_k e_k (`--steer average`). The u_k are small whole numbers, so F can be *exactly* 0: 1 E + 1 W, or 1 N + 1 S.
+
+**The trap.** Beside a wall there are two pulls: the mouse's, m, and the whisker's, w, which learning has turned to point off the wall. Just out of the whisker's reach only m acts, and takes the cat in. Within reach both act, and if w = −m the cat stops. So the edge of the whisker's reach is a stable resting point: outside it the cat is pulled in, inside it is held. A step away by chance is undone by the next one.
+
+**Why corners.** It takes a mouse *in sight* in nearly the direction in which a wall is *felt*. Along a flat face the wall that is felt also hides what is behind it. Only at a corner can the line of sight pass the wall while a whisker still touches it. While standing still with one whisker lit and the mouse in sight, the mouse was 1.5 slots (about 70°) from the whisker in 1,010 of 1,093 moves: just past the corner. **[measured]**
+
+| | corner | flat face |
+|---|---|---|
+| moves a visit lasts, mean | 6.8 | 2.3 |
+| standing still | 23% | 5% |
+| one or two whiskers lit (share of the places a cat can be) | 66% | 50% (one), 0% (two) |
+
+- Of 2,431 moves standing still beside a pillar, 2,116 (87%) were an exact cancellation; 1 E + 1 W and 1 N + 1 S alone were 1,921. In 315 nothing came out. **[measured]**
+- It happens with the mouse hidden too (996 of the 2,116). Which pulls are opposed then is **open**; two whiskers that learned opposite ways would do it.
+- With three whiskers, flat against a face, two trained brains cancelled in 0 to 6% of moves: more units, less often an exact 0. **[measured, 2 brains]**
+
+**Why it doesn't learn its way out.** A move that goes nowhere has no direction, so it can't be judged: none of the 3,787 moves without output got a lesson. **[measured]**
+
+**It is learned, in some cats, and doesn't deepen by staying.** Held at one such corner (mouse E–SE, whisker NE), a newborn cancels in about 12% of moves, one trained brain in 90%, three others in 10 to 20%. Another 400 moves there change none of them. **[measured, 4 brains]**

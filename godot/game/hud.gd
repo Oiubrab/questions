@@ -158,7 +158,7 @@ func _header() -> void:
 	_text("CAT  &  MOUSE", Vector2(20, 34), 20, CAT)
 	var state: String = "PAUSED" if v["paused"] and v["status"] == "running" else "REPLAY" if v["status"] == "running" and not v["replay"].is_empty() else {"starting": "starting the brain …", "running": "LIVE", "stopping": "saving …", "over": "OVER", "failed": "FAILED"}[v["status"]]
 	_text(state, Vector2(200, 33), 16, GOOD if state == "LIVE" else BAD if state == "FAILED" else MUTED)
-	_text("seed %d   ·   tick %d   ·   ×%s speed%s" % [v["seed"], v["tick"], _num(v["speed"]), ("   ·   lockstep" if v["lockstep"] else "") + ("" if v["relearn"] == "" else "   ·   world %s%s" % [v["relearn"], ": flee!" if v["goal"] < 0 else ""])], Vector2(380, 33), 16, TEXT)
+	_text("seed %d   ·   tick %d   ·   ×%s speed%s" % [v["seed"], v["tick"], _num(v["speed"]), ("   ·   lockstep" if v["lockstep"] else "") + ("" if v["relearn"] == "" else "   ·   world %s%s" % [v["relearn"], ": flee!" if v["goal"] < 0 else ""]) + ("" if v["condition"].is_empty() else "   ·   %d blocks, %d mice, %d dogs" % [v["condition"]["blocks"], v["condition"]["mice"], v["condition"]["dogs"]])], Vector2(380, 33), 16, TEXT)
 	buttons["pause"].text = "Resume  (Space)" if v["paused"] else "Pause  (Space)"
 	buttons["take"].text = "Give it back  (K)" if v["person"] else "Take the cat  (K)"
 	buttons["brain"].text = "Hide the brain  (B)" if brain_open else "Show the brain  (B)"
@@ -310,7 +310,7 @@ func _move_card(o: Vector2) -> void:
 
 
 func _this_run() -> String:
-	return "this run" if v["dog"].is_empty() else "this run, and bitten %d time%s" % [v["bites"], "" if v["bites"] == 1 else "s"]
+	return "this run" if v["dogs"].is_empty() and v["bites"] == 0 else "this run, and bitten %d time%s" % [v["bites"], "" if v["bites"] == 1 else "s"]
 
 
 func _num(x: float) -> String:
