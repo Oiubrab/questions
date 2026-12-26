@@ -71,7 +71,10 @@ if[twoTS; slowM: $[loadWeights; $[11=count w; w 10; log `float$raze raze raze pr
 / ================================================================
 adaptThresh: 0.7; THRESH_MIN: 0.6; THRESH_MAX: 0.85
 bestDist: 0n     / set from the first senses message's distance (brainBar)
-lastRewDir: 0i; momStreak: 0i
+/ The momentum bonus: the direction last rewarded, and for how many moves in a row. NO_DIR: none, after a punished move.
+/ It was 0 until 2026-12-26, which is a direction too, so moves that way got a bonus they hadn't earned (kept with the old rule)
+NO_DIR: $[STEER=`average; 0Ni; 0i]
+lastRewDir: NO_DIR; momStreak: 0i
 barsSinceProgress: 0i; PROGRESS_INTERVAL: 50i*TIME_STRETCH
 
 / ================================================================
@@ -96,6 +99,11 @@ currentEpoch: 0i    / 0-indexed
 bNow: 0i
 watching: 0b; neverLearns: noLearning   / a person has the cat (brainOnLearning); --no-learning was given
 recAction: HISTORY_SIZE#0i; recVisible: HISTORY_SIZE#0b; recGoal: HISTORY_SIZE#1f; recDog: HISTORY_SIZE#-1i
+recHeading: HISTORY_SIZE#0f                           / where the cat was sent, in slots
+recReach: HISTORY_SIZE#0i; recMag: HISTORY_SIZE#0i   / the reward brain's first two outputs: how far back, how strongly
+/ The hunt: the routes used in every bar since the last meal (synapse indices, a list a bar), the latest huntAt last.
+/ Not saved with the weights: a cat that is loaded starts a new hunt
+hunt: (); huntAt: 0i
 eventLate: 0i; eventsLost: 0i   / the longest delay (bars) of any event, and events too old to credit
 
 brainPressure: 0.0
@@ -108,6 +116,6 @@ DEPTH_LAB: `vision`sight`touch!(VISION_LABEL;SIGHT_LABEL;TOUCH_LABEL)
 depthA: ROWS#1f; depthLamR: ROWS#REWARD_SCALE; depthER: ROWS#1f
 depthLog: ()
 
-/ The brain's own per-bar log (brain_log.csv)
-brainLog: flip `bar`tick`vision`satCell`rateCounter`brainEnergy`outEnergy`outAction`moveDist`pressure`overflow!
-  (`int$();`int$();`int$();`int$();`int$();`int$();`int$();`int$();`int$();`float$();`int$())
+/ The brain's own per-bar log (brain_log.csv). heading: where it sent the cat, in slots; outs: the units in each output slot
+brainLog: flip `bar`tick`vision`satCell`rateCounter`brainEnergy`outEnergy`outAction`moveDist`pressure`overflow`heading`outs!
+  (`int$();`int$();`int$();`int$();`int$();`int$();`int$();`int$();`int$();`float$();`int$();`float$();())

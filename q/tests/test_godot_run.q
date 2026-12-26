@@ -15,6 +15,7 @@ turned:{[flags] l: out["GODOT=echo";flags]; l: first l where l like "The Godot w
   turned "--seed 3 --bars 10 --output-dir x/ --world rooms --blink 20:30 --policy reactive --see-through --hebb 250 --no-touch";
   "'--seed' '3' '--run-for' '50' '--out-dir' 'x/' '--world' 'rooms' '--blink' '2:3' '--controller' 'reactive' '--see-through' '--brain-flags' '--hebb 250 --no-touch' '--speed' '0'"];
 .t.eq["a schedule sets the length";turned "--seed 3 --output-dir x/ --relearn-schedule A:100,FLEE:50";"'--seed' '3' '--out-dir' 'x/' '--relearn' 'A:10,FLEE:5' '--run-for' '750' '--speed' '4'"];
+.t.eq["so does one of conditions";turned "--seed 3 --output-dir x/ --conditions b0m1d0:100,b6m3d1w1:50";"'--seed' '3' '--out-dir' 'x/' '--conditions' 'b0m1d0:10,b6m3d1w1:5' '--run-for' '750' '--speed' '4'"];
 .t.ok["without --bars: 20,000";(turned "--seed 3") like "*'--run-for' '100000'*"];
 
 speedOf:{[flags] w: " " vs turned flags; w 1+w?"'--speed'"}

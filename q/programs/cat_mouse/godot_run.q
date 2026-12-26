@@ -51,6 +51,9 @@ toGame:{[f;v]
     f=`$"relearn-schedule"; [b: ":" vs/: "," vs v;
       if[any 2<>count each b; die "--relearn-schedule must be WORLD:BARS,..."];
       ("--relearn";"," sv {x[0],":",secs x 1} each b;"--run-for";ticks string sum "J"$b[;1])];
+    f=`conditions; [b: ":" vs/: "," vs v;
+      if[any 2<>count each b; die "--conditions must be CONDITION:BARS,..."];
+      ("--conditions";"," sv {x[0],":",secs x 1} each b;"--run-for";ticks string sum "J"$b[;1])];
     f=`$"wrap-world"; ();
     (f in SAME)|s in settingName; $[count v; ("--",s;v); enlist "--",s];
     `brain]}

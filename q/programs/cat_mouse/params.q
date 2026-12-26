@@ -34,6 +34,7 @@ ENTRY: .mod.entry[IN_OFF;OUT_LEN;SENSES] each til SENSES     / each sense's colu
 SIGHT_COLS: first ENTRY; TOUCH_COLS: last ENTRY
 MOVE_LEN: OUT_LEN*SENSES                                     / output cells of the brain that moves the cat, from column OUT_OFF
 FREE_TOP: `int$(til COLS) except raze ENTRY                  / cells of its top row that no sense enters
+TRACE_SHAPE: .trace.shape[COLS;$[MODULAR; ((0;SENSE_ROWS);(SENSE_ROWS;SENSE_ROWS);(2*SENSE_ROWS;CENTRAL_ROWS)); enlist (0;ROWS)];OUT_OFF;SENSES;ENTRY;SIGHT_LABEL,TOUCH_LABEL]
 MAX_BARS: $[not null MAX_BARS_ARG; MAX_BARS_ARG; 20000i]
 EPOCH_SIZE: 2000i
 fleeNow: 0b                    / re-learning worlds (G.4): the goal is to flee, as the senses say each bar
@@ -50,6 +51,12 @@ STRAT_SCOPE_MIN: 20i; STRAT_SCOPE_MAX: 120i; STRAT_SCOPE_PER_OUT: 40i   / scope 
 STRAT_MAG_MIN: 1i              / magnitude = MIN | out[1]
 STRAT_MULT: 1.1                / strategic multiplier per lookback bar, per magnitude step, before the reward scale
 CATCH_WINDOW: 20i              / bars of history the catch boost reaches back
+/ One reward for a catch: the share of the hunt it reaches back over, by the reward brain's first output (0, 1 or 2 units)
+HUNT_SHARE: 1 2 3%3
+/ A route used more often than this in one hunt gains as if used this often: without a limit one long hunt would lift its
+/ busiest routes by e^15 or more, straight to the cap. It is what the catch boost could give at most
+HUNT_USES: CATCH_WINDOW*TIME_STRETCH
+HUNT_MAX: HUNT_MEMORY*TIME_STRETCH
 / The meta-brain keeps its own clock whatever the primary brain's steps per bar: 24 cycles a bar, spread evenly over
 / the primary steps (2 per step at 12 steps), and its rewards use the step count 12, as when both were tied to 12.
 META_STEPS_PER_BAR: 24i
@@ -61,7 +68,8 @@ HISTORY_SIZE: 100i*TIME_STRETCH   / synapse history circular buffer depth
 / ================================================================
 / CONSTANTS FROM THE EQUATIONS (Phase R; researchNotes/CONSTANT_SCALING.md; revival plan §2 point 10)
 / Each is derived from this brain's configuration unless its own flag was given. Today's brain gives
-/ 17 steps per bar, 3 punish calls, hebb 243, primary decay x0.5 (12, 4 and 252 until 2026-12-26, with 3 central rows).
+/ 17 steps per bar, 1 punish call, hebb 51, primary decay x0.5 (3 and 243 with --catch-reward legacy; 12 steps, 4 and 252
+/ until 2026-12-26, with 3 central rows).
 / ================================================================
 / Steps per bar: a bar passes the same share of an untrained vision unit's energy as the tested brain does in 12 steps
 SCALE_GEOM: `modular`senseRows`centRows`nC`inOff`inLen`outOff`outLen`centCols`senses!(MODULAR;SENSE_ROWS;$[MODULAR;CENTRAL_ROWS;ROWS];SENSE_COLS;IN_OFF;IN_LEN;OUT_OFF;OUT_LEN;COLS;SENSES)
@@ -70,7 +78,8 @@ STEPS_PER_BAR: $[null STEPS_ARG; .scale.steps[.scale.exitCdf[SCALE_GEOM;.dirs.vB
 SCALE_FBAR: last .scale.exitCdf[SCALE_GEOM;.dirs.vBias;STEPS_PER_BAR]   / share this brain passes per bar (recorded)
 / Punish calls: punishment per wrong move beats the undirected gain every used route gets (nP >= margin x C)
 PUNISH_STEP: .scale.punishStep[STEPS_PER_BAR;REWARD_SCALE]
-COMMON_MODE: .scale.commonMode[REWARD_SCALE;STRAT_SCOPE_MIN;STRAT_MAG_MIN;STRAT_MULT;CATCH_WINDOW;CATCH_REF;CATCH_BOOST]
+/ with one reward for a catch the undirected gain is that reward alone, once a catch; with the legacy rules, theirs together
+COMMON_MODE: $[CATCH_REWARD=`one; REWARD_SCALE*STRAT_MAG_MIN*log CATCH_BOOST; .scale.commonMode[REWARD_SCALE;STRAT_SCOPE_MIN;STRAT_MAG_MIN;STRAT_MULT;CATCH_WINDOW;CATCH_REF;CATCH_BOOST]]
 if[PUNISH_RULE=`derived; PUNISH_CALLS: .scale.punishCalls[PUNISH_STEP;COMMON_MODE;SEP_MARGIN]]
 / A wall hurts as much as a wrong move (one call with the legacy rule, whose wrong moves start at one)
 if[null WALL_PUNISH; WALL_PUNISH: 1i^PUNISH_CALLS]

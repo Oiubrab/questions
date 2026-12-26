@@ -28,12 +28,12 @@ The project also asks a research question about *how* rewards should be delivere
   - Each neuron has **64 synapse weights**, one for each (incoming direction, outgoing direction) pair. So where energy goes next depends on where it came from.
   - Energy is **conserved** while it moves; this is enforced by tests.
 - **Learning:**
-  - **Direct ("tactical") rewards:** every decision, routes used on a move towards the mouse are strengthened, and routes used on a move away are weakened.
-  - **Catch boost:** after each catch, routes used in the last 20 decisions are boosted.
+  - **Direct ("tactical") rewards:** every decision, the cat moves in the average direction of its outputs. The routes that led to each output are strengthened if it pointed towards the mouse and weakened if it didn't. Hitting a wall weakens only the routes that pushed into it.
+  - **One reward for a catch:** every route used during the hunt is strengthened, whatever the moves were.
   - **Hebbian strengthening and decay:** every use strengthens a route a little, and all routes slowly decay.
 - **The reward brain (meta-brain):**
   - A 3×5 brain whose input is the cat's **satiety**: a store of food that each catch fills and time drains. Energy enters its input on the left when the cat is starving and on the right when it's full, and its only reward is to be full.
-  - Its output sets how far back (20–80 decisions) and how strongly to apply a "strategic" reinforcement of past routes. That reinforcement fires whenever the catch rate is high enough.
+  - Its output sets how much of the hunt a catch rewards (a third, two thirds or all of it) and how strongly.
   - Its output is also fed into the side of the central brain. When the cat can't see the mouse, that is what keeps it moving.
 
 - **Harder worlds** (opt-in): walls that block movement and sight (`--world pillars|wall|rooms|random`), vision that blinks off (`--blink`), an evasive mouse, several mice, a dog to avoid, and scripted comparison cats (`--policy random|greedy|reactive|persist|planner`; the planner follows the shortest path around walls).

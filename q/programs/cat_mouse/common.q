@@ -10,6 +10,7 @@ if[TIME_STRETCH>1i; show "Time stretch: ",(string TIME_STRETCH)," moves per refe
 show "Learning enabled: ",string not noLearning
 show "Direct rewards: ",string (not noDirectRewards)&(not noLearning)
 show "Strategic (meta) rewards: ",string (not noMetaRewards)&(not noLearning)
+show "Reward for a catch: ",(string CATCH_REWARD),"; for the direction of a move: ",(string MOVE_REWARD),"; lessons go to: ",string CREDIT
 show "Meta-brain ablated: ",string ablateMeta
 show "Cosine direction reward: ",string cosReward
 show "Reward scale (log-step multiplier): ",string REWARD_SCALE
@@ -33,6 +34,6 @@ if[recording;
 takeSenses:{[bar;s]
   if[recording; tapeH .wire.encode s];
   m: brainBar[bar;s];
-  brainLog,: (bar;s`tick;s`vision;satCell;rateCounter;brainEnergy;outEnergy;outAction;moveDist;`float$brainPressure;`int$sum overflow);
+  brainLog,: (bar;s`tick;s`vision;satCell;rateCounter;brainEnergy;outEnergy;outAction;moveDist;`float$brainPressure;`int$sum overflow;heading;raze string prim`out);
   m}
 hear:{[m] if[recording; tapeH .wire.encode m]; brainHear m}

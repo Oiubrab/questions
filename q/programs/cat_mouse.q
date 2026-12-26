@@ -39,13 +39,21 @@
 /                         original rule (bad moves 1 + 2 x epoch/numEpochs calls, neutral 1 call from bar 2,001)
 /   --wall-punish N       a move that a wall stopped gets N punish calls (derived: as many as a wrong move; 0: none, as
 /                         before 2026-12-25)
-/   --strategic-gate N    strategic reinforcement needs >= N catches in the last 200 bars (default 3)
+/ Rewards that follow the energy (credit-trace plan, since 2026-12-26):
+/   --credit own|wall|shared  who learns from a move: each output from its own direction to the mouse, and from a wall only
+/                         what went into it (own, default); only the second (wall); every route used in the bar (shared)
+/   --catch-reward one|legacy  one reward for every route of the hunt, its reach and strength set by the reward brain
+/                         (default); or the old catch boost and strategic reward
+/   --hunt-memory N       how far back the hunt is remembered, in tenths of a second (default 600)
+/   --move-reward on|off  the lesson for each move's direction (default on; off: the catch and walls teach alone)
+/   --meta-when idle|always  the reward brain's energy enters the central brain only when the cat senses nothing (default)
+/   --strategic-gate N    (--catch-reward legacy) strategic reinforcement needs >= N catches in the last 200 bars (default 3)
 /   --floor F             weight floor (default 100; original 25; 1-999). Initial weights stay 25-1000
 /   --decay-mult D        scale the primary brain's decay loss by D (derived; 0.5; original 1; not with
 /                         --two-timescale). The meta-brain's decay is unchanged
 / Phase R (since 2026-11-08; researchNotes/CONSTANT_SCALING.md): steps per bar, punish calls, hebb and the decay
 / multiplier are DERIVED from the brain's configuration at start-up (q/modules/brain/scaling.q) unless their own flag
-/ is given. Today's brain gives 17 / 3 / 243 / x0.5; --central-rows 6 gives 20 / 3 / 308. They're printed and recorded.
+/ is given. Today's brain gives 17 / 1 / 51 / x0.5; --central-rows 6 gives 20 / 1 / 60. They're printed and recorded.
 /   --steps-per-bar S     propagation steps per bar (derived: a bar passes the share of an untrained input's energy
 /                         that the tested brain passes in 12 steps)
 /   --separation-margin M punish calls: the fewest with n x P >= M x common mode (default 1.1)
@@ -112,6 +120,11 @@
 /   --distractor          a dog, which hunts the cat (--dog-sees 0: it only wanders). It enters the same vision input with
 /                         its own label (6); moving towards it when near is punished, and a bite punishes the last 20
 /                         bars' routes
+/   --dogs N              N dogs instead of one; the cat sees the nearest in sight
+/   --conditions S        conditions that change during a life: "b0m1d0:8000,b6m3d1:8000" is 8,000 bars with no walls and
+/                         one mouse, then 8,000 with 6 random blocks, 3 mice and a dog (w1 at the end: another layout).
+/                         Sets the run length; instead of --world, --mice, --dogs, --distractor and --relearn-schedule
+/                         (researchNotes/FUNDAMENTAL_EXPERIMENTS.md)
 /   --layout-every N      with --world random: draw a new random layout every N bars (training on many)
 /   --mouse-step S        the jumping mouse's random step, every second (default 2.0; G.5)
 /   --field-size F        side of the (square, wrapped) field (default 100; wall layouts scale with it; G.5)
@@ -132,7 +145,7 @@ inGodot: not any .z.x in ("--external-world";"--senses-from")
 if[inGodot; part "godot_run"];
 
 / Otherwise, load all modules first
-MODULES: "brain/",/:("trinary";"directions";"synapses";"modular";"scaling";"brain";"brain_engine";"wire";"watch")
+MODULES: "brain/",/:("trinary";"directions";"synapses";"modular";"scaling";"brain";"brain_engine";"wire";"watch";"trace")
 if[not inGodot; {system "l q/modules/",x,".q"} each MODULES];
 
 / ================================================================

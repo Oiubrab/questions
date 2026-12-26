@@ -39,7 +39,7 @@ onSenses:{[s]
   say m,`fromTick`brainUs!(s`tick;us);
   if[timingLog; barMicros,: us];
   / after the move, so that watching never delays it
-  if[.watch.on; say .watch.message[`bar`out`rewardOut`slot`scope`magnitude!(bar;prim`out;metaBr`out;outAction;temporalScope;magnitude);((prim`su) 1;(metaBr`su) 1)];
+  if[.watch.on; say .watch.message[`bar`out`rewardOut`slot`made`heading`dist`scope`magnitude!(bar;prim`out;metaBr`out;outAction;$[STEER=`average; `int$where 0<prim`out; enlist outAction];heading;moveDist;temporalScope;magnitude);((prim`su) 1;(metaBr`su) 1)];
     if[$[0<.watch.every; 0i=bar mod .watch.every; 0b]; sayRoutes[]]];
   if[0i=bar mod 1000i; -1 "Progress: ",string bar]}
 

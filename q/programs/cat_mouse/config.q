@@ -8,8 +8,9 @@
 args: .z.x
 KNOWN_FLAGS: ("--seed";"--bars";"--output-dir";"--load-weights";
               "--meta-only";"--no-direct-rewards";"--no-meta-rewards";"--ablate-meta";"--no-learning";"--cos-reward";"--reward-scale";"--pg-update";"--pg-eta";"--rpe";"--rpe-rate";"--hebb";"--weight-ratio";"--wiring";"--hidden-reward";"--efference";
-              "--raw-dot-reward";"--random-tie";"--sat-edges";"--lesion";"--log-state";"--single-brain";"--central-rows";"--no-touch";"--meta-entry";
+              "--raw-dot-reward";"--steer";"--random-tie";"--sat-edges";"--lesion";"--log-state";"--single-brain";"--central-rows";"--no-touch";"--meta-entry";"--meta-when";
               "--two-timescale";"--tau-fast";"--tau-slow";
+              "--catch-reward";"--hunt-memory";"--move-reward";"--credit";
               "--punish-calls";"--wall-punish";"--strategic-gate";"--floor";"--decay-mult";"--steps-per-bar";"--separation-margin";"--hebb-margin";"--catch-ref";
               "--depth-scaling";"--depth-gamma";"--depth-update";"--timing-log";
               "--record-senses";"--senses-from";"--external-world";"--port";"--connect-timeout-s";"--time-stretch")
@@ -79,8 +80,14 @@ efference: hasFlag "--efference"
 / --spontaneous (random resting activity) was removed on 2026-11-03 at the user's request: at P = 0.05 it
 / swamped vision (researchNotes/OBSTACLES_RESULTS.md). Its replacement, a sparse clock-like input at a
 / fixed spot, is METRONOME_PLAN.md (branch metronome). An old --spontaneous now aborts as an unknown flag.
-/ G.3(c): break ties between output slots at random (otherwise the lowest slot wins, F11)
-randomTie: hasFlag "--random-tie"
+/ How the outputs make the move (credit-trace plan §2d; the user, 2026-12-26: "we respect any energy that gets to the
+/ output"). average: every output pulls its way, by its units, and the cat goes where they pull together, in any direction.
+/ The old rules follow the fullest slot alone; when several are as full, lowest took the lowest slot number (until
+/ 2026-12-26; it decided three moves in four) and random takes any of them (G.3c; --random-tie)
+STEER: $[count flagVal "--steer"; `$flagVal "--steer"; hasFlag "--random-tie"; `random; `average]
+if[not STEER in `average`lowest`random; -2 "--steer must be average, lowest or random"; exit 1]
+if[(hasFlag "--random-tie") & not STEER=`random; -2 "--random-tie is --steer random: give one of them"; exit 1]
+randomTie: STEER=`random
 / W.5 the dog: the label its light enters sight with, and how near it must be for a move towards it to be punished
 DOG_LABEL: 6i; DOG_NEAR: 25f
 / I.2, I.4 probes
@@ -102,6 +109,10 @@ if[(hasFlag "--central-rows") & null CENTRAL_ROWS; -2 "--central-rows must be a 
 noTouch: hasFlag "--no-touch"
 META_ENTRY: $[count flagVal "--meta-entry"; `$flagVal "--meta-entry"; `right]
 if[not META_ENTRY in `right`top`none; -2 "--meta-entry must be right, top or none"; exit 1]
+/ When it enters (credit-trace plan §2d): idle (default since 2026-12-26): only in a bar in which the cat senses no mouse, dog
+/ or wall, so that it makes the cat roam and doesn't bend a chase; or always, as before
+META_WHEN: $[count flagVal "--meta-when"; `$flagVal "--meta-when"; `idle]
+if[not META_WHEN in `always`idle; -2 "--meta-when must be always or idle"; exit 1]
 if[(count lesionSpec) & not noLearning; -2 "--lesion needs --no-learning (learning would restore the routes)"; exit 1]
 if[(not MODULAR) & any hasFlag each ("--central-rows";"--no-touch";"--meta-entry"); -2 "--central-rows, --no-touch and --meta-entry need the modular brain (not --single-brain)"; exit 1]
 SIGHT_LABEL: 7i; TOUCH_LABEL: 6i; META_LABEL: 8i   / incoming-direction labels into the central brain
@@ -161,6 +172,25 @@ REWARD_SCALE: $[count flagVal "--reward-scale"; "F"$flagVal "--reward-scale"; 0.
 if[(null REWARD_SCALE)|REWARD_SCALE<=0f; -2 "--reward-scale must be a positive number"; exit 1]
 CATCH_BOOST: 1.5                               / catch boost multiplier per history bar, before the reward scale
 CATCH_MULT: .syn.scaleMult[CATCH_BOOST;REWARD_SCALE]
+/ The reward for a catch (credit-trace plan §2c; the user, 2026-12-26). one: a meal strengthens every route the cat used on
+/ the hunt that led to it, moves away and stillness included; the reward brain sets how much of the hunt and how strongly
+/ (brainFeast in brain_side.q). legacy: the two rewards of before, a fixed boost over the last 20 bars at a catch and a
+/ strategic one every bar once there were 3 catches in 200
+CATCH_REWARD: $[count flagVal "--catch-reward"; `$flagVal "--catch-reward"; `one]
+if[not CATCH_REWARD in `one`legacy; -2 "--catch-reward must be one or legacy"; exit 1]
+if[(CATCH_REWARD=`one) & hasFlag "--strategic-gate"; -2 "--strategic-gate belongs to --catch-reward legacy: with one reward for a catch only a catch sets it off"; exit 1]
+/ --hunt-memory N: the longest hunt remembered, in reference bars of 0.1 s (default 600: a minute). A longer one keeps its end
+HUNT_MEMORY: $[count flagVal "--hunt-memory"; "I"$flagVal "--hunt-memory"; 600i]
+if[(null HUNT_MEMORY)|HUNT_MEMORY<1i; -2 "--hunt-memory must be a positive number of bars"; exit 1]
+/ --move-reward off: no reward or punishment for the direction of a move; catches, bites and walls still teach
+MOVE_REWARD: $[count flagVal "--move-reward"; `$flagVal "--move-reward"; `on]
+if[not MOVE_REWARD in `on`off; -2 "--move-reward must be on or off"; exit 1]
+/ --credit: which routes a move's lesson goes to (credit-trace plan C.3). shared: every route used in the bar, as before.
+/ wall: a wall hurts only the pulls that went into it; along it or off it is fine (user, 2026-12-26). own (default): that, and
+/ each pull is rewarded or punished for its own direction to the mouse, not for where the cat went in the end
+CREDIT: $[count flagVal "--credit"; `$flagVal "--credit"; cosReward; `own; `wall]
+if[not CREDIT in `shared`wall`own; -2 "--credit must be shared, wall or own"; exit 1]
+if[(CREDIT=`own)&not cosReward; -2 "--credit own judges by the cosine: not with --raw-dot-reward"; exit 1]
 / G.R1/G.R2: the route choice is a softmax over ln W, so REINFORCE gives the principled update:
 / every used (cell, inDir) moves its 8 routes by PG_ETA*delta*(used - p). delta is the move's
 / cosine to the mouse (R), or with --rpe, R minus its running average rBar (better than expected).

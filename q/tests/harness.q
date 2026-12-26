@@ -29,6 +29,7 @@ ok:{[name;cond] report[name;all cond;""]}
 FIX: "q/tests/fixtures/"
 OPEN: FIX,"open_seed5.tape"
 ROOMS: FIX,"rooms_seed34.tape"       / walls, touch, a mouse that is often hidden, a dog that bites; 400 bars
+WALLS: FIX,"walls_seed7.tape"        / walls, three mice, a dog, from the Godot world of 2026-12-26; 300 bars
 RELEARN: FIX,"relearn_seed5.tape"    / worlds that switch (eyes turned, then flee), two mice that flee; 320 bars
 run:{[a] w: $[any 0<count each a ss/: ("--senses-from";"--external-world"); ""; "--senses-from ",OPEN," "];
   system "env q q/programs/cat_mouse.q ",w,a," < /dev/null > /dev/null 2>&1"}
