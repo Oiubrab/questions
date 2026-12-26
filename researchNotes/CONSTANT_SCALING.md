@@ -63,6 +63,8 @@ A wrong route only falls if nP > C (CATCH_RATE_ANALYSIS §3.1). C must be bounde
 - **Strategic at its floor:** scope 20, magnitude 1, which is what the meta-brain outputs on about 94% of bars. If the meta-brain raises scope or magnitude, strategic can beat punishment; that is the meta-brain exercising its authority (revival §2 point 5), not a failure of the rule.
 - **Catch boost at the best memoryless catch rate:** the scripted reactive cat's 126.5 per 1,000 bars in the open world (Measured, OBSTACLES_RESULTS). The brain is memoryless (§3.6 of the analysis), so it can't collect more catch boost than that for long. Walled worlds catch less, so the rule is conservative there.
 
+**Since 2026-12-26** (one reward for a catch) the undirected gain is that reward alone, λ ln 1.5 = 0.101 for a route used once in a hunt, which gives 1 call and hebb 51 for today's brain. The rest of this section is `--catch-reward legacy`.
+
 So C_ref = λ (20 ln 1.1 + 20 × 0.1265 × ln 1.5) = 0.733 at λ = 0.25, and
 
 $$n = \min\{\,n : nP \ge m_{\text{sep}}\, C_{\text{ref}}\,\}$$

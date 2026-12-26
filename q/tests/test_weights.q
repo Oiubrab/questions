@@ -43,7 +43,7 @@ run "--seed 5 --bars 200 --pg-update --pg-eta 0.2 --rpe --rpe-rate 0.05 --output
 
 / --hebb (G.R3) is recorded and changes learning; it can't be zero (unconditional reinforcement stays)
 run "--seed 5 --bars 200 --hebb 1000 --output-dir ",dir,"hebb";
-.t.eq["summary records the derived hebb 243 by default (Phase R)";sumOf["a";`hebb];243i];
+.t.eq["summary records the derived hebb 51 by default (Phase R)";sumOf["a";`hebb];51i];
 .t.eq["summary records --hebb 1000";sumOf["hebb";`hebb];1000i];
 .t.ok["--hebb 1000 changes primary synapses vs default";not (wa 0)~(get hsym `$dir,"hebb/weights_seed5.bin") 0];
 .t.ok["--seed 0 exits non-zero";`failed~@[run;"--seed 0 --bars 1 --output-dir ",dir,"s0";{`failed}]];

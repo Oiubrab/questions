@@ -138,7 +138,10 @@ func walled_world() -> void:
 	ok("the move into it is blocked", r["blocked"])
 	near("and stops short of it", w.cat_x, 19.95)
 	ok("the brain is told that it was", r["judged"]["blocked"])
-	ok("a free move wasn't", not w.apply(4, 1)["judged"]["blocked"])
+	ok("and which way the wall is", r["judged"]["wall"] == 0.0)
+	var off: Dictionary = w.apply(4, 1)["judged"]
+	ok("a free move wasn't", not off["blocked"])
+	ok("and tells of no wall", off["wall"] == null)
 	w.apply(0, 1)
 	w.apply(0, 1)
 	near("the order is still judged by its direction to the mouse", r["judged"]["cos"], 1)
@@ -331,7 +334,9 @@ func any_way() -> void:
 		ok("nothing jumps at one of the eight", absf(a["dx"] - b["dx"]) + absf(a["dy"] - b["dy"]) < 0.002)
 	var p := make({"world": "pillars"})
 	p.cat_x = 18.0; p.cat_y = 26.0; p.mouse_x = 40.0; p.mouse_y = 26.0
-	ok("a wall stops it on any heading", p.apply(7.7, 1)["blocked"])
+	var slant := p.apply(7.7, 1)
+	ok("a wall stops it on any heading", slant["blocked"])
+	ok("and lies straight on, whatever the heading", slant["judged"]["wall"] == 0.0)
 	p.advance()
 	ok("and is felt by the nearest whisker", p.senses()["blocked"] == 0)
 	var turned := make({"relearn": "L180:100"})

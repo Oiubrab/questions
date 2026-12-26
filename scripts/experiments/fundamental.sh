@@ -32,7 +32,7 @@ SCRIPTS=${SCRIPTS:-"random reactive planner"}
 # The levels, each one thing more than the one before: b blocks of wall, m mice, d dogs
 LEVELS=(${=LEVELS:-b0m1d0 b3m1d0 b6m1d0 b6m3d0 b6m3d1 b6m3d2 b10m3d2})
 # The changes: name, first world, second world (w1: another layout)
-CHANGES=(${=CHANGES:-walls_come:b0m1d0:b6m1d0 walls_move:b6m1d0:b6m1d0w1 dog_comes:b6m3d0:b6m3d1 dog_goes:b6m3d1:b6m3d0 mice_few:b6m3d0:b6m1d0})
+CHANGES=(${=CHANGES-walls_come:b0m1d0:b6m1d0 walls_move:b6m1d0:b6m1d0w1 dog_comes:b6m3d0:b6m3d1 dog_goes:b6m3d1:b6m3d0 mice_few:b6m3d0:b6m1d0})
 LIFE=$((2 * HALF + BACK))
 CLIMB=${(j:,:)${(@)LEVELS/%/:$STEP}}      # each level for STEP bars, in turn
 

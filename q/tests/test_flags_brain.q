@@ -45,10 +45,11 @@ run "--senses-from ",.t.ROOMS," --seed 5 --no-touch --output-dir ",dir,"touchOff
 wOn: (get hsym `$dir,"touchOn/weights_seed5.bin") 0; wOff: (get hsym `$dir,"touchOff/weights_seed5.bin") 0;
 .t.ok["touch brain learns when it touches walls (its rows change from --no-touch)";not (3#3_wOn)~3#3_wOff];
 .t.eq["--no-touch recorded";sumOf["touchOff";`touch];0b];
-run "--seed 5 --bars 200 --meta-entry top --output-dir ",dir,"mtop";
-run "--seed 5 --bars 200 --meta-entry none --output-dir ",dir,"mnone";
+run "--seed 5 --bars 200 --meta-when always --output-dir ",dir,"mright";
+run "--seed 5 --bars 200 --meta-when always --meta-entry top --output-dir ",dir,"mtop";
+run "--seed 5 --bars 200 --meta-when always --meta-entry none --output-dir ",dir,"mnone";
 .t.eq["--meta-entry recorded";(sumOf["mtop";`metaEntry];sumOf["mnone";`metaEntry]);`top`none];
-.t.ok["--meta-entry top and none change the run";(not (logOf "a")~logOf "mtop")&not (logOf "a")~logOf "mnone"];
+.t.ok["--meta-entry top and none change the run";(not (logOf "mright")~logOf "mtop")&not (logOf "mright")~logOf "mnone"];
 .t.ok["--meta-entry xyz exits non-zero";`failed~@[run;"--seed 5 --bars 1 --meta-entry xyz --output-dir ",dir,"me0";{`failed}]];
 .t.ok["--central-rows 4: too few rows for the reward brain's 5 outputs, refused";`failed~@[run;"--seed 5 --bars 1 --central-rows 4 --output-dir ",dir,"cr4";{`failed}]];
 run "--seed 5 --bars 1 --central-rows 4 --meta-entry none --output-dir ",dir,"cr4n";

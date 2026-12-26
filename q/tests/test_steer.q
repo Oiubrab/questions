@@ -42,7 +42,7 @@ log1:{[n;tape;f] .t.run "--seed 5 --senses-from ",tape," ",f," --output-dir ",di
 .t.ok["a mouse always in sight: idle is the same as none";log1["o1";.t.OPEN;"--meta-when idle"]~log1["o2";.t.OPEN;"--meta-entry none"]];
 rI: log1["r1";.t.ROOMS;"--meta-when idle"];
 .t.ok["a mouse that hides: it isn't";not rI~log1["r2";.t.ROOMS;"--meta-entry none"]];
-.t.ok["nor is it the same as always";not rI~log1["r3";.t.ROOMS;""]];
+.t.ok["nor is it the same as always";not rI~log1["r3";.t.ROOMS;"--meta-when always"]];
 .t.ok["an unknown time is refused";`failed~@[.t.run;"--seed 5 --meta-when often --senses-from ",.t.ROOMS," --output-dir ",dir,"bad";{`failed}]];
 system "rm -rf ",dir;
 .t.done[];

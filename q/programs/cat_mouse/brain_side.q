@@ -161,12 +161,19 @@ brainLearn:{[bar]
   magnitude::     `int$ STRAT_MAG_MIN | (metaBr`out)[1];
   / --ablate-meta: behave as if meta output were all-zero (the clamps above give 20 and 1)
   if[ablateMeta; temporalScope:: STRAT_SCOPE_MIN; magnitude:: STRAT_MAG_MIN];
+  / One reward for a catch: the first output says how much of the hunt a meal would strengthen, the second how strongly
+  if[CATCH_REWARD=`one;
+    quietMeta: ablateMeta|noMetaRewards;
+    recReach[histIdx]: $[quietMeta; 0i; (metaBr`out) 0];
+    recMag[histIdx]: magnitude:: $[quietMeta; STRAT_MAG_MIN; magnitude];
+    / for the brain view: how many bars that is, in reference bars
+    temporalScope:: `int$ceiling (HUNT_SHARE[recReach histIdx]*1+count hunt)%TIME_STRETCH];
 
   / Strategic reinforcement rewards catching, so it is off in a FLEE world (G.4). It needs STRAT_GATE catches in the
   / last 200 bars (--strategic-gate; default 3); a high gate keeps it from cancelling punishment while hunting is poor
   / With --time-stretch F the lookback covers F times as many bars and is applied every F-th bar, so each use of a
   / route is still reinforced once per reference bar of the scope
-  if[(0i=bar mod TIME_STRETCH)&(not noLearning)&(not fleeNow)&((noDirectRewards & rateCounter>=1i) | rateCounter>=STRAT_GATE);
+  if[(CATCH_REWARD=`legacy)&(0i=bar mod TIME_STRETCH)&(not noLearning)&(not fleeNow)&((noDirectRewards & rateCounter>=1i) | rateCounter>=STRAT_GATE);
     / Reinforce primary brain synapses active during lookback window
     / lookback: bars bar-1, bar-2, ..., bar-temporalScope (clamped to history buffer depth)
     lookback: $[noMetaRewards; `int$(); .syn.lookbackBars[bar;TIME_STRETCH*temporalScope;HISTORY_SIZE]];
@@ -205,6 +212,7 @@ brainLearn:{[bar]
 
   / ---- STORE SYNAPSE USAGE IN HISTORY BUFFER ----
   hist[histIdx]: $[watching; .syn.emptySparseUsage[]; prim`su];
+  if[CATCH_REWARD=`one; hunt,: enlist .syn.usageIndices hist histIdx; huntAt:: bar; if[HUNT_MAX<count hunt; hunt:: 1_hunt]];
   histIdx+:1i;
   if[histIdx>=HISTORY_SIZE; histIdx:: 0i];
   }
@@ -229,7 +237,7 @@ brainAct:{[bar]
     if[bVisible; lastSeenSlice:: bVision];
     stBr,: enlist raze prim`br; stInc,: enlist raze prim`inc0; stSeen,: lastSeenSlice; stVis,: bVisible];
   / what this bar did and saw, kept beside its routes in the history buffer: the world may judge the move bars later
-  recAction[i: .syn.histSlot[histIdx;bar+1i;bar;HISTORY_SIZE]]: outAction;
+  recAction[i: .syn.histSlot[histIdx;bar+1i;bar;HISTORY_SIZE]]: outAction; recHeading[i]: heading;
   recVisible[i]: bVisible; recGoal[i]: bGoal; recDog[i]: bDogVision;
   / dir is in angle order, after the output wiring (the identity for --wiring angle)
   `t`v`bar`dir`dist!(`move;1i;bar;heading;moveDist)}
@@ -263,11 +271,32 @@ brainOnAte:{[m]
   / History was already written for this bar, so slot histIdx-1 holds the current bar and boostSlots counts back
   / from the bar that made the catch. Off with --no-learning (F21: it used to
   / run anyway) and in a FLEE world, where catching is the opposite of the goal (G.4).
-  if[(not noLearning)&not fleeNow;
+  if[CATCH_REWARD=`one; brainFeast m`bar];
+  if[(CATCH_REWARD=`legacy)&(not noLearning)&not fleeNow;
     .watch.lesson[`catch;TIME_STRETCH*CATCH_WINDOW];
     prim[`syns]: ({[histBuf;syns;i]
       $[DEPTH_ACTIVE; .syn.applySparseScaleR[syns;histBuf[i];CATCH_MULT;depthER]; .syn.applySparseScale[syns;histBuf[i];CATCH_MULT]]
       }[hist]/)[prim`syns;boostSlots m`bar]];
+  }
+
+/ ONE REWARD FOR A CATCH (credit-trace plan §2c). The user, 2026-12-26: "Everything should be strengthened when it comes from
+/ the point of view of the cat having a full stomach ... it will remember whatever actions or inaction it needed to execute."
+/ The meal of bar b strengthens every route used on the hunt that led to it, as far back as the reward brain said in that
+/ bar, and as strongly. Each use counts the same: towards the mouse, away from it, with the mouse hidden, in a bar without a
+/ move, whether its energy came out or stayed inside. Then a new hunt begins, with the bars after b (a catch can be heard late)
+brainFeast:{[b]
+  n: 0|(count hunt)-huntAt-b;                  / the hunt up to bar b
+  led: n#hunt; hunt:: n _ hunt;
+  if[(0=n)|noLearning|fleeNow; :()];
+  i: first boostSlots b;
+  far: `long$ceiling n*HUNT_SHARE recReach i;
+  .watch.lesson[`catch;far];
+  uses: HUNT_USES&count each group raze neg[far]#led;
+  if[0=count uses; :()];
+  flat: raze raze raze prim`syns; idx: key uses;
+  scale: CATCH_MULT xexp (value uses)*(recMag i)*$[DEPTH_ACTIVE; depthER .syn.rowOf[prim`syns;idx]; 1f];
+  flat[idx]: .syn.MAX_STRENGTH & `int$(`float$.syn.MAX_STRENGTH) & flat[idx]*scale;
+  prim[`syns]: (`int$(count prim`syns;count first prim`syns;8i;8i))#flat;
   }
 
 / history slots of bar b and the bars before it, TIME_STRETCH*CATCH_WINDOW in all (fewer when b is so old that they are overwritten).
@@ -303,10 +332,31 @@ brainOnJudged:{[j]
   hurts: j[`blocked] & WALL_PUNISH>0i;
   if[hurts & (not noLearning) & not noDirectRewards;
     .watch.lesson[`wall;WALL_PUNISH];
-    prim[`syns]: $[DEPTH_ACTIVE; .syn.applySparsePunishNR[prim`syns;jSu;STEPS_PER_BAR;WALL_PUNISH;depthLamR];
-      .syn.applySparsePunishNL[prim`syns;jSu;STEPS_PER_BAR;WALL_PUNISH;REWARD_SCALE]];
+    / the pulls that went into the wall are hurt; one that pulled along it or off it is spared. A world that doesn't say where
+    / the wall is (tapes from before 2026-12-26): it lies the way the cat was sent
+    pain: $[CREDIT=`shared; jSu; .syn.sparseUsage raze value ((key ps) where 0.001<cosTurn (key ps)-recHeading[i]^j`wall)#ps: jPulls[]];
+    punishRoutes[pain;WALL_PUNISH]];
+  if[hurts & (not noLearning) & not noDirectRewards;
     lastRewDir:: NO_DIR; momStreak:: 0i];
   if[not null j`cos; brainDirect[j;hurts]];
+  }
+
+/ The cosine of a turn of x slots (45 degrees each)
+cosTurn:{[x] cos x*0.25*acos -1}
+/ The judged bar's pulls: direction (in slots, after the wiring) -> the routes whose energy pulled that way
+jPulls:{[] p: .trace.pulls[TRACE_SHAPE;.syn.usageIndices jSu]; (wiringAngle key p)!value p}
+punishRoutes:{[su;n] prim[`syns]: $[DEPTH_ACTIVE; .syn.applySparsePunishNR[prim`syns;su;STEPS_PER_BAR;n;depthLamR];
+  .syn.applySparsePunishNL[prim`syns;su;STEPS_PER_BAR;n;REWARD_SCALE]];}
+reinforceRoutes:{[su;n] prim[`syns]: $[DEPTH_ACTIVE; .syn.applySparseReinforceNR[prim`syns;su;STEPS_PER_BAR;n;depthLamR];
+  .syn.applySparseReinforceNL[prim`syns;su;STEPS_PER_BAR;n;REWARD_SCALE]];}
+/ --credit own: each pull learns from its own direction to the mouse. The world says which way the move went (cos, sin);
+/ a pull lies as many degrees from the move as its slot does
+brainOwn:{[j;i]
+  ps: jPulls[]; turn: cosTurn (key ps)-recHeading i; side: sin (0.25*acos -1)*(key ps)-recHeading i;
+  g: jGoal*(j[`cos]*turn)-j[`sin]*side;
+  {[su;g] su: .syn.sparseUsage su;
+    $[g>adaptThresh; [n: `int$1+3*g; .watch.lesson[`reinforce;n]; reinforceRoutes[su;n]];
+      [n: 1i^PUNISH_CALLS; .watch.lesson[`punish;n]; punishRoutes[su;n]]]}'[value ps;g];
   }
 
 / ---- DIRECTION-BASED REWARD ----
@@ -349,7 +399,7 @@ brainDirect:{[j;hurts]
 
   / Phase W: with --hidden-reward none there is no direct reward while the mouse is hidden
   / A move that hurt has had its lesson
-  dirReward: (not hurts)&(not noLearning)&(not noDirectRewards)&jVisible|HIDDEN_REWARD=`cos;
+  dirReward: (not hurts)&(MOVE_REWARD=`on)&(not noLearning)&(not noDirectRewards)&jVisible|HIDDEN_REWARD=`cos;
 
   / G.R2 policy-gradient direct reward (replaces the threshold/count rule below when on)
   if[dirReward&pgUpdate;
@@ -358,7 +408,9 @@ brainDirect:{[j;hurts]
     prim[`syns]: .syn.applySparsePG[prim`syns;jSu;.dirs.vBias;PG_ETA;pgDelta];
     if[rpe; rBar+: RPE_RATE*pgR-rBar]];
 
-  if[dirReward&not pgUpdate;
+  own: (CREDIT=`own)&not null j`sin;     / (tapes from before 2026-12-26 do not say on which side of the mouse the move went)
+  if[dirReward&(not pgUpdate)&own; brainOwn[j;first boostSlots j`bar]];
+  if[dirReward&(not pgUpdate)&not own;
     / Reward: accurate direction; Punish: wrong/perpendicular direction
     $[goalDot>adaptThresh;
       [reinforceCalls:`int$`float$dirMult*2.0;
@@ -391,7 +443,7 @@ BRAIN_NAMES: `TIME_STRETCH`bGoal`fleeNow`bVisible`bVision`bDogVision`bestDist`ep
   `depthER`depthLog`MODULAR`sightB`SENSE_ROWS`SENSE_COLS`COLS`SENSES`SIGHT_COLS`TOUCH_COLS`MOVE_LEN`FREE_TOP`IN_OFF`OUT_OFF`OUT_LEN`touchB`CENTRAL_ROWS`DOG_LABEL`noTouch,
   `META_ENTRY`META_WHEN`sideMetaInp`META_INPUT_OFFSET`brainPressure`META_LABEL`efference`lastMoveSlot`STEPS_PER_BAR,
   `SIGHT_LABEL`TOUCH_LABEL`META_OUT_LEN`META_SCHED`ablateMeta`META_INPUT_MAP_LEN`overflow`OVERFLOW_OFFSET,
-  `OVERFLOW_MAP_LEN`temporalScope`magnitude`STRAT_SCOPE_MIN`STRAT_SCOPE_MAX`STRAT_SCOPE_PER_OUT`STRAT_MAG_MIN,
+  `OVERFLOW_MAP_LEN`temporalScope`magnitude`CATCH_REWARD`HUNT_SHARE`HUNT_USES`HUNT_MAX`hunt`huntAt`recReach`recMag`recHeading`CREDIT`TRACE_SHAPE`MOVE_REWARD`STRAT_SCOPE_MIN`STRAT_SCOPE_MAX`STRAT_SCOPE_PER_OUT`STRAT_MAG_MIN,
   `noLearning`noDirectRewards`STRAT_GATE`noMetaRewards`HISTORY_SIZE`STRAT_MULT`histIdx`hist`META_REWARD_STEPS,
   `twoTS`slowM`TAU_FAST`TAU_SLOW`PRIM_DECAY`outAction`heading`STEER`NO_DIR`moveDist`brainEnergy`outEnergy`logState,
   `lastSeenSlice`stBr`stInc`stSeen`stVis`wiringAngle`bAte`catchHead`MAX_CATCHES_IN_WINDOW`CATCH_MULT`CATCH_WINDOW,

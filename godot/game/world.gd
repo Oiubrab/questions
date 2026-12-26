@@ -437,9 +437,15 @@ func apply(dir: float, count: int, own_legs := true) -> Dictionary:
 	var to_len := sqrt(to_x * to_x + to_y * to_y)
 	var free := walls.reach(cat_x, cat_y, dx, dy)
 	var blocked := free < 1.0
-	var judged := {"cos": null, "dot": null, "dist": 0.0, "dogCos": null, "dogDist": null, "blocked": blocked}
+	var judged := {"cos": null, "sin": null, "dot": null, "dist": 0.0, "dogCos": null, "dogDist": null, "blocked": blocked, "wall": null}
+	if blocked:
+		# straight into the wall that stopped it, as a direction of the cat's own legs: 0 east, 2 south, 4 west, 6 north
+		var into := (0.0 if dx > 0.0 else 4.0) if walls.hit_axis == 0 else (2.0 if dy > 0.0 else 6.0)
+		judged["wall"] = fposmod(into - legs, 8.0) if own_legs else into
 	if to_len > TOO_SHORT:
 		judged["cos"] = Geo.cosine(dx, dy, to_x, to_y)
+		# which side of the mouse the move went: positive when it turned on from the mouse in angle order
+		judged["sin"] = (to_x * dy - to_y * dx) / (to_len * sqrt(dx * dx + dy * dy))
 		judged["dot"] = (dx * to_x + dy * to_y) / to_len
 	blocked_dir = near_dir if blocked else -1
 	dx *= free

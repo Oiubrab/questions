@@ -145,6 +145,13 @@ So the average is tested with that push and without it (`--meta-entry none`: the
   - **PV6.** Quiet costs something where the mouse is often hidden: more still moves at levels 1 and 2. I don't know which way catches go there.
 - **For C.11:** to be written once decision 11 is made, before any run. The measures: aim 1, 2 and 5 moves after a hit with the mouse in sight, and catches in pillars and in the open field.
 
+**For C.6, written 2026-12-26 before it is run** (they replace every prediction above, which was made for brains that are gone):
+- **CT1** The new brain catches more than the old one at every level with a dog (levels 4–6), interval clear of 0.
+- **CT2** At levels 1–3 it catches more too, by less: 10% to 40%.
+- **CT3** In the open field it is within 5 catches per 1,000 bars of the old one.
+- **CT4** After each change it settles at least as high as the old brain; where walls come, it is back within 2,000 bars.
+- **CT5** The look-back alone catches less than half as much as the new brain at every level, and its plan and variety measures (§0) are no higher. If they are higher, the user hears both.
+
 ## 4. Arms (C.6)
 
 | Arm | Depths | What |
@@ -160,22 +167,29 @@ Open world (depth 9 to 20,000 bars, scored at 10k and 20k), re-learning `A:10000
 
 ## 5. Tasks
 
+**The finish line (user, 2026-12-26: "I just want this thing to be … done so I can move on to other plans").** What is left, in this order, and nothing is added:
+1. **C.0** settle the averaged move on today's brain (the 1-to-1 wiring), with one quick check.
+2. **C.1 to C.5** the reward: what each bar's energy did, one reward for a catch.
+3. **C.6, C.7** one full test at today's brain size, both fundamental experiments, and the report. It says what happens when the cat hits a wall, because the user sees it getting stuck there.
+
+**Out of this plan:** telling a dog from a mouse (by how it looks, such as its size, and not by a label: the user) and seeing walls go to the `vision` plan, which is about both. C.8 to C.10 (the reward for closing in) are parked for a plan of their own. C.11 is answered by C.0. The arms at depths 6 and 9 are dropped from C.6: the brain they were written for is gone.
+
 ### First: the move
-- [ ] **C.0** The move is the average of every output (§2d). In the brain: the heading, sent as a real number of slots (1.5 is halfway between 1 and 2), and `--steer average|lowest|random` (default average; lowest is the old rule, for the baseline). In the game: moves along any heading, walls, whiskers, logs, replay, brain view. *Accept:* with `--steer lowest` the old golden digests and a whole earlier run are reproduced; tests for two neighbours, 2 units against 1, opposites, a turned wiring, a replay of in-between moves; both fundamental experiments on the four arms lowest, average, average + quiet, lowest + quiet, seeds 65–80, with aim by direction; predictions PV1–PV6.
+- [x] **C.0** The move is the average of every output (§2d): any heading, sent as a real number of slots; `--steer average|lowest|random` (default average). The reward brain's energy enters the central brain only while the cat senses nothing (`--meta-when idle`, the default; `always` is as before), because its constant push otherwise bends or cancels the average. *Accepted on:* `--steer lowest` with the other old settings reproduces every old digest; tests of the average and of replays; the quick check `wired` on today's brain (log, 2026-12-26). Both fundamental experiments are C.6.
 
 ### The profile: an energy trace alongside the brain
-- [ ] **C.1** Build the trace into the simulation: for each propagation move, record the unit (its lineage), the synapse(s) used and the step, for sight, touch and central (`q/modules/brain/trace.q`, namespace `.trace`; the logic of `q/programs/analysis/trace.q`, which stays as the reference). Per bar it yields three synapse sets: **winning** (used by units that left by the winning slot this bar), **losing** (units that left by another slot), **inside** (units still in the brain), plus each unit's origin (vision, touch, meta). Acceptance: propagation is unchanged (with the trace's consumers off, the golden digest is unchanged); on a replay with the same weights, seed and input, the simulator's three sets equal the probe's bar for bar; energy bookkeeping never loses a unit (test); cost at most 30% of run time at depth 9 (measured).
-- [ ] **C.2** The history: a ring buffer beside `hist` holding each bar's winning and losing sets (`hist` itself already holds every route used), its bar number, and the meta-brain's first two outputs (a catch can be reported bars later in real time). Long enough for decision 12's reach. Saved in the weights file like `hist`. Acceptance: tests for indexing (the `histSlot` rules), a late event, and save/load.
+- [x] **C.1** The trace (`q/modules/brain/trace.q`, `.trace`). Built more simply than first written: a route (cell, way in, way out) already says where its energy went next, so each output's routes are found by going back from its exit through the routes used in that bar, across the brains. Propagation is untouched. Two units that met in one cell by the same way in are one to the brain, and count for both outputs; energy left inside from an earlier bar has only this bar's part of its way. *Accepted on* (`test_trace.q`, both kinds of brain): every route of a lone unit is given to the slot it left by, over 300 bars; followed forwards instead of back, the same routes, over 200 busy bars; about 0.025 ms a move.
+- [x] **C.2** The record. For each bar of the last 100: every route used (so every output's share of them, by C.1), the heading, what was seen, and the reward brain's reach and strength; and for the whole hunt since the last meal, up to 600 bars (one minute), every route used in each bar. A window of N bars is N x the time stretch in the game. The routes of the last 100 bars are saved with the weights, as before; the hunt isn't, because a loaded brain starts a new one.
 
 *(2026-12-26, §2d: with the average there is no winning and losing slot. Read "winning" in C.1 to C.5 as **energy that came out this bar**, and drop the losing set; `--catch-routes winning` becomes the routes whose energy came out. C.0 decides this for good; the tasks are rewritten once it is in.)*
 
 ### Rewards that use it
-- [ ] **C.3** Direct reward on the trace: the bar's reinforce or punish applies to the **winning** set; the **losing** set gets what §7 decision 1 says; the **inside** set gets its credit when its units leave (as part of that later bar's winning or losing set). Acceptance: tests that a synapse used only by energy that went to a losing slot isn't reinforced by a good move; the base arm (`--credit usage --catch-reward legacy`) reproduces today's golden digest.
-- [ ] **C.4** One catch reward (§2c), replacing the catch boost and the strategic reward: on a catch, every route used in every bar within reach is strengthened equally, bars without a move included, with reach and strength from the meta-brain's outputs at the bar of the catch. Reach as decision 12 says, constants as decision 13 says; the new common mode goes into `.scale` and CONSTANT_SCALING. Acceptance: tests that a move away, a move towards and a move with the mouse hidden and a bar without a move get the same; that energy still inside, or gone to a losing slot, has its routes strengthened too; that nothing is strengthened without a catch, however many came before; that each meta-brain output changes reach or strength as written; that `--ablate-meta` gives the lowest of both.
-- [ ] **C.5** Flags and default: `--credit usage|trace` (default trace once C.6 passes its guards; usage restores today's rewards), `--catch-routes all|winning`, `--catch-reward one|legacy` (legacy: the old boost and strategic reward, needed for the base arm), plus any derived constant's override. Outputs: per bar the three sets' sizes and the vision/meta shares in a `credit_log.csv`. Tests for flags and bad values; revival §2 point 14; golden digest updated with the reason.
+- [x] **C.3** Each output learns from its own direction (`--credit own`, the default): its routes are reinforced if that way was towards the mouse and punished if not, wherever the average took the cat. **A wall hurts only what went into it; along it or off it costs nothing (the user, 2026-12-26).** The world says which side of the mouse the move went (`sin`) and which way the wall lies (`wall`). `wall` does only the second part; `shared` is the old rule. Energy still inside learns nothing until it comes out. The dog's lesson still goes to the whole bar.
+- [x] **C.4** One reward for a catch (`--catch-reward one`, the default; `legacy`: the old boost and strategic reward). Every route used in the hunt gains equally for each use, moves away, stillness and circling energy included; the reward brain's first output sets the reach (a third, two thirds or all of the hunt), its second the strength (1 or 2). A route gains at most as if used 20 times. *Accepted on:* `test_catch_reward.q`.
+- [x] **C.5** Flags `--credit`, `--catch-reward`, `--hunt-memory`, `--move-reward`, `--meta-when`, recorded in `brain_summary.csv`; the new rules are the default; punish calls and Hebb follow from the new reward by the existing formulas (1 call, hebb 51). `--steer lowest --meta-when always --catch-reward legacy --credit shared` is the old brain, byte for byte. `--catch-routes` and `credit_log.csv` weren't built: nothing needs them.
 
 ### Whom to listen to (§2b)
-- [ ] **C.11** After C.3, so that its effect on the votes is known first. Settle the vote as decision 11 says; find out why "sight sends 2" loses in the open. *Accept:* aim on the second move after a hit at least 0.3 (−0.02 to 0.06 now), more catches in pillars, and no significant loss in the open field; 16 fresh paired seeds at the game's fine steps.
+- **C.11** Answered by C.0 and C.3: no vote is settled any more.
 
 ### The proximity-and-approach reward (§2a)
 - [ ] **C.8** Analysis and write-up (no runs): what R does to learning at depth 3 against today's direct reward (expected sizes of the two terms per bar, on existing logs), where R enters (§7 decision 7), the form of g and dt (decisions 8–9), the sensed separation (decision 10), FLEE and the dog. Then predictions added to §3 before any run.
@@ -185,12 +199,25 @@ Open world (depth 9 to 20,000 bars, scored at 10k and 20k), re-learning `A:10000
 ### Test
 - [x] **C.13** *(first of all tasks)* Build the two fundamental experiments (their note, §4): several dogs and a schedule of conditions in the game, one driver, one report; then run both on today's brain as the reference for every plan. Predictions for today's brain go into the note before the run. *Accept:* game tests for several dogs and for each kind of change; the brain gets no message about a change; the same seed gives the same walls whatever the brain; a run without the new settings is unchanged, move for move; the scripted cats give sensible curves (the planner above the reactive cat, the reactive cat above the random one, at every level); the reference is in the note.
 - [x] **C.12** The measures of §0, in `q/modules/analysis/strategy.q`, from logs the runs already write (senses, moves). *Accept:* on scripted cats whose answers are known: the reactive and the random cat score no plan, and the persisting and the planning cat, which remember, score clearly above them; a control with moves shuffled among moments with the same senses scores zero. Built before C.6.
-- [ ] **C.6** Driver `scripts/experiments/credit_experiment.sh` (as `depth_experiment.sh`), smoke run, then the arms of §4 on seeds 65–80: both fundamental experiments for every depth-3 arm, and the single worlds of §4.
-- [ ] **C.7** Report the two fundamental experiments first, with both goals of §0 side by side for every arm. Score PS1–PS4, then PC1, PC2b, PC3b and PC4–PC7, count the moves away from a visible mouse that the direct reward punished within a catch's reach (§2c), by world, and report depth 9's level without the latch (base arm) against the latched D.4 arms; results in §6; re-run the probe (`scripts/probes/trace_depth.sh`) on the new brains to show the rewarded share and conflicted traffic; report to the user.
+- [ ] **C.6** Both fundamental experiments, cut to what decides this plan (the user, 2026-12-26: two hours was far too much): `new=` (the default) against `old=--steer lowest --meta-when always --catch-reward legacy --credit shared`, seeds 65–80, lives of 16,000 bars. Rising complexity: open field, 6 walls, 6 walls + 3 mice, the same + a dog (the open field and the 3 mice are the first halves of the lives that change). Changes: walls come, a dog comes. Predictions CT1–CT4 in §3, at these levels only; CT5 and the look-back arm are dropped, and so is the return to the first world.
+- [ ] **C.7** Report the two experiments first, with both goals of §0 side by side for every arm; score CT1–CT5; say what the cat does at walls (hits, hits in a row, time to get away, moves along a wall, waiting near one). Results in §6 and in FUNDAMENTAL_EXPERIMENTS.md as the new reference.
 
 ## 6. Results
 
-(none yet)
+**Quick checks on today's brain** (seeds 901–908, 8,000 bars, the second half; catches per 1,000 bars; hits: moves in 1,000 stopped by a wall, with 6 walls). They guided the building and are no substitute for C.6.
+
+| Brain | open field | 6 walls | 6 walls, 3 mice, a dog | hits | aim, 6 walls |
+|---|---|---|---|---|---|
+| old: lowest slot | 75 | 34 | 20 | | |
+| average, the reward brain always pushing | 7 | 4 | 11 | 520 | |
+| average, pushing only when idle; old rewards | 77 | 40 | 19 | 203 | 0.82 |
+| + one reward for a catch, old constants (3 calls, hebb 243) | 75 | 29 | 14 | | |
+| + the constants its formula gives (1 call, hebb 51) | 74 | 39 | 27 | 305 | 0.81 |
+| + a wall hurts only what went into it | 74 | 46 | 28 | 224 | 0.83 |
+| **+ each output learns from its own direction (the default)** | **74** | **42** | **38** | **222** | **0.83** |
+| the look-back alone, no lesson for a move's direction (built before the trace) | 18 | 17 | 10 | | |
+
+**At a wall.** About 80% of hits come while the mouse is out of sight. The brain isn't overloaded there: under 1 unit is left in it at the end of a bar. The cat pushes again because, seeing nothing, its next push comes from much the same energy: 84% of hits were followed at once by another with shared lessons, 72% now, and half the time it is 5 units away within 3 bars. It spends 24% of its life near a wall it just hit (32% before). More pain (3 or 6 calls) lowers hits little and costs aim.
 
 ## 7. Decisions for the user
 
@@ -251,3 +278,11 @@ Open world (depth 9 to 20,000 bars, scored at 10k and 20k), re-learning `A:10000
   - **What this undoes:** the reference of §5.1, both screens above and `c0`'s finished runs all belong to the old entrance. `--steer lowest` no longer reproduces the reference.
   - **When the test is run again, give it a new TAG.** `fundamental.sh` skips runs that are finished, so going on with `c0` (or adding arms to `ref`) would mix cats of both brains in one comparison. The scripted cats' runs have no brain and stay valid.
 - **2026-12-26. The central brain has 5 rows now, not 3** (`main` `93ba0b7`, merged here). The user: outputs map 1 to 1, and a brain is never smaller than what feeds it. The reward brain's five outputs shared two cells; each has a row of its own. Derived constants: 17 steps, 3 punish calls, hebb 243. This matters for `--meta-when idle` and for the finding that the reward brain's push bends the average (above): both were measured with the shared cells, so they are open questions again for the new brain. As with the entrances, old runs can't be compared with new ones: use a new TAG.
+- **2026-12-26.** The user capped the plan's scope: see "The finish line" at the top of §5. Next: a quick check of the averaged move on the 1-to-1 brain (tag `wired`, seeds 901–908), with what happens after a wall hit and how full the brain is.
+- **2026-12-26. C.0 to C.5 built; both test suites pass.** Quick checks are in §6. What changed on the way:
+  - **The reward brain pushes only when the cat senses nothing** (`--meta-when idle`). On today's brain the average with a constant push lost 90% of its catches; this is now the default, so it is a choice the user should know of.
+  - **The one reward needed its own constants.** With the old ones (decision 13 (a)) it did worse, because three calls of punishment were set to outweigh a gain that is no longer there. The formulas' values (13 (b)) mended it, so they are the default.
+  - **Pain for the whole bar taught the wrong thing:** more of it meant fewer hits and worse aim. The user, the same day: hitting a wall should be painful; moving along it or off it should be fine. With the trace only the energy that went into the wall is hurt.
+  - Recordings from before today don't say on which side of the mouse a move went; on them the lesson is shared by the whole bar. A new recording, `walls_seed7.tape`, does.
+  - Fixed: `CHANGES=""` in `fundamental.sh` meant the default changes, not none.
+- **Left:** C.6 and C.7.

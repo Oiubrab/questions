@@ -15,10 +15,10 @@ FIELDS: (!) . flip (
   (`learning; (enlist `on)!enlist "b");
   (`watch;  `on`every!"bi");
   (`look;   `part`cell!"ii");
-  (`judged; `bar`cos`dot`dist`dogCos`dogDist`blocked!"ifffffb"))
+  (`judged; `bar`cos`dot`dist`dogCos`dogDist`blocked`sin`wall!"ifffffbff"))
 
 / fields added since recordings were first made, and what a message without them means
-LATER: (enlist `judged)!enlist (enlist `blocked)!enlist 0b
+LATER: (enlist `judged)!enlist `blocked`sin`wall!(0b;0n;0n)
 
 encode:{[m] p: system "P"; system "P ",string DIGITS; r: .j.j m; system "P ",string p; r}
 

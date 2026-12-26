@@ -545,7 +545,7 @@ func _vector_names(m: Dictionary, big: bool) -> void:
 		if show_which == "reward":
 			for i in 2:
 				_text(["how far back", "how strongly"][i], Vector2(_out_at(m, i).x - p.x / 2, m["out_y"] + 28), 12, Hud.MUTED, HORIZONTAL_ALIGNMENT_CENTER, p.x)
-			_text("All five also feed the central brain's right column. This bar it asks to reinforce the last %d moves, strength %d." % [int(_bar()["scope"]) * int(v["stretch"]), int(_bar()["magnitude"])],
+			_text("All five also feed the central brain's right column. A meal now would strengthen the last %d moves, strength %d." % [int(_bar()["scope"]) * int(v["stretch"]), int(_bar()["magnitude"])],
 				Vector2(0, m["out_y"] + 56), 13, Hud.MUTED, HORIZONTAL_ALIGNMENT_CENTER, size.x)
 		return
 	if not big:
@@ -662,7 +662,8 @@ func _draw_legend(y: float) -> void:
 ## What the last moves taught it. Lit for a moment each time.
 func _draw_lessons(y: float) -> void:
 	var kinds := [["reinforce", "good move: reinforced", Hud.GOOD, "× %d"], ["punish", "poor move: punished", Hud.BAD, "× %d"], ["wall", "pushed a wall: it hurts", Hud.BAD, "× %d"],
-		["strategic", "eating well: routes boosted", Hud.REWARD, "last %d moves"], ["catch", "caught it: the path there boosted", Hud.CAT, "last %d moves"]]
+		["strategic", "eating well: routes boosted", Hud.REWARD, "last %d moves"], ["catch", "caught it: the hunt rewarded", Hud.CAT, "last %d moves"]]
+	kinds = kinds.filter(func(k: Array) -> bool: return k[0] != "strategic" or _lessons.has("strategic"))     # only the old rewards have it
 	var w := (size.x - 32 - (kinds.size() - 1) * 8) / kinds.size()
 	for i in kinds.size():
 		var k: Array = kinds[i]

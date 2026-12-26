@@ -99,6 +99,11 @@ currentEpoch: 0i    / 0-indexed
 bNow: 0i
 watching: 0b; neverLearns: noLearning   / a person has the cat (brainOnLearning); --no-learning was given
 recAction: HISTORY_SIZE#0i; recVisible: HISTORY_SIZE#0b; recGoal: HISTORY_SIZE#1f; recDog: HISTORY_SIZE#-1i
+recHeading: HISTORY_SIZE#0f                           / where the cat was sent, in slots
+recReach: HISTORY_SIZE#0i; recMag: HISTORY_SIZE#0i   / the reward brain's first two outputs: how far back, how strongly
+/ The hunt: the routes used in every bar since the last meal (synapse indices, a list a bar), the latest huntAt last.
+/ Not saved with the weights: a cat that is loaded starts a new hunt
+hunt: (); huntAt: 0i
 eventLate: 0i; eventsLost: 0i   / the longest delay (bars) of any event, and events too old to credit
 
 brainPressure: 0.0
