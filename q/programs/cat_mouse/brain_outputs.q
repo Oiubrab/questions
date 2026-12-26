@@ -15,6 +15,7 @@ barsRun: `int$count satCells
 / Helper: write table t to file dir/name.csv
 saveCsv:{[dir;name;t] (hsym `$":",dir,name) 0: csv 0: t}
 
+prim[`syns]: .syn.nested[prim`syns;ROWS;COLS]
 / Brain state (row-major order matching raze prim`br)
 brState: flip `row`col`state!
   (`int$raze {COLS # x} each `int$til ROWS;
@@ -58,11 +59,11 @@ show "Binary weights saved to: ",string weightPath
 
 / The brain's settings and the one thing it measures itself (brain_summary.csv). q/programs/godot/logs.q puts them into a
 / Godot run's summary.csv, beside what the world measured
-brainSummary: `directRewards`metaRewards`ablateMeta`noLearning`weightFile`cosReward`rewardScale`pgUpdate`pgEta`rpe`rpeRate`hebb`weightRatio`wiring`wiringPerm`hiddenReward`efference`meanSatietyCell`randomTie`twoTimescale`tauFast`tauSlow`architecture`centralRows`touch`metaEntry`satEdges`punishCalls`strategicGate`floor`decayMult`stepsPerBar`depthScaling`depthGamma`wallPunish`steer`metaWhen`catchReward`huntMemory`moveReward`credit`wallPain`relief`dogLesson!
+brainSummary: `directRewards`metaRewards`ablateMeta`noLearning`weightFile`cosReward`rewardScale`pgUpdate`pgEta`rpe`rpeRate`hebb`weightRatio`wiring`wiringPerm`hiddenReward`efference`meanSatietyCell`randomTie`twoTimescale`tauFast`tauSlow`architecture`centralRows`touch`metaEntry`satEdges`punishCalls`strategicGate`floor`decayMult`stepsPerBar`depthScaling`depthGamma`wallPunish`steer`metaWhen`catchReward`huntMemory`moveReward`credit`wallPain`relief`pullAway`lacking`pullCost`pullGain`letGo`letGoGain`dogLesson`eyes`receptors`eyeOutputs`drain`unitsLost`unitsGone!
   ((not noDirectRewards)&(not noLearning); (not noMetaRewards)&(not noLearning); ablateMeta; noLearning; `$weightFile;
   cosReward; REWARD_SCALE; pgUpdate; PG_ETA; rpe; RPE_RATE; .brain.HEBB; WEIGHT_RATIO; WIRING; `$raze string wiringPerm;
   HIDDEN_REWARD; efference; avg `float$satCells; randomTie; twoTS; TAU_FAST; TAU_SLOW; $[MODULAR; `modular; `single]; $[MODULAR; CENTRAL_ROWS; 0Ni]; MODULAR & not noTouch; $[MODULAR; META_ENTRY; `right];
-  `$"|" sv string .brain.SAT_EDGES; PUNISH_CALLS; STRAT_GATE; FLOOR; DECAY_MULT; STEPS_PER_BAR; DEPTH_ACTIVE; DEPTH_GAMMA; WALL_PUNISH; STEER; META_WHEN; CATCH_REWARD; HUNT_MEMORY; MOVE_REWARD; CREDIT; WALL_PAIN; RELIEF; DOG_LESSON)
+  `$"|" sv string .brain.SAT_EDGES; PUNISH_CALLS; STRAT_GATE; FLOOR; DECAY_MULT; STEPS_PER_BAR; DEPTH_ACTIVE; DEPTH_GAMMA; WALL_PUNISH; STEER; META_WHEN; CATCH_REWARD; HUNT_MEMORY; MOVE_REWARD; CREDIT; WALL_PAIN; RELIEF; PULL_AWAY; LACKING; PULL_COST; PULL_GAIN; LET_GO; LET_GO_GAIN; DOG_LESSON; EYES; $[EYES>0; RECEPTORS; 0Ni]; $[EYES>0; EYE_OUTPUTS; 0Ni]; DRAIN; unitsLost; unitsGone)
 saveCsv[outputDir;"brain_summary.csv";enlist brainSummary]
 
 / Phase D: each primary row's signal strength a_r (top row first) at every measurement (CONSTANT_SCALING.md §10)

@@ -76,19 +76,19 @@ The levels plan's first screen (`levels` S.1) is the same search with fuller cel
 ## 4. Stage E: bodies and eyes, in the Godot world (`godot/game/`)
 
 - [x] **E.1 Bodies** *(2026-12-26, §8.6)* (decided by the user, 2026-12-26: "the game itself has to be modified somewhat here in order to give dogs and mice some kind of width … the wall already has width, but clearly the dogs and mice need some as well"). Today both are points in the world. Mouse and dog get a radius, as settings: 1 and 3 to start, so the dog is three times as wide. The drawing follows it, so that what you see is what the cat sees. **Bodies touch** (decision 2): the cat has one too (radius 1). It catches a mouse and is bitten by a dog when the bodies meet anywhere along its move, and no body goes into a wall. So a catch stays at 2 units between centres (1 + 1), a bite goes from 2 to 4 (1 + 3), and a gap under 6 units keeps a dog out. Each body is a collision shape, a circle, as the user suggested; the tests are worked out exactly by the world itself (`walls.gd`, `geometry.gd`), not by Godot's physics engine, which runs on a clock of its own and knows no wrapped field, so that lockstep runs stay fast and repeatable. *Accept:* game tests; with all radii 0 and the old catch radius, runs are unchanged, move for move.
-- [ ] **E.2 The two eyes.** From each eye, N receptors all round look out; each finds the first surface in its way: wall, mouse or dog, with nearer things hiding farther ones. **All** mice and dogs are seen, not one the world picked. What kind it was is logged for scoring and never sent. Where the eyes sit: decision 3. *Accept:* tests on hand-made scenes: a disc at a known distance covers the expected receptors; its place shifts by 2·atan(b/2d) between the eyes; a mouse in front of a wall hides it; at most 0.3 ms a move for both eyes with 10 blocks.
-- [~] **E.3 The receptor rule: one for everything.** Candidates, compared in V.S1 and E.4:
+- [x] **E.2 The two eyes.** *(2026-12-26, `eyes.gd`; at most 0.5 ms a move for both, not 0.3)* From each eye, N receptors all round look out; each finds the first surface in its way: wall, mouse or dog, with nearer things hiding farther ones. **All** mice and dogs are seen, not one the world picked. What kind it was is logged for scoring and never sent. Where the eyes sit: decision 3. *Accept:* tests on hand-made scenes: a disc at a known distance covers the expected receptors; its place shifts by 2·atan(b/2d) between the eyes; a mouse in front of a wall hides it; at most 0.3 ms a move for both eyes with 10 blocks.
+- [x] **E.3 The receptor rule: one for everything.** *(2026-12-26: three kinds of cone, each with cells for narrow and wide things, everything in view reported; §8.10)* Candidates, compared in V.S1 and E.4:
    - (a) **filled:** 0, 1 or 2 units by how much of the receptor's angle something fills. The plainest; walls flood it.
    - (b) **edges:** a receptor speaks where its view differs from its neighbour's (a jump in distance). A wall is two edges far apart, a mouse two edges close together, a dog in between. An even view sends nothing. This is how real retinas work.
    - (c) **change:** a receptor speaks when its view changes. Added to (b) at most, since a still thing disappears.
 - [~] **E.4 Load and information, without a brain.** *(2026-12-26: done for random blocks, §8.9; the game's own runs and four walls round the field are left)* From scripted cats' runs in the worlds of the fundamental experiments, plus four walls round the field (the user's example): units per move, how often most receptors are lit, and how well direction, distance and kind can be read from the input. *Accept:* (a) carries next to nothing about the mouse inside four walls, which confirms the problem; one rule is chosen for V.B1, with the table shown to the user.
-- [ ] **E.5 The message.** `senses` carries both eyes' receptors in place of `vision` and `dogVision`. A new schema version; BRAIN_WORLD_INTERFACE.md and `.wire` follow. Tapes of the old kind still play. *Accept:* wire and tape tests.
-- [ ] **E.6 See what it sees.** The brain view shows both eyes' input and both sight brains, and the field can show the rays.
+- [~] **E.5 The message.** *(2026-12-26: built and tested, as two added fields, so the version stays 1; BRAIN_WORLD_INTERFACE.md is left)* `senses` carries both eyes' receptors in place of `vision` and `dogVision`. A new schema version; BRAIN_WORLD_INTERFACE.md and `.wire` follow. Tapes of the old kind still play. *Accept:* wire and tape tests.
+- [~] **E.6 See what it sees.** *(2026-12-26: the brain view is done; the field's rays are left)* The brain view shows both eyes' input and both sight brains, and the field can show the rays.
 
 ## 5. Stage V: the brain, and the wall
 
-- [ ] **V.B1 Left and right sight brains.** Each eye has its own sight brain, as wide as its receptors need, and its own cells in the central brain. **From §8.8:** 16 receptors and 16 outputs an eye, so the centre has 5 columns a direction (two of each eye, one of touch) and is 44 wide, and about 30 steps a move. `.mod.stack` already takes brains of different widths; what is left of **V.C3** is a width and an input length for each sense, shared with the `brain-sizes` plan. The dog's label and its input go. *Accept:* conservation across all brains; the one-eyed brain of today stays available, byte for byte, as the baseline; derived constants reported; time per move measured (20 ms at normal speed).
-- [ ] **V.B2 When does the reward brain push?** By decision 5.
+- [~] **V.B1 Left and right sight brains.** *(2026-12-26: built, with a C kernel that is bit-identical to the q rule; about 1 ms of thinking a move. Learning among walls: §8.11)* Each eye has its own sight brain, as wide as its receptors need, and its own cells in the central brain. **From §8.8:** 16 receptors and 16 outputs an eye, so the centre has 5 columns a direction (two of each eye, one of touch) and is 44 wide, and about 30 steps a move. `.mod.stack` already takes brains of different widths; what is left of **V.C3** is a width and an input length for each sense, shared with the `brain-sizes` plan. The dog's label and its input go. *Accept:* conservation across all brains; the one-eyed brain of today stays available, byte for byte, as the baseline; derived constants reported; time per move measured (20 ms at normal speed).
+- [~] **V.B2 When does the reward brain push?** By decision 5. *(Built as recommended there, (a): `--meta-when still`, after a move that went nowhere. The decision is still the user's.)*
 - [x] **V.B3** *(2026-12-26, `--dog-lesson bite`)* **Only the bite teaches about dogs** (decision 4). The lesson for each move towards a near dog goes. A bite weakens the routes of the last 20 moves, as today. *Accept:* a test that nearing a dog changes no weight and a bite does; the flag for the old rule gives the old brain, byte for byte.
 - [x] **V.W1** *(2026-12-26, §8.7; to be confirmed on fresh cats in L.2)* **The whisker's lesson** (user, 2026-12-26: when the cat gets close to a wall "it seems to just like stick to the wall and not really move off of it, or use it, or do anything with it. It gets stuck there"). Measured in §8.4: whisker energy goes *towards* the wall, as in a newborn, in 16 of 16 brains, and a painful hit leaves most of the routes that caused it stronger. First confirm that by following routes through real hits. Then compare, one at a time:
    - (a) pain counts in full in the touch brain (not scaled down by Phase D);
@@ -119,7 +119,7 @@ Marks to beat (§6 of the credit-trace plan and §8.4–8.5, 16 cats): catches p
    - **Cells for narrow and for wide things: maybe, after tests,** because "there's no categorization on the front of it … like red and blue cone cells, you're getting some indication of something, and then the brain can interpret." The tests are §8.10.
    - **The outline can't be the only sight either** (my reading): it goes silent in the middle of a wide surface. The full view did as well or better.
    - **Recommendation:** three kinds of cone, each with cells for narrow and for wide things, and every receptor reporting whatever is in front of it (rule 10).
-7. **A way to ignore input?** A rest outlet: central output cells that move nothing, so that energy can leave without a pull. **Recommendation:** only if the chosen receptor rule still leaves the cat freezing.
+7. **A way to ignore input?** A rest outlet: outputs that lead nowhere, so that energy can be seen and let go without a pull. The condition written here first, "only if the chosen receptor rule still leaves the cat freezing", is met: without it the cat pushes into a wall 97% of the time and never learns to aim among walls (§8.11). It sits in the sight brains, where colour can still be told, beside each output. The eyes go on reporting everything; what to let go is learned. **Recommendation: yes,** as the default of the two-eyed brain (now behind `--let-go on`).
 8. **Colour.** Raised again by the user, 2026-12-26: "maybe there's a kind of red, green, blue thing. And then the surfaces themselves will have some activation based on what they are … if they're the same color … it's like camouflage." Tested in §8.10, and it is what makes walls bearable. **Open: how different the usual colours are.** Clear ones (mouse reddish, dog greenish, walls bluish, each individual straying by up to 0.3 on a scale of 0 to 1) work; with overlapping ones the brain does worse (0.27 and 0.16). Clear colours come nearer to a label, which is why individuals stray. **Recommendation:** clear ones first, as settings, then closer ones and camouflage as harder worlds.
 9. **Should the touch brain forget by the clock?** (Decision 14 of the first version.) It fades whether used or not, halving in about 11 s. (a) Leave it. (b) A brain that nothing entered doesn't fade. **Recommendation:** look at it after V.W1, once touch has something worth keeping.
 
@@ -322,6 +322,46 @@ The user's two ideas, in the scenes of §8.9 (6 blocks in view). Each receptor h
 - **Outputs that move nothing** (decision 7) made no difference (0.44 and 0.27).
 - **Not tested: energy from one move to the next.** The search starts every move with an empty brain. The real one keeps what hasn't left, and at 46 units a move it may fill up. This is the first thing to look at in the real brain.
 
+### 8.11 The two-eyed cat learns (2026-12-26; cats 901–904 or 901–908, screening only, not for claims)
+
+**In the open the two eyes are better at once.** 8 cats, 8,000 moves, second half (`fe_eyes1`): 159 catches per 1,000 moves against 74 with the named view (paired difference 80 to 90), aim 0.89 against 0.87, and 0.75 to 0.81 within the first 500 moves against about 0.5.
+
+**With walls it collapsed:** 973 hits per 1,000 moves, 0.25 catches, aim 0.07. Two causes:
+
+1. *Stuck.* Only pulls into the wall were judged, and relief needs a free move, which never came. **Pull away** (`--pull-away 4`): in the move that the wall stopped, what pulled away from it is strengthened. Hits 951 to 540 (4 cats, 3,000 moves), aim still 0.
+2. *Drowned.* In the open about 4 units come out, nearly all the mouse's. With walls about 30 do, and pulling at random they add up to 8 to 10 one way. A pull that is right by chance was strengthened more (about 3.5 calls, a quarter of the time) than it was weakened (1 call), so none of it faded.
+
+**The school** (`scripts/probes/school.py`, `q/programs/lab/school.q`) separates the two: every move a fresh scene, so the cat can't be stuck. Aim in the 6th thousand scenes (first four rows) and at the end of 14,000 (last row, of the moves made):
+
+| | open | 2 walls | 6 walls |
+|---|---|---|---|
+| the lesson of before | 0.94 | 0.05 | −0.07 |
+| each pull judged by what the whole move lacked (`--lacking 1`) | 0.92 | 0.06 | −0.11 |
+| a pull has to earn its keep (`--pull-cost 0.25`) | 0.92 | 0.03 | −0.07 |
+| that, and sight can let energy go (`--let-go on`) | 0.95 | **0.47** | **0.26** |
+| both, `--reward-scale 0.5 --hebb 300` | | **0.76** | **0.70** |
+
+The best weights a search ever found give 0.82 with 6 walls (§8.10). Neither rule does anything alone.
+
+**In the game** (4 cats, 6,000 moves, second half, `fe_eyes_g1`, hebb 300, pull away 4): hits 65, catches 22, aim 0.42 and rising. The named view makes 50 catches with aim 0.82, so with walls the two-eyed cat is still well behind.
+
+**Can it relearn?** (The user, 2026-12-26: "the real test here is, can we change the conditions and can the cat relearn?") 4 cats, 4,000 moves in one world, 4,000 in another, 2,000 back; hebb 600. Catches per 1,000 moves, by the thousand (`fe_eyes_change1`, `fe_eyes_change2`, `scripts/experiments/change_report.py`):
+
+| | after the change | newborns there | back again | cats that never left |
+|---|---|---|---|---|
+| walls come | 5, 15, 19, 22 | 4, 15, 17, 20 | **52, 59** | 143, 147 |
+| ... letting go judged (`--let-go-gain 4`) | 6, 15, 20, 23 | | **92, 130** | |
+| ... `--let-go-gain 8` | 10, 22, 21, 25 | | **106, 133** | |
+| walls move | 13, 22, 22, 23 | 5, 13, 17, 22 | 23, 22 | 19, 22 |
+| ... `--let-go-gain 4` | 23, 24, 23, 24 | | 29, 21 | |
+| a dog comes (3 mice) | 10, 11, 12, 12 | 12, 19, 13, 15 | 6, 8 | 12, 10 |
+
+- **Moved walls cost it little:** it starts ahead of a newborn. Walls that come are learned at a newborn's pace.
+- **Back in the open it crept.** It aimed well but had learned to let the mouse's energy go too: 1.2 units out instead of 4, standing still in 11 to 29% of moves. Nothing said that letting go can be a mistake. Judging it by the aim made learning among walls worse (school, 0.55 to 0.27). What works: a move that comes out short with the mouse in sight weakens what was let go, **each unit by its share of what was missing**.
+- **With 3 mice, and with a dog, it does badly** (10 to 15 catches, aim 0.1 to 0.2; the named view 83 and 35). Not looked into yet.
+
+**Tried, no clear gain:** a harder wall punishment (`--wall-punish 4`), a higher pull cost or gain, Phase D off, faster decay.
+
 ## 9. Risks
 
 - **The brain can't read shapes** (§2 point 6). V.S1 comes first for that reason.
@@ -374,3 +414,7 @@ The user's two ideas, in the scenes of §8.9 (6 blocks in view). Each receptor h
 - **Stage 2 begun, and stopped at the gate.** The shape test had no walls in it. With 6 blocks in view the go no longer holds (§8.9): no receptor rule tried passes both marks. V.S2 is open again and decision 6 is rewritten with the options. Nothing of the eyes is built. New in `read_shapes.c`: walls, five more receptor rules, and the reader.
 - **The user on decision 6:** sight that reports only what moves is out (first noted here as a ban on movement, which the user corrected: extra inputs of any kind are fine as long as normal sight and touch are there); narrow and wide cells maybe, if tests bear them out; colour raised again. Tested the same day (§8.10): colour and width together, with everything in view reported, find the mouse among walls (0.82, 0.83). The dog is still not avoided. The search itself was unfair to crowded pictures and is fixed.
 - A third, movement-only eye beside the two normal ones tested: no real gain (§8.10).
+- **The eyes are built** (E.2, E.3, E.5, V.B1), after the user's go-ahead ("Okay, go for it"): two normal eyes with coloured, narrow and wide cells, two sight brains, a C kernel, a brain view for them. `--eyes 0` is the named view.
+- **Why it failed with walls, and what lets it learn** (§8.11): pull away, pulls that earn their keep, energy let go, and letting go judged. All behind flags until the user has decided 7. The set that works: `--let-go on --pull-cost 0.25 --reward-scale 0.5 --hebb 600 --pull-away 4 --let-go-gain 8`.
+- **The user, on what counts:** conditions that change and a cat that relearns. The change test now comes before any more tuning of how fast a newborn learns. Next: several mice and the dog, then speed among walls, then L.2.
+- Weights of the two-eyed brain are kept flat (nested when saved): the reward rules spent four fifths of the time unpacking them. Bug found on the way: the game's inbox (64 KB) was too small for the picture of so big a brain, and the game dropped the brain as soon as it was watched; fixed.

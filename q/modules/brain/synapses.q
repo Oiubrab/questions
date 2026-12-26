@@ -44,19 +44,25 @@ indexOf:{[r;c;inDir;outDir;nC]
   dirIndex:((inDir*8i)+outDir);
   `int$((cellIndex*64i)+dirIndex)}
 
+/ Weights come nested (rows x columns x 8 x 8) or flat, the same numbers in one vector; every rule below takes both and gives back
+/ what it was given. Flat is for big brains: unpacking a sight brain 100 columns wide took longer than the lesson itself.
+COLS: 0Ni                  / a flat brain's columns
+flat:{[syns] $[6h=type syns; syns; raze raze raze syns]}
+nested:{[syns;nR;nC] $[6h=type syns; (`int$(nR;nC;8;8))#syns; syns]}
+asWas:{[syns;new] $[6h=type syns; new; (`int$(count syns;count first syns;8i;8i))#new]}
+
 / Update only indices in tagged sparse usage; dense APIs remain available to the lab.
 applySparseReinforce:{[syns;usage;numSteps]
-  flat: raze raze raze syns;
+  flat: .syn.flat syns;
   idx: usageIndices usage;
   old: flat[idx];
   mult: `float$REINF_MULT%STEP_MULT xexp numSteps;
   noise: 0.9 + 0.2*(count idx)?1.0;
   flat:@[flat;idx;:;.syn.MAX_STRENGTH & `int$`float$old*mult*noise];
-  shape:`int$(count syns;count first syns;8i;8i);
-  shape#flat}
+  asWas[syns;flat]}
 applySparseReinforceN:{[syns;usage;numSteps;calls]
   if[calls<=0i; :syns];
-  flat: raze raze raze syns;
+  flat: .syn.flat syns;
   idx: usageIndices usage;
   old: flat[idx];
   mult: (`float$REINF_MULT%STEP_MULT xexp numSteps) xexp calls;
@@ -65,20 +71,18 @@ applySparseReinforceN:{[syns;usage;numSteps;calls]
   noise:prd each flip noiseShape#noise;
   updated: .syn.MAX_STRENGTH & `int$`float$old*mult*noise;
   flat:@[flat;idx;:;updated];
-  shape:`int$(count syns;count first syns;8i;8i);
-  shape#flat}
+  asWas[syns;flat]}
 applySparsePunish:{[syns;usage;numSteps]
-  flat: raze raze raze syns;
+  flat: .syn.flat syns;
   idx: usageIndices usage;
   old: flat[idx];
   mult: `float$PUNISH_MULT*STEP_MULT xexp numSteps;
   noise: 0.9 + 0.2*(count idx)?1.0;
   flat:@[flat;idx;:;.syn.MIN_STRENGTH | `int$`float$old*mult*noise];
-  shape:`int$(count syns;count first syns;8i;8i);
-  shape#flat}
+  asWas[syns;flat]}
 applySparsePunishN:{[syns;usage;numSteps;calls]
   if[calls<=0i; :syns];
-  flat: raze raze raze syns;
+  flat: .syn.flat syns;
   idx: usageIndices usage;
   old: flat[idx];
   mult: (`float$PUNISH_MULT*STEP_MULT xexp numSteps) xexp calls;
@@ -87,15 +91,14 @@ applySparsePunishN:{[syns;usage;numSteps;calls]
   noise:prd each flip noiseShape#noise;
   updated: .syn.MIN_STRENGTH | `int$`float$old*mult*noise;
   flat:@[flat;idx;:;updated];
-  shape:`int$(count syns;count first syns;8i;8i);
-  shape#flat}
+  asWas[syns;flat]}
 / G.3(b) bounded log-space rewards: the same update as applySparseReinforceN/PunishN, with the
 / same RNG draws, but each synapse's total log-change is multiplied by lam. So lam=0.25 makes a
 / reward a quarter as large in log space. lam=1 calls the original update (bit-identical).
 applySparseReinforceNL:{[syns;usage;numSteps;calls;lam]
   if[1f=lam; :applySparseReinforceN[syns;usage;numSteps;calls]];
   if[calls<=0i; :syns];
-  flat: raze raze raze syns;
+  flat: .syn.flat syns;
   idx: usageIndices usage;
   old: flat[idx];
   mult: (`float$REINF_MULT%STEP_MULT xexp numSteps) xexp calls;
@@ -103,12 +106,11 @@ applySparseReinforceNL:{[syns;usage;numSteps;calls;lam]
   noise:prd each flip (`int$(calls;count idx))#noise;
   updated: .syn.MAX_STRENGTH & `int$`float$old*(mult*noise) xexp lam;
   flat:@[flat;idx;:;updated];
-  shape:`int$(count syns;count first syns;8i;8i);
-  shape#flat}
+  asWas[syns;flat]}
 applySparsePunishNL:{[syns;usage;numSteps;calls;lam]
   if[1f=lam; :applySparsePunishN[syns;usage;numSteps;calls]];
   if[calls<=0i; :syns];
-  flat: raze raze raze syns;
+  flat: .syn.flat syns;
   idx: usageIndices usage;
   old: flat[idx];
   mult: (`float$PUNISH_MULT*STEP_MULT xexp numSteps) xexp calls;
@@ -116,8 +118,7 @@ applySparsePunishNL:{[syns;usage;numSteps;calls;lam]
   noise:prd each flip (`int$(calls;count idx))#noise;
   updated: .syn.MIN_STRENGTH | `int$`float$old*(mult*noise) xexp lam;
   flat:@[flat;idx;:;updated];
-  shape:`int$(count syns;count first syns;8i;8i);
-  shape#flat}
+  asWas[syns;flat]}
 / Deterministic multiplier m scaled in log space by lam (lam=1 returns m unchanged)
 scaleMult:{[m;lam] $[1f=lam; m; m xexp lam]}
 
@@ -126,10 +127,10 @@ scaleMult:{[m;lam] $[1f=lam; m; m xexp lam]}
 / (row of flat index i = i div 64*cols). They draw the same random numbers as the versions above. Rows far from
 / the output get a weaker learning signal (a_r, .scale.rowSignal), so their directed steps are scaled by a_r^gamma
 / and their undirected boosts (strategic, catch boost) by a_r^(1+gamma). Hebb is not scaled.
-rowOf:{[syns;idx] idx div 64*count first syns}
+rowOf:{[syns;idx] idx div 64*$[6h=type syns; COLS; count first syns]}
 applySparseReinforceNR:{[syns;usage;numSteps;calls;lamR]
   if[calls<=0i; :syns];
-  flat: raze raze raze syns;
+  flat: .syn.flat syns;
   idx: usageIndices usage;
   old: flat[idx];
   mult: (`float$REINF_MULT%STEP_MULT xexp numSteps) xexp calls;
@@ -137,11 +138,10 @@ applySparseReinforceNR:{[syns;usage;numSteps;calls;lamR]
   noise:prd each flip (`int$(calls;count idx))#noise;
   updated: .syn.MAX_STRENGTH & `int$`float$old*(mult*noise) xexp lamR rowOf[syns;idx];
   flat:@[flat;idx;:;updated];
-  shape:`int$(count syns;count first syns;8i;8i);
-  shape#flat}
+  asWas[syns;flat]}
 applySparsePunishNR:{[syns;usage;numSteps;calls;lamR]
   if[calls<=0i; :syns];
-  flat: raze raze raze syns;
+  flat: .syn.flat syns;
   idx: usageIndices usage;
   old: flat[idx];
   mult: (`float$PUNISH_MULT*STEP_MULT xexp numSteps) xexp calls;
@@ -149,25 +149,22 @@ applySparsePunishNR:{[syns;usage;numSteps;calls;lamR]
   noise:prd each flip (`int$(calls;count idx))#noise;
   updated: .syn.MIN_STRENGTH | `int$`float$old*(mult*noise) xexp lamR rowOf[syns;idx];
   flat:@[flat;idx;:;updated];
-  shape:`int$(count syns;count first syns;8i;8i);
-  shape#flat}
+  asWas[syns;flat]}
 / As applySparseScale and applySparseLookbackScale, with the multiplier's exponent scaled by eR[row]
 applySparseScaleR:{[syns;usage;mult;eR]
-  flat: raze raze raze syns;
+  flat: .syn.flat syns;
   idx: usageIndices usage;
   flat:@[flat;idx;:;.syn.MAX_STRENGTH & `int$`float$flat[idx]*mult xexp eR rowOf[syns;idx]];
-  shape:`int$(count syns;count first syns;8i;8i);
-  shape#flat}
+  asWas[syns;flat]}
 applySparseLookbackScaleR:{[syns;usages;mult;eR]
   allIdx:raze usageIndices each usages;
   grouped:group allIdx;
   idx:key grouped;
   nUsed:count each value grouped;
-  flat:raze raze raze syns;
+  flat: .syn.flat syns;
   scaled:.syn.MAX_STRENGTH & `int$`float$flat[idx]*mult xexp nUsed*eR rowOf[syns;idx];
   flat:@[flat;idx;:;scaled];
-  shape:`int$(count syns;count first syns;8i;8i);
-  shape#flat}
+  asWas[syns;flat]}
 
 / G.R2 policy-gradient update in log space (REINFORCE for the softmax route choice at T=1).
 / Route choice is p_s(o) = bias_o*W_s,o / sum bias*W_s for a directed state s = (cell, inDir),
@@ -181,7 +178,7 @@ applySparseLookbackScaleR:{[syns;usages;mult;eR]
 applySparsePG:{[syns;usage;bias;eta;delta]
   idx: usageIndices usage;
   if[(0=count idx)|0f=delta; :syns];
-  flat: raze raze raze syns;
+  flat: .syn.flat syns;
   st: distinct idx div 8i;                      / used directed states
   rowsIdx: (8i*st) +\: til 8i;                  / states x 8 flat indices
   W: `float$flat rowsIdx;
@@ -191,25 +188,22 @@ applySparsePG:{[syns;usage;bias;eta;delta]
   dth: eta*delta*used - p*sum each used;
   new: .syn.MIN_STRENGTH | .syn.MAX_STRENGTH & `int$W*exp dth;
   flat: @[flat; raze rowsIdx; :; raze new];
-  shape:`int$(count syns;count first syns;8i;8i);
-  shape#flat}
+  asWas[syns;flat]}
 
 applySparseScale:{[syns;usage;mult]
-  flat: raze raze raze syns;
+  flat: .syn.flat syns;
   idx: usageIndices usage;
   flat:@[flat;idx;:;.syn.MAX_STRENGTH & `int$`float$flat[idx]*mult];
-  shape:`int$(count syns;count first syns;8i;8i);
-  shape#flat}
+  asWas[syns;flat]}
 applySparseLookbackScale:{[syns;usages;mult]
   allIdx:raze usageIndices each usages;
   grouped:group allIdx;
   idx:key grouped;
   nUsed:count each value grouped;
-  flat:raze raze raze syns;
+  flat: .syn.flat syns;
   scaled:.syn.MAX_STRENGTH & `int$`float$flat[idx]*mult xexp nUsed;
   flat:@[flat;idx;:;scaled];
-  shape:`int$(count syns;count first syns;8i;8i);
-  shape#flat}
+  asWas[syns;flat]}
 
 / Initialize 5D synapse history buffer (histSize x nR x nC x 8 x 8 boolean)
 initHist:{[histSize;nR;nC]
@@ -249,11 +243,10 @@ decayCell:{[sc]
 
 / Apply decay to entire synapse array: each weight times lo + span*U(0,1), floored
 applyDecayBy:{[syns;lo;span]
-  flat: raze raze raze syns;
+  flat: .syn.flat syns;
   noise: lo + span*(count flat)?1.0;
   updated: MIN_STRENGTH | `int$`float$flat*noise;
-  shape: `int$(count syns;count first syns;8i;8i);
-  shape#updated}
+  asWas[syns;updated]}
 applyDecay:{[syns] applyDecayBy[syns;DECAY_LO;DECAY_SPAN]}
 
 / G.R5 two-timescale weights (REVIVAL_PLAN.md; Benna & Fusi 2016). M is the slow memory in log-weights,
@@ -267,8 +260,7 @@ relaxDecay:{[syns;M;tauF]
   d: 1f-(1f-u)*80f%tauF;
   target: exp M;
   updated: MIN_STRENGTH | MAX_STRENGTH & `int$target+(flat-target)*d;
-  shape: `int$(count syns;count first syns;8i;8i);
-  shape#updated}
+  asWas[syns;updated]}
 / consolidate: M moves 1/tauS of the way towards ln W (one decay period)
 consolidate:{[syns;M;tauS] M+((log `float$raze raze raze syns)-M)%tauS}
 
@@ -292,7 +284,7 @@ punishCell:{[mult;sc;uc]
 / Mirrors apply_adaptive_reinforcement in synapses_module.f90
 applyReinforce:{[syns;su;numSteps]
   mult: `float$REINF_MULT % STEP_MULT xexp numSteps;
-  flat: raze raze raze syns;
+  flat: .syn.flat syns;
   used: raze raze raze su;
   noise: 0.9 + 0.2*(count flat)?1.0;
   updated: MAX_STRENGTH & `int$`float$flat*mult*noise;
@@ -304,7 +296,7 @@ applyReinforce:{[syns;su;numSteps]
 / Mirrors apply_adaptive_punishment in synapses_module.f90
 applyPunish:{[syns;su;numSteps]
   mult: `float$PUNISH_MULT * STEP_MULT xexp numSteps;
-  flat: raze raze raze syns;
+  flat: .syn.flat syns;
   used: raze raze raze su;
   noise: 0.9 + 0.2*(count flat)?1.0;
   updated: MIN_STRENGTH | `int$`float$flat*mult*noise;

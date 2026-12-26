@@ -8,6 +8,7 @@ extends RefCounted
 const Geo := preload("res://game/geometry.gd")
 const MouseGait := preload("res://game/mouse_gait.gd")
 const Walls := preload("res://game/walls.gd")
+const Eyes := preload("res://game/eyes.gd")
 
 const TOO_SHORT := 0.001      # a move or a distance below this has no direction
 
@@ -25,6 +26,7 @@ class Animal:
 	var mood := "wanders"     # a dog's: wanders | chases | rests
 	var rest := 0             # ticks a dog still rests
 	var size := 0.0           # its body: a circle of this radius
+	var colour: Array = []    # how strongly it sends back red, green and blue
 
 
 # Settings (defaults and meanings in settings.gd)
@@ -94,6 +96,15 @@ var catches := 0
 var bites := 0
 var dist_before: float    # the distance to the mouse before anything moved this tick
 var visible := true       # the mouse can be seen
+var eye: Eyes = null      # the eyes' receptors; null when the world names what is seen instead (--eyes 0)
+var n_eyes := 0
+var eye_apart: float
+var seen: Array = [[], []]     # what the left and the right eye report (one eye: the left)
+var eyes_at: Array[Vector2] = []    # where they are, from the cat
+var facing := 0.0         # the way the cat last moved: its eyes are either side of that
+var colours := {}         # each kind's usual colour, and how far one of its kind may be from it
+var _paint := RandomNumberGenerator.new()      # a stream of its own, so that colours change nobody's luck
+var wall_colours: Array = []
 var vision := -1          # the slice it is seen in; -1 when it can't be
 var since_seen := 0       # ticks
 var seen_at := Vector2.ZERO    # where it was last seen (for the screen; the brain is never told)
@@ -139,6 +150,17 @@ func _init(cfg: Dictionary) -> void:
 	spawn_clear = cfg["spawn-clear"]
 	satiety_decay = exp(-1.0 / (cfg["satiety-tau-s"] * tick_rate))
 	slices = cfg["vision-slices"]
+	n_eyes = cfg["eyes"]
+	if n_eyes > 0:
+		eye = Eyes.new(cfg["eye-receptors"], cfg["eye-narrow-deg"], field)
+	eye_apart = cfg["eye-apart"]
+	for kind: String in ["mouse", "dog", "wall"]:
+		var usual: Array[float] = []
+		for x: String in str(cfg[kind + "-colour"]).split(","):
+			usual.append(x.to_float())
+		colours[kind] = usual
+	colours["vary"] = cfg["colour-vary"]
+	_paint.seed = hash([cfg["seed"], "colours"])
 	see_through = cfg["see-through"]
 	whisker = cfg["whisker"]
 	var blink := parse_blink(cfg["blink"])
@@ -173,6 +195,7 @@ func _init(cfg: Dictionary) -> void:
 		walls = Walls.new(field, Walls.layout(cfg["world"], field))
 	mice.append(Animal.new())
 	mice[0].size = mouse_size
+	mice[0].colour = _coloured("mouse", _paint)
 	mouse_x = field / 2.0
 	mouse_y = field / 2.0
 	if _in_wall(mouse_x, mouse_y, mouse_size):
@@ -271,6 +294,59 @@ func advance() -> void:
 		dog_vision = -1
 	if not walls.rects.is_empty():
 		touch = walls.whiskers(cat_x, cat_y, whisker)
+	if eye != null:
+		_look()
+
+
+## What both eyes see: every mouse, every dog and every wall, as far as half the field each way. A mouse in the hidden part of
+## its cycle can't be seen, and neither can a wall you can see through.
+func _look() -> void:
+	var half := eye_apart / 2 if n_eyes == 2 else 0.0
+	eyes_at.clear()
+	var hidden := blink_off > 0 and (tick - 1) % (blink_on + blink_off) >= blink_on
+	var bodies: Array = []
+	for a: Animal in (dogs if hidden else mice + dogs):
+		bodies.append([Geo.delta(cat_x, a.x, field), Geo.delta(cat_y, a.y, field), a.size, a.colour])
+	var stones: Array = []
+	if not see_through:
+		var far := field / 2
+		if wall_colours.size() != walls.rects.size():
+			_colour_walls()
+		for i in walls.rects.size():
+			var r := walls.rects[i]
+			for ox: float in [-field, 0.0, field]:
+				if r[2] + ox - cat_x < -far or r[0] + ox - cat_x > far:
+					continue
+				for oy: float in [-field, 0.0, field]:
+					if r[3] + oy - cat_y >= -far and r[1] + oy - cat_y <= far:
+						stones.append([r[0] + ox - cat_x, r[1] + oy - cat_y, r[2] + ox - cat_x, r[3] + oy - cat_y, wall_colours[i]])
+	for i in 2:
+		if i >= n_eyes:
+			seen[i] = []
+			continue
+		# the left eye is to the left of the way it goes (y points down); neither gets into a wall
+		var side := -half if i == 0 else half
+		var ex := -sin(facing) * side
+		var ey := cos(facing) * side
+		if side != 0.0:
+			var free := walls.reach(cat_x, cat_y, ex, ey)
+			ex *= free
+			ey *= free
+		eyes_at.append(Vector2(ex, ey))
+		seen[i] = eye.look(bodies, stones, eyes * eye.receptors / 8, ex, ey)
+
+
+## One of a kind has its kind's colour, a little different.
+func _coloured(kind: String, from: RandomNumberGenerator) -> Array:
+	return colours[kind].map(func(x: float) -> float: return clampf(x + colours["vary"] * (2.0 * from.randf() - 1.0), 0.0, 1.0))
+
+
+## The blocks of a layout keep their colours for as long as it stands, whatever else is born meanwhile.
+func _colour_walls() -> void:
+	var r := RandomNumberGenerator.new()
+	r.seed = hash([_seed, "walls"])
+	wall_colours = walls.rects.map(func(_r: Variant) -> Array: return _coloured("wall", r))
+
 
 
 ## The conditions change. Nobody tells the cat: it finds other walls, other mice or dogs, and lives on where it was (unless a
@@ -289,18 +365,19 @@ func _so_many(n_mice: int, n_dogs: int) -> void:
 	while mice.size() > n_mice:
 		mice.pop_back()
 	while mice.size() < n_mice:
-		mice.append(_animal(_anywhere(mouse_size), mouse_size))
+		mice.append(_animal(_anywhere(mouse_size), mouse_size, "mouse"))
 	while dogs.size() > n_dogs:
 		dogs.pop_back()
 	while dogs.size() < n_dogs:
-		dogs.append(_animal(_ring(cat_x, cat_y, dog_size), dog_size))
+		dogs.append(_animal(_ring(cat_x, cat_y, dog_size), dog_size, "dog"))
 	target = mini(target, mice.size() - 1)
 	dog_target = clampi(dog_target, 0, maxi(0, dogs.size() - 1))
 
 
-func _animal(at: PackedFloat64Array, size: float) -> Animal:
+func _animal(at: PackedFloat64Array, size: float, kind: String) -> Animal:
 	var a := Animal.new()
 	a.size = size
+	a.colour = _coloured(kind, _paint)
 	_put(a, at)
 	if _organic:
 		a.gait = MouseGait.new(_cfg, rng)
@@ -415,8 +492,9 @@ func _nearest(animals: Array[Animal]) -> int:
 
 ## The senses message (BRAIN_WORLD_INTERFACE.md §2). It never holds a position.
 func senses() -> Dictionary:
-	return {"t": "senses", "v": 1, "tick": tick, "vision": vision if vision < 0 else (vision + eyes * slices / 8) % slices,
-		"dogVision": dog_vision, "visible": visible, "whiskers": touch, "blocked": blocked_dir,
+	# with eyes of its own the cat isn't told what is where
+	return {"t": "senses", "v": 1, "tick": tick, "vision": -1 if vision < 0 or eye != null else (vision + eyes * slices / 8) % slices,
+		"dogVision": dog_vision if eye == null else -1, "left": seen[0], "right": seen[1], "visible": visible, "whiskers": touch, "blocked": blocked_dir,
 		"satiety": satiety, "goal": goal, "dist": dist_before}
 
 
@@ -429,6 +507,8 @@ func senses() -> Dictionary:
 func apply(dir: float, count: int, own_legs := true) -> Dictionary:
 	if own_legs:
 		dir = fposmod(dir + legs, 8.0)
+	if count > 0:
+		facing = dir * TAU / 8
 	var near_dir := posmod(roundi(dir), 8)     # the whisker that feels a wall this way
 	var dx: float
 	var dy: float
@@ -477,6 +557,7 @@ func apply(dir: float, count: int, own_legs := true) -> Dictionary:
 		catches += 1
 		satiety += 1.0
 		_put(mice[target], _ring(cat_x, cat_y, mouse_size))
+		mice[target].colour = _coloured("mouse", _paint)
 		if gait != null:
 			gait.born(rng)
 	for d in near:

@@ -14,7 +14,7 @@ same:{[a;b;f] (0<count read a,"/",f)&read[a,"/",f]~read b,"/",f}
 / start a brain in the background, play a tape to it, wait for both; returns (brain's exit status; client's)
 play:{[out;brainFlags;clientFlags]
   system "mkdir -p ",dir,out;
-  system "(env q q/programs/cat_mouse.q --external-world --port ",(string PORT)," ",brainFlags," --output-dir ",dir,out," < /dev/null > ",dir,out,"/brain.out 2>&1; echo $? > ",dir,out,"/brain.status) &";
+  system "(env q q/programs/cat_mouse.q --external-world --eyes 0 --port ",(string PORT)," ",brainFlags," --output-dir ",dir,out," < /dev/null > ",dir,out,"/brain.out 2>&1; echo $? > ",dir,out,"/brain.status) &";
   c: "I"$last system "env q q/programs/godot/tape_client.q --port ",(string PORT)," ",clientFlags," < /dev/null > ",dir,out,"/client.out 2>&1; echo $?";
   n: 0; while[(0=count read out,"/brain.status")&n<200; system "sleep 0.05"; n+:1];
   ("I"$first read0 hsym `$dir,out,"/brain.status";c)}
@@ -24,7 +24,7 @@ run "--seed 5 --senses-from ",.t.ROOMS," --output-dir ",dir,"replay";
 .t.eq["a whole run over the socket: both sides end cleanly";play["sock";"--seed 5 --record-senses ",dir,"b.tape";"--tape ",.t.ROOMS," --moves ",dir,"sock/client.moves"];0 0i];
 .t.ok["over the socket and from the tape: weights and brain log are the same bytes";all same["replay";"sock"] each ("weights_seed5.bin";"weights_seed5.bin#";"brain_log.csv";"depth_log.csv")];
 .t.eq["another, in today's world";play["today";"--seed 7 --record-senses ",dir,"b.tape";"--tape ",.t.WALLS];0 0i];
-.t.eq["a tape recorded over the socket holds the same messages";1_read0 hsym `$dir,"b.tape";1_read0 hsym `$.t.WALLS];
+.t.eq["a tape recorded over the socket holds the same messages (and says that there are no eyes)";{ssr[x;",\"left\":[[]],\"right\":[[]]";""]} each 1_read0 hsym `$dir,"b.tape";1_read0 hsym `$.t.WALLS];
 
 / the move's direction is in angle order (0 E .. 7 NE; with the default wiring, the output slot itself): a world in
 / another process has only the schema to go by. Until 2026-12-24 q sent its internal numbering, and only q understood it
