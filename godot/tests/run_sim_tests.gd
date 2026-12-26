@@ -199,7 +199,7 @@ func brain_limit() -> void:
 
 ## The brain view (plan G4.1, G4.3): the brain sends its state only while asked, and what is drawn is what it sent.
 func watching_the_brain() -> void:
-	var s := start("watched", {})
+	var s := start("watched", {"eyes": 2})
 	await until(s, at(30))
 	ok("not watched: no state is sent", s.view()["states"].is_empty())
 	s.post("watch", true)
@@ -210,7 +210,9 @@ func watching_the_brain() -> void:
 	view.size = Vector2(900, 834)
 	view.v = v
 	view._build(v["brain"])
-	ok("the menu has every brain, and all of them together", view.menu.item_count == 5 and view.mods.size() == 4)
+	ok("the menu has every brain, and all of them together", view.menu.item_count == 6 and view.mods.size() == 5)
+	var centre: Dictionary = view.mods[3]
+	ok("both eyes, touch, the brain they enter, and the reward brain", view.mods.map(func(m: Dictionary) -> String: return m["key"]) == ["left", "right", "touch", "central", "reward"])
 	for b: Dictionary in v["states"]:
 		var before: Array = view.mods.map(func(m: Dictionary) -> float: return _total(m["heat"]))
 		view._absorb(b)
@@ -227,7 +229,7 @@ func watching_the_brain() -> void:
 			ok("bar %d: the energy drawn in the brains is the energy sent (%f, %f)" % [b["bar"], drawn, sent], false)
 	ok("the energy drawn in the brains is the energy sent, bar by bar", true)
 	var newest: Dictionary = v["states"].back()
-	ok("every output whose energy made the move is lit", newest["made"].all(func(i: float) -> bool: return view.mods[2]["out_now"][int(i)] > 0.0))
+	ok("every output whose energy made the move is lit", newest["made"].all(func(i: float) -> bool: return centre["out_now"][int(i)] > 0.0))
 	# what it has learned (G5.1): the map on screen, and one cell's synapses on a click
 	view.look.connect(func(part: int, cell: int) -> void: s.post("look", [part, cell]))
 	view._learn(v["routes"])
@@ -236,19 +238,19 @@ func watching_the_brain() -> void:
 		for i in m["rows"] * m["cols"]:
 			fair = fair and absf(_total(view.learned_shares(m, i)) - 1.0) < 1e-3
 	ok("every cell's learned shares add up to all of its energy", fair)
-	var mid: int = (int(view.mods[2]["rows"]) - 1) * int(view.mods[2]["cols"]) + 5
-	view._choose(0, view._sent(view.mods[2], mid))       # central brain, bottom row, column 6
+	var mid: int = (int(centre["rows"]) - 1) * int(centre["cols"]) + 5
+	view._choose(0, view._sent(centre, mid))       # central brain, bottom row, column 6
 	await until(s, func(now: Dictionary) -> bool: return int(now["routes"]["part"]) == 0)
 	var r: Dictionary = s.view()["routes"]
 	view._learn(r)
 	var sums := PackedFloat32Array([0, 0, 0, 0, 0, 0, 0, 0])
 	for i in 64:
 		sums[i % 8] += r["synapses"][i] * BrainView.BIAS[i % 8]
-	var shares := view.learned_shares(view.mods[2], mid)
+	var shares := view.learned_shares(centre, mid)
 	var worst := 0.0
 	for d in 8:      # a cell in the middle of the bottom row: every way leads somewhere
 		worst = maxf(worst, absf(sums[d] / _total(sums) - shares[d]))
-	ok("the synapses of the cell clicked add up to its routes on the map (%f)" % worst, int(r["cell"]) == view._sent(view.mods[2], mid) and r["synapses"].size() == 64 and worst < 1e-3)
+	ok("the synapses of the cell clicked add up to its routes on the map (%f)" % worst, int(r["cell"]) == view._sent(centre, mid) and r["synapses"].size() == 64 and worst < 1e-3)
 	s.post("watch", false)
 	await create_timer(0.3).timeout
 	var last := int(s.view()["states"].back()["bar"])

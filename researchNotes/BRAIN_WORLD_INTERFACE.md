@@ -62,6 +62,8 @@ JSON over WebSocket (D2). q serves; Godot connects. Every message has `t` (type)
 - `goal`: +1 chase, −1 flee (re-learning worlds; +1 otherwise).
 - `dist`: the true distance to the mouse now (today's `prevDist`; the brain's adaptive threshold starts from the first one).
 
+**With whole eyes** (`--eyes 1` or `2`; vision plan, 2026-12-26; off by default) `senses` also carries `left` and `right`: what each cell of each eye reports, 0 to 2 units, 6 cells a receptor in angle order (red, green and blue cone for a thing that looks narrow, then the same three for a wide one). `vision` and `dogVision` are then −1: the world names nothing. Without eyes both are empty lists, which is also what a message without them means, so older tapes play as they did. The brain's `hello` adds, in `grid`, `eyes` and `senses`: for each sense brain its rows, columns, first row in the stack, inputs, the columns above its outputs (`outs`) and the central columns they enter by (`entry`; outputs beyond those lead nowhere, `--let-go`). In `state`, both eyes' cells travel in one list, and so do their outputs.
+
 **World → brain, the moment each happens** (events; changed in G1.1 from fields of the next `senses`, see §3):
 
 ```json

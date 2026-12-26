@@ -56,11 +56,13 @@ initBrain:{[nR;nC]
   nrs: r+`int$.dirs.dr;
   ncs: c+`int$.dirs.dc;
   inBrain8: (nrs>=0i)&(nrs<`int$nR)&(ncs>=0i)&(ncs<`int$nC);
-  inOut8:   (r=`int$nR-1i) & (nrs=`int$nR) & ((ncs-`int$outOff)>=0i) & ((ncs-`int$outOff)<`int$outLen);
+  / the output below each target column: outOff on, or, when outOff lists the columns with an output, its place in the list
+  slots:    $[0>type outOff; ncs-`int$outOff; -1i^((`int$outOff)!`int$til count outOff) ncs];
+  inOut8:   (r=`int$nR-1i) & (nrs=`int$nR) & (slots>=0i) & (slots<`int$outLen);
   / Clamp indices for safe reads (guarded by inBrain8/inOut8 so clamped values are never used)
   safeR:      0i|(`int$nR-1i)&nrs;
   safeC:      0i|(`int$nC-1i)&ncs;
-  safeOutIdx: 0i|(`int$outLen-1i)&ncs-`int$outOff;
+  safeOutIdx: 0i|(`int$outLen-1i)&slots;
   / Saturation flags: 1b where target is already at HIGH (2i)
   brSat:  inBrain8 & 2i={[b;r;c] b[r;c]}[br]'[safeR;safeC];
   outSat: inOut8   & 2i=out[safeOutIdx];
@@ -82,14 +84,15 @@ initBrain:{[nR;nC]
   moved:0b;
   tOrig:0i;
   inBrain:(nr>=0i)&(nr<`int$nR)&(nc>=0i)&(nc<`int$nC);
-  inOut:  (r=`int$nR-1i)&(nr=`int$nR)&((nc-`int$outOff)>=0i)&((nc-`int$outOff)<`int$outLen);
+  slot:   slots chosen;
+  inOut:  inOut8 chosen;
 
   if[inBrain&(br[nr;nc]<2i);
     tOrig:br[nr;nc];
     br:.[br;(nr;nc);:;1i+br[nr;nc]];
     moved:1b];
-  if[(not moved)&inOut&(out[nc-`int$outOff]<2i);
-    out:.[out;enlist nc-`int$outOff;:;1i+out[nc-`int$outOff]];
+  if[(not moved)&inOut&(out[slot]<2i);
+    out:.[out;enlist slot;:;1i+out[slot]];
     moved:1b];
 
   if[not moved; :acc];

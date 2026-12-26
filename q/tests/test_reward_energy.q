@@ -35,14 +35,14 @@ moves: {[b] m: brainBar[b;blank]; (m`dist;sum metaBr`out;sum raze metaBr`br)} ea
 / ---- a wall hurts ---- (with the whole bar sharing the lesson; which routes it reaches by default: test_trace.q)
 flat:{raze raze raze x}; used: prim`su;
 b0: 500i; w0: flat prim`syns; s0: prim`syns;
-judge:{[c;bl] system "S 9"; prim[`syns]: s0; recVisible:: HISTORY_SIZE#1b; brainOnJudged `t`v`bar`cos`dot`dist`dogCos`dogDist`blocked!(`judged;1i;b0;c;c;20f;0n;0n;bl); r: flat prim`syns; prim[`syns]: s0; (r;w0)}
+judge:{[c;bl] system "S 9"; prim[`syns]: s0; recVisible:: HISTORY_SIZE#1b; brainOnJudged `t`v`bar`cos`dot`dist`dogCos`dogDist`blocked`sin`wall!(`judged;1i;b0;c;c;20f;0n;0n;bl;0n;0n); r: flat prim`syns; prim[`syns]: s0; (r;w0)}
 up:{sum x[0]>x 1}; down:{sum x[0]<x 1};
 .t.ok["a free move straight at the mouse is rewarded";(0<up judge[1f;0b])&0=down judge[1f;0b]];
 .t.ok["the same move stopped by a wall is punished, not rewarded";(0=up judge[1f;1b])&0<down judge[1f;1b]];
 .t.eq["as much as a wrong move";first judge[1f;1b];first judge[-1f;0b]];
 .t.ok["also with nothing in sight, where a free move teaches nothing";
-  (0<down {recVisible:: HISTORY_SIZE#0b; prim[`syns]: s0; brainOnJudged `t`v`bar`cos`dot`dist`dogCos`dogDist`blocked!(`judged;1i;b0;1f;1f;20f;0n;0n;x); r: flat prim`syns; prim[`syns]: s0; (r;w0)} 1b)
-  &w0~first {recVisible:: HISTORY_SIZE#0b; prim[`syns]: s0; brainOnJudged `t`v`bar`cos`dot`dist`dogCos`dogDist`blocked!(`judged;1i;b0;1f;1f;20f;0n;0n;x); r: flat prim`syns; prim[`syns]: s0; (r;w0)} 0b];
+  (0<down {recVisible:: HISTORY_SIZE#0b; prim[`syns]: s0; brainOnJudged `t`v`bar`cos`dot`dist`dogCos`dogDist`blocked`sin`wall!(`judged;1i;b0;1f;1f;20f;0n;0n;x;0n;0n); r: flat prim`syns; prim[`syns]: s0; (r;w0)} 1b)
+  &w0~first {recVisible:: HISTORY_SIZE#0b; prim[`syns]: s0; brainOnJudged `t`v`bar`cos`dot`dist`dogCos`dogDist`blocked`sin`wall!(`judged;1i;b0;1f;1f;20f;0n;0n;x;0n;0n); r: flat prim`syns; prim[`syns]: s0; (r;w0)} 0b];
 WALL_PUNISH: 0i;
 .t.ok["--wall-punish 0: walls cost nothing";0=down judge[1f;1b]];
 .t.done[];

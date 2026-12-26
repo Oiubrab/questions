@@ -7,10 +7,16 @@
 
 \d .trace
 
+GONE: 8                  / the slot of energy that a sense let go (an output beyond those that enter the last brain)
+
 / A brain's shape. nC: the stack's width; blocks: (first row; rows) of each brain, the one that moves the cat last;
-/ off: its first output column; per: output cells a slot; entry: for each sense its columns in the last brain's top row, a
+/ outs: the columns above each brain's outputs, or for all of them the first column (8 outputs; 8 x per in the last); per: output cells a slot; entry: for each sense its columns in the last brain's top row, a
 / slot each; label: the way in it is given there (1-8)
-shape:{[nC;blocks;off;per;entry;label] `nC`blocks`off`per`entry`label!(`long$nC;`long$blocks;`long$off;`long$per;`long$entry;`long$label)}
+shape:{[nC;blocks;outs;per;entry;label]
+  if[0>type outs; outs: outs+til each ((-1+count blocks)#8),8*per];
+  slot: {[nC;cs] @[nC#-1;cs;:;til count cs]}[nC] each `long$outs;     / for each brain and column of the stack, the output below it
+  slot: (-1_slot),enlist ?[0>last slot;-1;(last slot) div per];
+  `nC`blocks`slot`entry`label!(`long$nC;`long$blocks;slot;`long$entry;`long$label)}
 
 / Where each route in idx leads: the state (8 x cell + way in) its energy is in next, -1-k when it leaves by slot k, null
 / when nowhere
@@ -20,12 +26,13 @@ leads:{[g;idx]
   tr: r+.dirs.dr out; tc: c+.dirs.dc out;
   k: b[;0] bin r;                                      / which brain
   bottom: tr>=sum each b k; inside: (tr>=b[k;0])&(not bottom)&(tc>=0)&tc<nC;
-  s: tc-g`off; n: 8;
   final: k=-1+count b;
-  slot: ?[final;s div g`per;s]; ok: bottom&(s>=0)&slot<n;
+  slot: -1^(g`slot) ./: flip (k;tc); ok: bottom&slot>=0;
   goes: ?[inside;(8*(nC*tr)+tc)+7-out;0N];
   goes: ?[ok&final;-1-slot;goes];
-  up: where ok&not final;                              / a sense's output goes on into the last brain's top row
+  goes: ?[ok&(not final)&slot>=0^(count each g`entry) k;-1-GONE;goes];      / let go: an output that enters nowhere
+
+  up: where ok&(not final)&slot<0^(count each g`entry) k;                              / a sense's output goes on into the last brain's top row
   if[count up; goes[up]: (8*(nC*last0)+(g`entry) ./: flip (k up;slot up))+-1+(g`label) k up];
   `long$goes}
 

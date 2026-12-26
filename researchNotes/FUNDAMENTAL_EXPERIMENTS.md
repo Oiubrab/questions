@@ -153,3 +153,7 @@ With a dog the cat can hunt only mice in low-numbered directions. Directions dif
 A shorter form of both experiments, new default against the old brain, seeds 65–80 (`CREDIT_TRACE_PLAN.md` §6). §5 is from the brain before the 1-to-1 wiring, so compare with the "old" column here. Catches per 1,000 bars, old and new: open field 75 and 77, 6 walls 37 and 47, 6 walls + 3 mice 71 and 79, the same + a dog 18 and 39. After walls or a dog come, the new cat does as well as one raised in that world. **Its habits hardly change there beyond ordinary drift: it copes, but it doesn't find a new strategy.**
 
 **A stricter measure of "did it change its strategy?":** compare its habits just after the change with those late in the *new* world, against a cat raised there at the same age. Habits before and after the change also differ because the cat senses new things, even when it has learned nothing.
+
+## 7. Bodies, the wall's lesson, and two eyes (2026-12-26)
+
+The same shorter form on 8 cats (seeds 809–816), in a world where mouse and dog have width ([vision plan](../plans/completed/VISION_PLAN.md) §8.12). Catches per 1,000 moves, for the brain of §6, today's default and the one with two whole eyes: open field 74, 75 and 147; 6 walls 47, 52 and 21; + 3 mice 77, 84 and 16; + a dog 38, 41 and 18. Hits with 6 walls: 232, 60 and 87. When walls or a dog come, today's default starts ahead of a newborn, and loses nothing once they are gone.

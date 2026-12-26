@@ -1,0 +1,76 @@
+/* One bar of thinking, in C: every step of every brain of the primary side (vision plan V.B1).
+   The rule is .brain.stepNeuron (q/modules/brain/brain.q) and the order of the brains is brainThink's (brain_side.q); q's version
+   stays the reference, and q/tests/test_kernel.q checks that both give the same brain, bit for bit, from the same random
+   numbers. It is here because two whole eyes send some 45 units a move where one named mouse sent one, and q needs about 30 us
+   for each cell it looks at. Built by .kernel.start (q/modules/brain/kernel.q) when it is missing or older than this file. */
+#include <string.h>
+typedef struct k0 { signed char m, a, t; char u; int r; union { unsigned char g; int i; long long j; double f; char *s; struct k0 *k; struct { long long n; unsigned char G0[1]; }; }; } *K;
+extern K ktn(int, long long), knk(int, ...), krr(const char *), ki(int); extern void r0(K);
+#define I(x) ((int *)(x)->G0)
+#define J(x) ((long long *)(x)->G0)
+#define F(x) ((double *)(x)->G0)
+#define L(x) ((K *)(x)->G0)
+static const int DR[8] = {-1, -1, -1, 0, 0, 1, 1, 1}, DC[8] = {-1, 0, 1, -1, 1, -1, 0, 1};
+static K copy(K x) { K y = ktn(x->t, x->n); memcpy(y->G0, x->G0, 4 * x->n); return y; }
+
+/* p: stack width, steps, hebb (0: no learning), highest weight, keep every step (0/1); bias: the 8 directions' bias
+   b: for each brain its first row, rows, columns, and the label its units get in the last one (the central brain)
+   o: for each brain, for each column of the stack, the output below it (-1: none)
+   e: for each brain, for each output, the central brain's column it enters by (-1: none, the unit is let go)
+   w: weights, flat; s: (energy; first and second way in), flat; u: random numbers from 0 to 1, enough of them */
+K think(K p, K bias, K b, K o, K e, K w, K s, K u) {
+	const int nC = J(p)[0], steps = J(p)[1], hebb = J(p)[2], top = J(p)[3], keep = J(p)[4], nb = b->n / 4;
+	if (p->t != 7 || p->n != 5 || w->t != 6 || o->t != 6 || e->t != 6 || b->t != 7 || u->t != 9 || L(s)[0]->t != 6 || bias->n != 8) return krr("think: types");
+	const long long cells = L(s)[0]->n; long long at = 0;
+	if (w->n != 64 * cells || o->n != nb * nC || e->n != nb * nC) return krr("think: sizes");
+	K kw = copy(w), kb = copy(L(s)[0]), k0 = copy(L(s)[1]), k1 = copy(L(s)[2]), sum = ktn(6, nC), used = ktn(4, 64 * cells), frames = ktn(0, 0), out = ktn(6, nb * nC);
+	int *W = I(kw), *E = I(kb), *i0 = I(k0), *i1 = I(k1), *O = I(out), lost = 0, gone = 0, act[cells], short_of = 0;
+	if (keep) { r0(frames); frames = ktn(0, steps); }
+	memset(I(sum), 0, 4 * nC); memset(used->G0, 0, 64 * cells);
+	for (int t = 0; t < steps && !short_of; t++) {
+		memset(O, 0, 4 * nb * nC);
+		for (int k = 0; k < nb && !short_of; k++) {
+			const int first = J(b)[4 * k], rows = J(b)[4 * k + 1], cols = J(b)[4 * k + 2], *slot = I(o) + k * nC; int n = 0, *left = O + k * nC;
+			if (k == nb - 1)        /* what left the senses in this step enters the central brain first */
+				for (int j = 0; j < k; j++) for (int q = 0; q < nC; q++) for (int c = O[j * nC + q]; c > 0; c--) {
+					const int in = I(e)[j * nC + q], to = first * nC + in;
+					if (in < 0) { gone++; continue; }      /* an output that leads nowhere: seen, and let go */
+					if (E[to] >= 2) { lost++; continue; }
+					if (E[to]++ == 0) i0[to] = J(b)[4 * j + 3]; else i1[to] = J(b)[4 * j + 3];
+				}
+			for (int r = first; r < first + rows; r++) for (int c = 0; c < cols; c++) if (E[r * nC + c] > 0) act[n++] = r * nC + c;
+			for (int a = 0; a < n; a++) {
+				const int at_ = act[a], r = at_ / nC, c = at_ % nC, v = E[at_], d1 = i0[at_], d2 = i1[at_], two = v == 2 && d2 > 0;
+				if (v == 0 || d1 == 0) continue;
+				const int A = 64 * at_ + 8 * (d1 - 1), B = 64 * at_ + 8 * (d2 - 1); double wb[8], total = 0, run = 0;
+				for (int d = 0; d < 8; d++) {
+					const int nr = r + DR[d], nc = c + DC[d]; int free = 0;
+					if (nc >= 0 && nc < cols) {
+						if (nr >= first && nr < first + rows) free = E[nr * nC + nc] != 2;
+						else if (nr == first + rows && slot[nc] >= 0) free = left[slot[nc]] != 2;
+					}
+					wb[d] = free ? (two ? (double)(W[A + d] + W[B + d]) / 2 : (double)W[A + d]) * F(bias)[d] : 0; total += wb[d];
+				}
+				if (total <= 0) continue;
+				if (at >= u->n) { short_of = 1; break; }
+				const double pick = total * F(u)[at++]; int d = 0;
+				for (; d < 7; d++) { run += wb[d]; if (run >= pick) break; }
+				while (d > 0 && wb[d] == 0) d--;
+				const int nr = r + DR[d], nc = c + DC[d];
+				if (nr < first + rows) { const int to = nr * nC + nc; if (E[to]++ == 0) i0[to] = 8 - d; else i1[to] = 8 - d; }
+				else left[slot[nc]]++;
+				if (--E[at_] == 0) i0[at_] = i1[at_] = 0; else i1[at_] = 0;
+				used->G0[A + d] = 1; if (two) used->G0[B + d] = 1;
+				if (hebb) { W[A + d] = W[A + d] + hebb > top ? top : W[A + d] + hebb; if (two) W[B + d] = W[B + d] + hebb > top ? top : W[B + d] + hebb; }
+			}
+		}
+		for (int c = 0; c < nC; c++) I(sum)[c] += O[(nb - 1) * nC + c];
+		if (keep) L(frames)[t] = knk(4, copy(kb), copy(k0), copy(out), ki(lost));
+	}
+	long long m = 0; for (long long i = 0; i < 64 * cells; i++) m += used->G0[i];
+	K idx = ktn(6, m); m = 0; for (long long i = 0; i < 64 * cells; i++) if (used->G0[i]) I(idx)[m++] = i;
+	r0(used); r0(out);
+	K all = knk(9, kw, kb, k0, k1, idx, sum, ki(lost), frames, ki(gone));
+	if (short_of) { r0(all); return krr("think: too few random numbers"); }
+	return all;
+}

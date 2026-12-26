@@ -61,7 +61,7 @@ func choose(w: World) -> int:
 func _plan(w: World, dx: float, dy: float) -> int:
 	if _mapped != w.walls:
 		_mapped = w.walls
-		w.walls.map_out(plan_cell, plan_clear)
+		w.walls.map_out(plan_cell, maxf(plan_clear, w.cat_size))
 	for d in PLAN_ORDER:
 		if Geo.path_distance(look * cos(d * TAU / 8), look * sin(d * TAU / 8), dx, dy) < w.catch_radius:
 			return d
@@ -71,7 +71,7 @@ func _plan(w: World, dx: float, dy: float) -> int:
 	for d in PLAN_ORDER:
 		var ex := look * cos(d * TAU / 8)
 		var ey := look * sin(d * TAU / 8)
-		if w.walls.sees(w.cat_x, w.cat_y, ex, ey):
+		if w.walls.hit(w.cat_x, w.cat_y, ex, ey, w.cat_size) >= 1.0:
 			var left := w.walls.distance_to_goal(w.cat_x + ex, w.cat_y + ey)
 			if left < nearest:
 				nearest = left

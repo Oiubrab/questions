@@ -9,7 +9,11 @@ const Walls := preload("res://game/walls.gd")
 const CATCH_FLASH_S := 0.7
 const BITE_SHAKE := 0.9        # how far the bitten cat is thrown about, in units ...
 const BITE_LUNGE := 2.5        # ... and how far the dog leaps at it
-const DOG_JAWS := 6.0          # the dog's place is where its jaws are, this far from its middle (in its own units)
+## The drawings' scale for a body of radius 1, so that a body fills its circle (one without a size is drawn as if it had the usual one)
+const CAT_FILLS := 0.62
+const MOUSE_FILLS := 0.62
+const DOG_FILLS := 0.25
+const USUAL := [1.0, 1.0, 3.0]
 const WALL := Color("39424f")
 const SIGHT_REACH := 32.0     # how far the vision wedge is drawn, in units (the eyes themselves see the whole field)
 
@@ -118,25 +122,30 @@ func _draw() -> void:
 		for g: Vector2 in _copies(v["seenAt"] * k, 5.0 * k):
 			draw_arc(g, 2.6 * k, 0, TAU, 32, Color(Hud.SIGHT, 0.5), 1.5, true)
 			draw_string(ThemeDB.fallback_font, g + Vector2(-20, 7), "?", HORIZONTAL_ALIGNMENT_CENTER, 40, 20, Color(Hud.SIGHT, 0.8))
-	for g: Vector2 in _copies(mouse * k, 4.0 * k):
-		_mouse(g, k * 0.62, mouse_heading, 1.0 if v["visible"] else 0.3)
+	var big := [0, 1, 2].map(func(j: int) -> float: return v["sizes"][j] if v["sizes"][j] > 0.0 else USUAL[j])
+	for g: Vector2 in _copies(mouse * k, 4.0 * k * big[1]):
+		_body(g, v["sizes"][1] * k, Hud.MOUSE)
+		_mouse(g, k * MOUSE_FILLS * big[1], mouse_heading, 1.0 if v["visible"] else 0.3)
 	var i := 0
 	for a: Array in v["others"]:
-		for g: Vector2 in _copies(gliding(v, a[0], a[1]) * k, 4.0 * k):
-			_mouse(g, k * 0.62, turned.get(i, 0.0), 0.65)
+		for g: Vector2 in _copies(gliding(v, a[0], a[1]) * k, 4.0 * k * big[1]):
+			_body(g, v["sizes"][1] * k, Hud.MOUSE)
+			_mouse(g, k * MOUSE_FILLS * big[1], turned.get(i, 0.0), 0.65)
 		i += 1
 	var hurt := 0.0                # 1 at the bite, falling to 0
 	if not v["bite"].is_empty():
 		hurt = maxf(0.0, 1.0 - (Time.get_ticks_usec() - v["bite"]["us"]) / 1e6 / CATCH_FLASH_S)
 	for d: Array in v["dogs"]:
 		var bit := hurt if v["dogs"].size() == 1 or d[2] == "rests" else 0.0    # of several, the one that rests is the one that bit
-		for g: Vector2 in _copies(gliding(v, d[0], d[1]) * k, 12.0 * k):
-			_dog(g, k * 0.75, turned.get(i, 0.0), d[2], bit)
+		for g: Vector2 in _copies(gliding(v, d[0], d[1]) * k, 4.0 * k * big[2]):
+			_body(g, v["sizes"][2] * k, Hud.DOG)
+			_dog(g, k * DOG_FILLS * big[2], turned.get(i, 0.0), d[2], bit)
 		i += 1
 	# a bitten cat turns red and is shaken, until the bite's ring has faded
 	var shake := Vector2(sin(hurt * 43.0), cos(hurt * 31.0)) * hurt * BITE_SHAKE * k
-	for g: Vector2 in _copies(c, 7.0 * k):
-		_cat(g + shake, k * 0.62, Hud.CAT.lerp(Hud.BAD, hurt))
+	for g: Vector2 in _copies(c, 7.0 * k * big[0]):
+		_body(g, v["sizes"][0] * k, Hud.CAT)
+		_cat(g + shake, k * CAT_FILLS * big[0], Hud.CAT.lerp(Hud.BAD, hurt))
 	draw_set_transform(Vector2.ZERO)
 
 
@@ -201,6 +210,14 @@ func _cat(at: Vector2, sz: float, coat := Hud.CAT) -> void:
 	draw_circle(h + Vector2(1.75, 0), 0.3, Color("8a4b14"))
 
 
+## The circle an animal takes up in the world: what is seen of it, and what can be touched.
+func _body(at: Vector2, radius: float, col: Color) -> void:
+	draw_set_transform(Vector2.ZERO)
+	if radius > 0.0:
+		draw_circle(at, radius, Color(col, 0.10))
+		draw_arc(at, radius, 0, TAU, 40, Color(col, 0.35), 1.0, true)
+
+
 func _mouse(at: Vector2, sz: float, facing: float, alpha: float) -> void:
 	draw_set_transform(at, facing, Vector2(sz, sz))
 	var pink := Color("d8a0a0", alpha)
@@ -220,7 +237,7 @@ func _mouse(at: Vector2, sz: float, facing: float, alpha: float) -> void:
 ## it bites, falling to 0.
 func _dog(at: Vector2, sz: float, facing: float, mood: String, bite: float) -> void:
 	# it leaps forward and back again
-	at += Vector2.from_angle(facing) * (sin(bite * PI) * BITE_LUNGE - DOG_JAWS) * sz
+	at += Vector2.from_angle(facing) * (sin(bite * PI) * BITE_LUNGE) * sz
 	draw_set_transform(at, facing, Vector2(sz, sz))
 	var coat := Hud.DOG
 	var dark := coat.darkened(0.4)

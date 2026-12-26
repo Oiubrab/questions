@@ -8,10 +8,10 @@
 args: .z.x
 KNOWN_FLAGS: ("--seed";"--bars";"--output-dir";"--load-weights";
               "--meta-only";"--no-direct-rewards";"--no-meta-rewards";"--ablate-meta";"--no-learning";"--cos-reward";"--reward-scale";"--pg-update";"--pg-eta";"--rpe";"--rpe-rate";"--hebb";"--weight-ratio";"--wiring";"--hidden-reward";"--efference";
-              "--raw-dot-reward";"--steer";"--random-tie";"--sat-edges";"--lesion";"--log-state";"--single-brain";"--central-rows";"--no-touch";"--meta-entry";"--meta-when";
+              "--raw-dot-reward";"--steer";"--random-tie";"--sat-edges";"--lesion";"--log-state";"--single-brain";"--central-rows";"--no-touch";"--meta-entry";"--meta-when";"--eyes";"--receptors";"--eye-outputs";"--let-go";"--drain";
               "--two-timescale";"--tau-fast";"--tau-slow";
               "--catch-reward";"--hunt-memory";"--move-reward";"--credit";
-              "--punish-calls";"--wall-punish";"--strategic-gate";"--floor";"--decay-mult";"--steps-per-bar";"--separation-margin";"--hebb-margin";"--catch-ref";
+              "--punish-calls";"--wall-punish";"--wall-pain";"--relief";"--pull-away";"--lacking";"--pull-cost";"--pull-gain";"--let-go-gain";"--dog-lesson";"--strategic-gate";"--floor";"--decay-mult";"--steps-per-bar";"--separation-margin";"--hebb-margin";"--catch-ref";
               "--depth-scaling";"--depth-gamma";"--depth-update";"--timing-log";
               "--record-senses";"--senses-from";"--external-world";"--port";"--connect-timeout-s";"--time-stretch")
 / Fail on typos: a misspelt ablation flag would otherwise silently run the control arm
@@ -100,6 +100,30 @@ if[count flagVal "--sat-edges";
   .brain.SAT_EDGES: "F"$"," vs flagVal "--sat-edges";
   if[(4<>count .brain.SAT_EDGES)|(any null .brain.SAT_EDGES)|(any .brain.SAT_EDGES<=0f)|any 0>=1_deltas .brain.SAT_EDGES;
     -2 "--sat-edges must be 4 increasing positive numbers"; exit 1]]
+/ Eyes (vision plan E.2, V.B1; the user, 2026-12-26: "it should have 2 vision inputs and outputs and brains that then come into the
+/ central brain", and they "report what they're seeing"). --eyes N: 2 (default) or 1 see all there is, each eye with a sight
+/ brain of its own; 0: the world names one mouse and one dog, as until then. A tape's eyes are those it was recorded with.
+/ --receptors N: directions an eye tells apart, all round. Each has RECEPTOR_CELLS cells: red, green and blue cones, for narrow
+/ things and for wide ones. --eye-outputs N: outputs of each sight brain, 8 or a multiple. The game says how many eyes and receptors it has
+RECEPTOR_CELLS: 6i
+/ --let-go on | off: beside each output of a sight brain one that leads nowhere, so that the cat can see a thing without being
+/ pushed by it. Which energy goes that way is learned, like every other route (vision plan)
+if[not any flagVal["--let-go"]~/:("";"on";"off"); -2 "--let-go must be on or off"; exit 1]
+LET_GO: "on"~flagVal "--let-go"
+/ --drain on (default) | off: above a tenth full, the brain loses a little energy after each bar (.brain.drain), as it always
+/ has; one named mouse never filled it that far, whole eyes may
+if[not any flagVal["--drain"]~/:("";"on";"off"); -2 "--drain must be on or off"; exit 1]
+DRAIN: not "off"~flagVal "--drain"
+eyesOf:{[m] `int$sum 0<count each m`left`right}
+seen0: $[fromTape; first tapeMsgs where `senses=tapeMsgs@\:`t; ()]
+EYES: $[count flagVal "--eyes"; "I"$flagVal "--eyes"; fromTape; eyesOf seen0; 0i]
+if[not EYES in 0 1 2i; -2 "--eyes must be 0, 1 or 2"; exit 1]
+if[(EYES>0) & hasFlag "--single-brain"; -2 "--single-brain has no sight brains for eyes: use --eyes 0"; exit 1]
+if[fromTape; if[not EYES=eyesOf seen0; -2 "--eyes ",(string EYES),": the tape was recorded with ",string eyesOf seen0; exit 1]]
+RECEPTORS: $[count flagVal "--receptors"; "I"$flagVal "--receptors"; fromTape & EYES>0; `int$(count seen0`left) div RECEPTOR_CELLS; 16i]
+EYE_OUTPUTS: $[count flagVal "--eye-outputs"; "I"$flagVal "--eye-outputs"; 16i]
+if[(null EYE_OUTPUTS)|(EYE_OUTPUTS<8i)|0<>EYE_OUTPUTS mod 8i; -2 "--eye-outputs must be 8 or a multiple of it"; exit 1]
+if[(null RECEPTORS)|(RECEPTORS<EYE_OUTPUTS)|0<>RECEPTORS mod EYE_OUTPUTS; -2 "--receptors must be --eye-outputs or a multiple of it"; exit 1]
 / Modular brain (obstacles plan W.4, user 2026-11-02): sight, touch and reward brains feed a central brain
 MODULAR: not hasFlag "--single-brain"
 SENSE_ROWS: 3i
@@ -111,8 +135,10 @@ META_ENTRY: $[count flagVal "--meta-entry"; `$flagVal "--meta-entry"; `right]
 if[not META_ENTRY in `right`top`none; -2 "--meta-entry must be right, top or none"; exit 1]
 / When it enters (credit-trace plan §2d): idle (default since 2026-12-26): only in a bar in which the cat senses no mouse, dog
 / or wall, so that it makes the cat roam and doesn't bend a chase; or always, as before
-META_WHEN: $[count flagVal "--meta-when"; `$flagVal "--meta-when"; `idle]
-if[not META_WHEN in `always`idle; -2 "--meta-when must be always or idle"; exit 1]
+/ still (default with eyes, which always see something): after a move that went nowhere
+META_WHEN: $[count flagVal "--meta-when"; `$flagVal "--meta-when"; EYES>0; `still; `idle]
+if[not META_WHEN in `always`idle`still; -2 "--meta-when must be always, idle or still"; exit 1]
+if[(EYES>0) & (META_ENTRY=`top)|(count lesionSpec)|efference|not STEER=`average; -2 "--eyes 1 and 2 don't go with --meta-entry top, --lesion, --efference or another --steer than average"; exit 1]
 if[(count lesionSpec) & not noLearning; -2 "--lesion needs --no-learning (learning would restore the routes)"; exit 1]
 if[(not MODULAR) & any hasFlag each ("--central-rows";"--no-touch";"--meta-entry"); -2 "--central-rows, --no-touch and --meta-entry need the modular brain (not --single-brain)"; exit 1]
 SIGHT_LABEL: 7i; TOUCH_LABEL: 6i; META_LABEL: 8i   / incoming-direction labels into the central brain
@@ -162,6 +188,42 @@ if[(hasFlag "--punish-calls") & (not "legacy"~flagVal "--punish-calls") & (null 
 / as many as a wrong move (params.q)
 WALL_PUNISH: $[hasFlag "--wall-punish"; "I"$flagVal "--wall-punish"; 0Ni]
 if[(hasFlag "--wall-punish") & (null WALL_PUNISH)|WALL_PUNISH<0i; -2 "--wall-punish must be 0 or a positive integer"; exit 1]
+/ --wall-pain: how that punishment is measured out (vision plan V.W1). rows: as a wrong move's, less where a row's choices don't
+/ matter yet (Phase D). full: the same in every row. net: full, and on top of what the same use has just added, so that a
+/ painful use always leaves a route weaker than it was. Use itself is rewarded as ever
+WALL_PAIN: $[count flagVal "--wall-pain"; `$flagVal "--wall-pain"; `rows]
+if[not WALL_PAIN in `rows`full`net; -2 "--wall-pain must be rows, full or net"; exit 1]
+/ --relief N: the end of pain is good. The first free move after a hit strengthens what pulled along the wall or off it, by N
+/ reinforce calls (0: none). Pain says only what not to do; without this nothing taught the cat what to do at a wall instead, and
+/ its whiskers kept sending it there for life. Default 4 since 2026-12-26: whiskers point away from walls in 15 of 16 cats, where
+/ 2 is too weak once there is a dog (vision plan §8.7)
+RELIEF: $[count flagVal "--relief"; "I"$flagVal "--relief"; 4i]
+if[(null RELIEF)|RELIEF<0i; -2 "--relief must be 0 or a positive integer"; exit 1]
+/ --pull-away N: in the very move that a wall stopped, what pulled away from the wall is strengthened, by N reinforce calls. Relief
+/ needs a free move first, and a cat whose every move goes into the wall never makes one (vision plan)
+PULL_AWAY: $[count flagVal "--pull-away"; "I"$flagVal "--pull-away"; 0i]
+if[(null PULL_AWAY)|PULL_AWAY<0i; -2 "--pull-away must be 0 or a positive integer"; exit 1]
+/ --lacking L: how far a pull is judged by what the move still lacked (vision plan). 0: only by its own direction to the mouse. 1: by
+/ how much more it pointed towards the mouse than the whole move did, so a pull that is always there and says nothing about the
+/ mouse is unlearned instead of drowning the ones that do, and a move that was right teaches nothing
+LACKING: $[count flagVal "--lacking"; "F"$flagVal "--lacking"; 0f]
+if[(null LACKING)|not LACKING within 0 1f; -2 "--lacking must be a number from 0 to 1"; exit 1]
+/ --pull-cost C: a pull has to earn its keep (vision plan). It is judged by its cosine to the mouse less C, strengthened above that and
+/ weakened below, in proportion (--pull-gain G calls for a whole 1), so one that is right as often as wrong fades. Not given: the
+/ old rule, strengthened inside the adaptive cone and one punishment outside it
+PULL_COST: $[count flagVal "--pull-cost"; "F"$flagVal "--pull-cost"; 0n]
+if[(count flagVal "--pull-cost") & not PULL_COST within 0 1f; -2 "--pull-cost must be a number from 0 to 1"; exit 1]
+PULL_GAIN: $[count flagVal "--pull-gain"; "F"$flagVal "--pull-gain"; 4f]
+if[(null PULL_GAIN)|PULL_GAIN<=0f; -2 "--pull-gain must be a positive number"; exit 1]
+/ --let-go-gain G: letting go was a mistake when too little was left to move with. A move of the brain's own that came out short of a whole
+/ one, with the mouse in sight, weakens what was let go, each unit by its share of what was missing: G calls when as much was missing as was let go. Without
+/ it cats that had learned to let walls go kept letting the mouse go too when the walls were gone, and crept (vision plan)
+LET_GO_GAIN: $[count flagVal "--let-go-gain"; "F"$flagVal "--let-go-gain"; 0f]
+if[(null LET_GO_GAIN)|LET_GO_GAIN<0f; -2 "--let-go-gain must be 0 or a positive number"; exit 1]
+/ --dog-lesson bite (default; the user, 2026-12-26: "the bite alone is fine") | near: what teaches the cat about dogs. near: also a
+/ punishment for each move towards one within DOG_NEAR, which the world measures for it, as before
+DOG_LESSON: $[count flagVal "--dog-lesson"; `$flagVal "--dog-lesson"; `bite]
+if[not DOG_LESSON in `bite`near; -2 "--dog-lesson must be bite or near"; exit 1]
 / --strategic-gate N: strategic reinforcement needs at least N catches in the last RATE_WINDOW (200) bars (default 3)
 STRAT_GATE: $[count flagVal "--strategic-gate"; "I"$flagVal "--strategic-gate"; 3i]
 if[(null STRAT_GATE)|STRAT_GATE<1i; -2 "--strategic-gate must be a positive integer"; exit 1]

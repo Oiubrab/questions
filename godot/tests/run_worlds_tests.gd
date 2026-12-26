@@ -8,6 +8,7 @@ const Walls := preload("res://game/walls.gd")
 const World := preload("res://game/world.gd")
 const Policies := preload("res://game/policies.gd")
 const Settings := preload("res://game/settings.gd")
+const Eyes := preload("res://game/eyes.gd")
 
 var passed := 0
 var failed := 0
@@ -17,6 +18,8 @@ func _init() -> void:
 	walls()
 	planner()
 	walled_world()
+	bodies()
+	sight()
 	hiding()
 	animals()
 	pack()
@@ -45,11 +48,11 @@ func make(overrides: Dictionary = {}) -> World:
 	return World.new(config(overrides))
 
 
-## The q world's rules (its tick rate, steps and jumping mice), unless overridden.
+## The q world's rules (its tick rate, steps, jumping mice and animals that are points), unless overridden.
 func config(overrides: Dictionary) -> Dictionary:
 	var c := Settings.DEFAULTS.duplicate()
 	c["seed"] = 1
-	c.merge({"mouse-moves": "jumps", "tick-rate": 10.0, "even-steps": false}, true)
+	c.merge({"mouse-moves": "jumps", "tick-rate": 10.0, "even-steps": false, "cat-size": 0.0, "mouse-size": 0.0, "dog-size": 0.0, "catch-radius": 2.0, "eyes": 0}, true)
 	c.merge(overrides, true)
 	return c
 
@@ -111,6 +114,127 @@ func planner() -> void:
 	ok("behind the block it doesn't push into it", c.choose(w) != 4)
 	w.cat_x = 30.0; w.cat_y = 30.0; w.mouse_x = 34.0; w.mouse_y = 30.0
 	ok("it goes straight for a mouse within reach", c.choose(w) == 0)
+
+
+const BODIES := {"cat-size": 1.0, "mouse-size": 1.0, "dog-size": 3.0, "catch-radius": 0.0}
+
+
+## Bodies with a width: they meet, and walls stop them at their edge (vision plan E.1).
+func bodies() -> void:
+	var b := Walls.new(100, [[40, 40, 60, 60]])
+	near("a body of radius 1 is stopped at its edge", 30 + 20 * b.reach(30, 50, 20, 0, 1.0), 38.95)
+	near("it passes the block with room to spare", b.hit(30, 38.9, 40, 0, 1.0), INF)
+	ok("but not where its edge would scrape it", b.hit(30, 39.1, 40, 0, 1.0) < 1.0)
+	near("and slides along it when it just touches", b.hit(30, 39, 40, 0, 1.0), INF)
+	var gap := Walls.new(100, [[40, 0, 50, 48], [40, 53, 50, 99]])
+	ok("a gap of 5 lets a cat through and keeps a dog out", gap.hit(30, 50.5, 30, 0, 1.0) == INF and gap.hit(30, 50.5, 30, 0, 3.0) < 1.0)
+	var w := make(BODIES)
+	near("cat and mouse meet at 2, as far as a catch reached before", w.catch_radius, 2.0)
+	near("cat and dog at 4", w.bite_radius, 4.0)
+	for off: Array in [[1.9, true], [2.1, false]]:
+		w = make(BODIES)
+		w.cat_x = 20.0; w.cat_y = 20.0; w.mouse_x = 25.0; w.mouse_y = 20.0 + off[0]
+		ok("a mouse %s to the side of the path: caught %s" % off, w.apply(0, 1)["caught"] == off[1])
+	for off: Array in [[3.9, true], [4.1, false]]:
+		w = make(BODIES.merged({"dogs": 1}))
+		w.cat_x = 20.0; w.cat_y = 20.0; w.mouse_x = 70.0; w.mouse_y = 70.0; w.dog.x = 22.0; w.dog.y = 20.0 + off[0]
+		ok("a dog %s to the side of the path: bitten %s" % off, w.apply(0, 1)["bitten"] == off[1])
+	for moves: String in ["jumps", "organic"]:
+		w = make(BODIES.merged({"world": "random", "mouse-moves": moves, "mice": 3, "dogs": 2}))
+		var c := Policies.new(config({"controller": "random"}))
+		var out := true
+		for i in 3000:
+			w.advance()
+			w.apply(c.choose(w), 1, false)
+			out = out and not w.walls.inside(w.cat_x, w.cat_y, 0.999)
+			for a: World.Animal in w.mice + w.dogs:
+				out = out and not w.walls.inside(a.x, a.y, a.size - 0.001)
+		ok("%s: no part of anybody is ever inside a wall" % moves, out)
+
+
+## Which receptors report anything, and by which cells: receptor -> [units of its six cells].
+func lit(cells: Array) -> Dictionary:
+	var out := {}
+	for i in cells.size() / Eyes.CELLS:
+		var six := cells.slice(i * Eyes.CELLS, (i + 1) * Eyes.CELLS)
+		if six.max() > 0:
+			out[i] = six
+	return out
+
+
+const RED := [1.0, 0.0, 0.0]
+const GREEN := [0.4, 1.0, 0.0]
+const BLUE := [0.0, 0.0, 1.0]
+
+
+## The eyes report what is in front of each receptor: how much of it, and its colour (vision plan E.2, E.3).
+func sight() -> void:
+	var e := Eyes.new(16, 15.0, 100.0)            # 22.5 degrees a receptor
+	ok("nothing there, nothing reported", lit(e.look([], [])).is_empty())
+	var s := lit(e.look([[12.0, 2.0, 1.0, RED]], []))
+	ok("a mouse 12 away: one receptor, the red cone for narrow things, one unit", s == {0: [1, 0, 0, 0, 0, 0]})
+	s = lit(e.look([[10.0, 0.0, 1.0, RED]], []))
+	ok("across the line between two receptors both see it", s.keys() == [0, 15])
+	s = lit(e.look([[10.0, 2.0, 3.0, GREEN]], []))
+	ok("a dog there is wide, fills one and part of those beside it, and sends green and a little red", s == {0: [0, 0, 0, 1, 2, 0], 1: [0, 0, 0, 0, 1, 0], 15: [0, 0, 0, 0, 1, 0]})
+	s = lit(e.look([[30.0, 6.0, 3.0, GREEN]], []))
+	ok("from far away it looks as narrow as a mouse", s == {0: [0, 1, 0, 0, 0, 0], 1: [0, 1, 0, 0, 0, 0]} or s == {0: [0, 2, 0, 0, 0, 0]} or s == {0: [1, 2, 0, 0, 0, 0]})
+	var wall := [20.0, -30.0, 24.0, 30.0, BLUE]
+	s = lit(e.look([], [wall]))
+	ok("a wall fills all it covers", s.keys() == [0, 1, 2, 13, 14, 15] and s[0] == [0, 0, 0, 0, 0, 2])
+	s = lit(e.look([[12.0, 2.0, 1.0, RED]], [wall]))
+	ok("a mouse before the wall is seen instead of it", s[0] == [1, 0, 0, 0, 0, 0] and s[15] == [0, 0, 0, 0, 0, 2])
+	s = lit(e.look([[30.0, 6.0, 1.0, RED]], [wall]))
+	ok("behind it, it isn't", s[0] == [0, 0, 0, 0, 0, 2])
+	ok("turned eyes (a re-learning world) report it elsewhere", lit(e.look([[12.0, 2.0, 1.0, RED]], [], 4)).keys() == [4])
+	# two eyes, either side of the way it goes
+	var plain := {"eyes": 2, "eye-receptors": 32, "cat-size": 1.0, "mouse-size": 1.0, "dog-size": 3.0, "catch-radius": 0.0, "mouse-step": 0.0}
+	for d: float in [10.0, 20.0, 40.0]:
+		var w := make(plain)
+		w.cat_x = 20.0; w.cat_y = 50.0; w.mouse_x = 20.0 + d; w.mouse_y = 50.0
+		w.advance()
+		var part := atan2(4.0, d)
+		ok("%d away: the left eye sees it to the right, the right eye to the left, further apart the nearer" % d,
+			lit(w.seen[0]).has(int(part / (TAU / 32))) and lit(w.seen[1]).has(31 - int(part / (TAU / 32))))
+	var w := make(plain)
+	w.cat_x = 20.0; w.cat_y = 50.0; w.mouse_x = 40.0; w.mouse_y = 50.0
+	w.apply(2, 1)
+	w.advance()
+	ok("after a move south the eyes are east and west of it", w.eyes_at[0].is_equal_approx(Vector2(4, 0)) and w.eyes_at[1].is_equal_approx(Vector2(-4, 0)))
+	var m := w.senses()
+	ok("the message says what the eyes see, and not what or where anything is", m["left"].size() == 192 and m["right"].size() == 192 and m["vision"] == -1 and m["dogVision"] == -1)
+	w = make(plain.merged({"eyes": 1}, true))
+	w.advance()
+	ok("one eye: nothing from the other", w.senses()["left"].size() == 192 and w.senses()["right"].is_empty() and w.eyes_at.size() == 1 and w.eyes_at[0] == Vector2.ZERO)
+	# the whole of a walled world: eyes stay out of walls, everybody in clear sight is seen, and it is quick
+	w = make(plain.merged({"world": "random", "blocks": 10, "mice": 3, "dogs": 2, "eye-receptors": 16, "mouse-moves": "organic"}, true))
+	var blind := make({"world": "random", "blocks": 10, "mice": 3, "dogs": 2, "mouse-moves": "organic", "cat-size": 1.0, "mouse-size": 1.0, "dog-size": 3.0, "catch-radius": 0.0, "mouse-step": 0.0})
+	var c := Policies.new(config({"controller": "random"}))
+	var out := true
+	var found := true
+	var same := true
+	var us := 0
+	for i in 500:
+		w.advance()
+		blind.advance()
+		var t := Time.get_ticks_usec()
+		w._look()
+		us += Time.get_ticks_usec() - t
+		same = same and w.mouse_x == blind.mouse_x and w.dogs[1].y == blind.dogs[1].y
+		for at: Vector2 in w.eyes_at:
+			out = out and not w.walls.inside(w.cat_x + at.x, w.cat_y + at.y, 0.0)
+		if w.visible and w.distance() < 20.0:
+			found = found and w.seen[0].max() > 0
+		var way := c.choose(w)
+		w.apply(way, 1)
+		blind.apply(way, 1)
+	ok("no eye is ever inside a wall", out)
+	ok("a near mouse in clear sight lights the eyes", found)
+	ok("eyes and colours change nobody's luck", same)
+	ok("both eyes take %.2f ms a move among 10 blocks (at most 0.5)" % (us / 500e3), us < 500 * 500)
+	var alike := make(plain.merged({"mice": 4}))
+	ok("no two mice have quite the same colour", alike.mice[0].colour != alike.mice[1].colour and alike.mice[0].colour[0] > 0.6)
+	ok("a colour that isn't one is refused", Settings.check(Settings.DEFAULTS.merged({"mouse-colour": "1,2,0"}, true)) != "" and Settings.check(Settings.DEFAULTS.duplicate()) == "")
 
 
 func walled_world() -> void:

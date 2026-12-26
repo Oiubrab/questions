@@ -9,7 +9,7 @@ DIGITS: 17           / decimal digits that carry a float exactly
 
 / message type -> its fields and their types: i int, f float (JSON null = 0n), b boolean, I list of ints
 FIELDS: (!) . flip (
-  (`senses; `tick`vision`dogVision`visible`whiskers`blocked`satiety`goal`dist!"iiibIifff");
+  (`senses; `tick`vision`dogVision`visible`whiskers`blocked`satiety`goal`dist`left`right!"iiibIifffII");
   (`ate;    (enlist `bar)!enlist "i");
   (`bitten; (enlist `bar)!enlist "i");
   (`learning; (enlist `on)!enlist "b");
@@ -18,7 +18,7 @@ FIELDS: (!) . flip (
   (`judged; `bar`cos`dot`dist`dogCos`dogDist`blocked`sin`wall!"ifffffbff"))
 
 / fields added since recordings were first made, and what a message without them means
-LATER: (enlist `judged)!enlist `blocked`sin`wall!(0b;0n;0n)
+LATER: `judged`senses!(`blocked`sin`wall!(0b;0n;0n);`left`right!(`int$();`int$()))     / left, right: what each eye's cells report (none: a world that names one mouse and one dog)
 
 encode:{[m] p: system "P"; system "P ",string DIGITS; r: .j.j m; system "P ",string p; r}
 

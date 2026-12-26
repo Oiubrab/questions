@@ -22,11 +22,25 @@ const DEFAULTS := {
 	"mouse-every-s": 1.0,    # ... every this many seconds, in a random direction
 	"cat-speed": 50.0,       # units a second the cat runs, for one unit of brain output a move
 	"even-steps": true,      # a diagonal move is as long as a straight one; false: 5 across and 5 down, as in the old q world
-	"catch-radius": 2.0,     # a move passing this close to the mouse catches it
+	# bodies: circles of this radius, seen and felt (vision plan E.1). They meet in a catch or a bite, and none goes into a wall.
+	# Until 2026-12-26 every animal was a point: --cat-size 0 --mouse-size 0 --dog-size 0 --catch-radius 2
+	"cat-size": 1.0,
+	"mouse-size": 1.0,
+	"dog-size": 3.0,
+	"catch-radius": 0.0,     # bodies this far apart still meet
 	"spawn-min": 30.0,       # a new mouse appears this far from the cat ...
 	"spawn-max": 45.0,       # ... to this far
 	"satiety-tau-s": 20.0,   # seconds for the food in the stomach to leak to 1/e
-	"vision-slices": 8,      # directions the eyes tell apart
+	# eyes (vision plan). They report whatever is in front of each receptor, by its colour and how wide it looks (eyes.gd)
+	"eyes": 0,               # 0: no eyes, the world names the nearest mouse and dog and the slice each is in. 1 or 2: whole eyes (vision plan; they still stick to walls)
+	"eye-receptors": 16,     # directions an eye tells apart, all round: a multiple of 8
+	"eye-apart": 8.0,        # units between the two, either side of the way the cat last moved; near a wall they are closer
+	"eye-narrow-deg": 15.0,  # what looks at most this wide goes to the cells for narrow things
+	"mouse-colour": "1,0.2,0.2",  # how strongly a mouse sends back red, green and blue, from 0 to 1 ...
+	"dog-colour": "0.2,1,0.2",
+	"wall-colour": "0.2,0.2,1",
+	"colour-vary": 0.3,      # ... and how far each animal and each block of wall may be from its kind's colour. All alike: camouflage
+	"vision-slices": 8,      # directions told apart with --eyes 0, by the scripted cats and in the logs
 	# --- harder worlds ---
 	"world": "none",         # walls: none | pillars | wall | rooms | random (walls.gd). They block the way and the view
 	"see-through": false,    # walls block the way but not the view
@@ -106,7 +120,7 @@ const CHOICES := {
 	"controller": ["brain", "keys", "random", "greedy", "reactive", "persist", "planner"],
 	"takeover": ["watching", "paused"],
 	"brain-map": ["activity", "learned", "changed"],
-	"brain-show": ["all", "sight", "touch", "central", "reward"],
+	"brain-show": ["all", "left", "right", "eye", "sight", "touch", "central", "reward"],
 }
 
 
@@ -149,6 +163,12 @@ static func parse(args: PackedStringArray) -> Dictionary:
 	return out
 
 
+## "r,g,b" -> [r, g, b]; empty if it can't be read.
+static func parse_colour(text: String) -> Array:
+	var p := Array(text.split(","))
+	return p.map(func(x: String) -> float: return x.to_float()) if p.size() == 3 and p.all(func(x: String) -> bool: return x.is_valid_float() and x.to_float() >= 0.0 and x.to_float() <= 1.0) else []
+
+
 ## "A:B", seconds -> [A, B]; empty for none, or if it can't be read.
 static func parse_span(text: String) -> Array:
 	var p := text.split(":")
@@ -162,9 +182,16 @@ static func check(c: Dictionary) -> String:
 	for key: String in ["field-size", "mouse-every-s", "mouse-fps", "brain-rate", "mouse-turn-frames", "mouse-sway-frames", "cat-speed", "satiety-tau-s", "vision-slices", "tick-rate", "mice", "blocks", "block-min", "whisker", "policy-hold-s", "plan-look", "plan-cell", "brain-routes-s", "brain-change-s", "record-every"]:
 		if c[key] <= 0:
 			return "--%s must be above 0" % key
-	for key: String in ["speed", "run-for", "run-for-s", "time-stretch", "mouse-step", "mouse-nerve", "mouse-max-speed", "catch-radius", "port", "loop-sleep-us", "layout-every-s", "dogs", "spawn-clear", "evade-radius", "evade-speed", "dog-speed", "dog-sees", "dog-chase-speed", "dog-rest-s", "plan-clear"]:
+	for key: String in ["speed", "run-for", "run-for-s", "time-stretch", "mouse-step", "mouse-nerve", "mouse-max-speed", "catch-radius", "cat-size", "mouse-size", "dog-size", "eye-apart", "eye-narrow-deg", "colour-vary", "port", "loop-sleep-us", "layout-every-s", "dogs", "spawn-clear", "evade-radius", "evade-speed", "dog-speed", "dog-sees", "dog-chase-speed", "dog-rest-s", "plan-clear"]:
 		if c[key] < 0:
 			return "--%s must not be negative" % key
+	if not c["eyes"] in [0, 1, 2]:
+		return "--eyes must be 0, 1 or 2"
+	if c["eye-receptors"] < 8 or c["eye-receptors"] % 8 != 0:
+		return "--eye-receptors must be a multiple of 8"
+	for key: String in ["mouse-colour", "dog-colour", "wall-colour"]:
+		if parse_colour(c[key]).is_empty():
+			return "--%s must be red,green,blue, each from 0 to 1" % key
 	if c["seed"] == 0:
 		return "--seed can't be 0 (the brain's random generator has no such seed); -1 picks one"
 	if c["spawn-min"] > c["spawn-max"] or c["spawn-max"] > c["field-size"] / 2.0:

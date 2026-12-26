@@ -49,6 +49,8 @@
 / what went into it; 1 punish call and hebb 51 follow from the new reward. Verified first: --meta-when always --catch-reward
 / legacy --credit shared gives every digest of before. walls_seed7.tape is from the Godot world of that day (6 walls, 3 mice, a
 / dog): the older recordings don't say on which side of the mouse a move went or where a wall is, which --credit own reads.
+/ Updated 2026-12-26 (vision plan V.W1, V.B3): the first free move after a hit is rewarded, and only the bite teaches about dogs.
+/ Verified first: --relief 0 --dog-lesson near gives every digest of before.
 / Run from repo root: q q/tests/test_golden.q
 
 \l q/tests/harness.q
@@ -64,20 +66,20 @@ check:{[name;tape;flags;want] .t.eq[name,": ",tape," ",flags;digestOf[name;tape;
 
 GOLDEN: "1d482c359460a1afcceffd8db8c6df25"
 check["the default brain";"golden_seed42";"";GOLDEN];
-check["the default brain, every pull judged by itself";"walls_seed7";"";"15405030136da7872c43300709eab4dc"];
-check["walls, touch, a hidden mouse, a dog, as it is now";"rooms_seed34";"";"369c7db5309843bf03a0a478e37e471a"];
+check["the default brain, every pull judged by itself";"walls_seed7";"";"31075465b972a8e3da2528a9aa1d0ad5"];
+check["walls, touch, a hidden mouse, a dog, as it is now";"rooms_seed34";"";"135871a8cd7a89852b8de01cc0c17498"];
 / from here on with the old rule for the move
 LOWEST: "b5be249296ade7fba0d9a892b811f7d0"
-check["before the averaged move";"golden_seed42";"--steer lowest --meta-when always --catch-reward legacy --credit shared";LOWEST];
+check["before the averaged move";"golden_seed42";"--steer lowest --meta-when always --catch-reward legacy --credit shared --relief 0 --dog-lesson near";LOWEST];
 / the default before Phase D, and the one before 2026-11-08, restored by flags
-check["before Phase D";"golden_seed42";"--steer lowest --meta-when always --catch-reward legacy --credit shared --depth-scaling off";"4ed95ba02839fd756d4c40e2b692d7a3"];
-check["before the catch-rate plan";"golden_seed42";"--steer lowest --meta-when always --catch-reward legacy --credit shared --depth-scaling off --punish-calls legacy --floor 25 --decay-mult 1";"664c08ce9b4d585b69965b457975362a"];
+check["before Phase D";"golden_seed42";"--steer lowest --meta-when always --catch-reward legacy --credit shared --relief 0 --dog-lesson near --depth-scaling off";"4ed95ba02839fd756d4c40e2b692d7a3"];
+check["before the catch-rate plan";"golden_seed42";"--steer lowest --meta-when always --catch-reward legacy --credit shared --relief 0 --dog-lesson near --depth-scaling off --punish-calls legacy --floor 25 --decay-mult 1";"664c08ce9b4d585b69965b457975362a"];
 / what an open field doesn't exercise: touch, a hidden mouse, a dog and its bites; turned eyes and fleeing; other brains
-check["walls, touch, a hidden mouse, a dog";"rooms_seed34";"--steer lowest --meta-when always --catch-reward legacy --credit shared";"ff056784e3f9edf7cb4b185cd25af086"];
-check["worlds that switch";"relearn_seed5";"--steer lowest --meta-when always --catch-reward legacy --credit shared";"ca18ac8c6e192cb87365fdaad5f040a3"];
-check["one brain";"rooms_seed34";"--steer lowest --meta-when always --catch-reward legacy --credit shared --single-brain";"0a29afad61da51e23f52913c77d50963"];
-check["a taller central brain";"rooms_seed34";"--steer lowest --meta-when always --catch-reward legacy --credit shared --central-rows 6";"d797329dcbabf23f0e74b88b73837f71"];
-check["rarer options";"rooms_seed34";"--steer random --meta-when always --catch-reward legacy --credit shared --efference --hidden-reward cos --meta-entry top";"ee9ffed243c854db48382b60a3eac0ef"];
-check["stretched time";"rooms_seed34";"--steer lowest --meta-when always --catch-reward legacy --credit shared --time-stretch 5";"4dda696a5b53acf6c3745d7424dcd2ea"];
+check["walls, touch, a hidden mouse, a dog";"rooms_seed34";"--steer lowest --meta-when always --catch-reward legacy --credit shared --relief 0 --dog-lesson near";"ff056784e3f9edf7cb4b185cd25af086"];
+check["worlds that switch";"relearn_seed5";"--steer lowest --meta-when always --catch-reward legacy --credit shared --relief 0 --dog-lesson near";"ca18ac8c6e192cb87365fdaad5f040a3"];
+check["one brain";"rooms_seed34";"--steer lowest --meta-when always --catch-reward legacy --credit shared --relief 0 --dog-lesson near --single-brain";"0a29afad61da51e23f52913c77d50963"];
+check["a taller central brain";"rooms_seed34";"--steer lowest --meta-when always --catch-reward legacy --credit shared --relief 0 --dog-lesson near --central-rows 6";"d797329dcbabf23f0e74b88b73837f71"];
+check["rarer options";"rooms_seed34";"--steer random --meta-when always --catch-reward legacy --credit shared --relief 0 --dog-lesson near --efference --hidden-reward cos --meta-entry top";"ee9ffed243c854db48382b60a3eac0ef"];
+check["stretched time";"rooms_seed34";"--steer lowest --meta-when always --catch-reward legacy --credit shared --relief 0 --dog-lesson near --time-stretch 5";"4dda696a5b53acf6c3745d7424dcd2ea"];
 system "rm -rf ",dir;
 .t.done[];

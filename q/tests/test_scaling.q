@@ -84,4 +84,16 @@ eR: 0.5+til[9]%16
 Sc: .syn.applySparseLookbackScaleR[W9;HU;1.1;eR]
 .t.eq["strategic: a synapse used k times in row r moves by 1.1^(k x eR[r])";Sc[0;0;0;3];`int$W9[0;0;0;3]*1.1 xexp 3*eR 0];
 .t.eq["strategic: the last row (index 6911: row 8, col 11) uses its own exponent";Sc[8;11;7;7];`int$W9[8;11;7;7]*1.1 xexp 2*eR 8];
+/ networks of any brains (whole eyes): the energy let run gives what the matrices give, on the brain of one named mouse
+W: 20; tops: (0 3 12 7;3 3 12 6;6 5 20 0)
+NW: .scale.net[.kernel.shape[W;tops;(`int$2+til 8;`int$2+til 8;`int$2+til 16);.mod.entry[2i;8i;2i] each 0 1];2;(2+til 8;2+til 8)]
+GM: `modular`senseRows`centRows`nC`inOff`inLen`outOff`outLen`centCols`senses!(1b;3;5;12;2;8;2;8;20;2)
+.t.near["network: exit share by step";.scale.netCdf[NW;.dirs.vBias;60];.scale.exitCdf[GM;.dirs.vBias;60];1e-9];
+system "S 11"; ws: .syn.init[11;W]; ws: `int$(`float$ws) xexp 1.5     / uneven, like a brain that has learned
+sN: .scale.netSignal[NW;ws;.dirs.vBias]; sO: .scale.rowSignal[GM;ws;.dirs.vBias;`vision`sight`touch!7 7 6]
+/ (relative to one of its own rows: the bottom row, 1 by definition, is weighted by all energy here, and by sight's alone there)
+.t.near["network: signal strength of the sight rows";(3#sN)%sN 2;(3#sO)%sO 2;1e-3];
+.t.ok["... of the central rows";all 0.01>abs (sN-sO) 6+til 5];
+.t.ok["... and roughly of touch's, weighted now by where its energy goes";all 0.1>abs (sN-sO) 3 4 5];
+
 .t.done[];

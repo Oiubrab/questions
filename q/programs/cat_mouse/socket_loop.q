@@ -16,16 +16,18 @@
 world: 0Ni        / the world's connection, once it has said hello
 bar: 0i
 say:{[m] neg[world] .wire.encode m}
-sayRoutes:{[] say .watch.routes[bar;prim`syns;metaBr`syns]}
+sayRoutes:{[] say .watch.routes[bar;.syn.nested[prim`syns;ROWS;COLS];metaBr`syns]}
 / write the brain's files and leave; `code` is the exit status
 finish:{[code] if[(.watch.on) & not null world; sayRoutes[]; neg[world][]]; world:: 0Ni; part "brain_outputs"; exit code}
 
 onHello:{[m]
   world:: .z.w;
   -1 "The world connected";
-  say `t`v`brain!(`hello;.wire.VERSION;`seed`architecture`senseRows`senseCols`centralRows`cols`stepsPerBar`wiring`learning`bars`satEdges`grid!
-    (userSeed;$[MODULAR;`modular;`single];$[MODULAR;SENSE_ROWS;0i];SENSE_COLS;$[MODULAR;CENTRAL_ROWS;ROWS];COLS;STEPS_PER_BAR;wiringAngle;not noLearning;MAX_BARS_ARG;.brain.SAT_EDGES;
-     `inOff`inLen`outOff`outLen`moveLen`sightCols`touchCols`rewardRows`rewardCols`rewardEntry`rewardInto!(IN_OFF;IN_LEN;OUT_OFF;OUT_LEN;MOVE_LEN;SIGHT_COLS;TOUCH_COLS;META_ROWS;META_COLS;META_ENTRY;.brain.metaRows[$[MODULAR;CENTRAL_ROWS;ROWS];META_INPUT_OFFSET;META_COLS])));
+  say `t`v`brain!(`hello;.wire.VERSION;`seed`architecture`senseRows`senseCols`centralRows`centralCols`cols`stepsPerBar`wiring`learning`bars`satEdges`grid!
+    (userSeed;$[MODULAR;`modular;`single];$[MODULAR;SENSE_ROWS;0i];SENSE_COLS;$[MODULAR;CENTRAL_ROWS;ROWS];CENTRAL_COLS;COLS;STEPS_PER_BAR;wiringAngle;not noLearning;MAX_BARS_ARG;.brain.SAT_EDGES;
+     `inOff`inLen`outOff`outLen`moveLen`sightCols`touchCols`rewardRows`rewardCols`rewardEntry`rewardInto`eyes`senses!(IN_OFF;IN_LEN;OUT_OFF;OUT_LEN;MOVE_LEN;SIGHT_COLS;TOUCH_COLS;META_ROWS;META_COLS;META_ENTRY;.brain.metaRows[$[MODULAR;CENTRAL_ROWS;ROWS];META_INPUT_OFFSET;META_COLS];EYES;
+     / with whole eyes: each sense brain, where it is in the stack, and which columns its cells enter and leave by
+     $[EYES>0; {[k] `rows`cols`top`inLen`outs`entry!(SENSE_ROWS;SENSE_WIDTHS k;SENSE_TOPS k;$[k<EYES;SIGHT_LEN;8i];OUTS k;ENTRY k)} each til SENSE_BRAINS; ()])));
   say `t`v!(`ready;.wire.VERSION)}
 
 onSenses:{[s]
