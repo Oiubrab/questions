@@ -43,6 +43,7 @@ brainBar:{[bar;s]
   prim[`su]: .syn.emptySparseUsage[];
   metaBr[`su]: .syn.emptySparseUsage[];
 
+  who: .wire.LATER[`senses],(`steer`pace inter key s)#s; bSteer:: `int$who`steer; bPace:: who`pace;     / (nobody steers unless the senses say so)
   brainSense s;
   brainThink bar;
   brainLearn bar;
@@ -80,7 +81,9 @@ brainThink:{[bar]
     accMetaOut: .trinary.HIGH & accMetaOut + metaStep;     / every unit counts (two by one output in different steps counted as one until 2026-12-26)
     if[.watch.on; metaFrames,: enlist (metaBr`br;metaBr`inc0;metaStep)];
     step+:1i];
-  r: .kernel.bar[NET;prim`syns;prim`br`inc0`inc1;STEPS_PER_BAR;.watch.on];
+  / a person steers: every unit that can still leave in this bar goes to the output of their direction, and on to that of their pace
+  goal: $[bSteer<0i; `long$(); .steer.goals[NET;(SENSE_BRAINS+0 1)!((SENSES*wiringAngle?bSteer)+til SENSES;SPEED_LEVELS .steer.nearest[PACES;bPace])]];
+  r: .kernel.steered[NET;prim`syns;prim`br`inc0`inc1;STEPS_PER_BAR;.watch.on;goal];
   prim[`syns`br`inc0`inc1]: 4#r; prim[`su]: (1b;r 4); prim[`out]: .mod.fold[SENSES;MOVE_LEN#r[5] SENSE_BRAINS];
   speedOut:: `int$sum each (r[5] SENSE_BRAINS+1) @/:SPEED_LEVELS;
   unitsLost+: r 6; unitsGone+: barGone:: r 8;
@@ -168,15 +171,17 @@ brainAct:{[bar]
   outAction:: `int$wiringAngle?`int$(floor 0.5+heading) mod 8;
   / All that left the speed brain says how fast: the average of its outputs' paces. In a bar in which nothing left it, as before
   if[0<sum speedOut; pace:: PACES wsum speedOut%sum speedOut];
+  if[(bSteer>=0i)&not still; pace:: bPace];      / their pace, exactly: the energy went to the output nearest to it
   moveDist:: $[still; 0f; SPEED_ON; pace; 1f];
   brainEnergy:: `int$sum raze prim`br;
   outEnergy::   `int$sum prim`out;
   if[logState; stBr,: enlist raze prim`br; stInc,: enlist raze prim`inc0; stVis,: bVisible];    / I.2
   / what this bar did and saw, kept beside its routes in the history buffer: the world may judge the move bars later
-  recAction[i: .syn.histSlot[histIdx;bar+1i;bar;HISTORY_SIZE]]: outAction; recHeading[i]: heading; recForce[i]: .trinary.HIGH & max prim`out; recGone[i]: barGone;
+  recAction[i: .syn.histSlot[histIdx;bar+1i;bar;HISTORY_SIZE]]: outAction; recHeading[i]: heading; recForce[i]: .trinary.HIGH & max prim`out; recGone[i]: barGone; recSteer[i]: bSteer;
   recVisible[i]: bVisible; recGoal[i]: bGoal;
   / dir is in angle order, after the output wiring (the identity for --wiring angle)
-  `t`v`bar`dir`dist!(`move;1i;bar;heading;moveDist)}
+  / steer: whose move it is, so that the world never takes a person's move for the brain's or the reverse
+  `t`v`bar`dir`dist`steer!(`move;1i;bar;heading;moveDist;bSteer)}
 
 / ---- the world's events, as they happen ----
 / Every event names the bar whose move caused it. In lockstep it comes before the next bar; in real time it can
@@ -252,6 +257,9 @@ brainOnJudged:{[j]
   / the judged bar: its routes, action, and what it saw (the current bar's when the world answers before the next bar)
   i: first boostSlots j`bar;
   jSu:: hist i; jAction:: recAction i; jVisible:: recVisible i; jGoal:: recGoal i;
+  / A person chose this move: with --steer-lesson person nobody marks its direction, its pace or what was let go. Walls, meals and
+  / use teach as ever (the user, 2026-12-26: the player is the teacher)
+  jTaught:: (STEER_LESSON=`person)&0i<=recSteer i;
   / a catch restarts the adaptive threshold's progress clock from the new mouse's distance
   if[bAte; bestDist:: j`dist; barsSinceProgress:: 0i; bAte:: 0b];
   / A wall hurts (user, 2026-12-25: "moving into the wall should be ... like a punishment, a pain element"): a move that a
@@ -275,8 +283,8 @@ brainOnJudged:{[j]
     ps: jPulls[]; free: raze value ((key ps) where 0.001>=cosTurn (key ps)-hurtWall)#ps;
     if[count free; .watch.lesson[`reinforce;RELIEF]; reinforceRoutes[.syn.sparseUsage free;RELIEF]]];
   if[not null j`cos; brainDirect[j;hurts]];
-  if[(SPEED_GAIN>0f)&(not noLearning)&(not noDirectRewards)&MOVE_REWARD=`on; brainPace[j;hurts;i]];
-  if[(LET_GO_GAIN>0f)&LET_GO&(not noLearning)&(not noDirectRewards)&jVisible&MOVE_REWARD=`on;
+  if[(SPEED_GAIN>0f)&(not jTaught)&(not noLearning)&(not noDirectRewards)&MOVE_REWARD=`on; brainPace[j;hurts;i]];
+  if[(LET_GO_GAIN>0f)&(not jTaught)&LET_GO&(not noLearning)&(not noDirectRewards)&jVisible&MOVE_REWARD=`on;
     / the units a whole move lacked, shared out over the units let go: among walls each of 30 is hardly to blame, in the open one of 2 is
     blame: 1f&(.trinary.HIGH-recForce i)%1|recGone i;
     if[(blame>0f)&0<recGone i; jPulls[];
@@ -377,7 +385,7 @@ brainDirect:{[j;hurts]
 
   / Phase W: with --hidden-reward none there is no direct reward while the mouse is hidden
   / A move that hurt has had its lesson
-  dirReward: (not hurts)&(MOVE_REWARD=`on)&(not noLearning)&(not noDirectRewards)&jVisible|HIDDEN_REWARD=`cos;
+  dirReward: (not hurts)&(not jTaught)&(MOVE_REWARD=`on)&(not noLearning)&(not noDirectRewards)&jVisible|HIDDEN_REWARD=`cos;
 
   / G.R2 policy-gradient direct reward (replaces the threshold/count rule below when on)
   if[dirReward&pgUpdate;
@@ -428,4 +436,4 @@ BRAIN_NAMES: `TIME_STRETCH`bGoal`fleeNow`bVisible`bestDist`epochCatches`epochTow
   `watching`neverLearns`bNow`recAction`recVisible`recGoal`eventLate`eventsLost`jSu`jAction`jVisible`jGoal,
   `barsSinceProgress`cosReward`totalMoves`movesTowards`movesAway`movesPerp`PROGRESS_INTERVAL`adaptThresh,
   `THRESH_MAX`THRESH_MIN`lastRewDir`momStreak`numEpochs`HIDDEN_REWARD`pgUpdate`rpe`rBar`PG_ETA`RPE_RATE`PUNISH_CALLS`WALL_PUNISH`WALL_PAIN`RELIEF`PULL_AWAY`LACKING`LACK_MIN`PULL_COST`PULL_GAIN`unitsGone`LET_GO`LET_GO_GAIN`recGone`barGone`jGone`hurtBar`hurtWall,
-  `SPEED_ROWS`SPEED_COLS`SPEED_TOP`ROWS`SPEED_LEVELS`speedOut`pace`PACES`SPEED_ON`SPEED_GAIN`SPEED_STEPS`SPEED_TRACE`NET_SIZES`recForce
+  `SPEED_ROWS`SPEED_COLS`SPEED_TOP`ROWS`SPEED_LEVELS`speedOut`pace`PACES`SPEED_ON`SPEED_GAIN`SPEED_STEPS`SPEED_TRACE`NET_SIZES`recForce`bSteer`bPace`recSteer`jTaught`STEER_LESSON

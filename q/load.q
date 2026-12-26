@@ -10,3 +10,4 @@
 \l q/modules/brain/brain.q
 \l q/modules/brain/brain_engine.q
 \l q/modules/brain/kernel.q
+\l q/modules/brain/steer.q

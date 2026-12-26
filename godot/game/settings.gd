@@ -88,7 +88,9 @@ const DEFAULTS := {
 	"record-brain": false,   # keep the brain's every step in brain_frames.jsonl, so that a replay shows it thinking (about 4 KB a move)
 	"record-span": "",       # ... only from second A to second B of the world, as A:B
 	"record-every": 1,       # ... and only every so many moves
-	"takeover": "watching",  # the brain while a person has the cat: watching (senses and thinks) or paused
+	"takeover": "steering",  # the brain while a person has the cat: steering (the key sends its energy to that move, and it learns), watching (senses and thinks) or paused
+	"steer-slowest": 0.25,   # the pace of key 1 while steering ...
+	"steer-fastest": 2.0,    # ... and of key 9; the keys between are evenly spaced. Until one is pressed the pace is 1
 	# --- the brain process ---
 	"launch-brain": true,    # start the q brain; false connects to one already running on --port
 	"brain-command": "q",    # looked up in PATH, then in ~/.kx/bin
@@ -123,7 +125,7 @@ const CHOICES := {
 	"mouse-moves": ["organic", "jumps"],
 	"world": ["none", "pillars", "wall", "rooms", "random"],
 	"controller": ["brain", "keys", "random", "greedy", "reactive", "persist", "planner"],
-	"takeover": ["watching", "paused"],
+	"takeover": ["steering", "watching", "paused"],
 	"brain-map": ["activity", "learned", "changed"],
 	"brain-show": ["all", "left", "right", "eye", "sight", "touch", "central", "speed", "reward"],
 }

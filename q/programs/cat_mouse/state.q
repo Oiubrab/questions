@@ -99,6 +99,7 @@ watching: 0b; neverLearns: noLearning   / a person has the cat (brainOnLearning)
 recAction: HISTORY_SIZE#0i; recVisible: HISTORY_SIZE#0b; recGoal: HISTORY_SIZE#1f
 recHeading: HISTORY_SIZE#0f                           / where the cat was sent, in slots ...
 recForce: HISTORY_SIZE#0i                             / ... and the units in the fullest output slot (0 to 2)
+recSteer: HISTORY_SIZE#-1i; bSteer: -1i; bPace: 1f; jTaught: 0b      / the direction a person held in that bar (-1: nobody steered), and their pace
 recGone: HISTORY_SIZE#0i; barGone: 0i                 / units the eyes let go in that bar (--let-go)
 recReach: HISTORY_SIZE#0i; recMag: HISTORY_SIZE#0i   / the reward brain's first two outputs: how far back, how strongly
 / The hunt: the routes used in every bar since the last meal (synapse indices, a list a bar), the latest huntAt last.

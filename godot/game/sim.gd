@@ -119,6 +119,10 @@ var _trail_mice: Array = []        # one trail for each mouse
 var _cat_delta := Vector2.ZERO
 var _steps: Array[Vector2] = []   # the last moves, one entry a tick
 var _last_dir := -1.0
+var _held_pace := 1.0         # how fast the person wants to go
+var _learning := true         # what the brain was last told
+var _led := 0                 # steered moves that the brain's own energy made ...
+var _unled := 0               # ... and those that no energy reached in time: the world made them, and the brain learned nothing
 var _ghost_dir := -1.0        # the move the watching brain would have made
 var _catch := {}              # the last catch: where and when
 var _bite := {}               # and the last bite
@@ -512,6 +516,8 @@ func _act() -> int:
 				_last_dir = -1
 				_log_move(t[3], 0, NAN, false, NAN)
 			n += int(t[2] > 0 or not t[3].is_empty())   # (a row with neither is a hand-over)
+	elif _person and _steering():
+		n = _act_steered()
 	elif _person:
 		# the brain's moves are only watched
 		if not _arrived.is_empty():
@@ -522,6 +528,7 @@ func _act() -> int:
 			_move(_held, 1, {})
 			n = 1
 	elif cfg["controller"] == "brain":
+		_arrived = _arrived.filter(func(m: Dictionary) -> bool: return int(m.get("steer", -1)) < 0)      # not one a person asked for just before handing back
 		for m: Dictionary in _arrived:
 			_reaction.append(world.tick - int(m["fromTick"]))
 			_used.append(Vector2i(world.tick, int(m["fromTick"])))
@@ -548,6 +555,31 @@ func _act() -> int:
 	_idle_total += int(n == 0)
 	if _idle.size() > _rate_window:
 		_idle.pop_front()
+	return n
+
+
+## A person steers the brain's own energy (mind-control plan): what it moves is the brain's move, judged and learned from.
+func _steering() -> bool:
+	return cfg["controller"] == "brain" and cfg["takeover"] == "steering"
+
+
+func _act_steered() -> int:
+	var n := 0
+	for m: Dictionary in _arrived:
+		var asked := int(m.get("steer", -1))
+		if asked < 0:      # nobody was holding a key: what the brain would have done
+			_ghost_dir = _heading(m) if float(m["dist"]) > 0.0 else -1.0
+			continue
+		_ghost_dir = -1.0
+		n += 1
+		if float(m["dist"]) > 0.0:
+			_bar = int(m["bar"])
+			_led += 1
+			_move(_heading(m), _pace_text(float(m["dist"])).to_float(), m)
+		else:
+			_unled += 1
+			_move(asked, _pace_text(_held_pace).to_float(), {})
+	_arrived.clear()
 	return n
 
 
@@ -654,6 +686,8 @@ func _take_commands() -> void:
 				_follow(c["value"])
 			"hold":
 				_held = c["value"]
+			"pace":
+				_held_pace = c["value"]
 			"stop":
 				_finish_asked = true
 	_publish()
@@ -671,6 +705,8 @@ func _take(person: bool) -> void:
 		return
 	if cfg["takeover"] == "watching":
 		_send({"t": "learning", "v": SCHEMA_VERSION, "on": not person})
+	if person and _steering():
+		_arrived.clear()      # the brain's own last moves: the body is no longer its to move
 	if not person:
 		_arrived.clear()      # moves decided for a body someone else had
 		_answer()
@@ -802,7 +838,15 @@ func _answer() -> void:
 	_awaiting = true
 	_sent_tick = world.tick
 	_sent_us[world.tick] = Time.get_ticks_usec()
-	_send(world.senses())
+	var s := world.senses()
+	s["steer"] = _held if _person and _steering() else -1
+	s["pace"] = _held_pace
+	if _steering():
+		var learns := not _person or _held >= 0      # while a person has the cat but presses nothing, the brain only watches
+		if learns != _learning:
+			_learning = learns
+			_send({"t": "learning", "v": SCHEMA_VERSION, "on": learns})
+	_send(s)
 
 
 ## Ask the brain for its inner state after every move, for what it has learned now and then, and for one cell's synapses.
@@ -1016,7 +1060,7 @@ func _publish() -> void:
 		"world": cfg["world"], "relearn": world.relearn if cfg["relearn"] != "" else "", "goal": world.goal, "condition": world.condition,
 		"satiety": world.satiety, "catches": world.catches, "catch": _catch,
 		"dir": _last_dir, "going": _steps.reduce(func(a: Vector2, b: Vector2) -> Vector2: return a + b, Vector2.ZERO), "ghost": _ghost_dir,
-		"person": _person, "controller": cfg["controller"], "takeover": cfg["takeover"], "lockstep": cfg["lockstep"],
+		"heldPace": _held_pace, "led": _led, "unled": _unled, "person": _person, "controller": cfg["controller"], "takeover": cfg["takeover"], "lockstep": cfg["lockstep"],
 		"rate": _catch_ticks.size(), "rateS": RATE_WINDOW_S, "alignS": ALIGN_WINDOW_S,
 		"states": _states.duplicate(), "routes": _routes, "routesPast": _routes_past, "seeks": _seeks,
 		"replay": {} if _tape_end == 0 else {"from": _tape_from, "end": _tape_end, "over": _tape_over, "events": _events, "hides": _hides, "brain": _frames != null}, "driver": _driver(), "saved": _ticks_log != null, "history": _history.duplicate(), "tickRate": cfg["tick-rate"], "stretch": stretch,

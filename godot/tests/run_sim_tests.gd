@@ -16,7 +16,7 @@ var waiting := 0
 
 
 func _init() -> void:
-	for f: Callable in [takeover_watching, takeover_paused, brain_dies, brain_cannot_start, brain_refuses, many_at_once, pause_and_step, brain_limit, watching_the_brain, the_tapes, what_is_drawn, two_mice, hunted, changed, going_back]:
+	for f: Callable in [takeover_steering, takeover_watching, takeover_paused, brain_dies, brain_cannot_start, brain_refuses, many_at_once, pause_and_step, brain_limit, watching_the_brain, the_tapes, what_is_drawn, two_mice, hunted, changed, going_back]:
 		waiting += 1
 		_case(f)
 	while waiting > 0:
@@ -114,8 +114,22 @@ func _check_driving(name: String, s: Sim, span: Vector2i) -> void:
 	ok("%s: the brain had it again afterwards (%d moves)" % [name, after], after > 40)
 
 
+## The key steers the brain's own energy: the moves are the brain's, all the asked way at the asked pace, and it learns from them.
+func takeover_steering() -> void:
+	var s := start("steering", {})
+	s.post("pace", 0.25)
+	var span: Vector2i = await _drive(s)
+	var v := await end(s)
+	ok("steering: a clean end (%s)" % v["why"], v["status"] == "over")
+	_check_driving("steering", s, span)
+	var mine := rows(s, "moves.csv").filter(func(r: PackedStringArray) -> bool: return r[3] == "person" and r[5].to_float() > 0.0)
+	var led := mine.filter(func(r: PackedStringArray) -> bool: return r[0] != "")
+	ok("steering: the brain's own energy made some of the moves (%d of %d), and the view counts them" % [led.size(), mine.size()], led.size() > 0 and v["led"] == led.size() and v["unled"] == mine.size() - led.size())
+	ok("steering: all at the pace asked for", mine.all(func(r: PackedStringArray) -> bool: return is_equal_approx(r[5].to_float(), 0.25)))
+
+
 func takeover_watching() -> void:
-	var s := start("watching", {})
+	var s := start("watching", {"takeover": "watching"})
 	var span: Vector2i = await _drive(s)
 	var v := await end(s)
 	ok("watching: a clean end (%s)" % v["why"], v["status"] == "over")
