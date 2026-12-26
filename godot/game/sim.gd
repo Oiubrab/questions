@@ -91,6 +91,7 @@ var _arrived: Array[Dictionary] = []
 var _person := false          # a person has the cat
 var _held := -1               # the direction their keys hold, or -1
 var _script: Policies = null  # or a scripted cat
+var _teacher: Policies = null # a script that presses the keys (--teacher)
 var _tape := {}               # --replay: tick -> the moves made in it, as [driver, dir, count]
 var _tape_driver := ""
 var _tape_from := ""
@@ -156,6 +157,8 @@ func _init(settings: Dictionary) -> void:
 	_person = cfg["controller"] == "keys"
 	if not cfg["controller"] in ["brain", "keys", "tape"]:
 		_script = Policies.new(cfg)
+	if cfg["teacher"] != "none" and cfg["controller"] == "brain":      # (a replay has the lesson on its tape)
+		_teacher = Policies.new(cfg, cfg["teacher"])
 	var dir: String = cfg["out-dir"] if cfg["out-dir"] != "" else "results/godot/seed%d" % cfg["seed"]
 	out_dir = dir if dir.is_absolute_path() else repo_root().path_join(dir)
 
@@ -441,6 +444,8 @@ func _tick() -> void:
 	world.advance()
 	_tick_open = true
 	_done = {"dist": 0.0, "align": 0.0, "aligned": 0, "blocked": false, "caught": false, "bitten": false}
+	if _teacher != null:
+		_teach()
 	_answer()
 	_hidden += int(not world.visible)
 	var world_is := [world.layouts, world.relearn, world.condition]
@@ -561,6 +566,17 @@ func _act() -> int:
 ## A person steers the brain's own energy (mind-control plan): what it moves is the brain's move, judged and learned from.
 func _steering() -> bool:
 	return cfg["controller"] == "brain" and cfg["takeover"] == "steering"
+
+
+## The scripted teacher takes the cat for its lesson, chooses a key every tick from what the world shows it now, and lets go.
+func _teach() -> void:
+	var s: float = world.tick / float(cfg["tick-rate"])
+	var on: bool = s >= cfg["teach-from-s"] and s < cfg["teach-from-s"] + cfg["teach-for-s"]
+	if on != _person:
+		_take(on)
+	_held = posmod(_teacher.choose(world) - world.legs, 8) if on else -1      # (a script says true directions, a key those of the cat's legs)
+	if on:
+		_held_pace = _teacher.pace(world)
 
 
 func _act_steered() -> int:

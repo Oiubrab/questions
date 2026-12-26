@@ -16,7 +16,7 @@ var waiting := 0
 
 
 func _init() -> void:
-	for f: Callable in [takeover_steering, takeover_watching, takeover_paused, brain_dies, brain_cannot_start, brain_refuses, many_at_once, pause_and_step, brain_limit, watching_the_brain, the_tapes, what_is_drawn, two_mice, hunted, changed, going_back]:
+	for f: Callable in [takeover_steering, taught, takeover_watching, takeover_paused, brain_dies, brain_cannot_start, brain_refuses, many_at_once, pause_and_step, brain_limit, watching_the_brain, the_tapes, what_is_drawn, two_mice, hunted, changed, going_back]:
 		waiting += 1
 		_case(f)
 	while waiting > 0:
@@ -126,6 +126,24 @@ func takeover_steering() -> void:
 	var led := mine.filter(func(r: PackedStringArray) -> bool: return r[0] != "")
 	ok("steering: the brain's own energy made some of the moves (%d of %d), and the view counts them" % [led.size(), mine.size()], led.size() > 0 and v["led"] == led.size() and v["unled"] == mine.size() - led.size())
 	ok("steering: all at the pace asked for", mine.all(func(r: PackedStringArray) -> bool: return is_equal_approx(r[5].to_float(), 0.25)))
+
+
+## The scripted teacher takes the cat, presses the keys, and lets go; the same seed gives the same lesson.
+func taught() -> void:
+	var lesson := {"lockstep": true, "tick-rate": 10.0, "speed": 0.0, "run-for": 120, "teacher": "reactive", "teach-from-s": 2.0, "teach-for-s": 6.0}
+	var runs: Array = []
+	for i in 2:
+		var s := start("taught%d" % i, lesson)
+		var v := await end(s)
+		ok("taught: a clean end (%s)" % v["why"], v["status"] == "over")
+		runs.append(rows(s, "moves.csv").map(func(r: PackedStringArray) -> Array: return [r[0], r[2], r[3], r[4], r[5], r[7]]))      # without the timings
+		var drivers := rows(s, "world_ticks.csv").map(func(r: PackedStringArray) -> Array: return [r[0].to_int(), r[8]])
+		var mine := drivers.filter(func(r: Array) -> bool: return r[1] == "person")
+		ok("taught: the log marks the lesson's ticks, and only those (%d)" % mine.size(), mine.size() == 60 and mine.all(func(r: Array) -> bool: return r[0] >= 20 and r[0] < 80))
+		ok("taught: the brain's own energy made most of the lesson's moves (%d, the world %d)" % [v["led"], v["unled"]], v["led"] > v["unled"] and v["led"] + v["unled"] > 50)
+		ok("taught: it lets go", not v["person"])
+	ok("taught: the same seed gives the same lesson and the same life after it", runs[0].size() > 100 and runs[0] == runs[1])
+	ok("a teacher without a brain is refused", Settings.check(Settings.DEFAULTS.merged({"teacher": "reactive", "controller": "keys"}, true)).contains("--teacher"))
 
 
 func takeover_watching() -> void:
