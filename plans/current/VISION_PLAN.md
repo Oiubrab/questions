@@ -115,9 +115,9 @@ Marks to beat (§6 of the credit-trace plan and §8.4–8.5, 16 cats): catches p
 4. **What teaches the cat about dogs?** **Answered 2026-12-26: the bite alone.** "The bite alone is fine. We're really focusing here on vision." The lesson for each move towards a near dog goes (a flag keeps it for the baseline).
 5. **When does the reward brain's energy move the cat?** (a) When the last move had no output: nothing else is moving it. (b) When no mouse is in sight, which means the world naming the mouse. (c) Always; with the averaged move that lost 90% of catches in the open. **Recommendation: (a).**
 6. **What do the receptors report, so that the cat can cope with walls in view (§8.9)?** **Partly answered 2026-12-26:**
-   - **Only what moves: ruled out for good.** "Whole point of having eyes is that they report what they're seeing, not what moves or some special case. There should never ever be anything like that."
+   - **The base senses always stay; anything may be added beside them.** Normal sight reports the whole view and normal touch feels what it touches. Sight that reports *only* what moves is out; an extra eye that does is fine: "if there are 3 eyes and one eye is only reporting movement and the other eyes are reporting just what they see, that's fine … I'm fine with other forms of input as long as the base inputs of the thing can see what it sees and the thing can feel whatever it's touching is still there. It's not just movements, anything."
    - **Cells for narrow and for wide things: maybe, after tests,** because "there's no categorization on the front of it … like red and blue cone cells, you're getting some indication of something, and then the brain can interpret." The tests are §8.10.
-   - **The outline is out too, by the same rule** (my reading): it goes silent in the middle of a wide surface. The full view did as well or better.
+   - **The outline can't be the only sight either** (my reading): it goes silent in the middle of a wide surface. The full view did as well or better.
    - **Recommendation:** three kinds of cone, each with cells for narrow and for wide things, and every receptor reporting whatever is in front of it (rule 10).
 7. **A way to ignore input?** A rest outlet: central output cells that move nothing, so that energy can leave without a pull. **Recommendation:** only if the chosen receptor rule still leaves the cat freezing.
 8. **Colour.** Raised again by the user, 2026-12-26: "maybe there's a kind of red, green, blue thing. And then the surfaces themselves will have some activation based on what they are … if they're the same color … it's like camouflage." Tested in §8.10, and it is what makes walls bearable. **Open: how different the usual colours are.** Clear ones (mouse reddish, dog greenish, walls bluish, each individual straying by up to 0.3 on a scale of 0 to 1) work; with overlapping ones the brain does worse (0.27 and 0.16). Clear colours come nearer to a label, which is why individuals stray. **Recommendation:** clear ones first, as settings, then closer ones and camouflage as harder worlds.
@@ -308,13 +308,17 @@ The user's two ideas, in the scenes of §8.9 (6 blocks in view). Each receptor h
 | colour and width, outline | 28 | 0.80, 0.76 | −0.03, 0.01 | | |
 | **colour and width, everything in view** | 46 | **0.82, 0.83** | −0.01, −0.01 | **0.96** | **0.98** |
 | … with one eye | 23 | 0.72 | −0.02 | | |
-| … all one colour (camouflage) | | | | 0.64 | 0.31 |
+| … and a third eye that reports only movement | 48 | 0.84, 0.83 | −0.02, −0.05 | | |
+| colour, everything in view, and that third eye | 48 | 0.37 | 0.30 | | |
+| no colour or width, everything in view, and that third eye | 41 | −0.11 | 0.29 | | |
+| colour and width, all one colour (camouflage) | | | | 0.64 | 0.31 |
 
 - **With colour, the whole view can be reported,** and nearly everything is in the picture. The brain is the limit now.
 - **The mouse is found among walls,** near ones too (0.65 to 0.69 within 10 units, where every earlier set-up failed).
 - **The dog is not avoided with width added:** the best weights found leave the cat standing still in 45% of the scenes with a dog, and go neither way in the rest. Colour alone avoids it a little (0.27 to 0.31). No set-up passes both marks of V.S2 (0.5 and 0.3).
 - **The second eye adds less once there is colour** (0.72 to 0.82 for the mouse).
 - **Bigger brains did worse here** (5+8 rows, 50 steps: 0.18 and 0.19), but in the same minute they get half the rounds of search, so this doesn't show that size doesn't help.
+- **A third eye for movement,** beside the two normal ones and with a sight brain of its own, changes next to nothing: what it adds is already in the picture, and the brain is the limit.
 - **Outputs that move nothing** (decision 7) made no difference (0.44 and 0.27).
 - **Not tested: energy from one move to the next.** The search starts every move with an empty brain. The real one keeps what hasn't left, and at 46 units a move it may fill up. This is the first thing to look at in the real brain.
 
@@ -368,4 +372,5 @@ The user's two ideas, in the scenes of §8.9 (6 blocks in view). Each receptor h
 - **The user answered decisions 1, 2 and 4** the same day: all fixes belong in this plan, in stages; bodies touch as well as show; the bite alone teaches about dogs. The yardstick in §0 is theirs. Work begins.
 - **Stage 1 done:** bodies (E.1), the wall lesson (V.W1), only the bite teaches about dogs (V.B3), and the test of shapes (V.S1, V.S2: go, narrowly). The default brain changed: `--relief 0 --dog-lesson near` is the one before, byte for byte. Next: the two eyes in the game (E.2 to E.5), then the two sight brains (V.B1).
 - **Stage 2 begun, and stopped at the gate.** The shape test had no walls in it. With 6 blocks in view the go no longer holds (§8.9): no receptor rule tried passes both marks. V.S2 is open again and decision 6 is rewritten with the options. Nothing of the eyes is built. New in `read_shapes.c`: walls, five more receptor rules, and the reader.
-- **The user on decision 6:** an eye that reports only what moves is out, for good; narrow and wide cells maybe, if tests bear them out; colour raised again. Tested the same day (§8.10): colour and width together, with everything in view reported, find the mouse among walls (0.82, 0.83). The dog is still not avoided. The search itself was unfair to crowded pictures and is fixed.
+- **The user on decision 6:** sight that reports only what moves is out (first noted here as a ban on movement, which the user corrected: extra inputs of any kind are fine as long as normal sight and touch are there); narrow and wide cells maybe, if tests bear them out; colour raised again. Tested the same day (§8.10): colour and width together, with everything in view reported, find the mouse among walls (0.82, 0.83). The dog is still not avoided. The search itself was unfair to crowded pictures and is fixed.
+- A third, movement-only eye beside the two normal ones tested: no real gain (§8.10).

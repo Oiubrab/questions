@@ -24,7 +24,7 @@
 #include <omp.h>
 #define MAXC 112
 #define MAXR 12
-#define MAXB 3
+#define MAXB 4
 #define MAXEV 6000
 #define LNLO log(100.0)
 #define RANGE log(20000.0)
@@ -74,8 +74,10 @@ static double clearto(Scene*q,double px,double py,double dx,double dy){double fi
    rule 7, colour: as 2, with a cell for each of three kinds of cone, as strong as the surface's colour there. rule 8: the same, filled.
    rule 9, colour and width: 4 and 7 together, six cells a receptor. rule 10: the same, filled.
    palette 0: colours that overlap; 1: clearer ones. vary: how far each animal and block strays from its kind's. same=1: all one colour.
+   eyes=3: a third eye between the two, with a sight brain of its own, that reports only things that move (whatever the rule of the others).
    rule 2, outline: as 0, but only where the thing in front is nearer than what a neighbour sees by the share `jump`. */
-static void see(Scene*q,double ex,double ey,int*in){
+static __thread int rule_;
+static void see(Scene*q,double ex,double ey,int*in){ int rule=rule_;
   double w=2*M_PI/N,fill[MAXC]={0},near[MAXC],cover[MAXC]={0},span[MAXC]={0}; int moves[MAXC]={0}; double*hue[MAXC]={0}; for(int i=0;i<N;i++)near[i]=1e9;
   static __thread double lo_[MAXC][64],hi_[MAXC][64]; int m[MAXC]={0};
   for(int i=0;i<q->nd+q->nr;i++){double mid,a0,a1,dist=0,*r=0;
@@ -89,6 +91,7 @@ static void see(Scene*q,double ex,double ey,int*in){
     double at=0; while(1){double nx=1e9,e=0; for(int k=0;k<m[c];k++)if(hi_[c][k]>at+1e-12){double l=fmax(lo_[c][k],at); if(l<nx||(l==nx&&hi_[c][k]>e)){nx=l;e=hi_[c][k];}} if(nx>1e8)break; fill[c]+=(e-nx)/w; at=e;}}
   for(int i=0;i<N;i++){int l=(i+N-1)%N,r=(i+1)%N; for(int k=0;k<ways;k++)in[ways*i+k]=0; if(fill[i]<=1e-9)continue;
     if(rule==0)in[i]=fill[i]>.5?2:1; else if(rule==1)in[i]=(fabs(fill[i]-fill[l])>.25)+(fabs(fill[i]-fill[r])>.25);
+    else if(rule==11){if(moves[i])in[ways*i]=cover[i]>.5?2:1;}
     else if(rule>=7){int L=near[i]<near[l]*(1-jump),R=near[i]<near[r]*(1-jump); for(int k=0;k<3;k++)in[ways*i+k+(rule>=9&&span[i]>small*M_PI/180?3:0)]=rule==8||rule==10||L||R?(int)(hue[i][k]*(cover[i]>.5?2:1)+.5):0;}
     else if(rule==6){if(moves[i]&&(near[i]<near[l]*(1-jump)||near[i]<near[r]*(1-jump)))in[i]=cover[i]>.5?2:1;}
     else if(rule>2){int L=near[i]<near[l]*(1-jump),R=near[i]<near[r]*(1-jump),big=rule==3?!(L&&R):rule==5?!moves[i]:span[i]>small*M_PI/180; in[2*i]=in[2*i+1]=0; if(L||R)in[2*i+big]=cover[i]>.5?2:1;}
@@ -102,20 +105,20 @@ static void scene(Scene*q,int kind,double x,double y,double rad,unsigned long lo
 #define MAXU 1200
 static __thread int went[MAXU],units; /* the slot each unit left by, -1 while inside */
 static int credit=1;
-static void run1(int in[2][MAXC],Ev*ev,int*ne,double*acc,unsigned long long*rs){
+static void run1(int in[3][MAXC],Ev*ev,int*ne,double*acc,unsigned long long*rs){
   State s[MAXB]; memset(s,0,sizeof s);
   for(int e=0;e<eyes;e++)for(int i=0;i<ways*N;i++)if(in[e][i]){s[e].br[0][2+i]=in[e][i];s[e].i0[0][2+i]=7; for(int k=0;k<in[e][i];k++){if(units>=MAXU)units=MAXU-1; went[units]=-1; s[e].id[0][2+i][k]=units++;}}
   Brain*C=&B[eyes]; State*c=&s[eyes];
   for(int t=0;t<steps;t++){for(int e=0;e<eyes;e++){step(&B[e],&s[e],ev,ne,rs);
       for(int j=0;j<outs;j++)for(int u=0;u<s[e].o[j];u++){int q=outs/8,col=2+SENS*(j/q)+(j%q)*eyes+e; if(c->br[0][col]<2){c->id[0][col][c->br[0][col]]=s[e].oid[j][u]; if(c->br[0][col]++==0)c->i0[0][col]=7; else c->i1[0][col]=7;}}}
     step(C,c,ev,ne,rs); for(int k=0;k<8*SENS;k++)if(!rest||k%SENS<SENS-1){acc[k/SENS]+=c->o[k]; for(int u=0;u<c->o[k];u++)went[c->oid[k][u]]=k/SENS;}}}
-static __thread double aim,sign; static __thread int load,seen[2][MAXC],seen_h; static __thread double seen_a;
+static __thread double aim,sign; static __thread int load,seen[3][MAXC],seen_h; static __thread double seen_a;
 static double trial(int kind,double dist,Ev*ev,int*ne,unsigned long long*rs,double*still){
-  double a=U(rs)*2*M_PI,h=useh?floor(U(rs)*8)*M_PI/4:0,x=dist*cos(a),y=dist*sin(a),rad=kind?dogr:1; int in[2][MAXC]; memset(in,0,sizeof in); static __thread Scene q; scene(&q,kind,x,y,rad,rs); load=0;
-  for(int e=0;e<eyes;e++){double o=eyes==2?(e?.5:-.5)*apart:0; double ox=-sin(h)*o,oy=cos(h)*o,t=clearto(&q,0,0,ox,oy); t=t<1?fmax(0,t-.05/(fabs(o)+1e-9)):1; see(&q,ox*t,oy*t,in[e]); for(int i=0;i<ways*N;i++)load+=in[e][i];}
+  double a=U(rs)*2*M_PI,h=useh?floor(U(rs)*8)*M_PI/4:0,x=dist*cos(a),y=dist*sin(a),rad=kind?dogr:1; int in[3][MAXC]; memset(in,0,sizeof in); static __thread Scene q; scene(&q,kind,x,y,rad,rs); load=0;
+  for(int e=0;e<eyes;e++){double o=eyes>1&&e<2?(e?.5:-.5)*apart:0; int was=rule; if(e==2)rule_=11; else rule_=was; double ox=-sin(h)*o,oy=cos(h)*o,t=clearto(&q,0,0,ox,oy); t=t<1?fmax(0,t-.05/(fabs(o)+1e-9)):1; see(&q,ox*t,oy*t,in[e]); for(int i=0;i<ways*N;i++)load+=in[e][i];}
   if(reader){memcpy(seen,in,sizeof in); seen_a=a; seen_h=useh?(int)(h*4/M_PI+.5):0; return 0;}
   double acc[8]={0}; *ne=0; units=0; aim=a; sign=kind?-1:1;
-  if(meet)for(int z=0;z<again;z++)run1(in,ev,ne,acc,rs); else for(int e=0;e<eyes;e++)for(int i=0;i<ways*N;i++)for(int u=0;u<in[e][i];u++){int one[2][MAXC]; memset(one,0,sizeof one); one[e][i]=1; run1(one,ev,ne,acc,rs);}
+  if(meet)for(int z=0;z<again;z++)run1(in,ev,ne,acc,rs); else for(int e=0;e<eyes;e++)for(int i=0;i<ways*N;i++)for(int u=0;u<in[e][i];u++){int one[3][MAXC]; memset(one,0,sizeof one); one[e][i]=1; run1(one,ev,ne,acc,rs);}
   double mx=0,my=0; for(int k=0;k<8;k++){mx+=acc[k]*cos(k*M_PI/4);my+=acc[k]*sin(k*M_PI/4);} double l=sqrt(mx*mx+my*my); if(l<1e-6){*still=1;return 0;} *still=0;
   return (kind?-1:1)*(mx*cos(a)+my*sin(a))/l; }
 
