@@ -22,11 +22,17 @@ A **q/kdb-x** simulation: a cat learns to hunt a mouse with grids of trinary neu
 | `parameters` | `PARAMETERS_PLAN.md` | not started | removing hard-coded values |
 | `metronome` | `METRONOME_PLAN.md` | not started | a sparse clock-like internal input at a fixed spot, replacing the removed random `--spontaneous` |
 | `imitation` | `IMITATION_PLAN.md` | a question for now | could the brain learn from a person's moves when they drive the cat |
+| `mind-control` | `MIND_CONTROL_PLAN.md` | not started | when a person takes the cat, their key steers the brain's own energy to that move's output, so the brain learns from it |
 | `evolution` | `EVOLUTION_PLAN.md` | not started | an evolutionary search over the setup (settings first, structure later) |
 | `cell-network` | `CELL_NETWORK_PLAN.md` | not started | today's grid treated as one cell, with the brain built from about a hundred such cells joined by links that learn |
 | `3d` | `3D_PLAN.md` | not started | a 3D world and brain, plus the carried substrate research |
 
-- **New plan:** branch from `main`, write the plan in `plans/current/`, and add its row to this table on `main`.
+- **New plan** (user, 2026-12-26): all of these steps are part of writing a plan, done straight away and without asking:
+  1. Branch from `main`, named after the plan.
+  2. Write the plan in `plans/current/`.
+  3. Commit it on its branch and push the branch to GitHub with its upstream set (`git push -u origin BRANCH`).
+  4. On `main`, add its row to this table with its state (not started, next, in progress), commit and push.
+  5. Switch back to the plan's branch.
 - **Starting a plan:** merge `main` into its branch first.
 - **Finishing a plan:** move it to `plans/completed/`, remove its row, and merge the branch into `main`.
 
@@ -198,6 +204,6 @@ MOUSE_MOVE_INTERVAL:10i        / mouse steps 2.0 units every 10 bars (STEP_SIZE:
 - **Lint one function at a time with qlint** (see Tooling).
 - **Make every tunable number a flag or an environment variable** with its default documented (user, 2026-11-03: "there should never be hard-coded values anywhere"); give structural constants a name and a comment. The existing literals (about 200) are the subject of `PARAMETERS_PLAN.md` (branch `parameters`); new code adds none.
 - **Write new shell scripts in zsh** (user, 2026-12-25).
-- **Commit only when the user asks.**
+- **Commit only when the user asks.** A new plan is the standing exception: commit and push it as soon as it is written (see "New plan" above).
 - **Fix bugs as soon as you find them** (user, 2026-12-13): "If you find a bug while you're working through a plan, fix the bug. Especially if it's small. If it's a massive bug, then you might need to write up a new plan for it. But for most bugs, you should just be able to fix it and move on. Don't write it into a subsequent plan." Fix it with a test (and a byte-identical check where the default shouldn't change), note it in the plan's progress log and in any results it affected, and carry on.
 - **Flag any conflicts between plans and this memory**: A plan may be developed with various elements that can be hard to track and review. As such, it can happen that a plan accidentally is developed that contains elements that contravene the standards and rules set forth in this memory document. Always check, before you start on a plan element, whether that element violates one of those rules and standards set here. If such a case is detected, stop all work and flag this to the user as an issue they must resolve before moving on with the work.
