@@ -32,7 +32,7 @@ const DEFAULTS := {
 	"spawn-max": 45.0,       # ... to this far
 	"satiety-tau-s": 20.0,   # seconds for the food in the stomach to leak to 1/e
 	# eyes (vision plan). They report whatever is in front of each receptor, by its colour and how wide it looks (eyes.gd)
-	"eyes": 2,               # 2, 1, or 0: no eyes, the world names the nearest mouse and dog and the slice each is in (before 2026-12-26)
+	"eyes": 0,               # 0: no eyes, the world names the nearest mouse and dog and the slice each is in. 1 or 2: whole eyes (vision plan; they still stick to walls)
 	"eye-receptors": 16,     # directions an eye tells apart, all round: a multiple of 8
 	"eye-apart": 8.0,        # units between the two, either side of the way the cat last moved; near a wall they are closer
 	"eye-narrow-deg": 15.0,  # what looks at most this wide goes to the cells for narrow things

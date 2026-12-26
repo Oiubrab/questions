@@ -116,7 +116,7 @@ if[not any flagVal["--drain"]~/:("";"on";"off"); -2 "--drain must be on or off";
 DRAIN: not "off"~flagVal "--drain"
 eyesOf:{[m] `int$sum 0<count each m`left`right}
 seen0: $[fromTape; first tapeMsgs where `senses=tapeMsgs@\:`t; ()]
-EYES: $[count flagVal "--eyes"; "I"$flagVal "--eyes"; fromTape; eyesOf seen0; hasFlag "--single-brain"; 0i; 2i]
+EYES: $[count flagVal "--eyes"; "I"$flagVal "--eyes"; fromTape; eyesOf seen0; 0i]
 if[not EYES in 0 1 2i; -2 "--eyes must be 0, 1 or 2"; exit 1]
 if[(EYES>0) & hasFlag "--single-brain"; -2 "--single-brain has no sight brains for eyes: use --eyes 0"; exit 1]
 if[fromTape; if[not EYES=eyesOf seen0; -2 "--eyes ",(string EYES),": the tape was recorded with ",string eyesOf seen0; exit 1]]

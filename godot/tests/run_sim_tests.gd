@@ -199,7 +199,7 @@ func brain_limit() -> void:
 
 ## The brain view (plan G4.1, G4.3): the brain sends its state only while asked, and what is drawn is what it sent.
 func watching_the_brain() -> void:
-	var s := start("watched", {})
+	var s := start("watched", {"eyes": 2})
 	await until(s, at(30))
 	ok("not watched: no state is sent", s.view()["states"].is_empty())
 	s.post("watch", true)

@@ -89,7 +89,7 @@
 /   --single-brain        the original architecture: one 6x12 brain with vision in its top row (baseline)
 /   --central-rows N      rows of the central brain (default 5, which is also the least: one for each output of the reward brain,
 /                         or 2 with --meta-entry top or none). It is 20 wide, 2 entry cells a direction (sight, touch)
-/   --eyes N              whole eyes (vision plan): 2 (default) or 1 report all they see, by receptors all round, each eye with a
+/   --eyes N              whole eyes (vision plan): 2 or 1 (default 0: none, the world names the mouse and the dog) report all they see, by receptors all round, each eye with a
 /                         sight brain of its own; 0: the world names one mouse and one dog, as until 2026-12-26. From a tape: its own
 /   --receptors N         directions an eye tells apart (default 16), each with 6 cells: 3 kinds of cone, for narrow and for wide things
 /   --eye-outputs N       outputs of each sight brain: 8 or a multiple (default 16), each with an entry cell of its own in the centre
