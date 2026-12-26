@@ -76,7 +76,7 @@ func _draw() -> void:
 	var c := cat * k
 	for g: Vector2 in _copies(c, (EYES_AT + 3 * EYES_THICK) * k):
 		for i in v["seen"].size():
-			var at := EYES_AT + (1 - i) * EYES_THICK * 1.1
+			var at: float = EYES_AT + (1 - i) * EYES_THICK * 1.1
 			Hud.eye_ring(self, g, at * k, (at + EYES_THICK) * k, v["seen"][i])
 
 	# the watching brain's own idea of where to go, while a person drives

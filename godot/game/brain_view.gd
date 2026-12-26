@@ -494,7 +494,7 @@ func _draw_all() -> void:
 	var q := Vector2(minf(52.0, (size.x - 48) / central["cols"]), minf(52.0, room / central["rows"]))
 	if not speed.is_empty():
 		# side by side: the speed brain is as wide as the central one, and below it there is no room
-		var pitch := (size.x - 32 - gap * 2) / (central["cols"] + speed["cols"])
+		var pitch: float = (size.x - 32 - gap * 2) / (central["cols"] + speed["cols"])
 		q.x = pitch
 		_place(central, Vector2(16, top), q, true)
 		_place(speed, Vector2(16 + gap * 2 + pitch * central["cols"], top + 6), Vector2(pitch, q.y), false)
