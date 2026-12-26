@@ -102,6 +102,14 @@ The levels plan's first screen (`levels` S.1) is the same search with fuller cel
 
 - [ ] **L.1 A first look:** 8 cats (901–908), 8,000 moves, open field, 6 walls, and 6 walls + 3 mice + a dog. For finding faults, not for claims.
 - [ ] **L.2 Both fundamental experiments,** the new default against today's, 16 fresh paired seeds (801–816; free on 2026-12-26), in the short form of the credit-trace plan (four levels, walls come, a dog comes; under about 20 minutes). Predictions are written here first, once Stage S is in. **Arms:** today; two eyes; one eye with the same receptors (is it the second eye?).
+  **Set-up and predictions, written before the run (2026-12-26).** `results/fe_vision`, seeds 801–816, 4 levels (open; 6 walls; + 3 mice; + a dog), 2 changes (walls come; a dog comes), 3,000 moves a half and 1,500 back. Arms: **now**, the default of this branch (named view, relief, only the bite teaches); **before**, `--relief 0 --dog-lesson near`, the brain `main` has; **eyes**, two eyes with all the lessons of §8.11. The arm with one eye is dropped: the eyes aren't being adopted.
+  - VR1: now against before with 6 walls: fewer hits, and catches no lower.
+  - VR2: now against before with a dog: more bites (only the bite teaches), catches within 20%.
+  - VR3: eyes in the open: more than 1.5 times the catches of now.
+  - VR4: eyes with 6 walls: fewer catches than now, about half.
+  - VR5: eyes with 3 mice, with or without a dog: under a third of now's catches.
+  - VR6: eyes, back in the open after walls: at least 80% of the catches of cats that never left.
+  - VR7 (L.3): from what the eyes' brain does with one thing alone, mouse and wall can be told apart (the mouse is approached clearly more than the wall); mouse and dog can't, or barely.
 - [ ] **L.3 Does it recognise?** In the trained brains: show a mouse, a dog and a wall alone, at matched widths, and see which way the energy goes; and in each brain, how well the kind can be read from where the energy is. *Accept:* reported for near and far.
 - [ ] **L.4 Adopt.** The winner becomes the default: golden digests, revival §2, BAR_STRUCTURE, CROSS_FLOW_ARCHITECTURE and CLAUDE.md.
 
