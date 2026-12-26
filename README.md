@@ -203,10 +203,11 @@ Every step has a written plan on a branch of its own:
 
 | | The question | Plan |
 |---|---|---|
-| **See** | Can it tell a mouse from a dog by nothing but the pattern each makes in its two eyes? *(in progress)* | [vision](https://github.com/Oiubrab/questions/blob/vision/plans/current/VISION_PLAN.md) |
+| **See** | Can it tell a mouse from a dog by nothing but the pattern each makes in its two eyes? *(done: the difference reaches its output, but it hasn't learned to keep away from the dog)* | [vision](plans/completed/VISION_PLAN.md) |
 | **Remember** | Can the brain write to a memory and read it back, as energy? | [memory](https://github.com/Oiubrab/questions/blob/memory/plans/current/MEMORY_PLAN.md) |
 | | Does a quiet inner clock keep it alive when nothing happens? | [metronome](https://github.com/Oiubrab/questions/blob/metronome/plans/current/METRONOME_PLAN.md) |
 | **Act** | Can it choose how fast to move as well as where? | [cat-speed](https://github.com/Oiubrab/questions/blob/cat-speed/plans/current/CAT_SPEED_PLAN.md) |
+| | Can it back away from a wall instead of having to turn? *(next)* | [reverse](https://github.com/Oiubrab/questions/blob/reverse/plans/current/REVERSE_PLAN.md) |
 | | When a person takes the controls, can the brain learn from them? | [mind-control](https://github.com/Oiubrab/questions/blob/mind-control/plans/current/MIND_CONTROL_PLAN.md), [imitation](https://github.com/Oiubrab/questions/blob/imitation/plans/current/IMITATION_PLAN.md) |
 | **Grow** | What if a whole grid is only *one cell*, and the brain is a hundred of them, with links that learn? | [cell-network](https://github.com/Oiubrab/questions/blob/cell-network/plans/current/CELL_NETWORK_PLAN.md) |
 | | What does each brain's size do, and what do more energy levels add? | [brain-sizes](https://github.com/Oiubrab/questions/blob/brain-sizes/plans/current/BRAIN_SIZES_PLAN.md), [levels](https://github.com/Oiubrab/questions/blob/levels/plans/current/LEVELS_PLAN.md) |
