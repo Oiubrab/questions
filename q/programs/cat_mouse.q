@@ -45,7 +45,7 @@
 /                         --two-timescale). The meta-brain's decay is unchanged
 / Phase R (since 2026-11-08; researchNotes/CONSTANT_SCALING.md): steps per bar, punish calls, hebb and the decay
 / multiplier are DERIVED from the brain's configuration at start-up (q/modules/brain/scaling.q) unless their own flag
-/ is given. Today's brain gives 12 / 4 / 252 / x0.5; --central-rows 6 gives 21 / 3 / 332. They're printed and recorded.
+/ is given. Today's brain gives 12 / 4 / 252 / x0.5; --central-rows 6 gives 20 / 3 / 308. They're printed and recorded.
 /   --steps-per-bar S     propagation steps per bar (derived: a bar passes the share of an untrained input's energy
 /                         that the tested brain passes in 12 steps)
 /   --separation-margin M punish calls: the fewest with n x P >= M x common mode (default 1.1)
@@ -67,7 +67,7 @@
 / Brain architecture (default since 2026-11-02, the user's design): separate sight, touch and reward
 / brains feed a central brain, whose output moves the cat (q/modules/brain/modular.q).
 /   --single-brain        the original architecture: one 6x12 brain with vision in its top row (baseline)
-/   --central-rows N      rows of the central brain (default 3); sight and touch brains are 3x12
+/   --central-rows N      rows of the central brain (default 3); it is 20 wide, 2 entry cells a direction (sight, touch); sight and touch brains are 3x12
 /   --no-touch            the touch brain gets no input (ablation; it is silent anyway without walls)
 /   --meta-entry E        where the reward brain's output enters: right (the central brain's right
 /                         column, as in the original), top (the free top-row cells beside sight/touch)
@@ -131,7 +131,7 @@ inGodot: not any .z.x in ("--external-world";"--senses-from")
 if[inGodot; part "godot_run"];
 
 / Otherwise, load all modules first
-MODULES: "brain/",/:("trinary";"directions";"synapses";"scaling";"brain";"brain_engine";"modular";"wire";"watch")
+MODULES: "brain/",/:("trinary";"directions";"synapses";"modular";"scaling";"brain";"brain_engine";"wire";"watch")
 if[not inGodot; {system "l q/modules/",x,".q"} each MODULES];
 
 / ================================================================

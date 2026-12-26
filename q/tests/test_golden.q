@@ -35,6 +35,9 @@
 / Updated 2026-12-25 (bug fixes, viewer plan's progress log): all of the reward brain's energy reaches the central brain, and a
 / move that a wall stopped is punished. All nine digests changed. Verified first: with --ablate-meta --wall-punish 0 the new
 / code is byte-identical to the old (four recordings x three brains, every file but the summary's new column).
+/ Updated 2026-12-26 (the user: "touch and sight need to enter the central brain in two distinct vectors"): each sense has entry
+/ cells of its own in the central brain, which is 20 columns wide instead of 12. Every digest of the modular brain changed; the
+/ single brain's didn't, and the derived constants (12 steps, 4 punish calls, hebb 252, decay x0.5) are the same.
 / Run from repo root: q q/tests/test_golden.q
 
 \l q/tests/harness.q
@@ -48,17 +51,17 @@ digestOf:{[name;tape;flags]
   raze string md5 "c"$-8! get hsym `$d,f}
 check:{[name;tape;flags;want] .t.eq[name,": ",tape," ",flags;digestOf[name;tape;flags];want]}
 
-GOLDEN: "4d5ea565420a84bb8316c4393d272977"
+GOLDEN: "8975d0fa1f6291978fa89c9950b96425"
 check["the default brain";"golden_seed42";"";GOLDEN];
 / the default before Phase D, and the one before 2026-11-08, restored by flags
-check["before Phase D";"golden_seed42";"--depth-scaling off";"f4de997cefa940fb1bf6753ebfed0c38"];
-check["before the catch-rate plan";"golden_seed42";"--depth-scaling off --punish-calls legacy --floor 25 --decay-mult 1";"4dc74a1efe324ba0d27aa537217bb84f"];
+check["before Phase D";"golden_seed42";"--depth-scaling off";"8878cd49c45e50ba100612ba97878fef"];
+check["before the catch-rate plan";"golden_seed42";"--depth-scaling off --punish-calls legacy --floor 25 --decay-mult 1";"7afead8849a76f4ad06ab9a8f3777b13"];
 / what an open field doesn't exercise: touch, a hidden mouse, a dog and its bites; turned eyes and fleeing; other brains
-check["walls, touch, a hidden mouse, a dog";"rooms_seed34";"";"4ed778043b7766528eb070170a1c8460"];
-check["worlds that switch";"relearn_seed5";"";"fbdf587f8824245c0d8b6bffd5b9304b"];
+check["walls, touch, a hidden mouse, a dog";"rooms_seed34";"";"9143ac22f982be7f8eb21de8ae72da8a"];
+check["worlds that switch";"relearn_seed5";"";"a521e28f2c7d48b3ddd898221e410155"];
 check["one brain";"rooms_seed34";"--single-brain";"0a29afad61da51e23f52913c77d50963"];
-check["a taller central brain";"rooms_seed34";"--central-rows 6";"271947f7edc96838afda7a85f993906f"];
-check["rarer options";"rooms_seed34";"--random-tie --efference --hidden-reward cos --meta-entry top";"965be2035b0d934e41dd5b51007731de"];
-check["stretched time";"rooms_seed34";"--time-stretch 5";"b906045598b04fb31e0ae6ad76407322"];
+check["a taller central brain";"rooms_seed34";"--central-rows 6";"d797329dcbabf23f0e74b88b73837f71"];
+check["rarer options";"rooms_seed34";"--random-tie --efference --hidden-reward cos --meta-entry top";"1e8b2244c4a2b17e67c81257b4df42cd"];
+check["stretched time";"rooms_seed34";"--time-stretch 5";"dec563b948cf1090abd6dc70acb02e0b"];
 system "rm -rf ",dir;
 .t.done[];

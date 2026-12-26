@@ -6,9 +6,22 @@
 / SIMULATION PARAMETERS (match Fortran exactly)
 / ================================================================
 / ROWS is the stacked primary state: sight, touch and central brains (modular) or the single brain
-ROWS: $[MODULAR; (2i*SENSE_ROWS)+CENTRAL_ROWS; 6i]; COLS: 12i
+/ (as wide as the central brain; the senses, SENSE_COLS wide, fill its first columns: .mod)
 IN_OFF: 2i; IN_LEN: 8i      / inputter offset (0-indexed) and length
 OUT_OFF: 2i; OUT_LEN: 8i    / outputter offset and length
+SENSE_COLS: 12i
+/ Every brain that feeds the central brain enters it by cells of its own (user, 2026-12-26: "touch and sight need to enter the
+/ central brain in two distinct vectors ... many different subbrains can input into the central brain at different sites").
+/ Until then sight and touch entered the same 8 cells, so a mouse in the east and a wall in the east were the same input, but
+/ for a label that lasted one move. Now each of the 8 directions has a place across the central brain, with one entry cell
+/ for each sense, side by side, and as many outputs below it. Another sense is one more here: the brain grows 8 columns wider
+SENSES: $[MODULAR; 2i; 1i]
+COLS: SENSE_COLS+OUT_LEN*SENSES-1i
+ROWS: $[MODULAR; (2i*SENSE_ROWS)+CENTRAL_ROWS; 6i]
+ENTRY: .mod.entry[IN_OFF;OUT_LEN;SENSES] each til SENSES     / each sense's columns of the central top row
+SIGHT_COLS: first ENTRY; TOUCH_COLS: last ENTRY
+MOVE_LEN: OUT_LEN*SENSES                                     / output cells of the brain that moves the cat, from column OUT_OFF
+FREE_TOP: `int$(til COLS) except raze ENTRY                  / cells of its top row that no sense enters
 MAX_BARS: $[not null MAX_BARS_ARG; MAX_BARS_ARG; 20000i]
 EPOCH_SIZE: 2000i
 fleeNow: 0b                    / re-learning worlds (G.4): the goal is to flee, as the senses say each bar
@@ -43,7 +56,7 @@ HISTORY_SIZE: 100i*TIME_STRETCH   / synapse history circular buffer depth
 / 12 steps per bar, 4 punish calls, hebb 252, primary decay x0.5.
 / ================================================================
 / Steps per bar: a bar passes the same share of an untrained vision unit's energy as the tested brain does in 12 steps
-SCALE_GEOM: `modular`senseRows`centRows`nC`inOff`inLen`outOff`outLen!(MODULAR;SENSE_ROWS;$[MODULAR;CENTRAL_ROWS;ROWS];COLS;IN_OFF;IN_LEN;OUT_OFF;OUT_LEN)
+SCALE_GEOM: `modular`senseRows`centRows`nC`inOff`inLen`outOff`outLen`centCols`senses!(MODULAR;SENSE_ROWS;$[MODULAR;CENTRAL_ROWS;ROWS];SENSE_COLS;IN_OFF;IN_LEN;OUT_OFF;OUT_LEN;COLS;SENSES)
 SCALE_FREF: (.scale.exitCdf[.scale.REF;.dirs.vBias;.scale.REF_STEPS]) .scale.REF_STEPS-1
 STEPS_PER_BAR: $[null STEPS_ARG; .scale.steps[.scale.exitCdf[SCALE_GEOM;.dirs.vBias;.scale.HORIZON];SCALE_FREF]; STEPS_ARG]
 SCALE_FBAR: last .scale.exitCdf[SCALE_GEOM;.dirs.vBias;STEPS_PER_BAR]   / share this brain passes per bar (recorded)

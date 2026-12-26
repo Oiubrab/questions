@@ -8,15 +8,22 @@
    ┌──────────────────┐            ┌──────────────────┐
    │ SIGHT BRAIN 3×12 │            │ TOUCH BRAIN 3×12 │
    └──────────────────┘            └──────────────────┘
-            ↓ bottom cols 2–9 (label 7)       ↓ bottom cols 2–9 (label 6)
-            └──────────────┬──────────────────┘   same column = same direction,
-                           ↓ top cols 2–9           told apart by incoming label
+            ↓ bottom cols 2–9                 ↓ bottom cols 2–9
+            └────────┐               ┌────────┘   each sense has cells of its own:
+                     ↓ cols 2 4 … 16 ↓ cols 3 5 … 17   direction j = one of each, side by side
                  ┌────────────────────┐
-                 │ CENTRAL BRAIN 3×12 │  ←  reward (meta) brain output, right column
+                 │ CENTRAL BRAIN 3×20 │  ←  reward (meta) brain output, right column
                  └────────────────────┘
-                           ↓ bottom cols 2–9
+                           ↓ bottom cols 2–17, two a direction
                 outputter: 8 move directions
 ```
+
+**Each sense enters by its own cells (2026-12-26).** The user: "touch and sight need to enter the central brain in two distinct vectors. The whole point of building out the central brain is so that many different subbrains can input into the central brain at different sites." Until then both entered at columns 2–9, so "mouse in the east" and "wall in the east" were the same cell. The incoming label that was meant to tell them apart (7 for sight, 6 for touch) lasted one move: the next cell's label is the direction the unit came from, whichever sense it began in. The two meanings then shared every synapse below, a reward for one trained the other, and touch lost its units whenever sight had filled the cell.
+
+- **Layout** (`q/programs/cat_mouse/params.q`): `SENSES` brains feed the central brain, each direction gets a place `SENSES` columns wide with one entry cell a sense on top and as many outputs below. A third sense is one more: the brain grows 8 columns.
+- **Why side by side:** an entrance far from the outputs is as good as closed. In an untrained 3-row brain, with touch's 8 cells placed left of sight's, a touch unit needs 107 steps to leave (7% leave within a bar's 12) and nearly always leaves by the nearest outputs. With an output below each entry cell both senses are as near to the outputs as before, the derived constants stay the same (12 steps, 4 punish calls, hebb 252), and what the two say about one direction can meet one move further on.
+- **What still shares:** the reward brain's five outputs enter two cells of the right column, and a dog enters the sight brain by the mouse's cells with a label that lasts one move.
+- **Not measured yet:** what this does to hunting. Every result before 2026-12-26 was measured with the shared entrance, and weight files from before don't load.
 
 Each step, sight and touch propagate first; what leaves their bottom rows enters the central brain's top row the same step (`.mod.transferIn`, additive, conserving except for units that find a full cell). The rest of this note describes the edges of the original single primary brain (`--single-brain`), which the central brain inherits for its right and left edges.
 

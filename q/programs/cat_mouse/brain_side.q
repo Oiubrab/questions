@@ -44,9 +44,9 @@ brainBar:{[bar;s]
   / Modular brain: split the stacked state into the sight, touch and central brains for this bar;
   / until they are stacked again after propagation, prim is the central brain
   if[MODULAR;
-    sightB:: .mod.sub[prim;0;SENSE_ROWS;IN_OFF;IN_LEN;OUT_OFF;OUT_LEN];
-    touchB:: .mod.sub[prim;SENSE_ROWS;SENSE_ROWS;IN_OFF;IN_LEN;OUT_OFF;OUT_LEN];
-    prim:: .mod.sub[prim;2i*SENSE_ROWS;CENTRAL_ROWS;IN_OFF;IN_LEN;OUT_OFF;OUT_LEN]];
+    sightB:: .mod.sub[prim;0;SENSE_ROWS;SENSE_COLS;IN_OFF;IN_LEN;OUT_OFF;OUT_LEN];
+    touchB:: .mod.sub[prim;SENSE_ROWS;SENSE_ROWS;SENSE_COLS;IN_OFF;IN_LEN;OUT_OFF;OUT_LEN];
+    prim:: .mod.sub[prim;2i*SENSE_ROWS;CENTRAL_ROWS;COLS;IN_OFF;IN_LEN;OUT_OFF;MOVE_LEN]];
   metaBr[`su]: .syn.emptySparseUsage[];
 
   brainSense s;
@@ -75,7 +75,7 @@ brainSense:{[s]
 
   / ---- META-BRAIN CROSS-FLOW: apply previous bar's metaBr output ----
   / right (default): overwrite the right column, rows 1-5 (rows beyond the brain are dropped).
-  / top (modular test): add into the free top-row cells beside sight/touch, cols 0 1 10 11, from
+  / top (modular test): add into the first four top-row cells that no sense enters (FREE_TOP), from
   / outputs 0 1 3 4 (output 2 has no entry cell). none: no energy; the reward brain then acts only
   / through the strategic scope and magnitude.
   $[META_ENTRY=`right;
@@ -83,15 +83,15 @@ brainSense:{[s]
      prim[`br]: r0 0; prim[`inc0]: r0 1];
     META_ENTRY=`top;
     [mv: sideMetaInp 0 1 3 4;
-     r0: .mod.transferIn[prim`br;prim`inc0;prim`inc1;0i;(2#mv),8#0i;META_LABEL];
-     r0: .mod.transferIn[r0 0;r0 1;r0 2;10i;2#2_mv;META_LABEL];
+     n: (count mv)&count FREE_TOP;
+     r0: .mod.transferIn[prim`br;prim`inc0;prim`inc1;FREE_TOP;n#mv;META_LABEL];
      prim[`br`inc0`inc1]: 3#r0];
     0];
 
   / ---- INTERNAL INPUT (W.1b; each channel opt-in) ----
   / Efference copy: the slot that moved the cat last bar, entering from above (label 7, as vision)
   if[efference & not null lastMoveSlot;
-    r0: .brain.injectAdd[prim`br;prim`inc0;enlist 1i;enlist OUT_OFF+lastMoveSlot;.trinary.MEDIUM;7i];
+    r0: .brain.injectAdd[prim`br;prim`inc0;enlist 1i;enlist SIGHT_COLS lastMoveSlot;.trinary.MEDIUM;7i];
     prim[`br]: r0 0; prim[`inc0]: r0 1];
   if[.watch.on; .watch.start (inp;$[MODULAR;tin;`int$()];metaBr`inp)];
   lastMoveSlot:: 0Ni;     / set again by brainOnJudged if the body moves this bar
@@ -104,15 +104,16 @@ brainThink:{[bar]
   step: 0i;
   while[step<STEPS_PER_BAR;
     / Modular: sight and touch step first, and what leaves their bottom rows enters the central
-    / brain's top row this step (sight and touch share a column per direction, told apart by label)
+    / brain's top row this step, each sense by cells of its own (params.q)
     if[MODULAR;
       sightB:: .engine.runCycle[sightB]; touchB:: .engine.runCycle[touchB];
-      r0: .mod.transferIn[prim`br;prim`inc0;prim`inc1;IN_OFF;sightB`out;SIGHT_LABEL]; if[.watch.on; .watch.lost+: r0 3];
-      r0: .mod.transferIn[r0 0;r0 1;r0 2;IN_OFF;touchB`out;TOUCH_LABEL]; if[.watch.on; .watch.lost+: r0 3];
+      r0: .mod.transferIn[prim`br;prim`inc0;prim`inc1;SIGHT_COLS;sightB`out;SIGHT_LABEL]; if[.watch.on; .watch.lost+: r0 3];
+      r0: .mod.transferIn[r0 0;r0 1;r0 2;TOUCH_COLS;touchB`out;TOUCH_LABEL]; if[.watch.on; .watch.lost+: r0 3];
       prim[`br`inc0`inc1]: 3#r0];
     / Primary (single) or central (modular) brain step
     prim:: .engine.runCycle[prim];
-    accOut: accOut | prim`out;
+    stepOut: .mod.fold[SENSES;prim`out];         / the units that left by each direction's outputs in this step
+    accOut: accOut | .trinary.HIGH & stepOut;
 
     / Meta-brain: its own clock, META_STEPS_PER_BAR cycles a bar spread over the primary steps (2 per step at 12)
     / Every cycle clears the outputs, so they are merged after each one. (Until 2026-12-25 only the last cycle of a step was
@@ -124,8 +125,8 @@ brainThink:{[bar]
     accMetaOut: accMetaOut | metaStep;
     / the game's brain view shows the whole primary side: sight, touch and central stacked (modular brain)
     if[.watch.on; $[MODULAR;
-      .watch.step[raze (sightB;touchB;prim)@\:`br;raze (sightB;touchB;prim)@\:`inc0;metaBr`br;metaBr`inc0;(sightB`out;touchB`out;prim`out;metaStep)];
-      .watch.step[prim`br;prim`inc0;metaBr`br;metaBr`inc0;(`int$();`int$();prim`out;metaStep)]]];
+      .watch.step[.mod.grids[COLS;(sightB;touchB;prim);`br];.mod.grids[COLS;(sightB;touchB;prim);`inc0];metaBr`br;metaBr`inc0;(sightB`out;touchB`out;stepOut;metaStep)];
+      .watch.step[prim`br;prim`inc0;metaBr`br;metaBr`inc0;(`int$();`int$();stepOut;metaStep)]]];
     step+:1i];
 
   / Copy accumulated outputs back
@@ -378,7 +379,7 @@ brainDirect:{[j;hurts]
 BRAIN_NAMES: `TIME_STRETCH`bGoal`fleeNow`bVisible`bVision`bDogVision`bestDist`epochCatches`epochTowards`epochAway`epochPerp`currentEpoch,
   `catchesThisEpoch`towardsEpoch`awayEpoch`perpEpoch`rateCounter`catchTs`catchCount`RATE_WINDOW`satCell`satCells,
   `metaBr`META_IN_LEN`DEPTH_ACTIVE`DEPTH_UPDATE`depthA`SCALE_GEOM`prim`DEPTH_LAB`depthLamR`REWARD_SCALE`DEPTH_GAMMA,
-  `depthER`depthLog`MODULAR`sightB`SENSE_ROWS`IN_OFF`OUT_OFF`OUT_LEN`touchB`CENTRAL_ROWS`DOG_LABEL`noTouch,
+  `depthER`depthLog`MODULAR`sightB`SENSE_ROWS`SENSE_COLS`COLS`SENSES`SIGHT_COLS`TOUCH_COLS`MOVE_LEN`FREE_TOP`IN_OFF`OUT_OFF`OUT_LEN`touchB`CENTRAL_ROWS`DOG_LABEL`noTouch,
   `META_ENTRY`sideMetaInp`META_INPUT_OFFSET`brainPressure`META_LABEL`efference`lastMoveSlot`STEPS_PER_BAR,
   `SIGHT_LABEL`TOUCH_LABEL`META_OUT_LEN`META_SCHED`ablateMeta`META_INPUT_MAP_LEN`overflow`OVERFLOW_OFFSET,
   `OVERFLOW_MAP_LEN`temporalScope`magnitude`STRAT_SCOPE_MIN`STRAT_SCOPE_MAX`STRAT_SCOPE_PER_OUT`STRAT_MAG_MIN,

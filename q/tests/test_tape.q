@@ -13,9 +13,9 @@ same:{[a;b;f] (read1 hsym `$dir,a,"/",f)~read1 hsym `$dir,b,"/",f}
 BRAIN_FILES: ("weights_seed5.bin";"weights_seed5.bin#";"brain_log.csv";"depth_log.csv";"brain_state.csv";"synapse_state.csv";"meta_brain_state.csv")
 tape:{[n] dir,n,".tape"}
 
-/ (updated later on 2026-12-25 with the brain, see test_golden.q; run_sim_tests.gd compares a live brain with its tape)
+/ (updated later on 2026-12-25 and on 2026-12-26 with the brain, see test_golden.q; run_sim_tests.gd compares a live brain with its tape)
 / the brain's log beside its world, when each tape was recorded (2026-12-25, in the original q world); weights: test_golden.q
-beside: `OPEN`ROOMS`RELEARN!("590d1d5e8e29291d024bd8a4a958fac6";"f71c86227b9326de375bd306b88db04d";"31bd93a0fe0e2b49870d8423e01fa5ce");
+beside: `OPEN`ROOMS`RELEARN!("7aa38ba7a238fb1c7eba658734bd4e34";"af99119b0aec43f9a54df3b6b0db1d1a";"e1ac56d98e86ba14de4937ff0f67bbee");
 {[k]
   run "--senses-from ",(.t k)," --output-dir ",d: dir,string k;
   .t.eq["replayed from its tape, the brain does what it did beside its world: ",.t k;raze string md5 "c"$read1 hsym `$d,"/brain_log.csv";beside k]} each key beside;

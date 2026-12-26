@@ -8,7 +8,7 @@
 if[0=count .z.x;
   said: system "env q q/tests/test_reward_energy.q --senses-from ",.t.OPEN," --output-dir results/_test_reward/ < /dev/null 2>&1; echo $?";
   -1 (-1_said); exit "I"$last said];
-{system "l q/modules/brain/",x,".q"} each ("trinary";"directions";"synapses";"scaling";"brain";"brain_engine";"modular";"wire";"watch");
+{system "l q/modules/brain/",x,".q"} each ("trinary";"directions";"synapses";"modular";"scaling";"brain";"brain_engine";"wire";"watch");
 {system "l q/programs/cat_mouse/",x,".q"} each ("config";"params";"state";"brain_side");
 
 -1 "test_reward_energy";

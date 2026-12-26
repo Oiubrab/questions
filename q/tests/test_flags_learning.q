@@ -34,7 +34,7 @@ bad:("--punish-calls 0";"--punish-calls x";"--strategic-gate 0";"--floor 0";"--f
 / Phase R: constants derived from the brain's configuration (q/tests/test_scaling.q checks the rules themselves)
 .t.eq["today's brain derives 12 steps, 4 calls, hebb 252, decay x0.5";sumOf["a"] each `stepsPerBar`punishCalls`hebb`decayMult;(12i;4i;252i;0.5)];
 run "--seed 5 --bars 50 --central-rows 6 --output-dir ",dir,"c6";
-.t.eq["central rows 6 derives 21 steps, 3 calls, hebb 332";sumOf["c6"] each `stepsPerBar`punishCalls`hebb;(21i;3i;332i)];
+.t.eq["central rows 6 derives 20 steps, 3 calls, hebb 308";sumOf["c6"] each `stepsPerBar`punishCalls`hebb;(20i;3i;308i)];
 run "--seed 5 --bars 50 --central-rows 6 --steps-per-bar 12 --punish-calls 4 --hebb 250 --output-dir ",dir,"c6f";
 .t.eq["explicit flags override every derived constant";sumOf["c6f"] each `stepsPerBar`punishCalls`hebb;(12i;4i;250i)];
 .t.eq["legacy punishment keeps hebb 250";sumOf["legacy";`hebb];250i];

@@ -23,9 +23,9 @@ finish:{[code] if[(.watch.on) & not null world; sayRoutes[]; neg[world][]]; worl
 onHello:{[m]
   world:: .z.w;
   -1 "The world connected";
-  say `t`v`brain!(`hello;.wire.VERSION;`seed`architecture`senseRows`centralRows`cols`stepsPerBar`wiring`learning`bars`satEdges`grid!
-    (userSeed;$[MODULAR;`modular;`single];$[MODULAR;SENSE_ROWS;0i];$[MODULAR;CENTRAL_ROWS;ROWS];COLS;STEPS_PER_BAR;wiringAngle;not noLearning;MAX_BARS_ARG;.brain.SAT_EDGES;
-     `inOff`inLen`outOff`outLen`rewardRows`rewardCols`rewardEntry`rewardInto!(IN_OFF;IN_LEN;OUT_OFF;OUT_LEN;META_ROWS;META_COLS;META_ENTRY;.brain.metaRows[$[MODULAR;CENTRAL_ROWS;ROWS];META_INPUT_OFFSET;META_COLS])));
+  say `t`v`brain!(`hello;.wire.VERSION;`seed`architecture`senseRows`senseCols`centralRows`cols`stepsPerBar`wiring`learning`bars`satEdges`grid!
+    (userSeed;$[MODULAR;`modular;`single];$[MODULAR;SENSE_ROWS;0i];SENSE_COLS;$[MODULAR;CENTRAL_ROWS;ROWS];COLS;STEPS_PER_BAR;wiringAngle;not noLearning;MAX_BARS_ARG;.brain.SAT_EDGES;
+     `inOff`inLen`outOff`outLen`moveLen`sightCols`touchCols`rewardRows`rewardCols`rewardEntry`rewardInto!(IN_OFF;IN_LEN;OUT_OFF;OUT_LEN;MOVE_LEN;SIGHT_COLS;TOUCH_COLS;META_ROWS;META_COLS;META_ENTRY;.brain.metaRows[$[MODULAR;CENTRAL_ROWS;ROWS];META_INPUT_OFFSET;META_COLS])));
   say `t`v!(`ready;.wire.VERSION)}
 
 onSenses:{[s]

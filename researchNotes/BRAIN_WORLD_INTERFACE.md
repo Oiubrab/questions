@@ -41,7 +41,7 @@
 
 JSON over WebSocket (D2). q serves; Godot connects. Every message has `t` (type) and `v` (schema version).
 
-**Start of run.** Godot sends `{"t":"hello","v":1,"world":{seed, settings, tick rate}}`; q answers `{"t":"hello","v":1,"brain":{seed, architecture, senseRows, centralRows, cols, stepsPerBar, wiring, learning, bars, satEdges}}`, then `ready`. A version mismatch stops both.
+**Start of run.** Godot sends `{"t":"hello","v":1,"world":{seed, settings, tick rate}}`; q answers `{"t":"hello","v":1,"brain":{seed, architecture, senseRows, senseCols, centralRows, cols, stepsPerBar, wiring, learning, bars, satEdges}}`, then `ready`. A version mismatch stops both.
 
 **End of run.** Either side sends `{"t":"stop","v":1}`: the world when it is done, the brain when it has lived its `--bars`. The brain then writes its files and exits 0. If the world disconnects without a `stop`, the brain still writes its files, says so, and exits 1. If the brain can't use a message, or fails, it sends `{"t":"error","v":1,"why":"…"}` and exits 1.
 
