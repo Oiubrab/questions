@@ -40,6 +40,11 @@
 /   --wall-punish N       a move that a wall stopped gets N punish calls (derived: as many as a wrong move; 0: none, as
 /                         before 2026-12-25)
 / Rewards that follow the energy (credit-trace plan, since 2026-12-26):
+/   --wall-pain rows|full|net   how that is measured out: less in rows whose choices don't matter yet, the same in every row,
+/                         or that on top of what the same use has just added (config.q)
+/   --relief N            the first free move after a hit strengthens what pulled along the wall or off it, by N reinforce calls
+/                         (4; 0: none, as before 2026-12-26)
+/   --dog-lesson bite|near   what teaches about dogs: the bite alone, or also each move towards a near one, as before
 /   --credit own|wall|shared  who learns from a move: each output from its own direction to the mouse, and from a wall only
 /                         what went into it (own, default); only the second (wall); every route used in the bar (shared)
 /   --catch-reward one|legacy  one reward for every route of the hunt, its reach and strength set by the reward brain

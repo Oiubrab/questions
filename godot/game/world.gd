@@ -24,6 +24,7 @@ class Animal:
 	var dy := 0.0
 	var mood := "wanders"     # a dog's: wanders | chases | rests
 	var rest := 0             # ticks a dog still rests
+	var size := 0.0           # its body: a circle of this radius
 
 
 # Settings (defaults and meanings in settings.gd)
@@ -42,7 +43,11 @@ var dog_chase_step: float      # units a tick
 var dog_rest_ticks: int
 var move_scale: float     # units a move, for one unit of output
 var diagonal := 1.0       # a diagonal move's share of that along each axis
-var catch_radius: float
+var cat_size: float       # the bodies: circles of these radii
+var mouse_size: float
+var dog_size: float
+var catch_radius: float   # how near the middles of cat and mouse are when their bodies meet ...
+var bite_radius: float    # ... and of cat and dog
 var spawn_min: float
 var spawn_max: float
 var spawn_clear: float
@@ -124,7 +129,11 @@ func _init(cfg: Dictionary) -> void:
 	move_scale = cfg["cat-speed"] / tick_rate
 	if cfg["even-steps"]:
 		diagonal = sqrt(0.5)
-	catch_radius = cfg["catch-radius"]
+	cat_size = cfg["cat-size"]
+	mouse_size = cfg["mouse-size"]
+	dog_size = cfg["dog-size"]
+	catch_radius = cat_size + mouse_size + cfg["catch-radius"]
+	bite_radius = cat_size + dog_size + cfg["catch-radius"]
 	spawn_min = cfg["spawn-min"]
 	spawn_max = cfg["spawn-max"]
 	spawn_clear = cfg["spawn-clear"]
@@ -163,11 +172,12 @@ func _init(cfg: Dictionary) -> void:
 	else:
 		walls = Walls.new(field, Walls.layout(cfg["world"], field))
 	mice.append(Animal.new())
+	mice[0].size = mouse_size
 	mouse_x = field / 2.0
 	mouse_y = field / 2.0
-	if _in_wall(mouse_x, mouse_y):
-		_put(mice[0], _anywhere())
-	var p := _ring(mouse_x, mouse_y)
+	if _in_wall(mouse_x, mouse_y, mouse_size):
+		_put(mice[0], _anywhere(mouse_size))
+	var p := _ring(mouse_x, mouse_y, cat_size)
 	cat_x = p[0]
 	cat_y = p[1]
 	dist_before = distance()
@@ -279,17 +289,18 @@ func _so_many(n_mice: int, n_dogs: int) -> void:
 	while mice.size() > n_mice:
 		mice.pop_back()
 	while mice.size() < n_mice:
-		mice.append(_animal(_anywhere()))
+		mice.append(_animal(_anywhere(mouse_size), mouse_size))
 	while dogs.size() > n_dogs:
 		dogs.pop_back()
 	while dogs.size() < n_dogs:
-		dogs.append(_animal(_ring(cat_x, cat_y)))
+		dogs.append(_animal(_ring(cat_x, cat_y, dog_size), dog_size))
 	target = mini(target, mice.size() - 1)
 	dog_target = clampi(dog_target, 0, maxi(0, dogs.size() - 1))
 
 
-func _animal(at: PackedFloat64Array) -> Animal:
+func _animal(at: PackedFloat64Array, size: float) -> Animal:
 	var a := Animal.new()
+	a.size = size
 	_put(a, at)
 	if _organic:
 		a.gait = MouseGait.new(_cfg, rng)
@@ -298,13 +309,13 @@ func _animal(at: PackedFloat64Array) -> Animal:
 
 ## Whoever a new wall fell on is somewhere else.
 func _out_of_the_walls() -> void:
-	if _in_wall(cat_x, cat_y):
-		var p := _anywhere()
+	if _in_wall(cat_x, cat_y, cat_size):
+		var p := _anywhere(cat_size)
 		cat_x = p[0]
 		cat_y = p[1]
 	for a: Animal in mice + dogs:
-		if _in_wall(a.x, a.y):
-			_put(a, _anywhere())
+		if _in_wall(a.x, a.y, a.size):
+			_put(a, _anywhere(a.size))
 
 
 ## One tick of an animal's life. An evasive mouse runs from a cat that is near. `pace`: units a second, or -1 for a
@@ -370,14 +381,14 @@ func _bite(d: Animal) -> void:
 		d.rest = dog_rest_ticks
 		d.mood = "rests"
 	else:
-		_put(d, _ring(cat_x, cat_y))
+		_put(d, _ring(cat_x, cat_y, d.size))
 
 
 ## Move an animal, as far as the walls let it; the share of the step it could make.
 func _step(a: Animal, dx: float, dy: float) -> float:
 	if dx == 0.0 and dy == 0.0:
 		return 1.0
-	var free := walls.reach(a.x, a.y, dx, dy)
+	var free := walls.reach(a.x, a.y, dx, dy, a.size)
 	a.x = Geo.wrap(a.x + dx * free, field)
 	a.y = Geo.wrap(a.y + dy * free, field)
 	a.dx += dx * free
@@ -435,7 +446,7 @@ func apply(dir: float, count: int, own_legs := true) -> Dictionary:
 	var to_x := Geo.delta(cat_x, mouse_x, field)
 	var to_y := Geo.delta(cat_y, mouse_y, field)
 	var to_len := sqrt(to_x * to_x + to_y * to_y)
-	var free := walls.reach(cat_x, cat_y, dx, dy)
+	var free := walls.reach(cat_x, cat_y, dx, dy, cat_size)
 	var blocked := free < 1.0
 	var judged := {"cos": null, "sin": null, "dot": null, "dist": 0.0, "dogCos": null, "dogDist": null, "blocked": blocked, "wall": null}
 	if blocked:
@@ -453,7 +464,7 @@ func apply(dir: float, count: int, own_legs := true) -> Dictionary:
 	var made := sqrt(dx * dx + dy * dy)
 	var alignment := Geo.cosine(dx, dy, to_x, to_y) if made > TOO_SHORT and to_len > TOO_SHORT else NAN
 	var caught := Geo.path_distance(dx, dy, to_x, to_y) < catch_radius
-	var near: Array[Animal] = dogs.filter(func(d: Animal) -> bool: return d.rest == 0 and Geo.path_distance(dx, dy, Geo.delta(cat_x, d.x, field), Geo.delta(cat_y, d.y, field)) < catch_radius)
+	var near: Array[Animal] = dogs.filter(func(d: Animal) -> bool: return d.rest == 0 and Geo.path_distance(dx, dy, Geo.delta(cat_x, d.x, field), Geo.delta(cat_y, d.y, field)) < bite_radius)
 	if dog != null:
 		var dog_x := Geo.delta(cat_x, dog.x, field)
 		var dog_y := Geo.delta(cat_y, dog.y, field)
@@ -465,7 +476,7 @@ func apply(dir: float, count: int, own_legs := true) -> Dictionary:
 	if caught:
 		catches += 1
 		satiety += 1.0
-		_put(mice[target], _ring(cat_x, cat_y))
+		_put(mice[target], _ring(cat_x, cat_y, mouse_size))
 		if gait != null:
 			gait.born(rng)
 	for d in near:
@@ -480,7 +491,7 @@ func rest() -> bool:
 	blocked_dir = -1
 	var bitten := false
 	for d in dogs:
-		if dog_hunts and d.rest == 0 and Geo.path_distance(0.0, 0.0, Geo.delta(cat_x, d.x, field), Geo.delta(cat_y, d.y, field)) < catch_radius:
+		if dog_hunts and d.rest == 0 and Geo.path_distance(0.0, 0.0, Geo.delta(cat_x, d.x, field), Geo.delta(cat_y, d.y, field)) < bite_radius:
 			_bite(d)
 			bitten = true
 	return bitten
@@ -491,8 +502,13 @@ func _put(a: Animal, p: PackedFloat64Array) -> void:
 	a.y = p[1]
 
 
-func _in_wall(x: float, y: float) -> bool:
-	return walls.inside(x, y, spawn_clear)
+func _in_wall(x: float, y: float, size: float) -> bool:
+	return walls.inside(x, y, _clear(size))
+
+
+## How far from the walls a body of this size appears: at least spawn-clear, and never touching one.
+func _clear(size: float) -> float:
+	return maxf(spawn_clear, size + Walls.STOP_SHORT if size > 0.0 else 0.0)
 
 
 ## A new random layout, from a stream of its own, so the animals' luck doesn't depend on the walls.
@@ -508,14 +524,14 @@ func _layout(n: int, which: int) -> Walls:
 	return Walls.new(field, Walls.random_layout(r, n, block_min, block_max, field))
 
 
-func _anywhere() -> PackedFloat64Array:
-	return walls.clear_place(spawn_clear, func() -> PackedFloat64Array: return PackedFloat64Array([rng.randf() * field, rng.randf() * field]))
+func _anywhere(size: float) -> PackedFloat64Array:
+	return walls.clear_place(_clear(size), func() -> PackedFloat64Array: return PackedFloat64Array([rng.randf() * field, rng.randf() * field]))
 
 
 ## A point spawn_min to spawn_max away from (x, y) and clear of walls, in the direction q draws: a random point of a
 ## square, normalised.
-func _ring(x: float, y: float) -> PackedFloat64Array:
-	return walls.clear_place(spawn_clear, _draw_ring.bind(x, y))
+func _ring(x: float, y: float, size: float) -> PackedFloat64Array:
+	return walls.clear_place(_clear(size), _draw_ring.bind(x, y))
 
 
 func _draw_ring(x: float, y: float) -> PackedFloat64Array:

@@ -17,6 +17,7 @@ func _init() -> void:
 	walls()
 	planner()
 	walled_world()
+	bodies()
 	hiding()
 	animals()
 	pack()
@@ -45,11 +46,11 @@ func make(overrides: Dictionary = {}) -> World:
 	return World.new(config(overrides))
 
 
-## The q world's rules (its tick rate, steps and jumping mice), unless overridden.
+## The q world's rules (its tick rate, steps, jumping mice and animals that are points), unless overridden.
 func config(overrides: Dictionary) -> Dictionary:
 	var c := Settings.DEFAULTS.duplicate()
 	c["seed"] = 1
-	c.merge({"mouse-moves": "jumps", "tick-rate": 10.0, "even-steps": false}, true)
+	c.merge({"mouse-moves": "jumps", "tick-rate": 10.0, "even-steps": false, "cat-size": 0.0, "mouse-size": 0.0, "dog-size": 0.0, "catch-radius": 2.0}, true)
 	c.merge(overrides, true)
 	return c
 
@@ -111,6 +112,42 @@ func planner() -> void:
 	ok("behind the block it doesn't push into it", c.choose(w) != 4)
 	w.cat_x = 30.0; w.cat_y = 30.0; w.mouse_x = 34.0; w.mouse_y = 30.0
 	ok("it goes straight for a mouse within reach", c.choose(w) == 0)
+
+
+const BODIES := {"cat-size": 1.0, "mouse-size": 1.0, "dog-size": 3.0, "catch-radius": 0.0}
+
+
+## Bodies with a width: they meet, and walls stop them at their edge (vision plan E.1).
+func bodies() -> void:
+	var b := Walls.new(100, [[40, 40, 60, 60]])
+	near("a body of radius 1 is stopped at its edge", 30 + 20 * b.reach(30, 50, 20, 0, 1.0), 38.95)
+	near("it passes the block with room to spare", b.hit(30, 38.9, 40, 0, 1.0), INF)
+	ok("but not where its edge would scrape it", b.hit(30, 39.1, 40, 0, 1.0) < 1.0)
+	near("and slides along it when it just touches", b.hit(30, 39, 40, 0, 1.0), INF)
+	var gap := Walls.new(100, [[40, 0, 50, 48], [40, 53, 50, 99]])
+	ok("a gap of 5 lets a cat through and keeps a dog out", gap.hit(30, 50.5, 30, 0, 1.0) == INF and gap.hit(30, 50.5, 30, 0, 3.0) < 1.0)
+	var w := make(BODIES)
+	near("cat and mouse meet at 2, as far as a catch reached before", w.catch_radius, 2.0)
+	near("cat and dog at 4", w.bite_radius, 4.0)
+	for off: Array in [[1.9, true], [2.1, false]]:
+		w = make(BODIES)
+		w.cat_x = 20.0; w.cat_y = 20.0; w.mouse_x = 25.0; w.mouse_y = 20.0 + off[0]
+		ok("a mouse %s to the side of the path: caught %s" % off, w.apply(0, 1)["caught"] == off[1])
+	for off: Array in [[3.9, true], [4.1, false]]:
+		w = make(BODIES.merged({"dogs": 1}))
+		w.cat_x = 20.0; w.cat_y = 20.0; w.mouse_x = 70.0; w.mouse_y = 70.0; w.dog.x = 22.0; w.dog.y = 20.0 + off[0]
+		ok("a dog %s to the side of the path: bitten %s" % off, w.apply(0, 1)["bitten"] == off[1])
+	for moves: String in ["jumps", "organic"]:
+		w = make(BODIES.merged({"world": "random", "mouse-moves": moves, "mice": 3, "dogs": 2}))
+		var c := Policies.new(config({"controller": "random"}))
+		var out := true
+		for i in 3000:
+			w.advance()
+			w.apply(c.choose(w), 1, false)
+			out = out and not w.walls.inside(w.cat_x, w.cat_y, 0.999)
+			for a: World.Animal in w.mice + w.dogs:
+				out = out and not w.walls.inside(a.x, a.y, a.size - 0.001)
+		ok("%s: no part of anybody is ever inside a wall" % moves, out)
 
 
 func walled_world() -> void:

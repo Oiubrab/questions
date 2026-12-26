@@ -65,4 +65,24 @@ g: judge[`cos`sin!-1 0f];
 / the side: the mouse two slots (90 degrees) on from the move in angle order, so sin is -1, and the pull that lies there is right
 recHeading[i]: -2f+first key ps; g: judge[`cos`sin!0 -1f];
 .t.ok["a pull is judged by its own way: right where the move was sideways";all 1f<g (first value ps) except raze 1_value ps];
+/ ---- how much a wall hurts, and relief when the pain ends (vision plan V.W1) ----
+recHeading[i]: `float$first wiringAngle key r 2; hit: `blocked`wall!(1b;first wiringAngle key r 2);
+/ (the weights here are 1,000 before the lesson; .brain.HEBB of it is what the hit's own use would have added)
+less:{[how] WALL_PAIN:: how; g: judge hit; WALL_PAIN:: `rows; avg g into};
+.t.ok["net pain takes back what the use added, and hurts on top";(less`net)<(less`full)-0.5*.brain.HEBB%1000];
+.t.near["... by exactly the use: the rest is the full pain";less`net;(less`full)*1-.brain.HEBB%1000;0.02];
+.t.ok["net pain too reaches only what went into the wall";{WALL_PAIN:: `net; g: judge hit; WALL_PAIN:: `rows; all 1f=g (til count g) except into}[]];
+/ a hit in the bar before, then a free move of the same pulls: those along the wall or off it are strengthened, the others not
+relieved:{[n;before] RELIEF:: n; hurtBar:: bn-before; hurtWall:: `float$first key ps; recHeading[i]:: `float$first key ps; g: judge `cos`dot!0n 0n; RELIEF:: 0i; hurtBar:: 0Wi; g};
+offIt: distinct raze value ((key ps) where not off>0.001)#ps;
+.t.ok["relief: the first free move after a hit strengthens what pulled off the wall";all 1f<relieved[2i;1] offIt];
+.t.ok["... and nothing that still pulled into it";all 1f=relieved[2i;1] (til count flat s0) except offIt];
+.t.ok["no relief a while after the hit";all 1f=relieved[2i;1+TIME_STRETCH]];
+.t.ok["none without the flag";all 1f=relieved[0i;1]];
+.t.ok["relief is given once";{RELIEF:: 2i; hurtBar:: bn-1; hurtWall:: `float$first key ps; a: judge `cos`dot!0n 0n; b: judge `cos`dot!0n 0n; RELIEF:: 0i; (any 1f<a)&all 1f=b}[]];
+/ ---- dogs: only the bite teaches (V.B3) ----
+nearDog: `cos`dot`dogCos`dogDist!(0n;0n;1f;5f); recDog[i]: 0i;
+.t.ok["a move straight at a near dog changes nothing";all 1f=judge nearDog];
+.t.ok["... unless --dog-lesson near";{DOG_LESSON:: `near; g: judge nearDog; DOG_LESSON:: `bite; any 1f>g}[]];
+.t.ok["a bite weakens the routes that led to it";{prim[`syns]: s0; brainOnBitten `t`v`bar!(`bitten;1i;bn); g: flat[prim`syns]%flat s0; prim[`syns]: s0; (any 1f>g)&not any 1f<g}[]];
 .t.done[];

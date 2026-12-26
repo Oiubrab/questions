@@ -320,8 +320,8 @@ brainOnJudged:{[j]
   lastMoveSlot:: jAction;   / --efference: what the brain commanded, now that it moved the body
   / a catch restarts the adaptive threshold's progress clock from the new mouse's distance
   if[bAte; bestDist:: j`dist; barsSinceProgress:: 0i; bAte:: 0b];
-  / W.5 dog: moving towards it while it is within DOG_NEAR is punished like a wrong move
-  if[(not noLearning) & (not null j`dogDist) & (j[`dogDist]<DOG_NEAR) & (j[`dogDist]>0.001) & jDog>=0i;
+  / W.5 dog, with --dog-lesson near: moving towards it while it is within DOG_NEAR is punished like a wrong move
+  if[(DOG_LESSON=`near) & (not noLearning) & (not null j`dogDist) & (j[`dogDist]<DOG_NEAR) & (j[`dogDist]>0.001) & jDog>=0i;
     if[0.5<j`dogCos;
       prim[`syns]: $[DEPTH_ACTIVE; .syn.applySparsePunishNR[prim`syns;jSu;STEPS_PER_BAR;1i;depthLamR];
         .syn.applySparsePunishNL[prim`syns;jSu;STEPS_PER_BAR;1i;REWARD_SCALE]]]];
@@ -335,9 +335,13 @@ brainOnJudged:{[j]
     / the pulls that went into the wall are hurt; one that pulled along it or off it is spared. A world that doesn't say where
     / the wall is (tapes from before 2026-12-26): it lies the way the cat was sent
     pain: $[CREDIT=`shared; jSu; .syn.sparseUsage raze value ((key ps) where 0.001<cosTurn (key ps)-recHeading[i]^j`wall)#ps: jPulls[]];
-    punishRoutes[pain;WALL_PUNISH]];
+    hurtRoutes[pain;WALL_PUNISH]; hurtBar:: j`bar; hurtWall:: recHeading[i]^j`wall];
   if[hurts & (not noLearning) & not noDirectRewards;
     lastRewDir:: NO_DIR; momStreak:: 0i];
+  if[(RELIEF>0i) & (not hurts) & (not noLearning) & (j[`bar]-hurtBar) within 1,TIME_STRETCH;
+    hurtBar:: 0Wi;
+    ps: jPulls[]; free: raze value ((key ps) where 0.001>=cosTurn (key ps)-hurtWall)#ps;
+    if[count free; .watch.lesson[`reinforce;RELIEF]; reinforceRoutes[.syn.sparseUsage free;RELIEF]]];
   if[not null j`cos; brainDirect[j;hurts]];
   }
 
@@ -347,6 +351,14 @@ cosTurn:{[x] cos x*0.25*acos -1}
 jPulls:{[] p: .trace.pulls[TRACE_SHAPE;.syn.usageIndices jSu]; (wiringAngle key p)!value p}
 punishRoutes:{[su;n] prim[`syns]: $[DEPTH_ACTIVE; .syn.applySparsePunishNR[prim`syns;su;STEPS_PER_BAR;n;depthLamR];
   .syn.applySparsePunishNL[prim`syns;su;STEPS_PER_BAR;n;REWARD_SCALE]];}
+/ What a wall does to the routes that went into it (--wall-pain)
+hurtRoutes:{[su;n]
+  if[WALL_PAIN=`rows; :punishRoutes[su;n]];
+  if[WALL_PAIN=`net;
+    flat: raze raze raze prim`syns; idx: .syn.usageIndices su;
+    flat[idx]: .syn.MIN_STRENGTH | flat[idx]-.brain.HEBB;       / what this use has just added
+    prim[`syns]: (`int$(count prim`syns;count first prim`syns;8i;8i))#flat];
+  prim[`syns]: .syn.applySparsePunishNL[prim`syns;su;STEPS_PER_BAR;n;REWARD_SCALE];}
 reinforceRoutes:{[su;n] prim[`syns]: $[DEPTH_ACTIVE; .syn.applySparseReinforceNR[prim`syns;su;STEPS_PER_BAR;n;depthLamR];
   .syn.applySparseReinforceNL[prim`syns;su;STEPS_PER_BAR;n;REWARD_SCALE]];}
 / --credit own: each pull learns from its own direction to the mouse. The world says which way the move went (cos, sin);
@@ -449,4 +461,4 @@ BRAIN_NAMES: `TIME_STRETCH`bGoal`fleeNow`bVisible`bVision`bDogVision`bestDist`ep
   `lastSeenSlice`stBr`stInc`stSeen`stVis`wiringAngle`bAte`catchHead`MAX_CATCHES_IN_WINDOW`CATCH_MULT`CATCH_WINDOW,
   `watching`neverLearns`bNow`recAction`recVisible`recGoal`recDog`eventLate`eventsLost`jSu`jAction`jVisible`jGoal`jDog,
   `DOG_NEAR`barsSinceProgress`cosReward`totalMoves`movesTowards`movesAway`movesPerp`PROGRESS_INTERVAL`adaptThresh,
-  `THRESH_MAX`THRESH_MIN`lastRewDir`momStreak`numEpochs`HIDDEN_REWARD`pgUpdate`rpe`rBar`PG_ETA`RPE_RATE`PUNISH_CALLS`WALL_PUNISH
+  `THRESH_MAX`THRESH_MIN`lastRewDir`momStreak`numEpochs`HIDDEN_REWARD`pgUpdate`rpe`rBar`PG_ETA`RPE_RATE`PUNISH_CALLS`WALL_PUNISH`WALL_PAIN`RELIEF`DOG_LESSON`hurtBar`hurtWall

@@ -119,3 +119,4 @@ depthLog: ()
 / The brain's own per-bar log (brain_log.csv). heading: where it sent the cat, in slots; outs: the units in each output slot
 brainLog: flip `bar`tick`vision`satCell`rateCounter`brainEnergy`outEnergy`outAction`moveDist`pressure`overflow`heading`outs!
   (`int$();`int$();`int$();`int$();`int$();`int$();`int$();`int$();`int$();`float$();`int$();`float$();())
+hurtBar: 0Wi; hurtWall: 0n      / the last move that a wall stopped, and which way the wall lay (--relief)

@@ -11,7 +11,7 @@ KNOWN_FLAGS: ("--seed";"--bars";"--output-dir";"--load-weights";
               "--raw-dot-reward";"--steer";"--random-tie";"--sat-edges";"--lesion";"--log-state";"--single-brain";"--central-rows";"--no-touch";"--meta-entry";"--meta-when";
               "--two-timescale";"--tau-fast";"--tau-slow";
               "--catch-reward";"--hunt-memory";"--move-reward";"--credit";
-              "--punish-calls";"--wall-punish";"--strategic-gate";"--floor";"--decay-mult";"--steps-per-bar";"--separation-margin";"--hebb-margin";"--catch-ref";
+              "--punish-calls";"--wall-punish";"--wall-pain";"--relief";"--dog-lesson";"--strategic-gate";"--floor";"--decay-mult";"--steps-per-bar";"--separation-margin";"--hebb-margin";"--catch-ref";
               "--depth-scaling";"--depth-gamma";"--depth-update";"--timing-log";
               "--record-senses";"--senses-from";"--external-world";"--port";"--connect-timeout-s";"--time-stretch")
 / Fail on typos: a misspelt ablation flag would otherwise silently run the control arm
@@ -162,6 +162,21 @@ if[(hasFlag "--punish-calls") & (not "legacy"~flagVal "--punish-calls") & (null 
 / as many as a wrong move (params.q)
 WALL_PUNISH: $[hasFlag "--wall-punish"; "I"$flagVal "--wall-punish"; 0Ni]
 if[(hasFlag "--wall-punish") & (null WALL_PUNISH)|WALL_PUNISH<0i; -2 "--wall-punish must be 0 or a positive integer"; exit 1]
+/ --wall-pain: how that punishment is measured out (vision plan V.W1). rows: as a wrong move's, less where a row's choices don't
+/ matter yet (Phase D). full: the same in every row. net: full, and on top of what the same use has just added, so that a
+/ painful use always leaves a route weaker than it was. Use itself is rewarded as ever
+WALL_PAIN: $[count flagVal "--wall-pain"; `$flagVal "--wall-pain"; `rows]
+if[not WALL_PAIN in `rows`full`net; -2 "--wall-pain must be rows, full or net"; exit 1]
+/ --relief N: the end of pain is good. The first free move after a hit strengthens what pulled along the wall or off it, by N
+/ reinforce calls (0: none). Pain says only what not to do; without this nothing taught the cat what to do at a wall instead, and
+/ its whiskers kept sending it there for life. Default 4 since 2026-12-26: whiskers point away from walls in 15 of 16 cats, where
+/ 2 is too weak once there is a dog (vision plan §8.7)
+RELIEF: $[count flagVal "--relief"; "I"$flagVal "--relief"; 4i]
+if[(null RELIEF)|RELIEF<0i; -2 "--relief must be 0 or a positive integer"; exit 1]
+/ --dog-lesson bite (default; the user, 2026-12-26: "the bite alone is fine") | near: what teaches the cat about dogs. near: also a
+/ punishment for each move towards one within DOG_NEAR, which the world measures for it, as before
+DOG_LESSON: $[count flagVal "--dog-lesson"; `$flagVal "--dog-lesson"; `bite]
+if[not DOG_LESSON in `bite`near; -2 "--dog-lesson must be bite or near"; exit 1]
 / --strategic-gate N: strategic reinforcement needs at least N catches in the last RATE_WINDOW (200) bars (default 3)
 STRAT_GATE: $[count flagVal "--strategic-gate"; "I"$flagVal "--strategic-gate"; 3i]
 if[(null STRAT_GATE)|STRAT_GATE<1i; -2 "--strategic-gate must be a positive integer"; exit 1]

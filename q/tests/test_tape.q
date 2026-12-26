@@ -17,13 +17,13 @@ tape:{[n] dir,n,".tape"}
 / the brain's log beside its world, when each tape was recorded (2026-12-25, in the original q world); weights: test_golden.q
 beside: `OPEN`ROOMS`RELEARN!("2af06c7f7aee6da3f094e727a014b7b7";"055075d83313b03f3761bdcf1117ec61";"54eadc931a3ae18d62c632ccb6e838b2");
 {[k]
-  run "--senses-from ",(.t k)," --meta-when always --catch-reward legacy --credit shared --output-dir ",d: dir,string k;   / the brain of then
+  run "--senses-from ",(.t k)," --meta-when always --catch-reward legacy --credit shared --relief 0 --dog-lesson near --output-dir ",d: dir,string k;   / the brain of then
   .t.eq["replayed from its tape, the brain does what it did beside its world: ",.t k;raze string md5 "c"$read1 hsym `$d,"/brain_log.csv";beside k]} each key beside;
 / the check has teeth: another seed's initial weights on the same tape give another brain
-run "--seed 6 --senses-from ",.t.OPEN," --meta-when always --catch-reward legacy --credit shared --output-dir ",dir,"other";
+run "--seed 6 --senses-from ",.t.OPEN," --meta-when always --catch-reward legacy --credit shared --relief 0 --dog-lesson near --output-dir ",dir,"other";
 .t.ok["another brain on the same senses differs";not (read1 hsym `$dir,"other/brain_log.csv")~read1 hsym `$dir,"OPEN/brain_log.csv"];
 / part of a tape is the start of the run
-run "--senses-from ",.t.OPEN," --meta-when always --catch-reward legacy --credit shared --bars 150 --output-dir ",dir,"part";
+run "--senses-from ",.t.OPEN," --meta-when always --catch-reward legacy --credit shared --relief 0 --dog-lesson near --bars 150 --output-dir ",dir,"part";
 .t.eq["--bars 150 on a 400-bar tape: the run's first 150 bars";read0 hsym `$dir,"part/brain_log.csv";151#read0 hsym `$dir,"OPEN/brain_log.csv"];
 
 / the tape itself: a header, one senses per bar, and nothing with a position in it
@@ -64,7 +64,7 @@ w3: tapeOf["take3";(100#S),(enlist on 0b),(50#100_S),(enlist on 1b),50#150_S];
 .t.ok["handed back: learning goes on";not (w1 0)~w3 0];
 
 / --time-stretch F (viewer plan G2.8): windows counted in bars reach F times as far, and nothing else changes
-run "--senses-from ",.t.OPEN," --time-stretch 1 --meta-when always --catch-reward legacy --credit shared --output-dir ",dir,"stretch1";
+run "--senses-from ",.t.OPEN," --time-stretch 1 --meta-when always --catch-reward legacy --credit shared --relief 0 --dog-lesson near --output-dir ",dir,"stretch1";
 .t.ok["--time-stretch 1 is the unstretched brain";all same["OPEN";"stretch1"] each BRAIN_FILES];
 long: 200#L where isS;
 stretched:{[n;ev;f]

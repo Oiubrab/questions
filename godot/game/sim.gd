@@ -25,10 +25,10 @@ const STATS_EVERY_US := 100000   # how often the averages on screen are worked o
 ## The settings a replay takes from the run it plays: all but these belong to how it is shown, run or saved.
 const OF_THE_WORLD: Array[String] = ["seed", "field-size", "mouse-moves", "mouse-fps", "mouse-turn-deg", "mouse-turn-frames",
 	"mouse-sway-deg", "mouse-sway-frames", "mouse-nerve", "mouse-max-speed", "mouse-step", "mouse-every-s", "cat-speed",
-	"even-steps", "catch-radius", "spawn-min", "spawn-max", "satiety-tau-s", "vision-slices", "world", "see-through", "blocks",
+	"even-steps", "catch-radius", "cat-size", "mouse-size", "dog-size", "spawn-min", "spawn-max", "satiety-tau-s", "vision-slices", "world", "see-through", "blocks",
 	"block-min", "block-max", "layout-every-s", "spawn-clear", "whisker", "blink", "mice", "evasive", "evade-radius",
 	"evade-speed", "dogs", "distractor", "conditions", "dog-speed", "dog-sees", "dog-chase-speed", "dog-rest-s", "relearn", "tick-rate", "brain-rate", "time-stretch"]
-const BEFORE := {"dog-sees": 0.0}      # settings younger than some finished runs: how the world was before them
+const BEFORE := {"dog-sees": 0.0, "cat-size": 0.0, "mouse-size": 0.0, "dog-size": 0.0}      # settings younger than some finished runs: how the world was before them
 const FRAMES := "brain_frames.jsonl"   # --record-brain: the brain's own messages, each after the tick it came in
 const SEEK_FRAMES := 64       # moves before the place jumped to whose frames warm the brain view's glow
 const BRAIN_LISTENS := "Listening for the world on port "      # socket_loop.q prints it
@@ -1003,7 +1003,7 @@ func _publish() -> void:
 		"mouse": Vector2(world.mouse_x, world.mouse_y), "mouseDelta": Vector2(world.mice[world.target].dx, world.mice[world.target].dy),
 		"trailCat": _trail_cat.duplicate(), "trailMice": _trail_mice.duplicate(true), "target": world.target,
 		"vision": world.vision, "visible": world.visible, "sinceSeenS": world.since_seen / float(cfg["tick-rate"]), "seenAt": world.seen_at,
-		"walls": world.walls.rects, "whisker": world.whisker, "touch": world.touch, "blockedDir": world.blocked_dir,
+		"walls": world.walls.rects, "sizes": [world.cat_size, world.mouse_size, world.dog_size], "whisker": world.whisker, "touch": world.touch, "blockedDir": world.blocked_dir,
 		"others": range(world.mice.size()).filter(func(i: int) -> bool: return i != world.target).map(func(i: int) -> Array: return _animal(world.mice[i])),
 		"dog": _animal(world.dog) if world.dog != null else [], "dogMood": world.dog_mood, "dogs": world.dogs.map(func(d: World.Animal) -> Array: return _animal(d) + [d.mood]), "dogVision": world.dog_vision, "bites": world.bites, "bite": _bite,
 		"world": cfg["world"], "relearn": world.relearn if cfg["relearn"] != "" else "", "goal": world.goal, "condition": world.condition,
