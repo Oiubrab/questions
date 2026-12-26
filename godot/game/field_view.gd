@@ -15,7 +15,8 @@ const MOUSE_FILLS := 0.62
 const DOG_FILLS := 0.25
 const USUAL := [1.0, 1.0, 3.0]
 const WALL := Color("39424f")
-const SIGHT_REACH := 32.0     # how far the vision wedge is drawn, in units (the eyes themselves see the whole field)
+const EYES_AT := 9.0           # how far from the cat the ring of what its eyes see is drawn, in units, and how thick
+const EYES_THICK := 1.6
 
 var v := {}
 var heading := 0.0            # the drawn cat turns smoothly
@@ -71,26 +72,12 @@ func _draw() -> void:
 		_trail(v["trailMice"][i], k, field, Hud.MOUSE, 0.25 if i == v["target"] else 0.12)
 	_trail(v["trailCat"], k, field, Hud.CAT, 0.45)
 
-	# sight: the lit slice, and the line to the nearest copy of the mouse
+	# sight: round the cat, the colours each eye has in front of it (outside the left one, inside the right one)
 	var c := cat * k
-	var to := Vector2(Geo.delta(cat.x, mouse.x, field), Geo.delta(cat.y, mouse.y, field)) * k
-	var n: int = v["slices"]
-	for g: Vector2 in _copies(c, SIGHT_REACH * k):
-		for s in n:
-			draw_line(g, g + Vector2.from_angle(s * TAU / n) * SIGHT_REACH * k, Color(Hud.SIGHT, 0.12), 1.0, true)
-	if v["vision"] >= 0:
-		var reach := maxf(SIGHT_REACH * k, to.length() + 14.0)
-		for g: Vector2 in _copies(c, reach):
-			var pts := PackedVector2Array([g])
-			for j in 13:
-				# as far as the first wall (unless they can be seen through: then the mouse shows behind one)
-				var ray := Vector2.from_angle((v["vision"] + j / 12.0) * TAU / n) * reach
-				pts.append(g + ray * minf(1.0, walls.hit(cat.x, cat.y, ray.x / k, ray.y / k)))
-			for j in range(1, 13):
-				# (one triangle at a time: cut short by walls, the whole wedge may be too thin in places to fill)
-				if absf((pts[j] - g).cross(pts[j + 1] - g)) > 1.0:
-					draw_colored_polygon(PackedVector2Array([g, pts[j], pts[j + 1]]), Color(Hud.SIGHT, 0.13))
-			draw_line(g, g + to, Color(Hud.SIGHT, 0.45), 1.5, true)
+	for g: Vector2 in _copies(c, (EYES_AT + 3 * EYES_THICK) * k):
+		for i in v["seen"].size():
+			var at := EYES_AT + (1 - i) * EYES_THICK * 1.1
+			Hud.eye_ring(self, g, at * k, (at + EYES_THICK) * k, v["seen"][i])
 
 	# the watching brain's own idea of where to go, while a person drives
 	if v["person"] and v["ghost"] >= 0:

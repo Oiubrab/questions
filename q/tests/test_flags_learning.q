@@ -33,12 +33,15 @@ bad:("--punish-calls 0";"--punish-calls x";"--catch-reward legacy --strategic-ga
 {[b] .t.ok[b," exits non-zero";`failed~@[run;"--seed 5 --bars 1 ",b," --output-dir ",dir,"crbad";{`failed}]]} each bad;
 
 / Phase R: constants derived from the brain's configuration (q/tests/test_scaling.q checks the rules themselves)
-.t.eq["today's brain derives 17 steps, 1 call, hebb 51, decay x0.5";sumOf["a"] each `stepsPerBar`punishCalls`hebb`decayMult;(17i;1i;51i;0.5)];
-run "--seed 5 --bars 50 --central-rows 6 --output-dir ",dir,"c6";
-.t.eq["central rows 6 derives 20 steps, 1 call, hebb 60";sumOf["c6"] each `stepsPerBar`punishCalls`hebb;(20i;1i;60i)];
+.t.eq["today's brain: 15 steps, 1 call, decay x0.5 derived, hebb 600 set";sumOf["a"] each `stepsPerBar`punishCalls`hebb`decayMult;(15i;1i;600i;0.5)];
+run "--seed 5 --bars 1 --hebb derived --output-dir ",dir,"hd";
+.t.eq["--hebb derived: 111 for today's brain";sumOf["hd";`hebb];111i];
+run "--seed 5 --bars 50 --central-rows 6 --hebb derived --output-dir ",dir,"c6";
+.t.eq["central rows 6 derives 16 steps, 1 call, hebb 119";sumOf["c6"] each `stepsPerBar`punishCalls`hebb;(16i;1i;119i)];
 run "--seed 5 --bars 50 --central-rows 6 --steps-per-bar 12 --punish-calls 4 --hebb 250 --output-dir ",dir,"c6f";
 .t.eq["explicit flags override every derived constant";sumOf["c6f"] each `stepsPerBar`punishCalls`hebb;(12i;4i;250i)];
-.t.eq["legacy punishment keeps hebb 250";sumOf["legacy";`hebb];250i];
+run "--seed 5 --bars 1 --punish-calls legacy --hebb derived --output-dir ",dir,"lh";
+.t.eq["legacy punishment with hebb derived: 250";sumOf["lh";`hebb];250i];
 run "--seed 5 --bars 50 --separation-margin 6 --output-dir ",dir,"sm2";
 .t.eq["--separation-margin 6 needs 3 calls (3 x 0.2738 >= 6 x 0.1014)";sumOf["sm2";`punishCalls];3i];
 bad2:("--steps-per-bar 0";"--separation-margin 0";"--hebb-margin -1";"--catch-ref -0.1");
@@ -48,9 +51,9 @@ bad2:("--steps-per-bar 0";"--separation-margin 0";"--hebb-margin -1";"--catch-re
 .t.eq["Phase D is on by default with gamma 1";sumOf["a"] each `depthScaling`depthGamma;(1b;1f)];
 .t.ok["depth_log.csv is written by default";not ()~key hsym `$dir,"a/depth_log.csv"];
 run "--seed 5 --bars 250 --depth-gamma 0.5 --depth-update 50 --output-dir ",dir,"dg";
-dl: ("I",11#"F";enlist ",") 0: hsym `$dir,"dg/depth_log.csv";
+dl: ("I",17#"F";enlist ",") 0: hsym `$dir,"dg/depth_log.csv";
 .t.eq["--depth-update 50: measured at bars 1, 51, ... 201";dl`bar;1 51 101 151 201i];
-.t.ok["every logged a_r is in (0,1], the bottom central row 1";(all 1f=dl`a10)&all raze {(x>0f)&x<=1f} each dl `$"a",/:string til 11];
+.t.ok["every logged a_r is in (0,1], the bottom central row 1";(all 1f=dl`a13)&all raze {(x>0f)&x<=1f} each dl `$"a",/:string til 17];
 .t.eq["--depth-gamma 0.5 is recorded";sumOf["dg";`depthGamma];0.5];
 run "--seed 5 --bars 50 --depth-scaling off --output-dir ",dir,"doff";
 .t.ok["--depth-scaling off: recorded off, no depth log";(not sumOf["doff";`depthScaling])&()~key hsym `$dir,"doff/depth_log.csv"];

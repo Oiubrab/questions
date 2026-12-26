@@ -199,7 +199,7 @@ func brain_limit() -> void:
 
 ## The brain view (plan G4.1, G4.3): the brain sends its state only while asked, and what is drawn is what it sent.
 func watching_the_brain() -> void:
-	var s := start("watched", {"eyes": 2})
+	var s := start("watched", {})
 	await until(s, at(30))
 	ok("not watched: no state is sent", s.view()["states"].is_empty())
 	s.post("watch", true)
@@ -210,9 +210,9 @@ func watching_the_brain() -> void:
 	view.size = Vector2(900, 834)
 	view.v = v
 	view._build(v["brain"])
-	ok("the menu has every brain, and all of them together", view.menu.item_count == 6 and view.mods.size() == 5)
+	ok("the menu has every brain, and all of them together", view.menu.item_count == 7 and view.mods.size() == 6)
 	var centre: Dictionary = view.mods[3]
-	ok("both eyes, touch, the brain they enter, and the reward brain", view.mods.map(func(m: Dictionary) -> String: return m["key"]) == ["left", "right", "touch", "central", "reward"])
+	ok("both eyes, touch, the brain they enter, the speed brain, and the reward brain", view.mods.map(func(m: Dictionary) -> String: return m["key"]) == ["left", "right", "touch", "central", "speed", "reward"])
 	for b: Dictionary in v["states"]:
 		var before: Array = view.mods.map(func(m: Dictionary) -> float: return _total(m["heat"]))
 		view._absorb(b)
@@ -230,6 +230,15 @@ func watching_the_brain() -> void:
 	ok("the energy drawn in the brains is the energy sent, bar by bar", true)
 	var newest: Dictionary = v["states"].back()
 	ok("every output whose energy made the move is lit", newest["made"].all(func(i: float) -> bool: return centre["out_now"][int(i)] > 0.0))
+	var by := [0, 0, 0, 0, 0, 0, 0, 0]
+	for step: String in newest["speedLeft"]:
+		for i in step.length():
+			by[i % 8] += step.unicode_at(i) - 48
+	var units: int = by.reduce(func(a: int, b: int) -> int: return a + b)
+	var mean := 0.0
+	for i in 8:
+		mean += (0.25 + 0.25 * i) * by[i] / maxf(units, 1.0)
+	ok("the pace is the average of what is drawn leaving the speed brain (%s, %s)" % [mean, newest["dist"]], units == 0 or newest["dist"] == 0.0 or absf(mean - newest["dist"]) < 1e-3)
 	# what it has learned (G5.1): the map on screen, and one cell's synapses on a click
 	view.look.connect(func(part: int, cell: int) -> void: s.post("look", [part, cell]))
 	view._learn(v["routes"])

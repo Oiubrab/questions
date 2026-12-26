@@ -6,9 +6,9 @@
 \l q/tests/harness.q
 / the brain's parts read their flags from the command line, so the test runs itself again with some
 if[0=count .z.x;
-  said: system "env q q/tests/test_reward_energy.q --senses-from ",.t.OPEN," --output-dir results/_test_reward/ --credit shared < /dev/null 2>&1; echo $?";
+  said: system "env q q/tests/test_reward_energy.q --senses-from ",.t.OPEN," --output-dir results/_test_reward/ --credit shared --meta-when idle --pull-away 0 --let-go-gain 0 --speed-gain 0 --relief 0 < /dev/null 2>&1; echo $?";
   -1 (-1_said); exit "I"$last said];
-{system "l q/modules/brain/",x,".q"} each ("trinary";"directions";"synapses";"modular";"scaling";"brain";"brain_engine";"wire";"watch";"trace");
+{system "l q/modules/brain/",x,".q"} each ("trinary";"directions";"synapses";"modular";"scaling";"brain";"brain_engine";"wire";"watch";"trace";"kernel");
 {system "l q/programs/cat_mouse/",x,".q"} each ("config";"params";"state";"brain_side");
 
 -1 "test_reward_energy";
@@ -27,22 +27,22 @@ enter:{[nR;v] r: .brain.applyThrottledMetaInput[`int$v;.brain.metaOff[nR;5];0f;(
 .t.eq["nothing sent, nothing enters";enter[5;5#0] 0;5#0i];
 
 / ---- 500 bars with nothing in sight: what enters the reward brain leaves it, and moves the cat ----
-blank: `t`v`tick`vision`dogVision`visible`whiskers`blocked`satiety`goal`dist!(`senses;1i;1i;-1i;-1i;0b;8#0i;-1i;0f;1f;30f);
+blank: .t.blank;
 moves: {[b] m: brainBar[b;blank]; (m`dist;sum metaBr`out;sum raze metaBr`br)} each `int$1+til 500;
 .t.eq["the reward brain passes on every unit it is given";(sum moves[;1])+last moves[;2];500i];
 .t.ok["the cat moves in at least 9 of 10 bars without seeing anything";450<=sum 0<moves[;0]];
 
 / ---- a wall hurts ---- (with the whole bar sharing the lesson; which routes it reaches by default: test_trace.q)
-flat:{raze raze raze x}; used: prim`su;
+flat:{x}; used: prim`su;
 b0: 500i; w0: flat prim`syns; s0: prim`syns;
-judge:{[c;bl] system "S 9"; prim[`syns]: s0; recVisible:: HISTORY_SIZE#1b; brainOnJudged `t`v`bar`cos`dot`dist`dogCos`dogDist`blocked`sin`wall!(`judged;1i;b0;c;c;20f;0n;0n;bl;0n;0n); r: flat prim`syns; prim[`syns]: s0; (r;w0)}
+judge:{[c;bl] system "S 9"; prim[`syns]: s0; recVisible:: HISTORY_SIZE#1b; brainOnJudged .t.judged[b0;`cos`dot`sin`blocked!(c;c;0f;bl)]; r: flat prim`syns; prim[`syns]: s0; (r;w0)}
 up:{sum x[0]>x 1}; down:{sum x[0]<x 1};
 .t.ok["a free move straight at the mouse is rewarded";(0<up judge[1f;0b])&0=down judge[1f;0b]];
 .t.ok["the same move stopped by a wall is punished, not rewarded";(0=up judge[1f;1b])&0<down judge[1f;1b]];
 .t.eq["as much as a wrong move";first judge[1f;1b];first judge[-1f;0b]];
 .t.ok["also with nothing in sight, where a free move teaches nothing";
-  (0<down {recVisible:: HISTORY_SIZE#0b; prim[`syns]: s0; brainOnJudged `t`v`bar`cos`dot`dist`dogCos`dogDist`blocked`sin`wall!(`judged;1i;b0;1f;1f;20f;0n;0n;x;0n;0n); r: flat prim`syns; prim[`syns]: s0; (r;w0)} 1b)
-  &w0~first {recVisible:: HISTORY_SIZE#0b; prim[`syns]: s0; brainOnJudged `t`v`bar`cos`dot`dist`dogCos`dogDist`blocked`sin`wall!(`judged;1i;b0;1f;1f;20f;0n;0n;x;0n;0n); r: flat prim`syns; prim[`syns]: s0; (r;w0)} 0b];
+  (0<down {recVisible:: HISTORY_SIZE#0b; prim[`syns]: s0; brainOnJudged .t.judged[b0;`cos`dot`sin`blocked!(1f;1f;0f;x)]; r: flat prim`syns; prim[`syns]: s0; (r;w0)} 1b)
+  &w0~first {recVisible:: HISTORY_SIZE#0b; prim[`syns]: s0; brainOnJudged .t.judged[b0;`cos`dot`sin`blocked!(1f;1f;0f;x)]; r: flat prim`syns; prim[`syns]: s0; (r;w0)} 0b];
 WALL_PUNISH: 0i;
 .t.ok["--wall-punish 0: walls cost nothing";0=down judge[1f;1b]];
 .t.done[];

@@ -18,14 +18,14 @@ lessons: ()
 lesson:{[kind;n] if[on; lessons,: enlist (kind;n)]}
 
 / after a step: the stacked primary brain's energy and incoming directions, the reward brain's, and what left each brain
-/ in this step (sight; touch; central; reward), plus the units lost so far because the cell they entered was full
+/ in this step (sight; touch; central, by direction; reward; speed, by column; central, by column, as it enters the speed brain), plus the units lost so far because the cell they entered was full
 step:{[br;inc;mbr;minc;outs] frames,: enlist (digits br;digits inc;digits mbr;digits minc),(digits each outs),lost}
 
 / the bar's message. o: `bar`out`rewardOut`slot`scope`magnitude; used: routes used (synapse indices) of both brains
 message:{[o;used]
   f: flip frames;
   m: (`t`v!(`state;.wire.VERSION)),o,
-    (`energy`into`reward`rewardInto`sightLeft`touchLeft`centralLeft`rewardLeft`lost!f),
+    (`energy`into`reward`rewardInto`sightLeft`touchLeft`centralLeft`rewardLeft`speedLeft`speedInto`lost!f),
     (`sight`touch`satiety!inputs),(`used`rewardUsed!used),(enlist `lessons)!enlist lessons;
   lessons:: ();
   m}

@@ -25,12 +25,20 @@ ok:{[name;cond] report[name;all cond;""]}
 / Run a brain (q/programs/cat_mouse.q) with the given flags, for tests that check what a run writes (output discarded).
 / Unless the flags name another source of senses it lives through OPEN, 400 bars recorded in an open field, so no world is
 / needed (the world, and a brain living in it, are tested in godot/tests/ and test_godot_run.q).
-/ The recordings in q/tests/fixtures were made in the original q world just before it was removed (2026-12-25)
+/ The recordings in q/tests/fixtures are of the two-eyed cat in the Godot world (2026-12-26; those before it held a named mouse and dog)
 FIX: "q/tests/fixtures/"
 OPEN: FIX,"open_seed5.tape"
 ROOMS: FIX,"rooms_seed34.tape"       / walls, touch, a mouse that is often hidden, a dog that bites; 400 bars
-WALLS: FIX,"walls_seed7.tape"        / walls, three mice, a dog, from the Godot world of 2026-12-26; 300 bars
+WALLS: FIX,"walls_seed7.tape"        / walls, three mice, a dog; 300 bars
 RELEARN: FIX,"relearn_seed5.tape"    / worlds that switch (eyes turned, then flee), two mice that flee; 320 bars
+/ Senses made by hand, for tests that need no world: nothing in sight, nothing touched; and a small thing in direction k (0 E ..
+/ 7 NE, in angle order) as both eyes would report it: one cone of the colour c (0 red, 1 green, 2 blue), cells for narrow things
+RECEPTORS: 16; CONES: 6
+blank: `t`v`tick`visible`whiskers`blocked`satiety`goal`dist`left`right!(`senses;1i;1i;0b;8#0i;-1i;0f;1f;30f;(RECEPTORS*CONES)#0i;(RECEPTORS*CONES)#0i)
+lit:{[ks;cs] `int$@[(RECEPTORS*CONES)#0;(CONES*(RECEPTORS div 8)*ks)+cs;:;1]}
+sees:{[ks;cs] blank,`visible`left`right!(1b;lit[ks;cs];lit[ks;cs])}
+/ what the world says of a move: nothing in particular, but for what j says
+judged:{[b;j] (`t`v`bar`cos`dot`dist`blocked`sin`wall`mice!(`judged;1i;`int$b;0n;0n;20f;0b;0n;0n;`float$())),j}
 run:{[a] w: $[any 0<count each a ss/: ("--senses-from";"--external-world"); ""; "--senses-from ",OPEN," "];
   system "env q q/programs/cat_mouse.q ",w,a," < /dev/null > /dev/null 2>&1"}
 

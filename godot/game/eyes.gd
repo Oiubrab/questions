@@ -15,6 +15,7 @@ const FAR := 1e9
 var receptors: int
 var narrow: float             # up to this angle a thing looks narrow
 var field: float
+var reach: float              # how far it sees, whatever is there
 ## What each receptor of the eye last looked through has in front of it: an index into the surfaces given, or -1
 var front := PackedInt32Array()
 var _near := PackedFloat64Array()
@@ -22,7 +23,8 @@ var _cover := PackedFloat64Array()
 var _wide := PackedByteArray()
 
 
-func _init(n: int, narrow_deg: float, field_size: float) -> void:
+func _init(n: int, narrow_deg: float, field_size: float, sight := 0.0) -> void:
+	reach = sight if sight > 0.0 else FAR
 	receptors = n
 	narrow = deg_to_rad(narrow_deg)
 	field = field_size
@@ -44,7 +46,7 @@ func look(bodies: Array, walls: Array, turn := 0, ex := 0.0, ey := 0.0) -> Array
 		var bx: float = b[0] - ex
 		var by: float = b[1] - ey
 		var d := sqrt(bx * bx + by * by)
-		if b[2] <= 0.0:
+		if b[2] <= 0.0 or d - b[2] > reach:
 			continue
 		var half := asin(b[2] / d) if d > b[2] else PI / 2
 		var mid := atan2(by, bx)
@@ -74,7 +76,8 @@ func look(bodies: Array, walls: Array, turn := 0, ex := 0.0, ey := 0.0) -> Array
 				d = maxf(d, minf(x0 / ux, x1 / ux))
 			if absf(uy) > 1e-9:
 				d = maxf(d, minf(y0 / uy, y1 / uy))
-			_offer(posmod(k, receptors), d, to - from, bodies.size() + i, b - a)
+			if d <= reach:
+				_offer(posmod(k, receptors), d, to - from, bodies.size() + i, b - a)
 	var out: Array[int] = []
 	out.resize(CELLS * receptors)
 	out.fill(0)

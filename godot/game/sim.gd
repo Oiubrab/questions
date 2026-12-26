@@ -25,10 +25,10 @@ const STATS_EVERY_US := 100000   # how often the averages on screen are worked o
 ## The settings a replay takes from the run it plays: all but these belong to how it is shown, run or saved.
 const OF_THE_WORLD: Array[String] = ["seed", "field-size", "mouse-moves", "mouse-fps", "mouse-turn-deg", "mouse-turn-frames",
 	"mouse-sway-deg", "mouse-sway-frames", "mouse-nerve", "mouse-max-speed", "mouse-step", "mouse-every-s", "cat-speed",
-	"even-steps", "catch-radius", "cat-size", "mouse-size", "dog-size", "spawn-min", "spawn-max", "satiety-tau-s", "vision-slices", "eyes", "eye-receptors", "eye-apart", "eye-narrow-deg", "mouse-colour", "dog-colour", "wall-colour", "colour-vary", "world", "see-through", "blocks",
+	"even-steps", "catch-radius", "cat-size", "mouse-size", "dog-size", "spawn-min", "spawn-max", "satiety-tau-s", "vision-slices", "eyes", "sight", "eye-receptors", "eye-apart", "eye-narrow-deg", "mouse-colour", "dog-colour", "wall-colour", "colour-vary", "world", "see-through", "blocks",
 	"block-min", "block-max", "layout-every-s", "spawn-clear", "whisker", "blink", "mice", "evasive", "evade-radius",
 	"evade-speed", "dogs", "distractor", "conditions", "dog-speed", "dog-sees", "dog-chase-speed", "dog-rest-s", "relearn", "tick-rate", "brain-rate", "time-stretch"]
-const BEFORE := {"dog-sees": 0.0, "cat-size": 0.0, "mouse-size": 0.0, "dog-size": 0.0, "eyes": 0}      # settings younger than some finished runs: how the world was before them
+const BEFORE := {"dog-sees": 0.0, "cat-size": 0.0, "mouse-size": 0.0, "dog-size": 0.0, "sight": 0.0}      # settings younger than some finished runs: how the world was before them
 const INBOX := 1 << 22                  # bytes a message from the brain may have: whole eyes make its picture some 200 KB (Godot's own limit is 64 KB)
 const FRAMES := "brain_frames.jsonl"   # --record-brain: the brain's own messages, each after the tick it came in
 const SEEK_FRAMES := 64       # moves before the place jumped to whose frames warm the brain view's glow
@@ -317,7 +317,7 @@ func _load_tape() -> void:
 	while not moves.eof_reached():
 		var c := moves.get_csv_line()
 		if c.size() > 5:
-			_tape.get_or_add(int(c[2]), []).append([c[3], c[4].to_float(), int(c[5]), {} if c[0] == "" else {"bar": int(c[0]), "fromTick": int(c[1]), "roundTripUs": int(c[8]), "brainUs": float(c[9])}])
+			_tape.get_or_add(int(c[2]), []).append([c[3], c[4].to_float(), c[5].to_float(), {} if c[0] == "" else {"bar": int(c[0]), "fromTick": int(c[1]), "roundTripUs": int(c[8]), "brainUs": float(c[9])}])
 
 
 func start() -> void:
@@ -436,7 +436,7 @@ func _tick() -> void:
 	# 2. the world moves on, and offers the brain what can be sensed now
 	world.advance()
 	_tick_open = true
-	_done = {"dist": 0, "align": 0.0, "aligned": 0, "blocked": false, "caught": false, "bitten": false}
+	_done = {"dist": 0.0, "align": 0.0, "aligned": 0, "blocked": false, "caught": false, "bitten": false}
 	_answer()
 	_hidden += int(not world.visible)
 	var world_is := [world.layouts, world.relearn, world.condition]
@@ -489,8 +489,8 @@ func _log_tick(moves: int) -> void:
 	_tick_open = false
 	if _ticks_log == null:
 		return
-	_ticks_log.store_line("%d,%.4f,%.4f,%.4f,%.4f,%d,%d,%d,%s,%d,%d,%s,%d,%d,%d,%.4f,%d,%s,%d,%s" % [world.tick, world.mouse_x, world.mouse_y,
-		world.cat_x, world.cat_y, world.vision, int(world.visible), world.since_seen, _driver(), moves, _done["dist"],
+	_ticks_log.store_line("%d,%.4f,%.4f,%.4f,%.4f,%d,%d,%d,%s,%d,%s,%s,%d,%d,%d,%.4f,%d,%s,%d,%s" % [world.tick, world.mouse_x, world.mouse_y,
+		world.cat_x, world.cat_y, world.vision, int(world.visible), world.since_seen, _driver(), moves, _pace_text(_done["dist"]),
 		"%.6f" % (_done["align"] / _done["aligned"]) if _done["aligned"] > 0 else "", int(_done["blocked"]), int(_done["caught"]), int(_done["bitten"]),
 		world.satiety, world.goal, world.condition.get("name", world.relearn), world.dog_vision, "".join(world.touch)])
 
@@ -516,7 +516,7 @@ func _act() -> int:
 		# the brain's moves are only watched
 		if not _arrived.is_empty():
 			var last: Dictionary = _arrived.back()
-			_ghost_dir = _heading(last) if int(last["dist"]) > 0 else -1
+			_ghost_dir = _heading(last) if float(last["dist"]) > 0.0 else -1
 			_arrived.clear()
 		if _held >= 0:
 			_move(_held, 1, {})
@@ -530,17 +530,17 @@ func _act() -> int:
 				_reaction.pop_front()
 				_brain_ms.pop_front()
 			_bar = int(m["bar"])
-			if int(m["dist"]) > 0:
-				_move(_heading(m), int(m["dist"]), m)
+			if _pace_text(float(m["dist"])).to_float() > 0.0:
+				_move(_heading(m), _pace_text(float(m["dist"])).to_float(), m)
 			else:
 				_last_dir = -1
 				_log_move(m, 0, NAN, false, NAN)
 		n = _arrived.size()
 		_arrived.clear()
 	else:
-		_move(_script.choose(world), 1, {})
+		_move(_script.choose(world), _script.pace(world), {})
 		n = 1
-	if _done["dist"] == 0 and world.rest():
+	if _done["dist"] == 0.0 and world.rest():
 		_bitten()
 		if _bar >= 0 and not _person and _tape_end == 0:
 			_send({"t": "bitten", "v": SCHEMA_VERSION, "bar": _bar})
@@ -567,10 +567,15 @@ func _dir_text(dir: float) -> String:
 	return str(int(dir)) if dir == floorf(dir) else "%.3f" % dir
 
 
+## How fast, as the log writes it and a replay reads it: 1 is cat-speed.
+func _pace_text(pace: float) -> String:
+	return _dir_text(pace)
+
+
 ## Move the cat and tell the brain what came of it, if the move was the brain's (`m`: its move message, or empty).
-func _move(dir: float, count: int, m: Dictionary) -> void:
-	var r := world.apply(dir, count, _script == null and _tape_driver in ["", "brain", "person"])
-	_done["dist"] += count
+func _move(dir: float, pace: float, m: Dictionary) -> void:
+	var r := world.apply(dir, pace, _script == null and _tape_driver in ["", "brain", "person"])
+	_done["dist"] += pace
 	_done["blocked"] = _done["blocked"] or r["blocked"]
 	_done["caught"] = _done["caught"] or r["caught"]
 	_cat_delta += Vector2(r["dx"], r["dy"])
@@ -597,20 +602,20 @@ func _move(dir: float, count: int, m: Dictionary) -> void:
 		var judged: Dictionary = r["judged"]
 		judged.merge({"t": "judged", "v": SCHEMA_VERSION, "bar": int(m["bar"])})
 		_send(judged)
-	_log_move(m, dir, r["alignment"], r["caught"], NAN if r["judged"]["cos"] == null else r["judged"]["cos"], count)
+	_log_move(m, dir, r["alignment"], r["caught"], NAN if r["judged"]["cos"] == null else r["judged"]["cos"], pace)
 
 
 ## alignment: of the move as made; cos: of the move as ordered, which is what the brain is judged by.
-func _log_move(m: Dictionary, dir: float, alignment: float, caught: bool, cosine: float, count := 0) -> void:
+func _log_move(m: Dictionary, dir: float, alignment: float, caught: bool, cosine: float, pace := 0.0) -> void:
 	if _moves_log == null:
 		return
 	var align := "" if is_nan(alignment) else "%.6f" % alignment
 	var cos_text := "" if is_nan(cosine) else "%.6f" % cosine
 	if m.is_empty():
-		_moves_log.store_line(",,%d,%s,%s,%d,%s,%d,,,%s" % [world.tick, _driver(), _dir_text(dir), count, align, int(caught), cos_text])
+		_moves_log.store_line(",,%d,%s,%s,%s,%s,%d,,,%s" % [world.tick, _driver(), _dir_text(dir), _pace_text(pace), align, int(caught), cos_text])
 	else:
-		_moves_log.store_line("%d,%d,%d,%s,%s,%d,%s,%d,%d,%.1f,%s" % [int(m["bar"]), int(m["fromTick"]), world.tick, _driver(),
-			_dir_text(dir), count, align, int(caught), m["roundTripUs"], float(m["brainUs"]), cos_text])
+		_moves_log.store_line("%d,%d,%d,%s,%s,%s,%s,%d,%d,%.1f,%s" % [int(m["bar"]), int(m["fromTick"]), world.tick, _driver(),
+			_dir_text(dir), _pace_text(pace), align, int(caught), m["roundTripUs"], float(m["brainUs"]), cos_text])
 
 
 # ---------------------------------------------------------------- commands from the screen
@@ -679,9 +684,7 @@ func _start_brain() -> bool:
 		if FileAccess.file_exists(_brain_log()):
 			DirAccess.remove_absolute(_brain_log())      # an earlier run's would tell an earlier port
 		var args: Array[String] = ["q/programs/cat_mouse.q", "--external-world", "--port", str(_port),
-			"--seed", str(cfg["seed"]), "--output-dir", out_dir, "--time-stretch", str(stretch), "--eyes", str(cfg["eyes"])]
-		if cfg["eyes"] > 0:
-			args.append_array(["--receptors", str(cfg["eye-receptors"])])
+			"--seed", str(cfg["seed"]), "--output-dir", out_dir, "--time-stretch", str(stretch), "--eyes", str(cfg["eyes"]), "--receptors", str(cfg["eye-receptors"])]
 		if cfg["weights"] != "":
 			args.append_array(["--load-weights", cfg["weights"]])
 		args.append_array(Array(str(cfg["brain-flags"]).split(" ", false)))

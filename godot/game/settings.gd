@@ -3,6 +3,7 @@ extends RefCounted
 ## (godot --path godot -- --seed 7 --speed 4); the start panel shows the ones a player changes.
 
 const World := preload("res://game/world.gd")
+const Policies := preload("res://game/policies.gd")
 
 const DEFAULTS := {
 	# --- the world ---
@@ -32,7 +33,8 @@ const DEFAULTS := {
 	"spawn-max": 45.0,       # ... to this far
 	"satiety-tau-s": 20.0,   # seconds for the food in the stomach to leak to 1/e
 	# eyes (vision plan). They report whatever is in front of each receptor, by its colour and how wide it looks (eyes.gd)
-	"eyes": 0,               # 0: no eyes, the world names the nearest mouse and dog and the slice each is in. 1 or 2: whole eyes (vision plan; they still stick to walls)
+	"eyes": 2,               # two eyes or one. They see everything in view alike: nothing names a mouse or a dog for the brain, or picks one out
+	"sight": 0.0,            # how far they see, whatever is there (0: as far as the field goes, half its side each way)
 	"eye-receptors": 16,     # directions an eye tells apart, all round: a multiple of 8
 	"eye-apart": 8.0,        # units between the two, either side of the way the cat last moved; near a wall they are closer
 	"eye-narrow-deg": 15.0,  # what looks at most this wide goes to the cells for narrow things
@@ -40,7 +42,7 @@ const DEFAULTS := {
 	"dog-colour": "0.2,1,0.2",
 	"wall-colour": "0.2,0.2,1",
 	"colour-vary": 0.3,      # ... and how far each animal and each block of wall may be from its kind's colour. All alike: camouflage
-	"vision-slices": 8,      # directions told apart with --eyes 0, by the scripted cats and in the logs
+	"vision-slices": 8,      # directions told apart by the scripted cats and in the logs
 	# --- harder worlds ---
 	"world": "none",         # walls: none | pillars | wall | rooms | random (walls.gd). They block the way and the view
 	"see-through": false,    # walls block the way but not the view
@@ -75,6 +77,9 @@ const DEFAULTS := {
 	# --- who moves the cat ---
 	"controller": "brain",   # brain | keys (no brain at all) | a script: random greedy reactive persist planner (policies.gd)
 	"policy-hold-s": 0.1,    # seconds a script keeps a random choice
+	"policy-pace": 1.0,      # how fast a script goes: 1 is cat-speed
+	"policy-paces": "",      # ... or by the situation, "far:near:blind:wall": the mouse in sight further than policy-near, nearer, none in sight, a wall at its whiskers
+	"policy-near": 15.0,
 	"plan-look": 5.0,        # planner: how far ahead it tries each direction
 	"plan-cell": 2.0,        # planner: the size of its map's cells ...
 	"plan-clear": 1.0,       # ... which must be this clear of walls
@@ -105,7 +110,7 @@ const DEFAULTS := {
 	"key": false,            # start with the key to every mark and button on screen (key H)
 	"zoom": 1.0,             # how far the camera is zoomed in at the start (the mouse wheel)
 	"brain-view": false,     # start with the brain beside the game (key B)
-	"brain-show": "all",     # which brain it shows first: all | sight | touch | central | reward
+	"brain-show": "all",     # which brain it shows first: all | left | right | touch | central | speed | reward
 	"brain-map": "activity", # what its cells show first: activity | learned | changed (key R)
 	"brain-routes-s": 1.0,   # how often the brain sends what it has learned while it is watched, in seconds of the world
 	"brain-change-s": 30.0,  # the span over which "changed" compares
@@ -120,7 +125,7 @@ const CHOICES := {
 	"controller": ["brain", "keys", "random", "greedy", "reactive", "persist", "planner"],
 	"takeover": ["watching", "paused"],
 	"brain-map": ["activity", "learned", "changed"],
-	"brain-show": ["all", "left", "right", "eye", "sight", "touch", "central", "reward"],
+	"brain-show": ["all", "left", "right", "eye", "sight", "touch", "central", "speed", "reward"],
 }
 
 
@@ -179,14 +184,14 @@ static func check(c: Dictionary) -> String:
 	for key: String in CHOICES:
 		if not c[key] in CHOICES[key]:
 			return "--%s must be one of: %s" % [key, ", ".join(CHOICES[key])]
-	for key: String in ["field-size", "mouse-every-s", "mouse-fps", "brain-rate", "mouse-turn-frames", "mouse-sway-frames", "cat-speed", "satiety-tau-s", "vision-slices", "tick-rate", "mice", "blocks", "block-min", "whisker", "policy-hold-s", "plan-look", "plan-cell", "brain-routes-s", "brain-change-s", "record-every"]:
+	for key: String in ["field-size", "mouse-every-s", "mouse-fps", "brain-rate", "mouse-turn-frames", "mouse-sway-frames", "cat-speed", "satiety-tau-s", "vision-slices", "tick-rate", "mice", "blocks", "block-min", "whisker", "policy-hold-s", "policy-pace", "plan-look", "plan-cell", "brain-routes-s", "brain-change-s", "record-every"]:
 		if c[key] <= 0:
 			return "--%s must be above 0" % key
-	for key: String in ["speed", "run-for", "run-for-s", "time-stretch", "mouse-step", "mouse-nerve", "mouse-max-speed", "catch-radius", "cat-size", "mouse-size", "dog-size", "eye-apart", "eye-narrow-deg", "colour-vary", "port", "loop-sleep-us", "layout-every-s", "dogs", "spawn-clear", "evade-radius", "evade-speed", "dog-speed", "dog-sees", "dog-chase-speed", "dog-rest-s", "plan-clear"]:
+	for key: String in ["speed", "run-for", "run-for-s", "time-stretch", "mouse-step", "mouse-nerve", "mouse-max-speed", "catch-radius", "cat-size", "mouse-size", "dog-size", "eye-apart", "eye-narrow-deg", "sight", "colour-vary", "port", "loop-sleep-us", "layout-every-s", "dogs", "spawn-clear", "evade-radius", "evade-speed", "dog-speed", "dog-sees", "dog-chase-speed", "dog-rest-s", "plan-clear"]:
 		if c[key] < 0:
 			return "--%s must not be negative" % key
-	if not c["eyes"] in [0, 1, 2]:
-		return "--eyes must be 0, 1 or 2"
+	if not c["eyes"] in [1, 2]:
+		return "--eyes must be 1 or 2 (0, where the world named a mouse and a dog for the brain, was removed on 2026-12-26)"
 	if c["eye-receptors"] < 8 or c["eye-receptors"] % 8 != 0:
 		return "--eye-receptors must be a multiple of 8"
 	for key: String in ["mouse-colour", "dog-colour", "wall-colour"]:
@@ -198,6 +203,8 @@ static func check(c: Dictionary) -> String:
 		return "--spawn-min to --spawn-max must be a range within half the field"
 	if c["block-min"] > c["block-max"] or c["block-max"] >= c["field-size"]:
 		return "--block-min to --block-max must be a range within the field"
+	if c["policy-paces"] != "" and Policies.parse_paces(c["policy-paces"]).is_empty():
+		return "--policy-paces must be four paces above 0: far:near:blind:wall"
 	if c["blink"] != "" and World.parse_blink(c["blink"]).is_empty():
 		return "--blink must be V:B, seconds in sight and seconds hidden"
 	if c["relearn"] != "" and World.parse_schedule(c["relearn"]).is_empty():

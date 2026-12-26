@@ -1,6 +1,6 @@
 # Plan: the cat chooses how fast it moves
 
-> **Status (2026-12-26): planned, not started** (branch `cat-speed`). Nothing is built. §1 was measured on lives already recorded; the predictions in §6 were written before any run. Tick a task only when its acceptance check passes, with the date, and add to the progress log (§11). Decisions in §8 belong to the user.
+> **Status (2026-12-26): closed at the user's request.** The speed brain (§2 A) is built and is the default. The comparison arms, the price on running and the runs of §5 were not done; what was done is in §10.
 
 ## 0. Goal
 
@@ -61,14 +61,12 @@ It also keeps the lessons apart. A move in the wrong direction says nothing abou
 ## 3. The speed brain
 
 1. **What goes in from above:** everything that leaves the central brain, slot to column, in the same step.
-2. **What the body feels:** the four free cells of its top row, at most one unit each a move (decision 3):
+2. **What the body feels:** two free cells of its top row, at most one unit each a move (decision 3). *(2026-12-26: the plan also had a cell for "mouse near" and one for "dog". Removed: the brain gets only what a sense could tell it, CLAUDE.md "What to do".)*
 
    | Cell | Lit when |
    |---|---|
    | hungry | satiety is in one of its two lowest cells |
    | wall | any whisker feels one |
-   | mouse near | the mouse in sight looks near (needs the sense of distance from `CREDIT_TRACE_PLAN.md` §2a) |
-   | dog | a dog is in sight |
 
    This energy can change the pace and never the direction.
 3. **What comes out:** 8 slots, from slowest to fastest, evenly spaced. The pace is the **average of all units that came out**, the rule the user set for directions, so any pace in between is possible. An untrained brain comes out near pace 1.
@@ -139,7 +137,7 @@ I'm least sure of 5 and 6: meals are rare and teach everything at once, so the p
 
 1. **Where does the pace come from?** (a) A speed brain after the central brain, with the output cells built as a comparison. (b) The speed brain alone. (c) Output cells alone. **Recommendation: (a).** The speed brain is the only one of your three that doesn't take energy from the direction, and the comparison shows whether that matters as much as I think.
 2. **What does speed cost?** (a) Running burns food. (b) That, and a running cat startles the mouse sooner, so creeping up pays. (c) Nothing. **Recommendation: (a)** first. (b) invites stalking, a real strategy, and is a good next step; it also changes the mouse, and so every earlier comparison. With (c) the best the cat can learn is to run always.
-3. **What does the speed brain feel for itself?** (a) The four cells of §3. (b) Only what comes from the central brain. **Recommendation: (a).** By the time energy leaves the central brain, all it says is a direction, and pace has little to do with direction.
+3. **What does the speed brain feel for itself?** (a) The two cells of §3, stomach and whiskers. (b) Only what comes from the central brain. **Recommendation: (a).** By the time energy leaves the central brain, all it says is a direction, and pace has little to do with direction.
 4. **Can it choose to stand still?** (a) No: the slowest is a creep, a quarter of pace 1. (b) Yes. **Recommendation: (a)** first. Every route gets stronger with use, so a cat that stops would strengthen stopping, and with no meals nothing would teach it otherwise. Waiting in ambush is worth having later.
 5. **When?** (a) After `credit-trace`. (b) Before it. **Recommendation: (a).** It is rebuilding the steering, the reward for a meal, the reward for closing in and the sense of distance, and this plan uses all four. S.1 needs only the fundamental experiments.
 
@@ -152,8 +150,18 @@ I'm least sure of 5 and 6: meals are rare and teach everything at once, so the p
 
 ## 10. Results
 
-None yet.
+**Built:** the speed brain (every output of the central brain enters it, with the whiskers and the stomach; pace 0.25 to 2), and a lesson for it: faster when a move went towards a mouse in sight, slower when it went away or into a wall. No price on running.
+
+**S.1, scripted cats (16 seeds, 3,000 bars):** without a price the fastest steady pace is best at every level. With a price of 0.05 meals a bar at pace 1, a rule for the pace beat the best steady pace only with 6 walls and 1 mouse (+8.6 meals per 1,000 bars, 5.2 to 11.4) and 3 walls (+5.6, 1.3 to 9.6).
+
+**Rough screen of the speed brain (4 seeds, 6,000 bars, second half; run while the code was still changing):** catches per 1,000 bars against pace 1: open field 144 and 86; 6 walls 16 and 12; 6 walls + 3 mice 14 and 12; + a dog 8 and 6. With 6 walls and 1 mouse its pace at a wall was 0.79, and 1.11 with a mouse in sight.
+
+**Not done:** the two fundamental experiments, S.5, S.6, and a full run of both test suites on the final code. The q tests passed one by one before the last edits to the messages and the screen.
+
+**Also changed here, beyond the plan:** the named mouse and dog input is removed and two eyes are the default, with their learning settings (the user's order); a pull is judged by the mouse in sight it points to best; every mouse in the cat's path is caught; `--sight`, one limit on sight for everything, off by default; old options removed (list in CLAUDE.md); two units leaving the reward brain by one output in different steps of a bar count as two; the screen draws the speed brain and what the eyes report.
+
 
 ## 11. Progress log
 
 - **2026-12-26.** Written at the user's request, from the code and from lives already recorded (§1). No experiment was run and no code was changed. The user believed the cat could only choose its direction; the code does give each move a length of 0, 1 or 2, and §1 shows that it is all but constant and not a choice.
+- **2026-12-26.** Built and closed at the user's request; see §10 for what was and wasn't done.

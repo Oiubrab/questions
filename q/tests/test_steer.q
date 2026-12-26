@@ -24,25 +24,25 @@ r: 500 cut 4000?3
 / a brain on recorded senses: what it sends is the average of what came out
 dir: "results/_test_steer/";
 .t.run "--seed 5 --senses-from ",.t.ROOMS," --output-dir ",dir,"a";
-L: ("IIIIIIIIIFIF*";enlist ",") 0: hsym `$dir,"a/brain_log.csv";
-u: "J"$/:'L`outs; hs: h each u;
+L: ("IIIIIIIFFF**";enlist ",") 0: hsym `$dir,"a/brain_log.csv";
+u: "J"$" " vs/:L`outs; hs: h each u;
 .t.eq["every bar's heading is the average of its outputs";L`heading;0f^hs];
-.t.eq["as far as the fullest slot says, and nowhere when they cancel";`long$L`moveDist;?[null hs;0;2&max each u]];
+p: "J"$" " vs/:L`paces; paces: 0.25+0.25*til 8;
+.t.ok["as fast as the average of what left the speed brain, and nowhere when the directions cancel";all 1e-6>abs (L`moveDist)-?[null hs;0f;fills {$[sum y;(x wsum y)%sum y;0n]}[paces] each p]];
+.t.ok["the pace changes from move to move";20<count distinct L`moveDist];
 .t.ok["some of them lie between two directions";20<sum (L`heading)<>floor L`heading];
 .t.eq["the slot it is logged under is the nearest";`long$L`outAction;(floor 0.5+L`heading) mod 8];
 .t.eq["the units that came out are all there";`long$L`outEnergy;sum each u];
-/ the old rules follow the fullest slot alone
-.t.run "--seed 5 --senses-from ",.t.ROOMS," --steer lowest --output-dir ",dir,"low";
-K: ("IIIIIIIIIFIF*";enlist ",") 0: hsym `$dir,"low/brain_log.csv";
-.t.eq["--steer lowest: the first of the fullest slots";`long$K`outAction;{x?max x} each "J"$/:'K`outs];
-.t.ok["an unknown rule is refused";`failed~@[.t.run;"--seed 5 --steer sideways --senses-from ",.t.ROOMS," --output-dir ",dir,"bad";{`failed}]];
-.t.ok["and so are two rules at once";`failed~@[.t.run;"--seed 5 --steer lowest --random-tie --senses-from ",.t.ROOMS," --output-dir ",dir,"bad";{`failed}]];
+/ a cat in the dark for every other 20 bars: no mouse, no wall in sight, nothing touched
+\l q/modules/brain/wire.q
+DARK: dir,"dark.tape"; lines: 1_read0 hsym `$.t.OPEN; lines: 200#lines where lines like "{\"t\":\"senses\"*";
+(hsym `$DARK) 0: (enlist first read0 hsym `$.t.OPEN),@[lines;where 1=((til 200) div 20) mod 2;:;100#enlist .wire.encode .t.blank];
 / --meta-when idle: the reward brain's energy enters only when the cat senses nothing
 log1:{[n;tape;f] .t.run "--seed 5 --senses-from ",tape," ",f," --output-dir ",dir,n; read1 hsym `$dir,n,"/brain_log.csv"};
 .t.ok["a mouse always in sight: idle is the same as none";log1["o1";.t.OPEN;"--meta-when idle"]~log1["o2";.t.OPEN;"--meta-entry none"]];
-rI: log1["r1";.t.ROOMS;"--meta-when idle"];
-.t.ok["a mouse that hides: it isn't";not rI~log1["r2";.t.ROOMS;"--meta-entry none"]];
-.t.ok["nor is it the same as always";not rI~log1["r3";.t.ROOMS;"--meta-when always"]];
+rI: log1["r1";DARK;"--meta-when idle"];
+.t.ok["a cat that sees nothing for a while: it isn't";not rI~log1["r2";DARK;"--meta-entry none"]];
+.t.ok["nor is it the same as always";not rI~log1["r3";DARK;"--meta-when always"]];
 .t.ok["an unknown time is refused";`failed~@[.t.run;"--seed 5 --meta-when often --senses-from ",.t.ROOMS," --output-dir ",dir,"bad";{`failed}]];
 system "rm -rf ",dir;
 .t.done[];

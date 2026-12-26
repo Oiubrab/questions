@@ -13,26 +13,30 @@ extern K ktn(int, long long), knk(int, ...), krr(const char *), ki(int); extern 
 static const int DR[8] = {-1, -1, -1, 0, 0, 1, 1, 1}, DC[8] = {-1, 0, 1, -1, 1, -1, 0, 1};
 static K copy(K x) { K y = ktn(x->t, x->n); memcpy(y->G0, x->G0, 4 * x->n); return y; }
 
-/* p: stack width, steps, hebb (0: no learning), highest weight, keep every step (0/1); bias: the 8 directions' bias
-   b: for each brain its first row, rows, columns, and the label its units get in the last one (the central brain)
+/* p: stack width, steps, hebb (0: no learning), highest weight, keep every step (0/1), which brain is the central one
+   bias: the 8 directions' bias
+   b: for each brain its first row, rows, columns, and the label its units get in the brain they go on into. The brains before the
+      central one feed it; the central one feeds the next, if there is one (the speed brain)
    o: for each brain, for each column of the stack, the output below it (-1: none)
-   e: for each brain, for each output, the central brain's column it enters by (-1: none, the unit is let go)
-   w: weights, flat; s: (energy; first and second way in), flat; u: random numbers from 0 to 1, enough of them */
+   e: for each brain, for each output, the column it enters the next brain by (-1: none, the unit is let go)
+   w: weights, flat; s: (energy; first and second way in), flat; u: random numbers from 0 to 1, enough of them. A brain after the
+      central one takes them from the end, so that it changes nobody else's luck
+   returns weights, energy, both ways in, routes used, units out (by brain, then output), lost, every step, let go */
 K think(K p, K bias, K b, K o, K e, K w, K s, K u) {
-	const int nC = J(p)[0], steps = J(p)[1], hebb = J(p)[2], top = J(p)[3], keep = J(p)[4], nb = b->n / 4;
-	if (p->t != 7 || p->n != 5 || w->t != 6 || o->t != 6 || e->t != 6 || b->t != 7 || u->t != 9 || L(s)[0]->t != 6 || bias->n != 8) return krr("think: types");
-	const long long cells = L(s)[0]->n; long long at = 0;
+	const int nC = J(p)[0], steps = J(p)[1], hebb = J(p)[2], top = J(p)[3], keep = J(p)[4], mid = J(p)[5], nb = b->n / 4;
+	if (p->t != 7 || p->n != 6 || w->t != 6 || o->t != 6 || e->t != 6 || b->t != 7 || u->t != 9 || L(s)[0]->t != 6 || bias->n != 8) return krr("think: types");
+	const long long cells = L(s)[0]->n; long long at = 0, back = 0;
 	if (w->n != 64 * cells || o->n != nb * nC || e->n != nb * nC) return krr("think: sizes");
-	K kw = copy(w), kb = copy(L(s)[0]), k0 = copy(L(s)[1]), k1 = copy(L(s)[2]), sum = ktn(6, nC), used = ktn(4, 64 * cells), frames = ktn(0, 0), out = ktn(6, nb * nC);
+	K kw = copy(w), kb = copy(L(s)[0]), k0 = copy(L(s)[1]), k1 = copy(L(s)[2]), sum = ktn(6, nb * nC), used = ktn(4, 64 * cells), frames = ktn(0, 0), out = ktn(6, nb * nC);
 	int *W = I(kw), *E = I(kb), *i0 = I(k0), *i1 = I(k1), *O = I(out), lost = 0, gone = 0, act[cells], short_of = 0;
 	if (keep) { r0(frames); frames = ktn(0, steps); }
-	memset(I(sum), 0, 4 * nC); memset(used->G0, 0, 64 * cells);
+	memset(I(sum), 0, 4 * nb * nC); memset(used->G0, 0, 64 * cells);
 	for (int t = 0; t < steps && !short_of; t++) {
 		memset(O, 0, 4 * nb * nC);
 		for (int k = 0; k < nb && !short_of; k++) {
 			const int first = J(b)[4 * k], rows = J(b)[4 * k + 1], cols = J(b)[4 * k + 2], *slot = I(o) + k * nC; int n = 0, *left = O + k * nC;
-			if (k == nb - 1)        /* what left the senses in this step enters the central brain first */
-				for (int j = 0; j < k; j++) for (int q = 0; q < nC; q++) for (int c = O[j * nC + q]; c > 0; c--) {
+			if (k >= mid)        /* what left the brains above in this step enters first: the senses into the central brain, that into the next */
+				for (int j = k == mid ? 0 : k - 1; j < k; j++) for (int q = 0; q < nC; q++) for (int c = O[j * nC + q]; c > 0; c--) {
 					const int in = I(e)[j * nC + q], to = first * nC + in;
 					if (in < 0) { gone++; continue; }      /* an output that leads nowhere: seen, and let go */
 					if (E[to] >= 2) { lost++; continue; }
@@ -52,8 +56,8 @@ K think(K p, K bias, K b, K o, K e, K w, K s, K u) {
 					wb[d] = free ? (two ? (double)(W[A + d] + W[B + d]) / 2 : (double)W[A + d]) * F(bias)[d] : 0; total += wb[d];
 				}
 				if (total <= 0) continue;
-				if (at >= u->n) { short_of = 1; break; }
-				const double pick = total * F(u)[at++]; int d = 0;
+				if (at + back >= u->n) { short_of = 1; break; }
+				const double pick = total * F(u)[k > mid ? u->n - ++back : at++]; int d = 0;
 				for (; d < 7; d++) { run += wb[d]; if (run >= pick) break; }
 				while (d > 0 && wb[d] == 0) d--;
 				const int nr = r + DR[d], nc = c + DC[d];
@@ -64,7 +68,7 @@ K think(K p, K bias, K b, K o, K e, K w, K s, K u) {
 				if (hebb) { W[A + d] = W[A + d] + hebb > top ? top : W[A + d] + hebb; if (two) W[B + d] = W[B + d] + hebb > top ? top : W[B + d] + hebb; }
 			}
 		}
-		for (int c = 0; c < nC; c++) I(sum)[c] += O[(nb - 1) * nC + c];
+		for (int c = 0; c < nb * nC; c++) I(sum)[c] += O[c];
 		if (keep) L(frames)[t] = knk(4, copy(kb), copy(k0), copy(out), ki(lost));
 	}
 	long long m = 0; for (long long i = 0; i < 64 * cells; i++) m += used->G0[i];
