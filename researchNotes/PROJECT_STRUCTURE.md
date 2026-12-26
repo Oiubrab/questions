@@ -41,13 +41,14 @@
 │   │   │   └── brain_outputs.q  #   end of run, the brain's files: weights, final states, its logs
 │   │   ├── analysis/            # Read finished runs in results/ (arguments are arm directories)
 │   │   │   ├── compare.q        # Paired multi-seed comparison of experiment arms
-│   │   │   ├── fundamental_report.q # The two fundamental experiments: levels, strategies, climb, changes, arms compared (fundamental.sh)
+│   │   │   ├── fundamental_report.q # The two fundamental experiments: levels, strategies, climb, changes (world and body), arms compared, activity (fundamental.sh)
+│   │   │   ├── dark_tape.q      # A tape of senses that go silent: what a brain still holds then (fundamental.sh, stage dark)
 │   │   │   ├── latency_report.q # How fast can the world go before the brain hunts worse? (latency_experiment.sh)
 │   │   │   ├── target_report.q  # §0 target: last-epoch alignment per seed, seeds ≥ 0.7, paired CIs (catch-rate plan)
 │   │   │   ├── world_report.q   # Obstacle-world report: catches, visibility, behaviour while the mouse is hidden
 │   │   │   ├── relearn_report.q # Re-learning speed report: every switch metric, ratios, savings (G.4)
 │   │   │   ├── policy_ceiling.q # Weights-only predicted alignment vs measured, per arm (G.R0)
-│   │   │   ├── structure.q      # I.1/I.3: carry-over and dominant-route loops from saved weights
+│   │   │   ├── structure.q      # I.1/I.3: carry-over and dominant-route loops from saved weights (brains from before the two eyes)
 │   │   │   ├── decode.q         # I.2: decode the last-seen slice from logged brain states (--log-state)
 │   │   │   ├── lesion_report.q  # I.4: lesion maps (written by scripts/probes/lesion_map.sh)
 │   │   │   ├── trace.q          # Energy-lineage probe: replays a brain, follows every unit to its exit slot (CREDIT_ASSIGNMENT.md)

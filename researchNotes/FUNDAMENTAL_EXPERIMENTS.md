@@ -44,6 +44,14 @@ Then the first conditions come back for a while: does it still know its old way 
 
 Three groups, same seeds: cats that go through the change, cats whose world stays as it was, and cats raised in the second world from the start.
 
+### 2b. Its own body changes
+
+Added 2026-12-26, because nothing here asked the hardest question about relearning: what happens when what the cat knows becomes *wrong*? The five changes above never do that. The way to a mouse in the east is still east when walls come.
+
+Halfway through a life in the open field the cat's legs are turned, so that every move takes it another way: a quarter turn, or right round. Then they are turned back. Beside it live cats born with such legs. To hunt again the cat has to lose what it knew and learn the opposite.
+
+**The result is what it wins back:** its catches once settled with the new legs, as a share of those before. A brain that catches more and wins back nothing is a static one.
+
 ## 3. What to record
 
 | Question | Measure |
@@ -54,6 +62,8 @@ Three groups, same seeds: cats that go through the change, cats whose world stay
 | How hard does a change hit it? | Catches just after the change against just before |
 | How fast does it adapt? | Time until it does as well as cats raised in the new world |
 | Did it change its strategy? | How far its habits moved across the change, against how far an unchanged cat's drift in the same time |
+| Can it unlearn? | Catches and aim after its legs are turned, against before, and against cats born so (§2b) |
+| Does activity live in the brain? | The energy it still holds 1, 2, 5 and 10 moves after its senses go silent, learning stopped and the reward brain not heard |
 | Did it learn something general? | Whether it adapts faster than a new cat learns, and faster at a later change than at an earlier one |
 | Does it remember? | How fast it is itself again when the old conditions return |
 
@@ -66,7 +76,8 @@ scripts/experiments/fundamental.sh TAG                                    # the 
 ARMS="today=;noMeta=--ablate-meta" scripts/experiments/fundamental.sh TAG  # any arms, as name=brain flags; the first is the reference
 ```
 
-- **Output:** `results/fe_TAG/report.txt`, with `levels.csv`, `climb.csv` and `changes.csv` for further work. Finished lives aren't run again, so an interrupted experiment goes on, and an arm can be added later.
+- **Stages:** `STAGES="body dark"` and so on runs some of them only; the report shows the sections there are lives for. `STAGES=body` is the quick test of relearning. `dark` needs the lives of `levels`.
+- **Output:** `results/fe_TAG/report.txt`, with `levels.csv`, `climb.csv`, `changes.csv` and `bodies.csv` for further work. Finished lives aren't run again, so an interrupted experiment goes on, and an arm can be added later.
 - **Lengths** (0.1 s bars): raised cats live 20,000 bars and are scored on the second half; a climber spends 4,000 at each level; a change comes after 8,000, and the first world returns after 8,000 more, for 4,000. With walls the default brain goes on improving for about 8,000. All are settings at the top of the script.
 - **The world** waits for the brain and cuts time into 0.1 s (`--lockstep --tick-rate 10`), so a run can be repeated exactly. Walls depend only on the seed and the layout's number, so every arm meets the same ones.
 - **In the game:** `--conditions "b0m1d0:800,b6m3d1:800"` (blocks, mice, dogs; seconds in the game, bars in `cat_mouse.q`), and `--dogs N`. The brain gets no message about a change.

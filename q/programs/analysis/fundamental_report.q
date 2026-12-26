@@ -1,7 +1,7 @@
 / The report of the two fundamental experiments (researchNotes/FUNDAMENTAL_EXPERIMENTS.md), over all arms of one experiment
 / Usage (repo root): q q/programs/analysis/fundamental_report.q results/fe_TAG [-s N] < /dev/null    (fundamental.sh runs it)
 / Reads plan.txt and <arm>/<run>/s<id>/ as scripts/experiments/fundamental.sh leaves them. The first arm is the reference.
-/ Also writes levels.csv, climb.csv, changes.csv (one row a cat) beside the runs.
+/ Also writes levels.csv, climb.csv, changes.csv, bodies.csv (one row a cat) beside the runs.
 / Score: where a cat's catches lie between the random cat's (0) and the planning cat's (1) in the same world.
 
 \l q/modules/analysis/arms.q
@@ -17,6 +17,7 @@ SAT_EDGES: 0.5 2 5 10f        / the satiety the reward brain tells apart (.brain
 plan: (!). flip {(`$first x;1_x)} each " " vs/: read0 hsym `$D,"/plan.txt"
 LEVELS: plan`levels
 CHANGES: {`name`from`to!3#":" vs x} each plan`changes
+BODIES: {`name`to!2#":" vs x} each $[`bodies in key plan; (plan`bodies) except enlist ""; ()]      / (experiments before 2026-12-26 have none)
 HALF: "J"$first plan`half; BACK: "J"$first plan`back; STEP: "J"$first plan`step
 WIN: "J"$first plan`after     / bars over which "just after" is measured ...
 SET: "J"$first plan`settled   / ... and "settled"; also a stretch of life, over which habits are counted
@@ -31,7 +32,7 @@ cols0:{[tt;f] h: `$"," vs first read0 f; (tt h;enlist ",") 0: f}
 oneRun:{[d]
   t: cols0[TT;hsym `$d,"/world_ticks.csv"];
   / a heading between two directions counts as the nearer one
-  m: select last `int$(floor 0.5+dir) mod 8 by tick:appliedTick from cols0[MT;hsym `$d,"/moves.csv"] where dist>0;
+  m: select dir:last `int$(floor 0.5+dir) mod 8 by tick:appliedTick from cols0[MT;hsym `$d,"/moves.csv"] where dist>0;
   t: update did:8^dir from t lj m;
   / what it felt at the start of a tick: the whiskers, and the way it was stopped last time (9: it wasn't)
   t: update felt:2 sv/: "1"=touch, stopped:9^prev ?[blocked;did;0N], fed:SAT_EDGES bin 0f^prev satiety from t;
@@ -73,22 +74,29 @@ old:{[t] cut0[t;1+(count t)-HALF;count t]}     / the second half of a life
 lev: raze {[a] raze {[a;l] r: R[a;l]; {[a;l;i;t] o: old t; (`arm`level`id!(`$a;`$l;i)),
     (`catches`bites`blocked!(per[o;`caught];per[o;`bitten];avg o`blocked)),(enlist[`score]!enlist score[l;per[o;`caught]]),
     (`meal`aim!($[any o`caught; med 1_deltas where 0<o`caught; 0n]; avg o`alignment)),strategy o}[a;l]'[key r;value r]}[a] each LEVELS} each ARMS
-(hsym `$D,"/levels.csv") 0: csv 0: lev;
+cats: count distinct raze {[a] raze ids[a] each LEVELS,({x`name} each CHANGES),({x`name} each BODIES),enlist "climb"} each ARMS
+if[count lev; (hsym `$D,"/levels.csv") 0: csv 0: lev];      / a stage that wasn't run (STAGES) has no section
 -1 "# The two fundamental experiments: ",D,"\n";
--1 "Arms: ",(", " sv ARMS)," (the first is the reference). A bar is 0.1 s. ",(string count distinct lev`id)," cats an arm; 95% bootstrap intervals in brackets.\n";
--1 "## 1. Rising complexity: cats raised at each level, second half of a life of ",(string (2*HALF)+BACK)," bars\n";
--1 "Score: 0 is the random cat's catches in the same world, 1 the planning cat's. bNmNdN: blocks of wall, mice, dogs.\n";
+-1 "Arms: ",(", " sv ARMS)," (the first is the reference). A bar is 0.1 s. ",(string cats)," cats an arm; 95% bootstrap intervals in brackets.\n";
+if[count lev;
+  -1 "## 1. Rising complexity: cats raised at each level, second half of a life of ",(string (2*HALF)+BACK)," bars\n";
+  -1 "Score: 0 is the random cat's catches in the same world, 1 the planning cat's. bNmNdN: blocks of wall, mice, dogs.\n";
+  ];
 sel:{[a;l;c] exec c from ?[lev;((=;`arm;enlist `$a);(=;`level;enlist `$l));0b;(enlist `c)!enlist c]}
-table[("level";"arm";"catches per 1000";"score";"bites per 1000";"moves into walls";"aim");
-  raze {[l] ({[l;s] (l;7_s;fmt[1;script[s;l;0]];fmt[2;score[l;script[s;l;0]]];fmt[1;script[s;l;1]];"";"")}[l] each SCRIPTS),
-    {[l;a] (l;a;withCi[1;sel[a;l;`catches]];withCi[2;sel[a;l;`score]];fmt[1;avg sel[a;l;`bites]];fmt[2;avg sel[a;l;`blocked]];fmt[2;avg sel[a;l;`aim]])}[l] each ARMS} each LEVELS];
--1 "### Strategies\n";
--1 "plan: bits its last move tells about its next beyond all it senses (0: none). variety: different runs of 3 moves in ",(string SET)," bars.";
--1 "drift: how far its habits move from one stretch of ",(string SET)," bars to the next. own ways: how far apart different cats' habits are (0 alike, 1 nothing in common).\n";
+if[count lev;
+  table[("level";"arm";"catches per 1000";"score";"bites per 1000";"moves into walls";"aim");
+    raze {[l] ({[l;s] (l;7_s;fmt[1;script[s;l;0]];fmt[2;score[l;script[s;l;0]]];fmt[1;script[s;l;1]];"";"")}[l] each SCRIPTS),
+      {[l;a] (l;a;withCi[1;sel[a;l;`catches]];withCi[2;sel[a;l;`score]];fmt[1;avg sel[a;l;`bites]];fmt[2;avg sel[a;l;`blocked]];fmt[2;avg sel[a;l;`aim]])}[l] each ARMS} each LEVELS];
+  -1 "### Strategies\n";
+  -1 "plan: bits its last move tells about its next beyond all it senses (0: none). variety: different runs of 3 moves in ",(string SET)," bars.";
+  -1 "drift: how far its habits move from one stretch of ",(string SET)," bars to the next. own ways: how far apart different cats' habits are (0 alike, 1 nothing in common).\n";
+  ];
 habitsAt:{[a;l] {hab old x} each value R[a;l]}
 scriptRow:{[l;s] r: value load1[s;l]; q: strategy each r; (l;7_s;fmt[3;avg q@\:`plan];fmt[0;avg q@\:`varied];fmt[3;avg q@\:`settledBy];fmt[3;apart hab each r])}
-table[("level";"arm";"plan (bits)";"variety";"drift";"own ways");
-  raze {[l] (scriptRow[l] each SCRIPTS where {[l;s] 0<count ids[s;l]}[l] each SCRIPTS),{[l;a] (l;a;withCi[3;sel[a;l;`plan]];fmt[0;avg sel[a;l;`varied]];fmt[3;avg sel[a;l;`settledBy]];fmt[3;apart habitsAt[a;l]])}[l] each ARMS} each LEVELS];
+if[count lev;
+  table[("level";"arm";"plan (bits)";"variety";"drift";"own ways");
+    raze {[l] (scriptRow[l] each SCRIPTS where {[l;s] 0<count ids[s;l]}[l] each SCRIPTS),{[l;a] (l;a;withCi[3;sel[a;l;`plan]];fmt[0;avg sel[a;l;`varied]];fmt[3;avg sel[a;l;`settledBy]];fmt[3;apart habitsAt[a;l]])}[l] each ARMS} each LEVELS];
+  ];
 
 / ---- 1b. the climb ----
 C: ARMS!{[a] load1[a;"climb"]} each ARMS
@@ -128,12 +136,39 @@ if[count chg;
   table[("change";"arm";"adapts in";"newborn adapts in";"habits moved";"drift";"moved less drift");
     raze {[c] {[c;a] g: h[a;c]; (c;a;took g`took;took g`newTook;fmt[3;avg g`moved];fmt[3;avg g`driftSame];withCi[3;g[`moved]-g`driftSame])}[c`name] each ARMS} each CHANGES]];
 
+/ ---- 2b. its own body changes: what it knew is wrong now. Relearning is judged here, not by catches in a world that stays ----
+bod: raze {[a] raze {[a;c] r: load1[a;c`name]; born: load1[a;"born_",c`to];
+    raze {[a;c;born;i;t] p: {[t;a;b] per[cut0[t;a;b];`caught]}; m: {[t;a;b] avg exec alignment from cut0[t;a;b] where not null alignment};
+      s: 1+HALF-SET; new: born i;
+      enlist `arm`body`id`before`hit`settled`born`back`aimBefore`aimHit`aimSettled`aimBorn!(`$a;`$c`name;i;
+        p[t;s;HALF];p[t;1+HALF;HALF+WIN];p[t;HALF+s;2*HALF];$[count new;p[new;s;HALF];0n];p[t;1+2*HALF;(2*HALF)+WIN];
+        m[t;s;HALF];m[t;1+HALF;HALF+WIN];m[t;HALF+s;2*HALF];$[count new;m[new;s;HALF];0n])}[a;c;born]'[key r;value r]}[a] each BODIES} each ARMS
+if[count bod;
+  (hsym `$D,"/bodies.csv") 0: csv 0: bod;
+  -1 "## 2b. Its body changes: after ",(string HALF)," bars its legs are turned, after ",(string HALF)," more turned back (catches per 1,000 bars)\n";
+  -1 "won back: catches once settled with the new legs, as a share of those before (1: it relearned completely, 0: not at all). born so: cats that never had other legs.";
+  -1 "aim: 1 straight at the mouse, 0 no better than chance, below 0 away from it. Windows as in section 2.\n";
+  bo:{[a;c;f] exec c from ?[bod;((=;`arm;enlist `$a);(=;`body;enlist `$c));0b;(enlist `c)!enlist f]};
+  table[("body";"arm";"before";"just after";"settled";"won back";"born so";"own legs back";"aim before";"just after";"settled";"born so");
+    raze {[c] {[c;a] g: bo[a;c]; (c;a),(fmt[1] each avg each g each `before`hit`settled),(enlist withCi[2;g[`settled]%g`before]),(fmt[1] each avg each g each `born`back),
+      fmt[2] each avg each g each `aimBefore`aimHit`aimSettled`aimBorn}[c`name] each ARMS} each BODIES]];
+
 / ---- arms against the reference, cat by cat ----
 if[1<count ARMS;
   -1 "## 3. Each arm less ",(first ARMS),", the same cat in the same worlds\n";
   dif:{[t;k;c;a;v] x: exec id!c from ?[t;((=;`arm;enlist `$a);(=;k;enlist v));0b;`id`c!`id,c]; y: exec id!c from ?[t;((=;`arm;enlist `$first ARMS);(=;k;enlist v));0b;`id`c!`id,c]; i: key[x] inter key y; x[i]-y i};
-  table[("level";"arm";"score";"bites per 1000";"plan (bits)";"variety";"drift");
-    raze {[l] {[l;a] (l;a),{[l;a;d;c] withCi[d;dif[lev;`level;c;a;`$l]]}[l;a]'[2 1 3 0 3;`score`bites`plan`varied`settledBy]}[l] each 1_ARMS} each LEVELS];
+  if[count lev; table[("level";"arm";"score";"bites per 1000";"plan (bits)";"variety";"drift");
+    raze {[l] {[l;a] (l;a),{[l;a;d;c] withCi[d;dif[lev;`level;c;a;`$l]]}[l;a]'[2 1 3 0 3;`score`bites`plan`varied`settledBy]}[l] each 1_ARMS} each LEVELS]];
   if[count chg; table[("change";"arm";"just after";"settled";"habits moved";"back");
-    raze {[c] {[c;a] (c;a),{[c;a;d;f] withCi[d;dif[chg;`change;f;a;`$c]]}[c;a]'[2 2 3 2;`hit`settled`moved`back]}[c`name] each 1_ARMS} each CHANGES]]];
+    raze {[c] {[c;a] (c;a),{[c;a;d;f] withCi[d;dif[chg;`change;f;a;`$c]]}[c;a]'[2 2 3 2;`hit`settled`moved`back]}[c`name] each 1_ARMS} each CHANGES]];
+  if[count bod; table[("body";"arm";"settled, catches per 1000";"aim settled";"own legs back");
+    raze {[c] {[c;a] (c;a),{[c;a;d;f] withCi[d;dif[bod;`body;f;a;`$c]]}[c;a]'[1 2 1;`settled`aimSettled`back]}[c`name] each 1_ARMS} each BODIES]]];
+/ ---- 4. does activity live in the brain: what it still holds when its senses go silent ----
+DARK_AT: 1 2 5 10             / moves into the dark
+darkOne:{[lit;d] f: hsym `$d,"/brain_log.csv"; h: `$"," vs first read0 f; e: first value flip ((" J" h=`brainEnergy;enlist ",") 0: f); (avg e -20+lit+til 20),e lit+DARK_AT-1}
+drk: raze {[a] raze {[a;l] d: D,"/dark/",a,"/",l; {[a;l;d;s] `arm`level`v!(a;l;darkOne["J"$first plan`lit;d,"/",s])}[a;l;d] each .arm.runs[d;"brain_log.csv"]}[a] each LEVELS} each ARMS
+if[count drk;
+  -1 "## 4. Activity in the brain: units of energy inside, with its senses and after they go silent (learning stopped, reward brain not heard)\n";
+  table[("level";"arm";"with senses"),("after ",/:string DARK_AT),enlist "share left after ",string last DARK_AT;
+    raze {[l] {[l;a] v: flip exec v from drk where arm like a, level like l; (l;a),(fmt[1] each avg each v),enlist fmt[2;avg[last v]%avg first v]}[l] each ARMS where {[l;a] any (drk[`arm] like a)&drk[`level] like l}[l] each ARMS} each LEVELS]];
 exit 0
