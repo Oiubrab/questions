@@ -89,7 +89,7 @@ transfer:{[r1;bar]
 winBar:`long$()
 runBar:{[bar;slice;sc]
   / last bar's meta output overwrites the central right column (rows MOFF..), old units there are lost
-  {[bar;i;v] r:MOFF+i; if[(v>0i)&r<NR`c; cl:(r*NC)+NC-1;
+  {[bar;i;v] r:.brain.metaRows[NR`c;MOFF;5] i; if[v>0i; cl:(r*NC)+NC-1;
      if[count U[`c;cl]; `lostU set lostU,U[`c;cl]; `lostBar set lostBar,count[U[`c;cl]]#bar];
      .[`B;(`c;r;NC-1);:;v]; .[`I0;(`c;r;NC-1);:;MLAB]; `KIND set `m; .[`U;(`c;cl);:;newUnit each v#bar]]}[bar]'[til 5;side];
   `KIND set `v;
@@ -106,7 +106,7 @@ runBar:{[bar;slice;sc]
   macc:5#0i; st:0;
   do[S; transfer[cycle[`s;bar];bar]; r2:cycle[`c;bar]; acc:acc|r2 0;
     {[bar;j;us] `exU set exU,us; `exBar set exBar,(count us)#bar; `exSlot set exSlot,(count us)#j}[bar]'[til L;r2 1];
-    do[MSCHED st; `META set .engine.runCycleSimple META]; if[not FIXED&0=MSCHED st; macc:macc|META`out]; st+:1];
+    do[MSCHED st; `META set .engine.runCycleSimple META; macc:macc|META`out]; if[(not FIXED)&0=MSCHED st; macc:macc|META`out]; st+:1];
   `side set macc; .[`META;enlist `out;:;macc];
   `winBar set winBar,$[0i<max acc; first where acc=max acc; -1];
   `tieBar set tieBar,(0i<max acc)&1<sum acc=max acc;

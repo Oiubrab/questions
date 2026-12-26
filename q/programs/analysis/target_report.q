@@ -20,7 +20,7 @@ if[0=count dirs; -2 "usage: q q/programs/analysis/target_report.q results/REF [r
 ET: `epoch`bars`catches`towards`away`perp`meanAlignment!"IIIIIIF"
 lastEpoch:{[d;s] f: hsym `$d,"/",s,"/epoch_summary.csv"; t: (value ET;enlist ",") 0: f;
   r: $[null EPOCH; last t; first select from t where epoch=EPOCH];
-  `arm`id`epoch`align`c1k!(`$last "/" vs d;"I"$1_s;r`epoch;r`meanAlignment;1000f*r[`catches]%r`bars)}
+  `arm`id`epoch`align`c1k!(`$last "/" vs d;"I"$1_s;r`epoch;r`meanAlignment;1000f*.arm.stretch[d;s]*r[`catches]%r`bars)}
 T: raze {[d] lastEpoch[d] each .arm.runs[d;"epoch_summary.csv"]} each dirs
 arms: distinct T`arm
 

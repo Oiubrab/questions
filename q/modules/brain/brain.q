@@ -203,21 +203,29 @@ applyMetaInput:{[metaInp;metaOff;br;inc0]
   inc0: @[inc0; activeRows; :; newInc0Rows];
   (br;inc0)}
 
+/ The row of a brain with nR rows that each of n meta outputs enters: metaOff, metaOff+1, ... and round again when the brain
+/ is too short for them all. (Until 2026-12-25 outputs beyond the last row were dropped: three of five in the 3-row
+/ central brain, so whatever the reward brain sent there never moved the cat.)
+metaRows:{[nR;metaOff;n] $[nR>metaOff; `int$metaOff+(til n) mod nR-metaOff; `int$n#0N]}
+
 / Throttled version: apply meta input with probability = f(pressure)
 / Valve 1: p<0.3 -> full flow, 0.3-0.6 -> linear taper, >0.6 -> cut off
 applyThrottledMetaInput:{[metaInp;metaOff;pressure;br;inc0]
   flowRate:$[pressure<0.3; 1.0; pressure<0.6; 1.0-(pressure-0.3)%0.3; 0.0];
   if[flowRate<=0.0; :(br;inc0)];
   nC: count br 0;
-  br_rows: `int$metaOff+til count metaInp;
-  active: where (br_rows>=0i) & (br_rows<`int$count br) & metaInp>0i;
+  br_rows: metaRows[count br;metaOff;count metaInp];
+  active: where (not null br_rows) & metaInp>0i;
   if[0=count active; :(br;inc0)];
   / Probabilistic filter: keep each active position independently with prob = flowRate
   active: active where (count[active]?1.0)<flowRate;
   if[0=count active; :(br;inc0)];
-  activeRows: br_rows[active];
+  / outputs that share a row arrive together, up to a full cell
+  sharing: group br_rows active;
+  activeRows: key sharing;
+  vals: `int$2 & sum each metaInp[active] value sharing;
   c: nC-1i;
-  newBrRows:   {[c;row;v] @[row;c;:;v]}[c]'[br[activeRows];   metaInp[active]];
+  newBrRows:   {[c;row;v] @[row;c;:;v]}[c]'[br[activeRows];   vals];
   newInc0Rows: {[c;row;v] @[row;c;:;v]}[c]'[inc0[activeRows]; `int$count[activeRows]#8i];
   br:   @[br;   activeRows; :; newBrRows];
   inc0: @[inc0; activeRows; :; newInc0Rows];

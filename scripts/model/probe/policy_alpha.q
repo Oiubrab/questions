@@ -4,8 +4,7 @@
 \c 60 250
 arm: first .z.x
 ids: 1+til 16
-\l q/modules/world/relearn.q
-perm: .relearn.ANGLE_ORDER
+perm: .dirs.ANGLE_ORDER
 / chain with exponent alpha on (b*W) (alpha=1 is .theory.chainG); alpha=0w means argmax route
 chainA:{[syns;b;alpha]
   nR:count syns; nC:count first syns; ns:nR*nC*8; dr:.theory.dr; dc:.theory.dc;
@@ -43,4 +42,4 @@ rows: {[id]
   } each ids;
 t: rows
 show `id xasc t
--1 "means:"; show (key first t)!avg each flip t
+-1 "means:"; show avg each flip t

@@ -43,7 +43,7 @@ The primary brain (6×12) has four edges. Two carry signals *in* and two carry s
 |---|---|---|---|
 | Top | in | `.brain.copyInputToTopRow` | On the first step of each bar, the active vision slice is written as MEDIUM into the top row (cols `IN_OFF`=2 to 9), with incoming-direction label 7. |
 | Bottom | out | inside `.brain.stepNeuron` | A bottom-row neuron can move an energy unit into the outputter slot below it (cols `OUT_OFF`=2 to 9). That energy leaves the brain. The slot with the highest value picks the move. |
-| Right | in | `.brain.applyThrottledMetaInput` | The previous bar's meta-brain output (5 values, 0–2) is written into the right column, rows 1–5, with incoming-direction label 8, subject to valve 1. In the modular brain this is the central brain's right column (3 rows: outputs 0–1 enter rows 1–2). `--meta-entry top` adds outputs 0, 1, 3, 4 into top-row cells 0, 1, 10, 11 instead; `--meta-entry none` injects nothing (obstacles plan §6). |
+| Right | in | `.brain.applyThrottledMetaInput` | The previous bar's meta-brain output (5 values, 0–2) is written into the right column, rows 1–5, with incoming-direction label 8, subject to valve 1. In the modular brain this is the central brain's right column. A brain too short for five rows shares them out (`.brain.metaRows`): in the 3-row central brain outputs 0, 2 and 4 enter row 1, and 1 and 3 enter row 2. (Until 2026-12-25 outputs 2–4 had no way in.) `--meta-entry top` adds outputs 0, 1, 3, 4 into top-row cells 0, 1, 10, 11 instead; `--meta-entry none` injects nothing (obstacles plan §6). |
 | Left | out | `.brain.captureOverflow` | Rows 1–4 of the left column are read and summed into `simLog.overflow`. **Nothing is removed or fed back;** this is a logging hook only. |
 
 Notes:
