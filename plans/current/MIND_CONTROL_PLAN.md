@@ -157,3 +157,21 @@ For the north star: a wrong guess teaches the cat only that one direction was wr
   - *S.3, S.4:* tested, except the time from key to move at normal speed.
   - *S.6:* `--teacher`, `--teach-from-s`, `--teach-for-s`. The same seed gives the same lesson and the same life after it, and the logs mark the taught moves `person`.
   - All tests pass, and the golden digests are unchanged with nobody steering.
+- **2026-12-27: S.7, first runs** (`results/teach_main1`, 288 lives, seeds 601–616, none failed). Catches per 1,000 moves over the 2,000 moves alone after a lesson of 2,000; difference from the untaught twin with its 95% interval.
+
+  | | Open field | 6 walls |
+  |---|---|---|
+  | built-in lessons on: untaught | 145.7 | 12.7 |
+  | taught by *reactive* | 147.3 (−3.4 to +6.4) | 8.8 (−7.4 to −0.3) |
+  | taught by *planner* | 153.2 (+1.0 to +13.9) | 9.3 (−6.9 to +0.1) |
+  | taught by *random* | 136.8 (−14.5 to −3.5) | 7.8 (−7.8 to −2.0) |
+  | *bare* (direction lesson off): untaught | 21.7 | 0.3 |
+  | *bare*, taught by *reactive* | 89.9 (+63.0 to +73.0) | 0.7 (+0.0 to +0.8) |
+  | *bare*, taught by *planner* | 91.9 (+64.3 to +76.3) | 1.1 (+0.4 to +1.1) |
+  | *bare*, taught by *random* | 43.8 (+15.4 to +28.9) | 0.7 (+0.1 to +0.6) |
+
+  - *T1 held:* a taught *bare* cat catches about four times as many as its twin, and it doesn't fade within 2,000 moves (91.9, 89.5, 88.4, 89.8 by quarter).
+  - *T2 failed:* *random* helps too (it doubles the catches), so part of the gain is having been driven at all; good teaching gives about twice that again.
+  - *T3 held:* no clear difference in catches with the built-in lessons on. *T4 held,* more strongly than expected: with 6 walls no teacher makes a *bare* cat hunt, though the teachers caught 50 to 100 per 1,000 themselves; and with the built-in lessons on, teaching sets the cat back.
+  - *T5 held* in the *bare* arms, by eye (the two teachers weren't compared pair by pair).
+  - Not done: confirmation on seeds 617–632, late lessons, and the two fundamental experiments.
