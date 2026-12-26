@@ -1,5 +1,7 @@
-/ Seeded 300-bar golden state: protects tier-1 performance work from behavior drift.
-/ The digest is md5(-8! finalState) for seed 42 with the current sparse-learning code.
+/ Seeded golden states: protect performance work and refactoring from changing what the brain does.
+/ Each digest is md5(-8! finalState) of a brain that lived through a recording (q/tests/fixtures), so no world is needed.
+/ A recording's senses are fixed: when the brain changes by design, only the digests change.
+/ History of the default's digest (GOLDEN: seed 42, 300 bars):
 / Updated 2026-10-29: the meta-brain input became the satiety scale (starving left .. full right) and
 / its reward follows it (REVIVAL_PLAN.md §2 points 8-9); every default run changed by design.
 / Updated 2026-10-29 again: the revival plan's working configuration became the default (cosine reward,
@@ -22,33 +24,60 @@
 / judges it against the mouse it was aimed at (bar_loop.q). All three digests below
 / changed with it. Verified first: with direct rewards off (--meta-only, seed 42, 2000 bars) weights and simulation log
 / are byte-identical before and after, so only the direct reward changed.
+/ Updated 2026-12-24 (viewer plan G1.2): world and brain draw from random streams of their own (q/modules/brain/rng.q), so a
+/ brain replayed from its senses draws what it drew beside its world. Verified first: with --shared-rng the new code is
+/ byte-identical to the old on 24 configurations (every output file), and gives all three previous digests below.
+/ 2026-12-24 (viewer plan G2.1): the default's digest comes from a sense tape, golden_seed42.tape, 300 bars of seed 42
+/ recorded in the q world; until the q world was removed the same digest from the live world was checked beside it.
+/ 2026-12-25 (viewer plan G6.1): the q world is gone, and with it --shared-rng and the digests of older defaults in that
+/ world. Verified first: 20 configurations (every output file, 158 in all) are byte-identical before and after. The digests
+/ below other than GOLDEN were first taken from the last version that had the q world (commit be8e563).
+/ Updated 2026-12-25 (bug fixes, viewer plan's progress log): all of the reward brain's energy reaches the central brain, and a
+/ move that a wall stopped is punished. All nine digests changed. Verified first: with --ablate-meta --wall-punish 0 the new
+/ code is byte-identical to the old (four recordings x three brains, every file but the summary's new column).
+/ Updated 2026-12-26 (credit-trace plan §2d, the user's rule): the move is the average of every output, not the lowest of the
+/ fullest slots. Verified first: --steer lowest gives all nine digests of before, and a whole 20,000-bar life in the game
+/ (seed 65, 6 walls, 3 mice, a dog) with the same world, log and weights, byte for byte.
+/ Updated 2026-12-26 (the user: "touch and sight need to enter the central brain in two distinct vectors"): each sense has entry
+/ cells of its own in the central brain, which is 20 columns wide instead of 12. Every digest of the modular brain changed; the
+/ single brain's didn't, and the derived constants (12 steps, 4 punish calls, hebb 252, decay x0.5) are the same.
+/ Updated 2026-12-26 again (the user: outputs "should map 1 to 1", and a brain "can't be smaller than all inputs facing it"): each
+/ of the reward brain's five outputs enters a row of its own, so the central brain has 5 rows instead of 3 (17 steps, 3 punish
+/ calls, hebb 243). The 6-row central brain and the single brain already had a row for each, and their digests are the same.
+/ Updated 2026-12-26 (credit-trace plan C.0-C.5): the reward brain's energy moves the cat only when it senses nothing; one reward
+/ for a catch looks back over the hunt; each output's routes learn from that output's own direction, and a wall hurts only
+/ what went into it; 1 punish call and hebb 51 follow from the new reward. Verified first: --meta-when always --catch-reward
+/ legacy --credit shared gives every digest of before. walls_seed7.tape is from the Godot world of that day (6 walls, 3 mice, a
+/ dog): the older recordings don't say on which side of the mouse a move went or where a wall is, which --credit own reads.
 / Run from repo root: q q/tests/test_golden.q
 
 \l q/tests/harness.q
 
 -1 "test_golden";
 dir: "results/_test_golden/";
-system "rm -rf ",dir;
-run:.t.run
-run "--seed 42 --bars 300 --output-dir ",dir;
-state: get hsym `$dir,"weights_seed42.bin";
-payloadPath: hsym `$dir,"state.serialized";
-payloadPath 1: -8! state;
-.t.ok["serialized state bytes round-trip";(read1 payloadPath)~(-8!state)];
-md5Path: hsym `$dir,"state.md5";
-md5Output: system "md5sum ",dir,"state.serialized";
-.t.ok["md5sum produced output";count md5Output];
-digest: 32#first md5Output;
-.t.eq["seed 42 300-bar final state matches golden MD5";digest;"ffbee86cc7c467840d7962df191bd156"];
-system "rm -rf ",dir;
-/ The pre-2026-12-13 default (Phase R), restored by --depth-scaling off
-run "--seed 42 --bars 300 --depth-scaling off --output-dir ",dir;
-payloadPath 1: -8! get hsym `$dir,"weights_seed42.bin";
-.t.eq["--depth-scaling off reproduces the Phase R default's golden MD5 (with the 2026-12-13 fix)";32#first system "md5sum ",dir,"state.serialized";"e547679a5c68190223e2d7505e4e46de"];
-system "rm -rf ",dir;
-/ The pre-2026-11-08 default, restored by flags
-run "--seed 42 --bars 300 --depth-scaling off --punish-calls legacy --floor 25 --decay-mult 1 --output-dir ",dir;
-payloadPath 1: -8! get hsym `$dir,"weights_seed42.bin";
-.t.eq["legacy flags reproduce the previous default's golden MD5 (with the 2026-12-13 fix)";32#first system "md5sum ",dir,"state.serialized";"8a60b9062a8c8e9d93fa63b272226649"];
+/ digest of the final state of a brain given `flags` on the recording `tape`; every run in a folder of its own
+digestOf:{[name;tape;flags]
+  d: dir,ssr[name;"[ ,]";"_"],"/"; .t.run "--senses-from ",.t.FIX,tape,".tape ",flags," --output-dir ",d;
+  f: string first k where (k: key hsym `$d) like "weights_seed*.bin";
+  raze string md5 "c"$-8! get hsym `$d,f}
+check:{[name;tape;flags;want] .t.eq[name,": ",tape," ",flags;digestOf[name;tape;flags];want]}
+
+GOLDEN: "1d482c359460a1afcceffd8db8c6df25"
+check["the default brain";"golden_seed42";"";GOLDEN];
+check["the default brain, every pull judged by itself";"walls_seed7";"";"15405030136da7872c43300709eab4dc"];
+check["walls, touch, a hidden mouse, a dog, as it is now";"rooms_seed34";"";"369c7db5309843bf03a0a478e37e471a"];
+/ from here on with the old rule for the move
+LOWEST: "b5be249296ade7fba0d9a892b811f7d0"
+check["before the averaged move";"golden_seed42";"--steer lowest --meta-when always --catch-reward legacy --credit shared";LOWEST];
+/ the default before Phase D, and the one before 2026-11-08, restored by flags
+check["before Phase D";"golden_seed42";"--steer lowest --meta-when always --catch-reward legacy --credit shared --depth-scaling off";"4ed95ba02839fd756d4c40e2b692d7a3"];
+check["before the catch-rate plan";"golden_seed42";"--steer lowest --meta-when always --catch-reward legacy --credit shared --depth-scaling off --punish-calls legacy --floor 25 --decay-mult 1";"664c08ce9b4d585b69965b457975362a"];
+/ what an open field doesn't exercise: touch, a hidden mouse, a dog and its bites; turned eyes and fleeing; other brains
+check["walls, touch, a hidden mouse, a dog";"rooms_seed34";"--steer lowest --meta-when always --catch-reward legacy --credit shared";"ff056784e3f9edf7cb4b185cd25af086"];
+check["worlds that switch";"relearn_seed5";"--steer lowest --meta-when always --catch-reward legacy --credit shared";"ca18ac8c6e192cb87365fdaad5f040a3"];
+check["one brain";"rooms_seed34";"--steer lowest --meta-when always --catch-reward legacy --credit shared --single-brain";"0a29afad61da51e23f52913c77d50963"];
+check["a taller central brain";"rooms_seed34";"--steer lowest --meta-when always --catch-reward legacy --credit shared --central-rows 6";"d797329dcbabf23f0e74b88b73837f71"];
+check["rarer options";"rooms_seed34";"--steer random --meta-when always --catch-reward legacy --credit shared --efference --hidden-reward cos --meta-entry top";"ee9ffed243c854db48382b60a3eac0ef"];
+check["stretched time";"rooms_seed34";"--steer lowest --meta-when always --catch-reward legacy --credit shared --time-stretch 5";"4dda696a5b53acf6c3745d7424dcd2ea"];
 system "rm -rf ",dir;
 .t.done[];

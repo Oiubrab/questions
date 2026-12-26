@@ -1,5 +1,7 @@
 # Obstacles plan: results, and what to keep
 
+> **Read with care (2026-12-25):** every result here was measured while about 70% of the reward brain's energy was being lost and pushing into a wall cost nothing. Both are fixed; the default cat now catches 4.3 times as many mice in pillars and twice as many in rooms (viewer plan, last log entry). The comparisons with walls, with a hidden mouse, or of the reward brain need measuring again: `REMEASURE_PLAN.md`, branch `remeasure`.
+
 > **Bug fixed after these results (2026-12-13):** the direction reward judged a catch bar's move against the respawned mouse, so about one direct reward in eight (catches are ≈ 0.13 per bar) was rewarded or punished at random. Every result here that used direct rewards ran with the bug; arms without direct rewards (`--meta-only`) and scripted policies' learning are unaffected. Numbers aren't re-measured; comparisons between arms were made under the same bug. Found by a greedy-policy run (seed 5, 400 bars: 22 of 400 straight-at-the-mouse moves counted as away; 0 after the fix); regression test in `test_weights.q`.
 
 **What this is.** The write-up of the [obstacles plan](../plans/completed/OBSTACLES_PLAN.md) (2026-10-29 to 2026-11-03): every element that was added or tested, what it did in every world, and a verdict on whether to keep it, with the context in which a weak result might still matter. Nothing is removed from the code until the user approves §7.
@@ -207,3 +209,7 @@ The targets stay as the bar for the next round.
    2. **Search when blind:** the metronome plan's clock input, and route temperature while hidden.
    3. **Tell things apart:** the dog result is the vision plan's problem in practice.
    4. **Watch it:** the viewer plan, to see the stuck and blind behaviour directly.
+
+---
+
+**Added 2026-12-25: these results and the Godot world.** Everything above was measured in the original q world. The world has since moved into the Godot game, and the same brain was run in both, paired by seed and without latency: catches differ by −0.8% in the open field (16 pairs), −2.2% in rooms (112), +5.4% in pillars (144) and −1.7% with a blinking mouse (144), and every 95% interval includes 0. The verdicts above therefore carry over, at the q world's settings. The game's own defaults (finer steps, a mouse that runs) are a different and harder hunt. Details: the viewer plan §10.4.

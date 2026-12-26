@@ -203,21 +203,29 @@ applyMetaInput:{[metaInp;metaOff;br;inc0]
   inc0: @[inc0; activeRows; :; newInc0Rows];
   (br;inc0)}
 
+/ The row of a brain with nR rows that each of n meta outputs enters: a row of its own, from metaOff down. One output, one cell
+/ (user, 2026-12-26: "if you have outputs that are mapping into another brain, it should map 1 to 1"), so a brain too short
+/ for them is an error. (In the 3-row central brain three of the five were dropped until 2026-12-25, then all five shared 2 cells.)
+metaRows:{[nR;metaOff;n] if[nR<metaOff+n; '"metaRows: ",(string n)," outputs need as many rows, from row ",(string metaOff)," of ",string nR]; `int$metaOff+til n}
+/ ... and the first of those rows: row 1, below the corner, as in the original brain, when there is room for it
+metaOff:{[nR;n] `int$0|1&nR-n}
+
 / Throttled version: apply meta input with probability = f(pressure)
 / Valve 1: p<0.3 -> full flow, 0.3-0.6 -> linear taper, >0.6 -> cut off
 applyThrottledMetaInput:{[metaInp;metaOff;pressure;br;inc0]
   flowRate:$[pressure<0.3; 1.0; pressure<0.6; 1.0-(pressure-0.3)%0.3; 0.0];
   if[flowRate<=0.0; :(br;inc0)];
   nC: count br 0;
-  br_rows: `int$metaOff+til count metaInp;
-  active: where (br_rows>=0i) & (br_rows<`int$count br) & metaInp>0i;
+  br_rows: metaRows[count br;metaOff;count metaInp];
+  active: where metaInp>0i;
   if[0=count active; :(br;inc0)];
   / Probabilistic filter: keep each active position independently with prob = flowRate
   active: active where (count[active]?1.0)<flowRate;
   if[0=count active; :(br;inc0)];
-  activeRows: br_rows[active];
+  activeRows: br_rows active;
+  vals: metaInp active;
   c: nC-1i;
-  newBrRows:   {[c;row;v] @[row;c;:;v]}[c]'[br[activeRows];   metaInp[active]];
+  newBrRows:   {[c;row;v] @[row;c;:;v]}[c]'[br[activeRows];   vals];
   newInc0Rows: {[c;row;v] @[row;c;:;v]}[c]'[inc0[activeRows]; `int$count[activeRows]#8i];
   br:   @[br;   activeRows; :; newBrRows];
   inc0: @[inc0; activeRows; :; newInc0Rows];

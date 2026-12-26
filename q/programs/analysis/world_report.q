@@ -10,9 +10,10 @@
 a: .z.x
 if[0=count a; -2 "usage: q q/programs/analysis/world_report.q results/ARM [...]"; exit 1]
 
-/ Typed read of the summary columns this report uses (others are skipped: type " ")
+/ Typed read of the summary columns this report uses (others are skipped: type " "), always in this order: the old q world and
+/ the Godot world write theirs in different ones
 COLS: `seed`bars`catches`meanAlignment`visibleFrac`alignVisible`alignHidden`blockedFrac`catchTimeMed`world`blink`policy`hiddenReward!"IIIFFFFFFSSSS"
-readSum:{[f] h: `$"," vs first read0 f; t: ((" "^COLS h);enlist ",") 0: f; first t}
+readSum:{[f] h: `$"," vs first read0 f; t: ((" "^COLS h);enlist ",") 0: f; (key COLS)#first t}
 WL_TYPES: "IBIBBFB"
 
 / One seed: summary row plus hidden-bar behaviour from world_log.csv
@@ -22,10 +23,12 @@ seedRow:{[d;s]
   w: $[`world_log.csv in key hsym `$d,"/",s; (WL_TYPES;enlist ",") 0: hsym `$d,"/",s,"/world_log.csv";
     [l: ("I     I  IF";enlist ",") 0: hsym `$d,"/",s,"/simulation_log.csv";
      ([] bar:l`bar; visible:(count l)#1b; sinceSeen:(count l)#0i; moved:0i<l`moveDist; blocked:(count l)#0b; alignment:l`alignment)]];
-  hid: w where not w`visible;
+  F: .arm.stretch[d;s];   / rows a bar: everything here is reported in bars
+  hid: update sinceSeen:`int$ceiling sinceSeen%F from w where not w`visible;
   b: {[hid;lo;hi] k: hid where hid[`sinceSeen] within (lo;hi); avg k[`alignment] where not null k`alignment}[hid];
+  r[`catchTimeMed]%:F;
   r,`catchPer1k`moveRateVisible`moveRateHidden`alignHid1to5`alignHid6to20`alignHid21up!
-    (1000f*r[`catches]%r`bars; avg (w`moved) where w`visible; avg hid`moved; b[1;5]; b[6;20]; b[21;0W])}
+    (1000f*F*r[`catches]%r`bars; avg (w`moved) where w`visible; avg hid`moved; b[1;5]; b[6;20]; b[21;0W])}
 
 arm:{[d] d: .arm.strip d;
   subs: .arm.runs[d;"summary.csv"];
@@ -33,6 +36,7 @@ arm:{[d] d: .arm.strip d;
   update arm:`$last "/" vs d from seedRow[d] each subs}
 
 t: raze arm each a
+-1 "a bar is 0.1 s of the world's time, however many moves the cat makes in it";
 -1 "catchPer1k: catches per 1,000 bars; catchTimeMed: median bars between catches (per seed, then median)";
 -1 "moveRate*: fraction of bars the cat moves; alignHidN: mean alignment of moves N bars after losing sight";
 -1 "alignment is the straight-line cosine to the mouse (through walls), so with walls it understates good detours";

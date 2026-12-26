@@ -7,55 +7,68 @@
 / ================================================================
 args: .z.x
 KNOWN_FLAGS: ("--seed";"--bars";"--output-dir";"--load-weights";
-              "--meta-only";"--no-direct-rewards";"--no-meta-rewards";"--ablate-meta";"--no-learning";"--cos-reward";"--reward-scale";"--pg-update";"--pg-eta";"--rpe";"--rpe-rate";"--hebb";"--relearn-schedule";"--wrap-world";"--weight-ratio";"--wiring";"--world";"--see-through";"--blink";"--hidden-reward";"--policy";"--efference";
-              "--raw-dot-reward";"--walled-world";"--random-tie";"--mice";"--sat-edges";"--evasive";"--distractor";"--layout-every";"--lesion";"--log-state";"--single-brain";"--central-rows";"--no-touch";"--meta-entry";"--mouse-step";"--field-size";
-              "--two-timescale";"--tau-fast";"--tau-slow";"--viz-port";"--viz-delay-ms";
-              "--punish-calls";"--strategic-gate";"--floor";"--decay-mult";"--steps-per-bar";"--separation-margin";"--hebb-margin";"--catch-ref";
-              "--depth-scaling";"--depth-gamma";"--depth-update")
+              "--meta-only";"--no-direct-rewards";"--no-meta-rewards";"--ablate-meta";"--no-learning";"--cos-reward";"--reward-scale";"--pg-update";"--pg-eta";"--rpe";"--rpe-rate";"--hebb";"--weight-ratio";"--wiring";"--hidden-reward";"--efference";
+              "--raw-dot-reward";"--steer";"--random-tie";"--sat-edges";"--lesion";"--log-state";"--single-brain";"--central-rows";"--no-touch";"--meta-entry";"--meta-when";
+              "--two-timescale";"--tau-fast";"--tau-slow";
+              "--catch-reward";"--hunt-memory";"--move-reward";"--credit";
+              "--punish-calls";"--wall-punish";"--strategic-gate";"--floor";"--decay-mult";"--steps-per-bar";"--separation-margin";"--hebb-margin";"--catch-ref";
+              "--depth-scaling";"--depth-gamma";"--depth-update";"--timing-log";
+              "--record-senses";"--senses-from";"--external-world";"--port";"--connect-timeout-s";"--time-stretch")
 / Fail on typos: a misspelt ablation flag would otherwise silently run the control arm
 badFlags: (args where args like "--*") except KNOWN_FLAGS
 if[count badFlags; -2 "Unknown flag(s): ",", " sv badFlags; exit 1]
 flagVal:{[f] i: first where args like f; $[null i; ""; args i+1]}
 hasFlag:{[f] any args like f}
-/ Seed: --seed N (preferred) or first positional arg that is not a flag
+/ Where the brain's senses come from (viewer plan G1.2, G1.3): a world in another process that connects to this one
+/ (Godot), or a tape of an earlier run (no world at all)
+recordFile: flagVal "--record-senses"; recording: hasFlag "--record-senses"
+tapeFile: flagVal "--senses-from"; fromTape: hasFlag "--senses-from"
+if[recording & 0=count recordFile; -2 "--record-senses needs a file"; exit 1]
+if[fromTape & 0=count tapeFile; -2 "--senses-from needs a file"; exit 1]
+if[recording & fromTape; -2 "--record-senses with --senses-from would only copy the tape"; exit 1]
+external: hasFlag "--external-world"
+if[external & fromTape; -2 "--external-world and --senses-from are two sources of senses: choose one"; exit 1]
+if[(hasFlag "--port") & not external; -2 "--port needs --external-world"; exit 1]
+PORT: $[count flagVal "--port"; "I"$flagVal "--port"; 5100i]
+if[(null PORT)|not PORT within 0 65535i; -2 "--port must be a port number (1-65535), or 0 for any free one"; exit 1]
+/ a brain nobody connects to leaves, so a world that dies while starting doesn't leave one behind
+CONNECT_TIMEOUT_S: $[count flagVal "--connect-timeout-s"; "I"$flagVal "--connect-timeout-s"; 120i]
+if[(null CONNECT_TIMEOUT_S)|CONNECT_TIMEOUT_S<0i; -2 "--connect-timeout-s must be 0 (wait for ever) or a number of seconds"; exit 1]
+/ --time-stretch F: the world asks for F times as many moves in the same time as the brain's constants were found with
+/ (10 a second). Every window counted in moves grows by F, so it spans the same time; nothing else changes (viewer plan §10.3)
+TIME_STRETCH: $[hasFlag "--time-stretch"; "I"$flagVal "--time-stretch"; 1i]
+if[(null TIME_STRETCH)|TIME_STRETCH<1i; -2 "--time-stretch must be a positive integer"; exit 1]
+/ The tape: a header line (the recorded run's seed and flags), then every message the brain took, in order
+if[fromTape;
+  tapeLines: @[read0;hsym `$tapeFile;{-2 "--senses-from: cannot read ",tapeFile," (",x,")"; exit 1}];
+  tapeHead: @[.wire.parse0;first tapeLines;{-2 "--senses-from: ",tapeFile," is not a sense tape: ",x; exit 1}];
+  if[not "tape"~tapeHead`t; -2 "--senses-from: ",tapeFile," is not a sense tape"; exit 1];
+  tapeMsgs: @[.wire.decode';1_tapeLines;{-2 "--senses-from: ",x; exit 1}];
+  tapeBars: `int$sum `senses=tapeMsgs@\:`t]
+/ Seed: --seed N (preferred) or first positional arg that is not a flag; from a tape, the recorded run's unless given
 userSeed: $[count flagVal "--seed"; "I"$flagVal "--seed";
+  fromTape; `int$tapeHead`seed;
   (0<count args) & not (first args) like "--*"; "I"$first args;
-  `int$.z.t]
+  1i|`int$.z.t]
+if[(null userSeed)|userSeed=0i; -2 "--seed must be a whole number other than 0 (q's random generator has no seed 0)"; exit 1]
 / Bars override
 MAX_BARS_ARG: $[count flagVal "--bars"; "I"$flagVal "--bars"; 0Ni]
+if[fromTape;
+  if[MAX_BARS_ARG>tapeBars; -2 "--bars ",(string MAX_BARS_ARG),": the tape holds ",(string tapeBars)," bars"; exit 1];
+  if[null MAX_BARS_ARG; MAX_BARS_ARG: tapeBars]]
 loadWeights: hasFlag "--load-weights"
 weightFile: flagVal "--load-weights"
 noDirectRewards: (hasFlag "--no-direct-rewards") | hasFlag "--meta-only"
 noMetaRewards: hasFlag "--no-meta-rewards"
 ablateMeta: hasFlag "--ablate-meta"
 noLearning: hasFlag "--no-learning"
-/ Obstacle worlds (plans/completed/OBSTACLES_PLAN.md): harder worlds and scripted baseline agents. All off by default.
-POLICY: $[count flagVal "--policy"; `$flagVal "--policy"; `brain]
-if[not POLICY in `brain`random`greedy`reactive`persist`planner; -2 "--policy must be brain, random, greedy, reactive, persist or planner"; exit 1]
-scripted: POLICY<>`brain
-if[scripted; noLearning: 1b]                  / a baseline agent is measured, never trained
 / G.3(a) cosine reward: the default since 2026-10-29 (user-approved defaults milestone)
 if[(hasFlag "--cos-reward") & hasFlag "--raw-dot-reward"; -2 "--cos-reward and --raw-dot-reward conflict"; exit 1]
 cosReward: not hasFlag "--raw-dot-reward"
-/ Toroidal world (user decision, REVIVAL_PLAN.md §7 decision 1): the cat wraps around the edges like
-/ the mouse, and everything that asks "where is the mouse from here?" (vision, direction reward,
-/ alignment, the catch test) uses the nearest copy of the mouse across the edges. The default since
-/ 2026-10-29; --walled-world clamps the cat to the box and uses raw differences, as before (F12).
-if[(hasFlag "--wrap-world") & hasFlag "--walled-world"; -2 "--wrap-world and --walled-world conflict"; exit 1]
-wrapWorld: not hasFlag "--walled-world"
 / Output wiring (§7 decision 6). The grid order sends an untrained brain's vision slices 0/1 the
 / most wrong way, which the wrapped world exposes (REVIVAL_PLAN.md §6).
 WIRING: $[count flagVal "--wiring"; `$flagVal "--wiring"; `angle]
 if[not WIRING in `grid`angle`random; -2 "--wiring must be grid, angle or random"; exit 1]
-WORLD: $[count flagVal "--world"; `$flagVal "--world"; `none]
-if[not WORLD in `none`pillars`wall`rooms`random; -2 "--world must be none, pillars, wall, rooms or random"; exit 1]
-worldOn: WORLD<>`none
-if[worldOn & not wrapWorld; -2 "--world needs --wrap-world (walls are laid out on the wrapped field)"; exit 1]
-seeThrough: hasFlag "--see-through"
-blinkSpec: flagVal "--blink"
-blink: 0<count blinkSpec
-BLINK: $[blink; "I"$":" vs blinkSpec; 0 0i]
-if[blink & (2<>count BLINK) | (any null BLINK) | any BLINK<=0i; -2 "--blink must be V:B with positive bar counts"; exit 1]
 / Reward while the mouse is hidden: none (user, 2026-11-02, obstacles plan §7 decision 1)
 HIDDEN_REWARD: $[count flagVal "--hidden-reward"; `$flagVal "--hidden-reward"; `none]
 if[not HIDDEN_REWARD in `cos`none; -2 "--hidden-reward must be cos or none"; exit 1]
@@ -67,16 +80,21 @@ efference: hasFlag "--efference"
 / --spontaneous (random resting activity) was removed on 2026-11-03 at the user's request: at P = 0.05 it
 / swamped vision (researchNotes/OBSTACLES_RESULTS.md). Its replacement, a sparse clock-like input at a
 / fixed spot, is METRONOME_PLAN.md (branch metronome). An old --spontaneous now aborts as an unknown flag.
-/ G.3(c): break ties between output slots at random (otherwise the lowest slot wins, F11)
-randomTie: hasFlag "--random-tie"
-/ W.5 harder goals, W.6 layout redraws, I.2/I.4 probes
-NMICE: $[count flagVal "--mice"; "I"$flagVal "--mice"; 1i]
-if[(null NMICE)|NMICE<1i; -2 "--mice must be a positive integer"; exit 1]
-evasive: hasFlag "--evasive"; EVADE_R: 15f
-distractor: hasFlag "--distractor"; DOG_LABEL: 6i; DOG_NEAR: 25f
-LAYOUT_EVERY: $[count flagVal "--layout-every"; "I"$flagVal "--layout-every"; 0Ni]
+/ How the outputs make the move (credit-trace plan §2d; the user, 2026-12-26: "we respect any energy that gets to the
+/ output"). average: every output pulls its way, by its units, and the cat goes where they pull together, in any direction.
+/ The old rules follow the fullest slot alone; when several are as full, lowest took the lowest slot number (until
+/ 2026-12-26; it decided three moves in four) and random takes any of them (G.3c; --random-tie)
+STEER: $[count flagVal "--steer"; `$flagVal "--steer"; hasFlag "--random-tie"; `random; `average]
+if[not STEER in `average`lowest`random; -2 "--steer must be average, lowest or random"; exit 1]
+if[(hasFlag "--random-tie") & not STEER=`random; -2 "--random-tie is --steer random: give one of them"; exit 1]
+randomTie: STEER=`random
+/ W.5 the dog: the label its light enters sight with, and how near it must be for a move towards it to be punished
+DOG_LABEL: 6i; DOG_NEAR: 25f
+/ I.2, I.4 probes
 lesionSpec: flagVal "--lesion"
 logState: hasFlag "--log-state"
+/ Viewer plan §4.1: each bar's compute time (wall clock, microseconds) to timing_log.csv; reads the clock only
+timingLog: hasFlag "--timing-log"
 / O.4: satiety scale edges between the 5 meta input cells (starving .. full)
 if[count flagVal "--sat-edges";
   .brain.SAT_EDGES: "F"$"," vs flagVal "--sat-edges";
@@ -85,22 +103,20 @@ if[count flagVal "--sat-edges";
 / Modular brain (obstacles plan W.4, user 2026-11-02): sight, touch and reward brains feed a central brain
 MODULAR: not hasFlag "--single-brain"
 SENSE_ROWS: 3i
-CENTRAL_ROWS: $[count flagVal "--central-rows"; "I"$flagVal "--central-rows"; 3i]   / 3: best of 3/4/6 (obstacles plan §6)
-if[(null CENTRAL_ROWS)|CENTRAL_ROWS<2i; -2 "--central-rows must be at least 2"; exit 1]
+/ Null unless given: params.q then makes it as tall as what enters at its side needs
+CENTRAL_ROWS: $[count flagVal "--central-rows"; "I"$flagVal "--central-rows"; 0Ni]
+if[(hasFlag "--central-rows") & null CENTRAL_ROWS; -2 "--central-rows must be a whole number"; exit 1]
 noTouch: hasFlag "--no-touch"
 META_ENTRY: $[count flagVal "--meta-entry"; `$flagVal "--meta-entry"; `right]
 if[not META_ENTRY in `right`top`none; -2 "--meta-entry must be right, top or none"; exit 1]
-if[(hasFlag "--layout-every") & ((null LAYOUT_EVERY)|LAYOUT_EVERY<1i) | not WORLD=`random; -2 "--layout-every needs a positive bar count and --world random"; exit 1]
+/ When it enters (credit-trace plan §2d): idle (default since 2026-12-26): only in a bar in which the cat senses no mouse, dog
+/ or wall, so that it makes the cat roam and doesn't bend a chase; or always, as before
+META_WHEN: $[count flagVal "--meta-when"; `$flagVal "--meta-when"; `idle]
+if[not META_WHEN in `always`idle; -2 "--meta-when must be always or idle"; exit 1]
 if[(count lesionSpec) & not noLearning; -2 "--lesion needs --no-learning (learning would restore the routes)"; exit 1]
 if[(not MODULAR) & any hasFlag each ("--central-rows";"--no-touch";"--meta-entry"); -2 "--central-rows, --no-touch and --meta-entry need the modular brain (not --single-brain)"; exit 1]
-WHISKER: 3f                                   / touch range in field units
 SIGHT_LABEL: 7i; TOUCH_LABEL: 6i; META_LABEL: 8i   / incoming-direction labels into the central brain
 VISION_LABEL: 7i                              / label of vision entering the top row (.brain.copyInputToTopRow)
-/ G.5 generalisation: mouse speed and field size
-MOUSE_STEP: $[count flagVal "--mouse-step"; "F"$flagVal "--mouse-step"; 2f]
-if[(null MOUSE_STEP)|MOUSE_STEP<0f; -2 "--mouse-step must be a non-negative number"; exit 1]
-FIELD_ARG: $[count flagVal "--field-size"; "F"$flagVal "--field-size"; 100f]
-if[(null FIELD_ARG)|FIELD_ARG<20f; -2 "--field-size must be at least 20"; exit 1]
 / G.R5 two-timescale weights (synaptic consolidation): see .syn.relaxDecay / .syn.consolidate
 twoTS: hasFlag "--two-timescale"
 TAU_FAST: $[count flagVal "--tau-fast"; "F"$flagVal "--tau-fast"; 80f]
@@ -140,7 +156,12 @@ if[twoTS & hasFlag "--decay-mult"; -2 "--decay-mult doesn't apply with --two-tim
 / Unless given, derived in params.q from the separation condition (CONSTANT_SCALING.md §3): 4 for today's brain.
 PUNISH_RULE: $[not count flagVal "--punish-calls"; `derived; "legacy"~flagVal "--punish-calls"; `legacy; `fixed]
 PUNISH_CALLS: $[PUNISH_RULE=`fixed; "I"$flagVal "--punish-calls"; 0Ni]
+if[external & (PUNISH_RULE=`legacy) & null MAX_BARS_ARG; -2 "--punish-calls legacy grows with the share of the run done, so with --external-world it needs --bars"; exit 1]
 if[(hasFlag "--punish-calls") & (not "legacy"~flagVal "--punish-calls") & (null PUNISH_CALLS)|PUNISH_CALLS<1i; -2 "--punish-calls must be a positive integer or legacy"; exit 1]
+/ --wall-punish N: a move that a wall stopped gets N punish calls (0: walls cost nothing, as before 2026-12-25). Unless given,
+/ as many as a wrong move (params.q)
+WALL_PUNISH: $[hasFlag "--wall-punish"; "I"$flagVal "--wall-punish"; 0Ni]
+if[(hasFlag "--wall-punish") & (null WALL_PUNISH)|WALL_PUNISH<0i; -2 "--wall-punish must be 0 or a positive integer"; exit 1]
 / --strategic-gate N: strategic reinforcement needs at least N catches in the last RATE_WINDOW (200) bars (default 3)
 STRAT_GATE: $[count flagVal "--strategic-gate"; "I"$flagVal "--strategic-gate"; 3i]
 if[(null STRAT_GATE)|STRAT_GATE<1i; -2 "--strategic-gate must be a positive integer"; exit 1]
@@ -151,6 +172,25 @@ REWARD_SCALE: $[count flagVal "--reward-scale"; "F"$flagVal "--reward-scale"; 0.
 if[(null REWARD_SCALE)|REWARD_SCALE<=0f; -2 "--reward-scale must be a positive number"; exit 1]
 CATCH_BOOST: 1.5                               / catch boost multiplier per history bar, before the reward scale
 CATCH_MULT: .syn.scaleMult[CATCH_BOOST;REWARD_SCALE]
+/ The reward for a catch (credit-trace plan §2c; the user, 2026-12-26). one: a meal strengthens every route the cat used on
+/ the hunt that led to it, moves away and stillness included; the reward brain sets how much of the hunt and how strongly
+/ (brainFeast in brain_side.q). legacy: the two rewards of before, a fixed boost over the last 20 bars at a catch and a
+/ strategic one every bar once there were 3 catches in 200
+CATCH_REWARD: $[count flagVal "--catch-reward"; `$flagVal "--catch-reward"; `one]
+if[not CATCH_REWARD in `one`legacy; -2 "--catch-reward must be one or legacy"; exit 1]
+if[(CATCH_REWARD=`one) & hasFlag "--strategic-gate"; -2 "--strategic-gate belongs to --catch-reward legacy: with one reward for a catch only a catch sets it off"; exit 1]
+/ --hunt-memory N: the longest hunt remembered, in reference bars of 0.1 s (default 600: a minute). A longer one keeps its end
+HUNT_MEMORY: $[count flagVal "--hunt-memory"; "I"$flagVal "--hunt-memory"; 600i]
+if[(null HUNT_MEMORY)|HUNT_MEMORY<1i; -2 "--hunt-memory must be a positive number of bars"; exit 1]
+/ --move-reward off: no reward or punishment for the direction of a move; catches, bites and walls still teach
+MOVE_REWARD: $[count flagVal "--move-reward"; `$flagVal "--move-reward"; `on]
+if[not MOVE_REWARD in `on`off; -2 "--move-reward must be on or off"; exit 1]
+/ --credit: which routes a move's lesson goes to (credit-trace plan C.3). shared: every route used in the bar, as before.
+/ wall: a wall hurts only the pulls that went into it; along it or off it is fine (user, 2026-12-26). own (default): that, and
+/ each pull is rewarded or punished for its own direction to the mouse, not for where the cat went in the end
+CREDIT: $[count flagVal "--credit"; `$flagVal "--credit"; cosReward; `own; `wall]
+if[not CREDIT in `shared`wall`own; -2 "--credit must be shared, wall or own"; exit 1]
+if[(CREDIT=`own)&not cosReward; -2 "--credit own judges by the cosine: not with --raw-dot-reward"; exit 1]
 / G.R1/G.R2: the route choice is a softmax over ln W, so REINFORCE gives the principled update:
 / every used (cell, inDir) moves its 8 routes by PG_ETA*delta*(used - p). delta is the move's
 / cosine to the mouse (R), or with --rpe, R minus its running average rBar (better than expected).
@@ -188,7 +228,7 @@ DEPTH_ON: DEPTH_ON~"on"
 DEPTH_GAMMA: $[count flagVal "--depth-gamma"; "F"$flagVal "--depth-gamma"; 1f]
 if[(null DEPTH_GAMMA)|DEPTH_GAMMA<0f; -2 "--depth-gamma must be a non-negative number"; exit 1]
 / 100 bars: weights change little in 100 bars; a measurement costs about 0.03 s at 9 central rows (6% of the run)
-DEPTH_UPDATE: $[count flagVal "--depth-update"; "I"$flagVal "--depth-update"; 100i]
+DEPTH_UPDATE: $[count flagVal "--depth-update"; "I"$flagVal "--depth-update"; 100i*TIME_STRETCH]
 if[(null DEPTH_UPDATE)|DEPTH_UPDATE<1i; -2 "--depth-update must be a positive integer (bars)"; exit 1]
 .brain.hebbEnabled: not noLearning
 outputDir: flagVal "--output-dir"

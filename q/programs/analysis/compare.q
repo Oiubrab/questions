@@ -11,7 +11,7 @@ system "c 50 250" / wide console so epoch tables aren't truncated
 
 / Column types by name, so summaries written before or after a column was added both load.
 / Columns not listed here are skipped; arms with different columns are union-joined (nulls).
-SUM_TYPES: `seed`bars`directRewards`metaRewards`ablateMeta`noLearning`weightFile`catches`totalMoves`towards`away`perp`meanPressure`meanAlignment`acquisitionTime`cosReward`rewardScale`pgUpdate`pgEta`rpe`rpeRate`hebb`relearnSchedule`wrapWorld`weightRatio`wiring`wiringPerm`world`blink`policy`hiddenReward`seeThrough`visibleFrac`alignVisible`alignHidden`blockedFrac`catchTimeMed`efference`spontaneous`meanSatietyCell`randomTie`mouseStep`fieldSize`twoTimescale`tauFast`tauSlow`architecture`centralRows`touch`metaEntry`mice`evasive`distractor`dogContacts`layoutEvery`satEdges`punishCalls`strategicGate`floor`decayMult`stepsPerBar!"IIBBBBSIIIIIFFIBFBFBFISBFSSSSSSBFFFFFBFFBFFBFFSIBSIBBIISIIIFI"
+SUM_TYPES: `seed`bars`directRewards`metaRewards`ablateMeta`noLearning`weightFile`catches`totalMoves`towards`away`perp`meanPressure`meanAlignment`acquisitionTime`cosReward`rewardScale`pgUpdate`pgEta`rpe`rpeRate`hebb`relearnSchedule`wrapWorld`weightRatio`wiring`wiringPerm`world`blink`policy`hiddenReward`seeThrough`visibleFrac`alignVisible`alignHidden`blockedFrac`catchTimeMed`efference`spontaneous`meanSatietyCell`randomTie`mouseStep`fieldSize`twoTimescale`tauFast`tauSlow`architecture`centralRows`touch`metaEntry`mice`evasive`distractor`dogContacts`layoutEvery`satEdges`punishCalls`strategicGate`floor`decayMult`stepsPerBar`stretch!"IIBBBBSIIIIIFFIBFBFBFISBFSSSSSSBFFFFFBFFBFFBFFSIBSIBBIISIIIFII"
 EPOCH_TYPES: `epoch`bars`catches`towards`away`perp`meanAlignment!"IIIIIIF"
 
 / Read one CSV from every s<id>/ subdirectory of an arm, tagging rows with label and id
@@ -24,10 +24,14 @@ loadArm:{[types;file;d]
 runs: (uj/) loadArm[SUM_TYPES;"summary.csv"] each dirs
 eps:  (uj/) loadArm[EPOCH_TYPES;"epoch_summary.csv"] each dirs
 labels: distinct runs`label
+/ rows a bar (.arm.stretch): the Godot game counts ticks, `stretch` to a bar; runs of the old q world have no such column
+if[not `stretch in cols runs; runs: update stretch:1i from runs];
+runs: update stretch:1i^stretch from runs
+eps: eps lj `label`id xkey select label, id, stretch from runs
 
 -1 "=== PER-ARM SUMMARY (catches per run) ===";
 show select n:count i, mean:avg catches, sd:sdev catches, minimum:min catches, maximum:max catches,
-            per1kBars:avg 1000*catches%bars, towardsPct:avg 100*towards%totalMoves,
+            per1kBars:avg 1000*stretch*catches%bars, towardsPct:avg 100*towards%totalMoves,
             noLearning:first noLearning, meanAlignment:avg meanAlignment, acquired:sum not null acquisitionTime, medianAcqBars:{med x where not null x} acquisitionTime
      by label from runs;
 
@@ -59,7 +63,7 @@ if[1<count labels;
 -1 "";
 -1 "=== CATCHES PER 1000 BARS BY EPOCH (mean over brains) ===";
 / Pivot to one column per epoch; arms may have different epoch counts (missing -> null)
-er: select rate:avg 1000*catches%bars by label, epoch from eps;
+er: select rate:avg 1000*stretch*catches%bars by label, epoch from eps;
 ec: asc distinct exec epoch from er;
 d: exec epoch!rate by label from er;
 show 1!([] label:key d) ,' flip (`$"e",/:string ec)!flip (value d)@\:ec;
