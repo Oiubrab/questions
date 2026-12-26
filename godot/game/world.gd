@@ -339,7 +339,8 @@ func senses() -> Dictionary:
 ## have turned; a scripted cat's directions are the true ones: own_legs false). Returns what happened:
 ##   caught, bitten, blocked, dx, dy (the move made, unwrapped), alignment (of it, to the mouse; NAN if undefined), and
 ##   judged: the values the brain's reward rules read, measured against the mouse the move was aimed at, before any
-##   respawn: cos and dot of the move as ordered, dist after it, and the same for the dog.
+##   respawn: cos and dot of the move as ordered, dist after it, whether a wall stopped it, and the
+##   direction and distance of the dog.
 func apply(dir: int, count: int, own_legs := true) -> Dictionary:
 	if own_legs:
 		dir = (dir + legs) % 8
@@ -349,12 +350,12 @@ func apply(dir: int, count: int, own_legs := true) -> Dictionary:
 	var to_x := Geo.delta(cat_x, mouse_x, field)
 	var to_y := Geo.delta(cat_y, mouse_y, field)
 	var to_len := sqrt(to_x * to_x + to_y * to_y)
-	var judged := {"cos": null, "dot": null, "dist": 0.0, "dogCos": null, "dogDist": null}
+	var free := walls.reach(cat_x, cat_y, dx, dy)
+	var blocked := free < 1.0
+	var judged := {"cos": null, "dot": null, "dist": 0.0, "dogCos": null, "dogDist": null, "blocked": blocked}
 	if to_len > TOO_SHORT:
 		judged["cos"] = Geo.cosine(dx, dy, to_x, to_y)
 		judged["dot"] = (dx * to_x + dy * to_y) / to_len
-	var free := walls.reach(cat_x, cat_y, dx, dy)
-	var blocked := free < 1.0
 	blocked_dir = dir if blocked else -1
 	dx *= free
 	dy *= free

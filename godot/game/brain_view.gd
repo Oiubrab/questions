@@ -387,9 +387,8 @@ func _draw_all() -> void:
 				_wire(_out_at(m, i) + Vector2(0, 12), _in_at(central, i) - Vector2(0, 28), m, i)
 		elif m["key"] == "reward" and _built_for["grid"]["rewardEntry"] == "right":
 			for i in m["out_len"]:
-				var r: int = i + int(_built_for["grid"]["rewardRow"])
-				if r < central["rows"]:
-					_wire(_out_at(m, i) + Vector2(0, 12), _cell_at(central, r, central["cols"] - 1) + Vector2(q.x * 0.5, 0), m, i)
+				var r := int(_built_for["grid"]["rewardInto"][i])
+				_wire(_out_at(m, i) + Vector2(0, 12), _cell_at(central, r, central["cols"] - 1) + Vector2(q.x * 0.5, 0), m, i)
 	for m in mods:
 		_grid(m, m["key"] == "central")
 
@@ -636,9 +635,9 @@ func _draw_legend(y: float) -> void:
 
 ## What the last moves taught it. Lit for a moment each time.
 func _draw_lessons(y: float) -> void:
-	var kinds := [["reinforce", "good move: reinforced", Hud.GOOD, "× %d"], ["punish", "poor move: punished", Hud.BAD, "× %d"],
-		["strategic", "eating well: recent routes reinforced", Hud.REWARD, "last %d moves"], ["catch", "caught it: the path there boosted", Hud.CAT, "last %d moves"]]
-	var w := (size.x - 32 - 3 * 8) / 4
+	var kinds := [["reinforce", "good move: reinforced", Hud.GOOD, "× %d"], ["punish", "poor move: punished", Hud.BAD, "× %d"], ["wall", "pushed a wall: it hurts", Hud.BAD, "× %d"],
+		["strategic", "eating well: routes boosted", Hud.REWARD, "last %d moves"], ["catch", "caught it: the path there boosted", Hud.CAT, "last %d moves"]]
+	var w := (size.x - 32 - (kinds.size() - 1) * 8) / kinds.size()
 	for i in kinds.size():
 		var k: Array = kinds[i]
 		var l: Array = _lessons.get(k[0], [0, INF])

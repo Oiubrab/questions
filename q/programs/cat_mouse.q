@@ -37,6 +37,8 @@
 / primary decay x0.5. Restore the originals with --punish-calls legacy --floor 25 --decay-mult 1.
 /   --punish-calls N      neutral and bad moves both get N punish calls, from bar 1 (derived; 4). legacy: the
 /                         original rule (bad moves 1 + 2 x epoch/numEpochs calls, neutral 1 call from bar 2,001)
+/   --wall-punish N       a move that a wall stopped gets N punish calls (derived: as many as a wrong move; 0: none, as
+/                         before 2026-12-25)
 /   --strategic-gate N    strategic reinforcement needs >= N catches in the last 200 bars (default 3)
 /   --floor F             weight floor (default 100; original 25; 1-999). Initial weights stay 25-1000
 /   --decay-mult D        scale the primary brain's decay loss by D (derived; 0.5; original 1; not with

@@ -31,7 +31,10 @@
 / recorded in the q world; until the q world was removed the same digest from the live world was checked beside it.
 / 2026-12-25 (viewer plan G6.1): the q world is gone, and with it --shared-rng and the digests of older defaults in that
 / world. Verified first: 20 configurations (every output file, 158 in all) are byte-identical before and after. The digests
-/ below other than GOLDEN were taken from the last version that had the q world (commit be8e563).
+/ below other than GOLDEN were first taken from the last version that had the q world (commit be8e563).
+/ Updated 2026-12-25 (bug fixes, viewer plan's progress log): all of the reward brain's energy reaches the central brain, and a
+/ move that a wall stopped is punished. All nine digests changed. Verified first: with --ablate-meta --wall-punish 0 the new
+/ code is byte-identical to the old (four recordings x three brains, every file but the summary's new column).
 / Run from repo root: q q/tests/test_golden.q
 
 \l q/tests/harness.q
@@ -45,17 +48,17 @@ digestOf:{[name;tape;flags]
   raze string md5 "c"$-8! get hsym `$d,f}
 check:{[name;tape;flags;want] .t.eq[name,": ",tape," ",flags;digestOf[name;tape;flags];want]}
 
-GOLDEN: "4fc15a8a2e3a772da234b113420b8656"
+GOLDEN: "4d5ea565420a84bb8316c4393d272977"
 check["the default brain";"golden_seed42";"";GOLDEN];
 / the default before Phase D, and the one before 2026-11-08, restored by flags
-check["before Phase D";"golden_seed42";"--depth-scaling off";"618122edd0d8c7de588cad655047a285"];
-check["before the catch-rate plan";"golden_seed42";"--depth-scaling off --punish-calls legacy --floor 25 --decay-mult 1";"510f6ca844bd6dfc3a904f149de12a9e"];
+check["before Phase D";"golden_seed42";"--depth-scaling off";"f4de997cefa940fb1bf6753ebfed0c38"];
+check["before the catch-rate plan";"golden_seed42";"--depth-scaling off --punish-calls legacy --floor 25 --decay-mult 1";"4dc74a1efe324ba0d27aa537217bb84f"];
 / what an open field doesn't exercise: touch, a hidden mouse, a dog and its bites; turned eyes and fleeing; other brains
-check["walls, touch, a hidden mouse, a dog";"rooms_seed34";"";"73a16f0fbd2890a7a2f8a5561345b7ff"];
-check["worlds that switch";"relearn_seed5";"";"7e38b483cccd5d68fdc9505d0c8ea6d7"];
-check["one brain";"rooms_seed34";"--single-brain";"80da217c00df02737865078f0f58b210"];
-check["a taller central brain";"rooms_seed34";"--central-rows 6";"c93c5e4896b742bbe8b975a92a93dc4e"];
-check["rarer options";"rooms_seed34";"--random-tie --efference --hidden-reward cos --meta-entry top";"a0ea1dff3fef458f4297dad29b3157e5"];
-check["stretched time";"rooms_seed34";"--time-stretch 5";"835adce2676c0ed96b70b074a9546850"];
+check["walls, touch, a hidden mouse, a dog";"rooms_seed34";"";"4ed778043b7766528eb070170a1c8460"];
+check["worlds that switch";"relearn_seed5";"";"fbdf587f8824245c0d8b6bffd5b9304b"];
+check["one brain";"rooms_seed34";"--single-brain";"0a29afad61da51e23f52913c77d50963"];
+check["a taller central brain";"rooms_seed34";"--central-rows 6";"271947f7edc96838afda7a85f993906f"];
+check["rarer options";"rooms_seed34";"--random-tie --efference --hidden-reward cos --meta-entry top";"965be2035b0d934e41dd5b51007731de"];
+check["stretched time";"rooms_seed34";"--time-stretch 5";"b906045598b04fb31e0ae6ad76407322"];
 system "rm -rf ",dir;
 .t.done[];

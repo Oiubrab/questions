@@ -1,5 +1,7 @@
 # Obstacles plan: results, and what to keep
 
+> **Read with care (2026-12-25):** every result here was measured while about 70% of the reward brain's energy was being lost and pushing into a wall cost nothing. Both are fixed; the default cat now catches 4.3 times as many mice in pillars and twice as many in rooms (viewer plan, last log entry). The comparisons with walls, with a hidden mouse, or of the reward brain need measuring again: `REMEASURE_PLAN.md`, branch `remeasure`.
+
 > **Bug fixed after these results (2026-12-13):** the direction reward judged a catch bar's move against the respawned mouse, so about one direct reward in eight (catches are ≈ 0.13 per bar) was rewarded or punished at random. Every result here that used direct rewards ran with the bug; arms without direct rewards (`--meta-only`) and scripted policies' learning are unaffected. Numbers aren't re-measured; comparisons between arms were made under the same bug. Found by a greedy-policy run (seed 5, 400 bars: 22 of 400 straight-at-the-mouse moves counted as away; 0 after the fix); regression test in `test_weights.q`.
 
 **What this is.** The write-up of the [obstacles plan](../plans/completed/OBSTACLES_PLAN.md) (2026-10-29 to 2026-11-03): every element that was added or tested, what it did in every world, and a verdict on whether to keep it, with the context in which a weak result might still matter. Nothing is removed from the code until the user approves §7.

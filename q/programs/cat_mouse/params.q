@@ -51,6 +51,8 @@ SCALE_FBAR: last .scale.exitCdf[SCALE_GEOM;.dirs.vBias;STEPS_PER_BAR]   / share 
 PUNISH_STEP: .scale.punishStep[STEPS_PER_BAR;REWARD_SCALE]
 COMMON_MODE: .scale.commonMode[REWARD_SCALE;STRAT_SCOPE_MIN;STRAT_MAG_MIN;STRAT_MULT;CATCH_WINDOW;CATCH_REF;CATCH_BOOST]
 if[PUNISH_RULE=`derived; PUNISH_CALLS: .scale.punishCalls[PUNISH_STEP;COMMON_MODE;SEP_MARGIN]]
+/ A wall hurts as much as a wrong move (one call with the legacy rule, whose wrong moves start at one)
+if[null WALL_PUNISH; WALL_PUNISH: 1i^PUNISH_CALLS]
 / Hebb: lifts a punished route off the floor by HEBB_MARGIN x its punishment (re-learning limit); 250 with the legacy rule
 if[null .brain.HEBB; .brain.HEBB: $[PUNISH_RULE=`legacy; 250i; .scale.hebb[.syn.MIN_STRENGTH;PUNISH_CALLS*PUNISH_STEP;HEBB_MARGIN]]]
 / Primary decay: 0.5 of the original loss per slice visit, so 0.5 x 8 / vision slices per bar

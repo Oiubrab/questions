@@ -15,7 +15,10 @@ FIELDS: (!) . flip (
   (`learning; (enlist `on)!enlist "b");
   (`watch;  `on`every!"bi");
   (`look;   `part`cell!"ii");
-  (`judged; `bar`cos`dot`dist`dogCos`dogDist!"ifffff"))
+  (`judged; `bar`cos`dot`dist`dogCos`dogDist`blocked!"ifffffb"))
+
+/ fields added since recordings were first made, and what a message without them means
+LATER: (enlist `judged)!enlist (enlist `blocked)!enlist 0b
 
 encode:{[m] p: system "P"; system "P ",string DIGITS; r: .j.j m; system "P ",string p; r}
 
@@ -34,6 +37,7 @@ decode:{[x]
   m: parse0 x; t: `$m`t;
   if[not t in key FIELDS; '"wire: not a message for the brain: ",x];
   f: FIELDS t;
+  if[t in key LATER; m: LATER[t],m];
   if[count miss: (key f) except key m; '"wire: ",(string t)," without ",", " sv string miss];
   (`t`v!(t;VERSION)),(key f)!cast'[value f;m key f]}
 

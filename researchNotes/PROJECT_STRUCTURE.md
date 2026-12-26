@@ -70,6 +70,7 @@
 │       ├── test_sparse_synapses.q  # Sparse usage/history, lookback batching, batched reward loops
 │       ├── test_substrate.q     # .sub matches .brain bit for bit by default; conserves under all settings
 │       ├── test_scaling.q       # .scale: exit-share chain matches .theory; the rules give today's constants
+│       ├── test_reward_energy.q # The reward brain's energy reaches the cat; walls hurt
 │       ├── fixtures/            # Recorded senses (open field, walls and dog, switching worlds): the brain's tests need no world
 │       ├── test_wire.q          # The message format (exact round trip, refusals)
 │       ├── test_tape.q          # A run replayed from its sense tape is the same brain; late events credit their own bar

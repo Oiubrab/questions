@@ -25,7 +25,7 @@ onHello:{[m]
   -1 "The world connected";
   say `t`v`brain!(`hello;.wire.VERSION;`seed`architecture`senseRows`centralRows`cols`stepsPerBar`wiring`learning`bars`satEdges`grid!
     (userSeed;$[MODULAR;`modular;`single];$[MODULAR;SENSE_ROWS;0i];$[MODULAR;CENTRAL_ROWS;ROWS];COLS;STEPS_PER_BAR;wiringAngle;not noLearning;MAX_BARS_ARG;.brain.SAT_EDGES;
-     `inOff`inLen`outOff`outLen`rewardRows`rewardCols`rewardEntry`rewardRow!(IN_OFF;IN_LEN;OUT_OFF;OUT_LEN;META_ROWS;META_COLS;META_ENTRY;META_INPUT_OFFSET)));
+     `inOff`inLen`outOff`outLen`rewardRows`rewardCols`rewardEntry`rewardInto!(IN_OFF;IN_LEN;OUT_OFF;OUT_LEN;META_ROWS;META_COLS;META_ENTRY;.brain.metaRows[$[MODULAR;CENTRAL_ROWS;ROWS];META_INPUT_OFFSET;META_COLS])));
   say `t`v!(`ready;.wire.VERSION)}
 
 onSenses:{[s]

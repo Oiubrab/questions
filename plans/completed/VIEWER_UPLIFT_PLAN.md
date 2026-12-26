@@ -679,3 +679,41 @@ In [LATENCY_RESULTS.md](../../researchNotes/LATENCY_RESULTS.md), prediction by p
 - **What this costs:** results from before 2026-12-24 can be repeated only from commit `be8e563`. The fast setting takes 35 s for 20,000 moves; the q world took about 20 to 28.
 - **Two bugs found and fixed:** the reward-ledger probe (`scripts/model/probe/`) had been broken since G4.1, because it never loaded `watch.q`; it now runs on a sense tape and matches the repaired old one exactly. `policy_alpha.q` ended in a length error.
 - **Spun off:** more than three levels in a cell (`LEVELS_PLAN.md`, branch `levels`); telling a mouse from a dog by their shapes, and what a bite does to the reward brain (`VISION_PLAN.md`, branch `vision`).
+
+### 2026-12-25 — after the close: the cat that stood still, and walls that hurt
+
+- **The user, watching a run:** "when the cat can't see the mouse … the cat just sits there". In that run it pushed in 97% of the moments it saw the mouse and 36% of those it didn't. Two causes, both older than the game:
+  1. **About 70% of the reward brain's energy was thrown away** (52–84% over 8 brains). It runs two cycles for each step of the central brain, every cycle clears its outputs, and only the second's were read. A unit going straight down leaves on a first cycle. So it has been since the first q version; the Fortran original also ran the two cycles back to back.
+  2. **Three of its five outputs had no way in.** They enter rows 1–5, laid out for the 6-row brain; the central brain has 3 rows. (Known, and noted in OBSTACLES_RESULTS.md §4, but not fixed.) A short brain now shares its rows out.
+- **The user, on walls:** "there's some reward system that's clearly backwards … Moving into the wall should be … like a punishment, a pain element." No rule rewarded walls while the mouse was hidden, but nothing punished them either, every used route gains a little, and the blocked whisker lights the input above that same direction: a push trained the next push. With the mouse in sight, a blocked move towards it was even rewarded. Now a move that a wall stopped is punished like a wrong one and never rewarded (`--wall-punish`; the world says so in `judged.blocked`). It is the default. This is a reward change, asked for by the user after D1 and after this plan closed; it was V.P2 in the vision plan.
+- **Predicted before the runs:** hidden moments without a push below 10%; blocked moves down by at least a quarter in pillars and rooms, and more catches there; open-field aim within 0.05. **All held.**
+- **Measured** (lockstep, the old q world's grain, 10,000 bars, 16 fresh seeds 401–416, paired; 95% CI of the difference in brackets):
+
+| World | Measure | Before | Energy only | Energy and walls |
+|---|---|---|---|---|
+| Pillars | catches | 139 | 227 [−5, +191] | **601 [+383, +537]** |
+| | pushes while the mouse is hidden | 54% | 99% | 98% [+36, +52] |
+| | body still while hidden | 89% | 77% | 15% [−80, −66] |
+| | moves blocked | 55% | 58% | 8% [−56, −38] |
+| | aim, second half, mouse in sight | 0.74 | 0.70 | 0.80 [+0.005, +0.098] |
+| Rooms | catches | 31 | 29 [−14, +9] | **60 [+17, +41]** |
+| | body still while hidden | 86% | 79% | 52% [−38, −29] |
+| | moves blocked | 76% | 76% | 49% [−33, −21] |
+| | aim, second half, mouse in sight | 0.45 | 0.38 | 0.24 [−0.28, −0.12] |
+| Open field | catches | 1,070 | 1,100 [−27, +84] | the same |
+| | aim, second half | 0.864 | 0.842 [−0.044, −0.000] | the same |
+
+- **The energy alone isn't what catches mice:** it makes the cat move, mostly into the next wall. The pain makes it leave. In rooms half its moves are still blocked and its aim is worse than before; why hasn't been looked into.
+- **At the game's own fine steps** (pillars, 200 s, 16 other seeds, 417–432): catches 31 → 53 [+14, +29], body still while hidden 82% → 11%, moves blocked 42% → 8%.
+- **Results from before this** that involve the reward brain or walls (ablation, entry points, everything in OBSTACLES_RESULTS.md with walls or blink) were measured with a reward brain that was mostly unheard. They need measuring again before anyone builds on them.
+- Checks: with the reward brain ablated and `--wall-punish 0` the new code is byte-identical to the old (four recordings × three brains). New test `test_reward_energy.q`; all nine golden digests changed.
+
+### 2026-12-26 — the line drawn: where the open ends went
+
+- **The user, watching the fixed cat:** at a wall it turns away from the mouse, and at a corner it gets stuck. Both are real (16 cats): near a wall about three directions tie, and a tie goes to the lowest slot number; at a corner the reward brain and touch push it to and fro. Three remedies were tried in a scratch copy and none adopted. Numbers in `VISION_PLAN.md` §8.3 (branch `vision`).
+- **Nothing is left open in this plan.** What came out of it went to:
+  - `CREDIT_TRACE_PLAN.md` (branch `credit-trace`): how the brains' votes are settled, and that the reward brain's energy now shares most rewards.
+  - `REMEASURE_PLAN.md` (branch `remeasure`, new): everything measured while the reward brain was mostly unheard and walls cost nothing; why rooms are still hard; the to and fro at corners; the speed limit of G7.
+  - `VISION_PLAN.md`: telling a mouse from a dog, whether touch should forget by the clock, 16 directions.
+- **The raw runs of 2026-12-25** (seeds 401–448) were kept in a temporary folder and are gone; the tables above and in the vision plan are what is left. The settings and seeds are given, so they can be run again.
+- **Offered to the user and not taken up,** so in no plan: the older bash scripts turned into zsh; the game's objects as scenes that can be edited in the Godot editor; the two entries in the editor's Debugger tab.

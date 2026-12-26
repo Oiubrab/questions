@@ -29,7 +29,7 @@ Parameter values are the current defaults in `cat_mouse.q` (since 2026-10-29: co
   - The brain has to *learn* which output direction matches which slice; nothing pre-wires them.
 
 ## 3. Meta-brain (reward brain) cross-flow into the central brain
-- The **previous** bar's meta-brain output (5 values) is written into the right column of the central brain (the primary brain with `--single-brain`), rows 1–5, with incoming-direction label 8. Rows beyond the brain are dropped (the default 3-row central brain takes outputs 0–1 at rows 1–2).
+- The **previous** bar's meta-brain output (5 values) is written into the right column of the central brain (the primary brain with `--single-brain`), rows 1–5, with incoming-direction label 8. A brain too short for them shares its rows out: in the default 3-row central brain outputs 0, 2 and 4 enter row 1, and 1 and 3 enter row 2 (since 2026-12-25; before, outputs 2–4 were dropped).
 - `--meta-entry top` instead adds outputs 0, 1, 3, 4 into the free top-row cells 0, 1, 10, 11; `--meta-entry none` injects nothing. Measured in the obstacles plan §6: none is ruinous with walls, top trades open-world precision for pillars; the right edge stays the default.
 - It passes through a pressure throttle (see [CROSS_FLOW_ARCHITECTURE.md](CROSS_FLOW_ARCHITECTURE.md)).
 - ⚠ This *overwrites* cell values, so it can create or destroy energy (F16).
@@ -42,7 +42,7 @@ For each of `STEPS_PER_BAR` = 12 steps:
   1. On the first step only, copy the input into the top row (cols 2–9) with incoming-direction label 7.
   2. Clear the outputter.
   3. Run `.brain.propagate` (described below).
-- **Meta-brain:** two steps (same mechanics; input in the top row, cols 0–4; output from the bottom row, cols 0–4).
+- **Meta-brain:** two steps (same mechanics; input in the top row, cols 0–4; output from the bottom row, cols 0–4). Its outputs are read after each of the two. (Until 2026-12-25 only after the second, which lost about 70% of its energy, because a unit going straight down leaves on a first step.)
 - Each output slot keeps its maximum value across the steps.
 
 **`.brain.propagate`** folds over the neurons that are active at the start of the step, in row-major order. For each active neuron:
@@ -95,6 +95,7 @@ For each of `STEPS_PER_BAR` = 12 steps:
   - **Catch boost:** ×1.5 on synapses used in the current bar and the 19 before it.
   - Satiety +1 (it enters the meta input from the next bar).
   - The mouse respawns 30–45 units from the cat (wrapped).
+- **Walls hurt** (since 2026-12-25; the user: "a punishment, a pain element"): a move that a wall stopped is punished like a wrong one (`--wall-punish N` calls, 4 for today's brain), whether or not the mouse is in sight, and gets no direction reward. Brushing a wall costs nothing. Off with `--meta-only`.
 - **Dog contact** (`--distractor`): if the cat's path passes within 2.0 of the dog, the routes used in the current bar and the 19 before it are scaled by 1/1.5 (the catch boost reversed), and the dog respawns 30–45 units away. If the dog is visible and within 25 units, a move with cosine > 0.5 towards it is punished once.
 
 ## 10. Direct (tactical) reward — skipped with `--meta-only`, and while the mouse is hidden

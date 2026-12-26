@@ -115,15 +115,17 @@ brainThink:{[bar]
     accOut: accOut | prim`out;
 
     / Meta-brain: its own clock, META_STEPS_PER_BAR cycles a bar spread over the primary steps (2 per step at 12)
-    / Merge its output only after a step in which it ran: above 24 steps a bar some steps run no meta cycle, and
-    / metaBr`out then still holds last bar's merged output, which used to latch every slot that ever fired on
-    / for good (fixed 2026-12-13; researchNotes/CREDIT_ASSIGNMENT.md §2)
-    do[META_SCHED step; metaBr:: .engine.runCycleSimple[metaBr]];
-    if[0<META_SCHED step; accMetaOut: accMetaOut | metaBr`out];
+    / Every cycle clears the outputs, so they are merged after each one. (Until 2026-12-25 only the last cycle of a step was
+    / read: whatever left on the first of two, about 70% of the reward brain's energy, was lost, and the cat stood still
+    / when it saw nothing.) A step without a cycle (above 24 steps a bar) merges nothing: metaBr`out then still holds
+    / last bar's outputs, which used to latch on for good (fixed 2026-12-13; researchNotes/CREDIT_ASSIGNMENT.md §2)
+    metaStep: `int$META_OUT_LEN#0i;
+    do[META_SCHED step; metaBr:: .engine.runCycleSimple[metaBr]; metaStep: metaStep | metaBr`out];
+    accMetaOut: accMetaOut | metaStep;
     / the game's brain view shows the whole primary side: sight, touch and central stacked (modular brain)
     if[.watch.on; $[MODULAR;
-      .watch.step[raze (sightB;touchB;prim)@\:`br;raze (sightB;touchB;prim)@\:`inc0;metaBr`br;metaBr`inc0;(sightB`out;touchB`out;prim`out;metaBr`out)];
-      .watch.step[prim`br;prim`inc0;metaBr`br;metaBr`inc0;(`int$();`int$();prim`out;metaBr`out)]]];
+      .watch.step[raze (sightB;touchB;prim)@\:`br;raze (sightB;touchB;prim)@\:`inc0;metaBr`br;metaBr`inc0;(sightB`out;touchB`out;prim`out;metaStep)];
+      .watch.step[prim`br;prim`inc0;metaBr`br;metaBr`inc0;(`int$();`int$();prim`out;metaStep)]]];
     step+:1i];
 
   / Copy accumulated outputs back
@@ -271,7 +273,7 @@ brainOnBitten:{[m]
 
 / The body moved: the move judged by the world. cos: its cosine to the mouse it was aimed at (null when the cat was on
 / it); dot: the unnormalised move on that direction; dist: the distance after the move; dogCos, dogDist: the move's
-/ cosine to the dog and the dog's distance before it (null without a dog)
+/ cosine to the dog and the dog's distance before it (null without a dog); blocked: a wall stopped it
 brainOnJudged:{[j]
   / the judged bar: its routes, action, and what it saw (the current bar's when the world answers before the next bar)
   i: first boostSlots j`bar;
@@ -284,11 +286,21 @@ brainOnJudged:{[j]
     if[0.5<j`dogCos;
       prim[`syns]: $[DEPTH_ACTIVE; .syn.applySparsePunishNR[prim`syns;jSu;STEPS_PER_BAR;1i;depthLamR];
         .syn.applySparsePunishNL[prim`syns;jSu;STEPS_PER_BAR;1i;REWARD_SCALE]]]];
-  if[not null j`cos; brainDirect j];
+  / A wall hurts (user, 2026-12-25: "moving into the wall should be ... like a punishment, a pain element"): a move that a
+  / wall stopped is punished like a wrong one, whether or not the mouse is in sight, and is never rewarded for its
+  / direction. Brushing a wall costs nothing. Without this a push into a wall trains the next one: every used route
+  / gains a little (Hebb), and the blocked whisker lights the input above that same direction.
+  hurts: j[`blocked] & WALL_PUNISH>0i;
+  if[hurts & (not noLearning) & not noDirectRewards;
+    .watch.lesson[`wall;WALL_PUNISH];
+    prim[`syns]: $[DEPTH_ACTIVE; .syn.applySparsePunishNR[prim`syns;jSu;STEPS_PER_BAR;WALL_PUNISH;depthLamR];
+      .syn.applySparsePunishNL[prim`syns;jSu;STEPS_PER_BAR;WALL_PUNISH;REWARD_SCALE]];
+    lastRewDir:: 0i; momStreak:: 0i];
+  if[not null j`cos; brainDirect[j;hurts]];
   }
 
 / ---- DIRECTION-BASED REWARD ----
-brainDirect:{[j]
+brainDirect:{[j;hurts]
   currDist: j`dist;
   / Default: the move vector is not normalised (length 5-14), so dotP is not a cosine,
   / adaptThresh (0.6-0.85) is not a real cone, and one good move fires ~15 reinforce calls
@@ -326,7 +338,8 @@ brainDirect:{[j]
   epochProg: `float$currentEpoch % numEpochs;
 
   / Phase W: with --hidden-reward none there is no direct reward while the mouse is hidden
-  dirReward: (not noLearning)&(not noDirectRewards)&jVisible|HIDDEN_REWARD=`cos;
+  / A move that hurt has had its lesson
+  dirReward: (not hurts)&(not noLearning)&(not noDirectRewards)&jVisible|HIDDEN_REWARD=`cos;
 
   / G.R2 policy-gradient direct reward (replaces the threshold/count rule below when on)
   if[dirReward&pgUpdate;
@@ -374,4 +387,4 @@ BRAIN_NAMES: `TIME_STRETCH`bGoal`fleeNow`bVisible`bVision`bDogVision`bestDist`ep
   `lastSeenSlice`stBr`stInc`stSeen`stVis`wiringAngle`bAte`catchHead`MAX_CATCHES_IN_WINDOW`CATCH_MULT`CATCH_WINDOW,
   `watching`neverLearns`bNow`recAction`recVisible`recGoal`recDog`eventLate`eventsLost`jSu`jAction`jVisible`jGoal`jDog,
   `DOG_NEAR`barsSinceProgress`cosReward`totalMoves`movesTowards`movesAway`movesPerp`PROGRESS_INTERVAL`adaptThresh,
-  `THRESH_MAX`THRESH_MIN`lastRewDir`momStreak`numEpochs`HIDDEN_REWARD`pgUpdate`rpe`rBar`PG_ETA`RPE_RATE`PUNISH_CALLS
+  `THRESH_MAX`THRESH_MIN`lastRewDir`momStreak`numEpochs`HIDDEN_REWARD`pgUpdate`rpe`rBar`PG_ETA`RPE_RATE`PUNISH_CALLS`WALL_PUNISH
