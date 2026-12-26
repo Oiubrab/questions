@@ -25,21 +25,21 @@ S: run`settings
 opt:{[k] S`$k}
 F: `int$run`stretch
 
-T: load0["world_ticks.csv";`tick`mouseX`mouseY`catX`catY`vision`visible`sinceSeen`driver`moves`dist`alignment`blocked`caught`bitten`satiety`goal`world!"IFFFFIBISIIFBBBFIS"]
-M: load0["moves.csv";`bar`fromTick`appliedTick`driver`dir`dist`alignment`caught`roundTripUs`brainUs`cosine!"IIISFIFBFFF"]
+T: load0["world_ticks.csv";`tick`mouseX`mouseY`catX`catY`vision`visible`sinceSeen`driver`moves`dist`alignment`blocked`caught`bitten`satiety`goal`world!"IFFFFIBISIFFBBBFIS"]
+M: load0["moves.csv";`bar`fromTick`appliedTick`driver`dir`dist`alignment`caught`roundTripUs`brainUs`cosine!"IIISFFFBFFF"]
 if[0=count T; -2 "no ticks in ",dir; exit 1]
 n: count T
 brained: has "brain_log.csv"
 
 / ---- simulation_log.csv ----
 / the brain's row for the last of its moves made in each tick
-BL: $[brained; load0["brain_log.csv";`bar`tick`vision`satCell`rateCounter`brainEnergy`outEnergy`outAction`moveDist`pressure`overflow!"I    III FI"];
-  ([] bar:`int$(); brainEnergy:`int$(); outEnergy:`int$(); outAction:`int$(); pressure:`float$(); overflow:`int$())]
+BL: $[brained; load0["brain_log.csv";`bar`brainEnergy`outEnergy`outAction`pressure!"IIIIF"];
+  ([] bar:`int$(); brainEnergy:`int$(); outEnergy:`int$(); outAction:`int$(); pressure:`float$())]
 byTick: select last bar by tick:appliedTick from M where not null bar
 J: (T lj byTick) lj `bar xkey BL
 simLog: select bar:tick, mouseX:`int$mouseX, mouseY:`int$mouseY, catX:`int$catX, catY:`int$catY, visionSlice:vision,
   brainEnergy:0i^brainEnergy, outEnergy:0i^outEnergy, outAction:0i^outAction, moveDist:dist, alignment,
-  catches:`int$sums `int$caught, pressure:0f^pressure, overflow:0i^overflow from J
+  catches:`int$sums `int$caught, pressure:0f^pressure, overflow:0i from J
 saveCsv["simulation_log.csv";simLog];
 
 / ---- epoch_summary.csv ----

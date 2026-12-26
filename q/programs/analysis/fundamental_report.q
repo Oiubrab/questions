@@ -26,7 +26,7 @@ base:{first "w" vs x}         / a world's walls, mice and dogs, whichever its la
 
 / ---- one run, a row a bar ----
 TT: `tick`vision`satiety`blocked`caught`bitten`alignment`dogVision`touch!"IIFBBBFI*"
-MT: `appliedTick`dir`dist!"IFI"
+MT: `appliedTick`dir`dist!"IFF"
 cols0:{[tt;f] h: `$"," vs first read0 f; (tt h;enlist ",") 0: f}
 oneRun:{[d]
   t: cols0[TT;hsym `$d,"/world_ticks.csv"];

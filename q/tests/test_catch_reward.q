@@ -4,15 +4,15 @@
 \l q/tests/harness.q
 / the brain's parts read their flags from the command line, so the test runs itself again with some
 if[0=count .z.x;
-  said: system "env q q/tests/test_catch_reward.q --senses-from ",.t.OPEN," --output-dir results/_test_catch/ --depth-scaling off < /dev/null 2>&1; echo $?";
+  said: system "env q q/tests/test_catch_reward.q --senses-from ",.t.OPEN," --output-dir results/_test_catch/ --depth-scaling off --reward-scale 0.25 < /dev/null 2>&1; echo $?";
   -1 (-1_said); exit "I"$last said];
-{system "l q/modules/brain/",x,".q"} each ("trinary";"directions";"synapses";"modular";"scaling";"brain";"brain_engine";"wire";"watch";"trace");
+{system "l q/modules/brain/",x,".q"} each ("trinary";"directions";"synapses";"modular";"scaling";"brain";"brain_engine";"wire";"watch";"trace";"kernel");
 {system "l q/programs/cat_mouse/",x,".q"} each ("config";"params";"state";"brain_side");
 -1 "test_catch_reward";
 
 / a hunt made by hand: bar k used the routes R k; the meal comes at bar b with the reward brain's outputs (reach; strength)
-flat:{raze raze raze x}
-s0: (`int$(count prim`syns;count first prim`syns;8i;8i))#1000i;
+flat:{x}
+s0: (count prim`syns)#1000i;
 gain:{[R;b;reach;strength]
   prim[`syns]: s0; hunt:: `int$R; huntAt:: bNow:: `int$count R; histIdx:: `int$(count R) mod HISTORY_SIZE;
   i: first boostSlots `int$b; recReach[i]: `int$reach; recMag[i]: `int$strength;
@@ -42,7 +42,7 @@ g: gain[R;6;2;1];
 .t.eq["they begin the next hunt";hunt;`int$-3#R];
 
 / the brain as it lives: no catch, no gain, however many there were before
-blank: `t`v`tick`vision`dogVision`visible`whiskers`blocked`satiety`goal`dist!(`senses;1i;1i;2i;-1i;1b;8#0i;-1i;5f;1f;30f);
+blank: .t.blank,`visible`satiety!(1b;5f);
 prim[`syns]: s0; hunt:: (); histIdx:: 0i; catchTs[til 5]: 0i; catchCount:: 5i;
 .watch.on: 1b; .watch.lessons: ();
 brainBar[;blank] each `int$1+til 12;

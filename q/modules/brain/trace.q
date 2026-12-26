@@ -36,6 +36,9 @@ leads:{[g;idx]
   if[count up; goes[up]: (8*(nC*last0)+(g`entry) ./: flip (k up;slot up))+-1+(g`label) k up];
   `long$goes}
 
+/ The routes in idx that are in rows from (first) to to (one past the last)
+within0:{[g;from;to;idx] r: idx div 64*g`nC; idx where (r>=from)&r<to}
+
 / The routes of each pull among those used in a bar: slot -> routes that led there
 pulls:{[g;idx]
   if[0=count idx; :(`long$())!()];

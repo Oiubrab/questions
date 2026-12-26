@@ -12,7 +12,7 @@ const MARKS := [
 	["disc", Hud.MOUSE, "the mouse, and the way it came"],
 	["ghost", Hud.MOUSE, "a mouse the cat can't see: hidden, or behind a wall"],
 	["?", Hud.SIGHT, "where the cat last saw it"],
-	["wedge", Hud.SIGHT, "what the cat sees: the mouse is somewhere in this eighth"],
+	["ring", Hud.SIGHT, "what its eyes see, in colour: left eye outside, right inside"],
 	["disc", Hud.DOG, "the dog, which hunts the cat; ! when it has seen it"],
 	["line", Hud.TOUCH, "a whisker that feels a wall"],
 	["line", Hud.BAD, "the way a wall has just barred"],
@@ -71,8 +71,6 @@ func _mark(kind: String, col: Color, at: Vector2) -> void:
 		"?":
 			draw_arc(at, 10.0, 0, TAU, 24, Color(col, 0.5), 1.5, true)
 			_say("?", at + Vector2(-4, 5), col, 14)
-		"wedge":
-			draw_colored_polygon(PackedVector2Array([at - Vector2(18, 0), at + Vector2(12, 0), at + Vector2(3, 12)]), Color(col, 0.45))
 		"line":
 			draw_line(at - Vector2(14, 0), at + Vector2(10, 0), col, 3.0, true)
 		"arrow":

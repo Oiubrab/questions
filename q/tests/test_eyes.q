@@ -8,7 +8,7 @@
 / a tape of two eyes seeing scattered things: the brain takes its shape from it. Then the test runs itself again, as a brain
 n: 96;
 look: {[k] `int$(n?1f)<0.12}
-senses: {[t] `t`v`tick`vision`dogVision`visible`whiskers`blocked`satiety`goal`dist`left`right!(`senses;1i;t;-1i;-1i;1b;8#0i;-1i;1f;1f;20f;look 0;look 1)}
+senses: {[t] `t`v`tick`visible`whiskers`blocked`satiety`goal`dist`left`right!(`senses;1i;t;1b;8#0i;-1i;1f;1f;20f;look 0;look 1)}
 if[0=count .z.x;
   system "mkdir -p results/_test_eyes"; system "S 3";
   (hsym `$"results/_test_eyes/two.tape") 0: (enlist .j.j `t`v`seed`flags!("tape";1;5;"")),{.wire.encode senses `int$x} each 1+til 3;
@@ -20,29 +20,29 @@ if[0=count .z.x;
 
 .t.eq["the brain takes its eyes from what they send";(EYES;RECEPTORS;SIGHT_LEN);2 16 96i];
 s: senses 1i; brainBar[1i;s];
-.t.ok["every unit is inside, came out, was let go or found no room";(sum raze[s`left],raze s`right)=(sum raze prim`br)+(sum prim`out)+unitsLost+unitsGone];
+.t.ok["every unit, the stomach's one included, is inside, came out, was let go or found no room";(1+sum raze[s`left],raze s`right)=(sum raze prim`br)+(sum speedOut)+unitsLost+unitsGone];
 .t.eq["what was let go is kept for the bar's lesson";recGone first boostSlots 1i;unitsGone];
 b: 1i; do[60; b+:1i; brainBar[b;senses b]];
 
 / bars with energy that pulled two ways, and some that was let go. Weights all alike, so that what a lesson did can be read off
 i: first boostSlots b; jSu:: hist i;
 s0: (count prim`syns)#1000i;
-judge:{[j] prim[`syns]: s0; brainOnJudged (`t`v`bar`cos`dot`dist`dogCos`dogDist`blocked`sin`wall!(`judged;1i;b;0n;0n;20f;0n;0n;0b;0n;0n)),j; prim[`syns]%s0};
+judge:{[j] prim[`syns]: s0; brainOnJudged .t.judged[b;j]; prim[`syns]%s0};
 ps: jPulls[]; gone: jGone;
 .t.ok["there are pulls, and routes that led to letting go";(2<=count ps)&0<count gone];
 .t.ok["letting go is no pull";all (key ps) in `long$til 8];
 / one pull alone, by the routes that only it used
 only:{[k] ps[k] except raze (enlist k)_ps};
-k: first (key ps) where 0<count each only each key ps; recHeading[i]: `float$k; recDist[i]: 2i;
+k: first (key ps) where 0<count each only each key ps; recHeading[i]: `float$k; recForce[i]: 2i;
 .t.ok["a pull straight at the mouse is strengthened";all 1f<judge[`cos`sin!1 0f] only k];
 .t.ok["one at a right angle to it doesn't earn its keep";all 1f>judge[`cos`sin!0 1f] only k];
 w: judge[`cos`sin!0 1f] only k; .t.ok["and one away from it loses more";(avg judge[`cos`sin!-1 0f] only k)<avg w];
 pure: gone except raze value ps;
 .t.ok["a whole move: what was let go was let go rightly";all 1f=judge[`cos`sin!1 0f] pure];
-recDist[i]: 0i; recGone[i]: 2i; a: avg judge[()!()] pure;
+recForce[i]: 0i; recGone[i]: 2i; a: avg judge[()!()] pure;
 .t.ok["nothing came out with the mouse in sight: letting go is weakened";1f>a];
 recGone[i]: 30i; .t.ok["the blame is shared: far less when much was let go";(1f>c)&a<c: avg judge[()!()] pure];
-recVisible[i]: 0b; .t.ok["with the mouse hidden, letting go isn't judged";all 1f=judge[()!()] pure]; recVisible[i]: 1b; recDist[i]: 2i;
+recVisible[i]: 0b; .t.ok["with the mouse hidden, letting go isn't judged";all 1f=judge[()!()] pure]; recVisible[i]: 1b; recForce[i]: 2i;
 / a wall opposite to a pull: it pulled away
 g: judge[`blocked`wall!(1b;`float$(k+4) mod 8)] only k;
 .t.ok["in a move that a wall stopped, what pulled away from it is strengthened";all 1f<g];

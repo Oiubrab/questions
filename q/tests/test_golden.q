@@ -51,6 +51,10 @@
 / dog): the older recordings don't say on which side of the mouse a move went or where a wall is, which --credit own reads.
 / Updated 2026-12-26 (vision plan V.W1, V.B3): the first free move after a hit is rewarded, and only the bite teaches about dogs.
 / Verified first: --relief 0 --dog-lesson near gives every digest of before.
+/ Updated 2026-12-26 (cat-speed plan; the user: "categorization of objects outside of the perception of the brain shouldn't exist
+/ hard-coded into the system"): the cat sees with two eyes and nothing names or picks out a mouse or a dog; a speed brain says how
+/ fast it goes; two units leaving the reward brain by one output in different steps count as two. The named input is gone, so
+/ the recordings were made again with the two-eyed cat, and the digests of older brains went with it (last in commit 2d69ca2).
 / Run from repo root: q q/tests/test_golden.q
 
 \l q/tests/harness.q
@@ -64,22 +68,15 @@ digestOf:{[name;tape;flags]
   raze string md5 "c"$-8! get hsym `$d,f}
 check:{[name;tape;flags;want] .t.eq[name,": ",tape," ",flags;digestOf[name;tape;flags];want]}
 
-GOLDEN: "1d482c359460a1afcceffd8db8c6df25"
-check["the default brain";"golden_seed42";"";GOLDEN];
-check["the default brain, every pull judged by itself";"walls_seed7";"";"31075465b972a8e3da2528a9aa1d0ad5"];
-check["walls, touch, a hidden mouse, a dog, as it is now";"rooms_seed34";"";"135871a8cd7a89852b8de01cc0c17498"];
-/ from here on with the old rule for the move
-LOWEST: "b5be249296ade7fba0d9a892b811f7d0"
-check["before the averaged move";"golden_seed42";"--steer lowest --meta-when always --catch-reward legacy --credit shared --relief 0 --dog-lesson near";LOWEST];
-/ the default before Phase D, and the one before 2026-11-08, restored by flags
-check["before Phase D";"golden_seed42";"--steer lowest --meta-when always --catch-reward legacy --credit shared --relief 0 --dog-lesson near --depth-scaling off";"4ed95ba02839fd756d4c40e2b692d7a3"];
-check["before the catch-rate plan";"golden_seed42";"--steer lowest --meta-when always --catch-reward legacy --credit shared --relief 0 --dog-lesson near --depth-scaling off --punish-calls legacy --floor 25 --decay-mult 1";"664c08ce9b4d585b69965b457975362a"];
-/ what an open field doesn't exercise: touch, a hidden mouse, a dog and its bites; turned eyes and fleeing; other brains
-check["walls, touch, a hidden mouse, a dog";"rooms_seed34";"--steer lowest --meta-when always --catch-reward legacy --credit shared --relief 0 --dog-lesson near";"ff056784e3f9edf7cb4b185cd25af086"];
-check["worlds that switch";"relearn_seed5";"--steer lowest --meta-when always --catch-reward legacy --credit shared --relief 0 --dog-lesson near";"ca18ac8c6e192cb87365fdaad5f040a3"];
-check["one brain";"rooms_seed34";"--steer lowest --meta-when always --catch-reward legacy --credit shared --relief 0 --dog-lesson near --single-brain";"0a29afad61da51e23f52913c77d50963"];
-check["a taller central brain";"rooms_seed34";"--steer lowest --meta-when always --catch-reward legacy --credit shared --relief 0 --dog-lesson near --central-rows 6";"d797329dcbabf23f0e74b88b73837f71"];
-check["rarer options";"rooms_seed34";"--steer random --meta-when always --catch-reward legacy --credit shared --relief 0 --dog-lesson near --efference --hidden-reward cos --meta-entry top";"ee9ffed243c854db48382b60a3eac0ef"];
-check["stretched time";"rooms_seed34";"--steer lowest --meta-when always --catch-reward legacy --credit shared --relief 0 --dog-lesson near --time-stretch 5";"4dda696a5b53acf6c3745d7424dcd2ea"];
+check["the default brain";"golden_seed42";"";"319e68cb7bd630dc71004537d400b0a2"];
+check["walls, three mice, a dog";"walls_seed7";"";"6db58d48d36cacca0fcb365a8b22a8b6"];
+check["rooms, touch, a hidden mouse, a dog";"rooms_seed34";"";"ac5e3301bbdd41a4b9fe740c5873ecde"];
+check["worlds that switch, two mice that flee";"relearn_seed5";"";"da041e401a4c4465460859a527017c0b"];
+check["a speed brain that is never taught";"rooms_seed34";"--speed-gain 0";"a9feaa3c5508195ec0788a4c3c6318d6"];
+check["a taller central brain";"rooms_seed34";"--central-rows 6";"ec2be7dda4e6bc9f8ae1936965009754"];
+check["stretched time";"rooms_seed34";"--time-stretch 5";"78ca18a5ae4c7e533844e785e7021332"];
+/ the rules of before the credit-trace and vision plans, as far as flags still give them
+check["older rules of learning";"rooms_seed34";"--meta-when always --catch-reward legacy --credit shared --relief 0";"4675a994c6b2d430ec71c1868a308c3a"];
+check["older rules, without Phase D";"golden_seed42";"--depth-scaling off --punish-calls legacy --floor 25 --decay-mult 1 --catch-reward legacy";"a5ae80542b47dd920492d7550fe36333"];
 system "rm -rf ",dir;
 .t.done[];

@@ -22,7 +22,7 @@ const SPARK_S := 0.12          # how fast a spark fades, in real seconds
 const SLOW_STEP_S := 0.22      # one step in slow motion
 const LESSON_S := 0.6          # how long a lesson stays lit
 const HISTORY_S := 120.0       # world seconds in the charts
-const SHOW: Array[String] = ["all", "sight", "touch", "central", "reward"]
+const SHOW: Array[String] = ["all", "sight", "touch", "central", "speed", "reward"]
 const MAPS := {"activity": "what it does now", "learned": "what it has learned", "changed": "what learning changed"}
 const UP := Hud.CAT               # a weight that rose, and one that fell
 const DOWN := Hud.SIGHT
@@ -204,6 +204,7 @@ func _build_eyes(g: Dictionary, central_rows: int, central_cols: int) -> void:
 	c["in_at"] = PackedInt32Array(entries)
 	c["in_len"] = entries.size()
 	c["whose"] = whose
+	c["touch_len"] = senses[eyes]["entry"].size()
 	c["per"] = int(g["moveLen"]) / int(g["outLen"])
 	for k in ["in", "in_now"]:
 		c[k] = PackedFloat32Array()
@@ -212,6 +213,18 @@ func _build_eyes(g: Dictionary, central_rows: int, central_cols: int) -> void:
 		c["slot"][c["out_off"] + i] = i / c["per"]
 	for i in c["out_len"]:
 		c["out_at"][i] = c["out_off"] + (i + 0.5) * c["per"] - 0.5
+	if not g.has("speedRows"):
+		return
+	# the speed brain: everything that leaves the central brain, then the whiskers and the stomach. Every column is an output, and
+	# going along them the paces run from slow to fast over and over
+	var into := int(g["moveLen"]) + int(g["inLen"]) + int(g["rewardCols"])
+	_add("speed", "SPEED BRAIN", Hud.CAT, int(g["speedRows"]), int(g["speedCols"]), int(g["speedTop"]), "energy", "speedLeft",
+		{"inLen": into, "outLen": int(g["speedCols"]), "inOff": int(g["speedEntry"][0]), "outOff": 0})
+	var s: Dictionary = mods.back()
+	s["paces"] = g["paces"]
+	s["whose"] = []
+	for i in into:
+		s["whose"].append(Hud.CENTRAL if i < int(g["moveLen"]) else Hud.TOUCH if i < int(g["moveLen"]) + int(g["inLen"]) else Hud.REWARD)
 
 
 ## The brain added last, ready to be told which of its columns have an output below them.
@@ -362,8 +375,11 @@ func _absorb(s: Dictionary) -> void:
 func _entered(m: Dictionary, s: Dictionary) -> PackedFloat32Array:
 	if m["eye"]:
 		return PackedFloat32Array(s["sight"].slice(m["in_from"], m["in_from"] + m["in_len"]))
+	if m["key"] == "speed":
+		var left := _sum(s["speedInto"], m["in_len"] - s["touch"].size() - s["satiety"].size())
+		return left + PackedFloat32Array(s["touch"]) + PackedFloat32Array(s["satiety"])
 	if m.has("whose"):
-		return _sum(s["sightLeft"], m["in_len"] - mods[-3]["out_len"]) + _sum(s["touchLeft"], mods[-3]["out_len"])      # the eyes' entry cells, then touch's
+		return _sum(s["sightLeft"], m["in_len"] - m["touch_len"]) + _sum(s["touchLeft"], m["touch_len"])      # the eyes' entry cells, then touch's
 	match m["key"]:
 		"sight", "touch":
 			return PackedFloat32Array(s[m["key"]])
@@ -446,7 +462,7 @@ func _draw_all() -> void:
 	var senses := mods.size() > 2
 	var cols := 0
 	for m in mods:
-		if m["key"] != "central":
+		if not m["key"] in ["central", "speed"]:
 			cols += m["cols"]
 	var p := minf((size.x - 48 - gap * 2) / maxi(cols, 24), 40.0)
 	var widths := {}
@@ -455,14 +471,18 @@ func _draw_all() -> void:
 		var eyes := mods.filter(func(m: Dictionary) -> bool: return m["eye"])
 		var small := 0.0
 		for m in mods:
-			if m["key"] != "central" and not m["eye"]:
+			if not m["key"] in ["central", "speed"] and not m["eye"]:
 				widths[m["key"]] = 9.0 if m["key"] == "touch" else 13.0
 				small += widths[m["key"]] * m["cols"]
 		for m: Dictionary in eyes:
 			widths[m["key"]] = (size.x - 32 - gap * (eyes.size() + 1) - small) / (eyes.size() * m["cols"])
 	var x := 16.0 if not widths.is_empty() else (size.x - cols * p - gap * 2) / 2 if senses else size.x - cols * p - 24
 	var central: Dictionary
+	var speed := {}
 	for m in mods:
+		if m["key"] == "speed":
+			speed = m
+			continue
 		if m["key"] == "central":
 			central = m
 			continue
@@ -472,11 +492,21 @@ func _draw_all() -> void:
 	var top: float = mods[0]["out_y"] + 24 + 74 if senses else mods[1]["out_y"] + 24 + 74
 	var room := size.y - 244 - top - 148
 	var q := Vector2(minf(52.0, (size.x - 48) / central["cols"]), minf(52.0, room / central["rows"]))
+	if not speed.is_empty():
+		# side by side: the speed brain is as wide as the central one, and below it there is no room
+		var pitch := (size.x - 32 - gap * 2) / (central["cols"] + speed["cols"])
+		q.x = pitch
+		_place(central, Vector2(16, top), q, true)
+		_place(speed, Vector2(16 + gap * 2 + pitch * central["cols"], top + 6), Vector2(pitch, q.y), false)
+		for i in central["out_len"]:
+			var each: int = central["per"]
+			_wire(_out_at(central, i) + Vector2(0, 12), _in_at(speed, i * each + each / 2) - Vector2(0, 12), central, i)
 	# the single brain stands to the left, so the reward brain's wires reach its right side
-	_place(central, Vector2((size.x - q.x * central["cols"]) / (2.0 if senses else 6.0), top), q, true)
+	else:
+		_place(central, Vector2((size.x - q.x * central["cols"]) / (2.0 if senses else 6.0), top), q, true)
 	var entry := 0
 	for m in mods:
-		if central.has("whose") and m["src"] == "energy" and m["key"] != "central":
+		if central.has("whose") and m["src"] == "energy" and not m["key"] in ["central", "speed"]:
 			for i in m["out_len"]:
 				_wire(_out_at(m, i) + Vector2(0, 12), _in_at(central, entry) - Vector2(0, 28), m, i)
 				entry += 1
@@ -637,6 +667,13 @@ func _vector_names(m: Dictionary, big: bool) -> void:
 			_text("All five also feed the central brain's right column. A meal now would strengthen the last %d moves, strength %d." % [int(_bar()["scope"]) * int(v["stretch"]), int(_bar()["magnitude"])],
 				Vector2(0, m["out_y"] + 56), 13, Hud.MUTED, HORIZONTAL_ALIGNMENT_CENTER, size.x)
 		return
+	if m["key"] == "speed":
+		_text(_pace(), Vector2(m["grid_at"].x, m["out_y"] + 30), 14, Hud.TEXT, HORIZONTAL_ALIGNMENT_LEFT, p.x * m["cols"])
+		if big:
+			_text("from the central brain, then whiskers and stomach", Vector2(m["grid_at"].x, m["in_y"] - 15), 12, Hud.MUTED)
+			for i in m["out_len"]:
+				_text("%.1f" % m["paces"][i % m["paces"].size()], Vector2(_out_at(m, i).x - p.x / 2, m["out_y"] + 54), 9, Hud.MUTED, HORIZONTAL_ALIGNMENT_CENTER, p.x)
+		return
 	if not big and m["eye"]:
 		return                    # its cells begin at the edge: no room, and the title says it
 	if not big:
@@ -658,6 +695,12 @@ func _vector_names(m: Dictionary, big: bool) -> void:
 		_text("senses" if mods.size() > 2 else "sees", Vector2(m["grid_at"].x, m["in_y"] + 4), 12, Hud.MUTED)
 	else:
 		_text("to the central brain", Vector2(0, m["out_y"] + 30), 12, Hud.MUTED, HORIZONTAL_ALIGNMENT_CENTER, size.x)
+
+
+## How fast the cat goes, in words: the pace of the bar on screen.
+func _pace() -> String:
+	var pace := float(_bar().get("dist", 0.0))
+	return "stands still" if pace == 0.0 else "goes at %.2f of its usual speed" % pace
 
 
 func _wire(a: Vector2, b: Vector2, m: Dictionary, slot: int) -> void:
@@ -756,6 +799,7 @@ func _draw_legend(y: float) -> void:
 func _draw_lessons(y: float) -> void:
 	var kinds := [["reinforce", "good move: reinforced", Hud.GOOD, "× %d"], ["punish", "poor move: punished", Hud.BAD, "× %d"], ["wall", "pushed a wall: it hurts", Hud.BAD, "× %d"],
 		["strategic", "eating well: routes boosted", Hud.REWARD, "last %d moves"], ["catch", "caught it: the hunt rewarded", Hud.CAT, "last %d moves"]]
+	kinds.append(["faster", "right way: be faster", Hud.CAT, "× %d"] if _lessons.get("faster", [0, INF])[1] <= _lessons.get("slower", [0, INF])[1] else ["slower", "wrong way, a wall: slower", Hud.CAT, "× %d"])
 	kinds = kinds.filter(func(k: Array) -> bool: return k[0] != "strategic" or _lessons.has("strategic"))     # only the old rewards have it
 	var w := (size.x - 32 - (kinds.size() - 1) * 8) / kinds.size()
 	for i in kinds.size():

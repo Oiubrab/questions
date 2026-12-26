@@ -25,6 +25,7 @@ func _init() -> void:
 	pack()
 	changing()
 	any_way()
+	any_pace()
 	relearning()
 	cats()
 	settings()
@@ -52,7 +53,7 @@ func make(overrides: Dictionary = {}) -> World:
 func config(overrides: Dictionary) -> Dictionary:
 	var c := Settings.DEFAULTS.duplicate()
 	c["seed"] = 1
-	c.merge({"mouse-moves": "jumps", "tick-rate": 10.0, "even-steps": false, "cat-size": 0.0, "mouse-size": 0.0, "dog-size": 0.0, "catch-radius": 2.0, "eyes": 0}, true)
+	c.merge({"mouse-moves": "jumps", "tick-rate": 10.0, "even-steps": false, "cat-size": 0.0, "mouse-size": 0.0, "dog-size": 0.0, "catch-radius": 2.0}, true)
 	c.merge(overrides, true)
 	return c
 
@@ -202,10 +203,22 @@ func sight() -> void:
 	w.advance()
 	ok("after a move south the eyes are east and west of it", w.eyes_at[0].is_equal_approx(Vector2(4, 0)) and w.eyes_at[1].is_equal_approx(Vector2(-4, 0)))
 	var m := w.senses()
-	ok("the message says what the eyes see, and not what or where anything is", m["left"].size() == 192 and m["right"].size() == 192 and m["vision"] == -1 and m["dogVision"] == -1)
+	ok("the message says what the eyes see, and not what or where anything is", m["left"].size() == 192 and m["right"].size() == 192 and not m.has("vision") and not m.has("dogVision"))
 	w = make(plain.merged({"eyes": 1}, true))
 	w.advance()
 	ok("one eye: nothing from the other", w.senses()["left"].size() == 192 and w.senses()["right"].is_empty() and w.eyes_at.size() == 1 and w.eyes_at[0] == Vector2.ZERO)
+	# one limit on how far it sees, for everything alike (the user, 2026-12-26: "that would have to be for everything")
+	for far: float in [0.0, 20.0]:
+		w = make(plain.merged({"sight": far, "dogs": 1, "eye-receptors": 16}, true))
+		w.walls = Walls.new(100, [[20.0, 80.0, 30.0, 90.0]])
+		w.cat_x = 50.0; w.cat_y = 50.0
+		w.mouse_x = 75.0; w.mouse_y = 50.0; w.dog.x = 50.0; w.dog.y = 21.0
+		w._look()
+		ok("sight %s: mouse, dog and wall further away than that are %s" % [far, "unseen" if far > 0.0 else "seen"], lit(w.seen[0]).is_empty() == (far > 0.0) and (lit(w.seen[0]).size() >= 3 or far > 0.0))
+		w.mouse_x = 65.0; w.dog.y = 35.0
+		w.walls = Walls.new(100, [[40.0, 62.0, 60.0, 72.0]])
+		w._look()
+		ok("sight %s: nearer, each is seen" % far, lit(w.seen[0]).size() >= 5)
 	# the whole of a walled world: eyes stay out of walls, everybody in clear sight is seen, and it is quick
 	w = make(plain.merged({"world": "random", "blocks": 10, "mice": 3, "dogs": 2, "eye-receptors": 16, "mouse-moves": "organic"}, true))
 	var blind := make({"world": "random", "blocks": 10, "mice": 3, "dogs": 2, "mouse-moves": "organic", "cat-size": 1.0, "mouse-size": 1.0, "dog-size": 3.0, "catch-radius": 0.0, "mouse-step": 0.0})
@@ -308,8 +321,9 @@ func animals() -> void:
 		w.mice[i].x = [80.0, 60.0, 10.0][i]
 		w.mice[i].y = 50.0
 	w.advance()
-	ok("of several mice it attends to the nearest", w.target == 1 and w.vision == 0)
-	w.apply(0, 2)
+	ok("of several mice a scripted cat attends to the nearest", w.target == 1 and w.vision == 0)
+	var told: Array = w.apply(0, 2)["judged"]["mice"]
+	ok("the brain is told the way to every mouse in sight, and picks for itself %s" % [told], told.size() == 3 and told.count(0.0) == 2 and told.count(4.0) == 1)
 	ok("which it catches, and only that one", w.catches == 1 and w.mice[0].x == 80.0 and w.mice[2].x == 10.0 and w.mice[1].x != 60.0)
 	w = make({"mice": 2, "world": "pillars"})
 	w.cat_x = 18.0; w.cat_y = 26.0
@@ -317,6 +331,14 @@ func animals() -> void:
 	w.mice[1].x = 18.0; w.mice[1].y = 60.0
 	w.advance()
 	ok("one in sight comes before a nearer one behind a wall", w.target == 1)
+	ok("and only that one is told of", w.apply(2, 1)["judged"]["mice"] == ([2.0] as Array[float]))
+	# two mice in one path, or both on the cat: each is a catch
+	w = make({"mice": 2})
+	w.cat_x = 50.0; w.cat_y = 50.0
+	w.mice[0].x = 54.0; w.mice[0].y = 50.0
+	w.mice[1].x = 58.0; w.mice[1].y = 50.0
+	w.apply(0, 2)
+	ok("whichever mouse it runs into is caught, both if it is both", w.catches == 2)
 	# the evasive mouse
 	w = make({"evasive": true})
 	w.cat_x = 50.0; w.cat_y = 50.0; w.mouse_x = 60.0; w.mouse_y = 50.0
@@ -334,10 +356,9 @@ func animals() -> void:
 	w = make({"distractor": true})
 	w.cat_x = 50.0; w.cat_y = 50.0; w.mouse_x = 50.0; w.mouse_y = 80.0; w.dog.x = 57.0; w.dog.y = 50.0
 	w.advance()
-	ok("the dog is seen in a slice of its own", w.senses()["dogVision"] == 0 and w.senses()["vision"] == 2)
+	ok("the dog is seen in a slice of its own", w.dog_vision == 0 and w.vision == 2)
 	var r := w.apply(0, 1)
-	near("the move is judged against the dog too: straight at it", r["judged"]["dogCos"], 1)
-	near("from 7 units away", r["judged"]["dogDist"], 7)
+	ok("nothing names it to the brain", not r["judged"].keys().any(func(k: String) -> bool: return k.contains("dog")) and not w.senses().keys().any(func(k: String) -> bool: return k.contains("dog")))
 	ok("and passes close enough to be bitten", not r["bitten"] and not w.apply(4, 1)["bitten"] and w.apply(0, 2)["bitten"] and w.bites == 1)
 	var d := sqrt(pow(Geo.delta(w.cat_x, w.dog.x, 100), 2) + pow(Geo.delta(w.cat_y, w.dog.y, 100), 2))
 	ok("then the dog is elsewhere", d >= 30.0 - 1e-9)
@@ -376,7 +397,6 @@ func animals() -> void:
 	w.advance()
 	ok("--dog-sees 0: it never hunts or bites a cat that stands still, and is elsewhere after a bite", w.dog_mood == "wanders" and not w.rest()
 		and w.apply(0, 1)["bitten"] and Vector2(Geo.delta(w.cat_x, w.dog.x, 100), Geo.delta(w.cat_y, w.dog.y, 100)).length() > 29.0)
-	ok("no dog: nothing is said of one", make().senses()["dogVision"] == -1 and make().apply(0, 1)["judged"]["dogCos"] == null)
 
 
 ## Several dogs (researchNotes/FUNDAMENTAL_EXPERIMENTS.md).
@@ -388,8 +408,7 @@ func pack() -> void:
 	w.dogs[0].x = 70.0; w.dogs[0].y = 50.0
 	w.dogs[1].x = 50.0; w.dogs[1].y = 65.0
 	w.advance()
-	ok("the cat attends to the nearer one", w.dog_target == 1 and w.senses()["dogVision"] == 2)
-	near("and its moves are judged against that one", w.apply(2, 1)["judged"]["dogCos"], 1, 1e-6)
+	ok("the log speaks of the nearer one", w.dog_target == 1 and w.dog_vision == 2)
 	ok("both hunt it", w.dogs.all(func(d: World.Animal) -> bool: return d.mood == "chases"))
 	w.cat_x = 50.0; w.cat_y = 50.0
 	w.dogs[0].x = 50.5; w.dogs[0].y = 50.0
@@ -469,17 +488,58 @@ func any_way() -> void:
 	near("turned legs turn any heading", turned.apply(0.5, 1)["dx"], -5.0, 1e-9)
 
 
+## A pace needn't be a whole number (cat-speed plan S.1): the body goes that much further, catches on the way, and walls stop it.
+func any_pace() -> void:
+	for p: float in [0.25, 0.8, 1.0, 1.37, 2.0]:
+		near("pace %s straight" % p, make({"cat-speed": 50.0}).apply(0, p)["dx"], 5.0 * p)
+		var slant := make({"even-steps": true}).apply(0.5, p)
+		near("pace %s in between two directions" % p, sqrt(slant["dx"] * slant["dx"] + slant["dy"] * slant["dy"]), 5.0 * p)
+	var w := make()
+	w.mouse_x = Geo.wrap(w.cat_x + 9.0, 100)
+	w.mouse_y = w.cat_y
+	ok("a mouse out of reach at pace 1.3", not w.apply(0, 1.3)["caught"])
+	w = make()
+	w.mouse_x = Geo.wrap(w.cat_x + 9.0, 100)
+	w.mouse_y = w.cat_y
+	ok("is caught on the way at pace 1.5", w.apply(0, 1.5)["caught"])
+	var set_ := {"controller": "reactive", "policy-paces": "2:1.5:0.5:0.25", "policy-near": 15.0}
+	w = make(set_)
+	var cat := Policies.new(config(set_))
+	w.touch = [0, 0, 0, 0, 0, 0, 0, 0]
+	w.vision = 0
+	w.mouse_y = w.cat_y
+	w.mouse_x = Geo.wrap(w.cat_x + 30, 100)
+	near("a scripted cat's pace: the mouse far away", cat.pace(w), 2.0)
+	w.mouse_x = Geo.wrap(w.cat_x + 10, 100)
+	near("near", cat.pace(w), 1.5)
+	w.vision = -1
+	near("not in sight", cat.pace(w), 0.5)
+	w.touch = [0, 0, 1, 0, 0, 0, 0, 0]
+	near("and a wall at its whiskers, whatever it sees", cat.pace(w), 0.25)
+	near("one pace for everything", Policies.new(config({"policy-pace": 1.25})).pace(w), 1.25)
+	ok("paces that can't be read are refused", Settings.check(config({"policy-paces": "1:2:3"})) != "" and Settings.check(config({"policy-paces": "1:2:3:0"})) != "" and Settings.check(config({"policy-paces": "1:2:3:0.5"})) == "")
+
+
+## The slice (0 E .. 7 NE) in which an eye's cells for red, the mouse's colour, report the most.
+func _mostly(cells: Array) -> int:
+	var by := [0, 0, 0, 0, 0, 0, 0, 0]
+	var n := cells.size() / Eyes.CELLS
+	for i in n:
+		by[int((i + 0.5) * 8 / n + 0.5) % 8] += cells[i * Eyes.CELLS] + cells[i * Eyes.CELLS + 3]
+	return by.find(by.max())
+
+
 func relearning() -> void:
-	var w := make({"relearn": "A:1,L180:1,L90:1,E180:1,FLEE:1,A:1"})
+	var w := make({"relearn": "A:1,L180:1,L90:1,E180:1,FLEE:1,A:1", "mouse-size": 1.0})
 	var got := {}
 	for i in 65:
 		w.advance()
 		w.cat_x = 50.0; w.cat_y = 50.0; w.mouse_x = 80.0; w.mouse_y = 51.0
-		w.vision = Geo.slice(30, 1, 8)
+		w._look()
 		var s := w.senses()
 		w.apply(0, 1)
 		var moved := Vector2(w.cat_x - 50.0, w.cat_y - 50.0)
-		got[[i / 10, w.relearn]] = [s["vision"], moved, s["goal"]]
+		got[[i / 10, w.relearn]] = [_mostly(s["left"]), moved, s["goal"]]
 	ok("the schedule: %s" % [got.keys()], got.keys() == [[0, "A"], [1, "L180"], [2, "L90"], [3, "E180"], [4, "FLEE"], [5, "A"], [6, "A"]])
 	ok("A: as it is", got[[0, "A"]] == [0, Vector2(5, 0), 1])
 	ok("L180: ordered east, the legs go west", got[[1, "L180"]] == [0, Vector2(-5, 0), 1])

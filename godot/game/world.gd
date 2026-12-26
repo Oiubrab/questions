@@ -75,7 +75,7 @@ var condition := {}       # the conditions it is under now (parse_conditions); e
 var cat_x: float
 var cat_y: float
 var mice: Array[Animal] = []
-var target := 0           # the mouse the cat sees, and its moves are judged against
+var target := 0           # the nearest mouse in sight: what the scripted cats go for and the logs measure against. The brain is never told which it is
 var mouse_x: float:
 	get: return mice[target].x
 	set(v): mice[target].x = v
@@ -85,7 +85,7 @@ var mouse_y: float:
 var gait: MouseGait:
 	get: return mice[target].gait
 var dogs: Array[Animal] = []
-var dog_target := 0       # the dog the cat sees, and its moves are judged against: chosen like the mouse
+var dog_target := 0       # the nearest dog in sight: for the logs and the screen, like target
 var dog: Animal:
 	get: return null if dogs.is_empty() else dogs[dog_target]
 var dog_mood: String:
@@ -96,7 +96,8 @@ var catches := 0
 var bites := 0
 var dist_before: float    # the distance to the mouse before anything moved this tick
 var visible := true       # the mouse can be seen
-var eye: Eyes = null      # the eyes' receptors; null when the world names what is seen instead (--eyes 0)
+var eye: Eyes             # the eyes' receptors
+var sight: float          # how far they see, everything alike; 0: as far as the field goes
 var n_eyes := 0
 var eye_apart: float
 var seen: Array = [[], []]     # what the left and the right eye report (one eye: the left)
@@ -151,8 +152,8 @@ func _init(cfg: Dictionary) -> void:
 	satiety_decay = exp(-1.0 / (cfg["satiety-tau-s"] * tick_rate))
 	slices = cfg["vision-slices"]
 	n_eyes = cfg["eyes"]
-	if n_eyes > 0:
-		eye = Eyes.new(cfg["eye-receptors"], cfg["eye-narrow-deg"], field)
+	sight = cfg["sight"]
+	eye = Eyes.new(cfg["eye-receptors"], cfg["eye-narrow-deg"], field, sight)
 	eye_apart = cfg["eye-apart"]
 	for kind: String in ["mouse", "dog", "wall"]:
 		var usual: Array[float] = []
@@ -281,7 +282,7 @@ func advance() -> void:
 	# sight: the nearest copy of the mouse, unless it is in the hidden part of its cycle or behind a wall
 	var dx := Geo.delta(cat_x, mouse_x, field)
 	var dy := Geo.delta(cat_y, mouse_y, field)
-	visible = (blink_off == 0 or (tick - 1) % (blink_on + blink_off) < blink_on) and (see_through or walls.sees(cat_x, cat_y, dx, dy))
+	visible = (blink_off == 0 or (tick - 1) % (blink_on + blink_off) < blink_on) and in_view(dx, dy, mice[target].size)
 	vision = Geo.slice(dx, dy, slices) if visible else -1
 	since_seen = 0 if visible else since_seen + 1
 	if visible:
@@ -289,13 +290,12 @@ func advance() -> void:
 	if dog != null:
 		dx = Geo.delta(cat_x, dog.x, field)
 		dy = Geo.delta(cat_y, dog.y, field)
-		dog_vision = Geo.slice(dx, dy, slices) if see_through or walls.sees(cat_x, cat_y, dx, dy) else -1
+		dog_vision = Geo.slice(dx, dy, slices) if in_view(dx, dy, dog.size) else -1
 	else:
 		dog_vision = -1
 	if not walls.rects.is_empty():
 		touch = walls.whiskers(cat_x, cat_y, whisker)
-	if eye != null:
-		_look()
+	_look()
 
 
 ## What both eyes see: every mouse, every dog and every wall, as far as half the field each way. A mouse in the hidden part of
@@ -482,7 +482,7 @@ func _nearest(animals: Array[Animal]) -> int:
 		var dx := Geo.delta(cat_x, animals[i].x, field)
 		var dy := Geo.delta(cat_y, animals[i].y, field)
 		var d := sqrt(dx * dx + dy * dy)
-		var seen := see_through or walls.sees(cat_x, cat_y, dx, dy)
+		var seen := in_view(dx, dy, animals[i].size)
 		if (seen and not best_seen) or (seen == best_seen and d < nearest):
 			best = i
 			nearest = d
@@ -490,37 +490,36 @@ func _nearest(animals: Array[Animal]) -> int:
 	return best
 
 
-## The senses message (BRAIN_WORLD_INTERFACE.md §2). It never holds a position.
+## The senses message (BRAIN_WORLD_INTERFACE.md §2). It never says what a thing is or where: left and right are what each eye's
+## cones report of everything in view, whiskers what they touch. visible, goal and dist are for the lessons, not for the brain's inputs.
 func senses() -> Dictionary:
-	# with eyes of its own the cat isn't told what is where
-	return {"t": "senses", "v": 1, "tick": tick, "vision": -1 if vision < 0 or eye != null else (vision + eyes * slices / 8) % slices,
-		"dogVision": dog_vision if eye == null else -1, "left": seen[0], "right": seen[1], "visible": visible, "whiskers": touch, "blocked": blocked_dir,
+	return {"t": "senses", "v": 1, "tick": tick, "left": seen[0], "right": seen[1], "visible": visible, "whiskers": touch, "blocked": blocked_dir,
 		"satiety": satiety, "goal": goal, "dist": dist_before}
 
 
-## Move the body: `count` units of move_scale along direction `dir`, through its legs (which a re-learning world may
+## Move the body: `pace` times move_scale (1: the usual speed; any number above 0) along direction `dir`, through its legs (which a re-learning world may
 ## have turned; a scripted cat's directions are the true ones: own_legs false). Returns what happened:
 ##   caught, bitten, blocked, dx, dy (the move made, unwrapped), alignment (of it, to the mouse; NAN if undefined), and
-##   judged: the values the brain's reward rules read, measured against the mouse the move was aimed at, before any
-##   respawn: cos and dot of the move as ordered, dist after it, whether a wall stopped it, and the
-##   direction and distance of the dog.
-func apply(dir: float, count: int, own_legs := true) -> Dictionary:
+##   judged: the values the brain's reward rules read, measured before any respawn: mice, the way to every mouse in sight, as
+##   directions of the cat's own legs, none before another; whether a wall stopped the move, and which way it lay; and for the logs
+##   cos, sin and dot of the move as ordered to the nearest mouse, and dist to it afterwards.
+func apply(dir: float, pace: float, own_legs := true) -> Dictionary:
 	if own_legs:
 		dir = fposmod(dir + legs, 8.0)
-	if count > 0:
+	if pace > 0.0:
 		facing = dir * TAU / 8
 	var near_dir := posmod(roundi(dir), 8)     # the whisker that feels a wall this way
 	var dx: float
 	var dy: float
 	if dir == near_dir:
-		var length := count * move_scale * (diagonal if near_dir % 2 == 1 else 1.0)   # odd directions are the diagonals
+		var length := pace * move_scale * (diagonal if near_dir % 2 == 1 else 1.0)   # odd directions are the diagonals
 		dx = Geo.DIR_X[near_dir] * length
 		dy = Geo.DIR_Y[near_dir] * length
 	else:
 		# in between: as long as any other step (or, with uneven steps, on the same square as the diagonals)
 		dx = cos(dir * TAU / 8)
 		dy = sin(dir * TAU / 8)
-		var length := count * move_scale / (1.0 if diagonal < 1.0 else maxf(absf(dx), absf(dy)))
+		var length := pace * move_scale / (1.0 if diagonal < 1.0 else maxf(absf(dx), absf(dy)))
 		dx *= length
 		dy *= length
 	var to_x := Geo.delta(cat_x, mouse_x, field)
@@ -528,7 +527,7 @@ func apply(dir: float, count: int, own_legs := true) -> Dictionary:
 	var to_len := sqrt(to_x * to_x + to_y * to_y)
 	var free := walls.reach(cat_x, cat_y, dx, dy, cat_size)
 	var blocked := free < 1.0
-	var judged := {"cos": null, "sin": null, "dot": null, "dist": 0.0, "dogCos": null, "dogDist": null, "blocked": blocked, "wall": null}
+	var judged := {"cos": null, "sin": null, "dot": null, "dist": 0.0, "blocked": blocked, "wall": null, "mice": _ways_to_mice(legs if own_legs else 0)}
 	if blocked:
 		# straight into the wall that stopped it, as a direction of the cat's own legs: 0 east, 2 south, 4 west, 6 north
 		var into := (0.0 if dx > 0.0 else 4.0) if walls.hit_axis == 0 else (2.0 if dy > 0.0 else 6.0)
@@ -543,28 +542,41 @@ func apply(dir: float, count: int, own_legs := true) -> Dictionary:
 	dy *= free
 	var made := sqrt(dx * dx + dy * dy)
 	var alignment := Geo.cosine(dx, dy, to_x, to_y) if made > TOO_SHORT and to_len > TOO_SHORT else NAN
-	var caught := Geo.path_distance(dx, dy, to_x, to_y) < catch_radius
+	var met: Array[Animal] = mice.filter(func(m: Animal) -> bool: return Geo.path_distance(dx, dy, Geo.delta(cat_x, m.x, field), Geo.delta(cat_y, m.y, field)) < catch_radius)
+	var caught := not met.is_empty()
 	var near: Array[Animal] = dogs.filter(func(d: Animal) -> bool: return d.rest == 0 and Geo.path_distance(dx, dy, Geo.delta(cat_x, d.x, field), Geo.delta(cat_y, d.y, field)) < bite_radius)
-	if dog != null:
-		var dog_x := Geo.delta(cat_x, dog.x, field)
-		var dog_y := Geo.delta(cat_y, dog.y, field)
-		judged["dogDist"] = sqrt(dog_x * dog_x + dog_y * dog_y)
-		var c := Geo.cosine(dx, dy, dog_x, dog_y)
-		judged["dogCos"] = null if is_nan(c) else c
 	cat_x = Geo.wrap(cat_x + dx, field)
 	cat_y = Geo.wrap(cat_y + dy, field)
-	if caught:
+	for m in met:                 # every mouse it ran into, whichever was nearest
 		catches += 1
 		satiety += 1.0
-		_put(mice[target], _ring(cat_x, cat_y, mouse_size))
-		mice[target].colour = _coloured("mouse", _paint)
-		if gait != null:
-			gait.born(rng)
+		_put(m, _ring(cat_x, cat_y, mouse_size))
+		m.colour = _coloured("mouse", _paint)
+		if m.gait != null:
+			m.gait.born(rng)
 	for d in near:
 		_bite(d)
 	var bitten := not near.is_empty()
 	judged["dist"] = distance()
 	return {"caught": caught, "bitten": bitten, "blocked": blocked, "dx": dx, "dy": dy, "alignment": alignment, "judged": judged}
+
+
+## The way to every mouse the cat can see now, in the order they were born: 0 east, 2 south ... of its own legs, turned by `turn`.
+func _ways_to_mice(turn: int) -> Array[float]:
+	var ways: Array[float] = []
+	if blink_off > 0 and (tick - 1) % (blink_on + blink_off) >= blink_on:
+		return ways
+	for m in mice:
+		var x := Geo.delta(cat_x, m.x, field)
+		var y := Geo.delta(cat_y, m.y, field)
+		if sqrt(x * x + y * y) > TOO_SHORT and in_view(x, y, m.size):
+			ways.append(fposmod(atan2(y, x) / (TAU / 8) - turn, 8.0))
+	return ways
+
+
+## Is a body of this size, (dx, dy) from the cat, near enough to see and not behind a wall?
+func in_view(dx: float, dy: float, size: float) -> bool:
+	return (sight == 0.0 or sqrt(dx * dx + dy * dy) - size <= sight) and (see_through or walls.sees(cat_x, cat_y, dx, dy))
 
 
 ## The cat didn't move, so nothing stopped it. A dog that hunts can still have reached it: returns whether it bit.

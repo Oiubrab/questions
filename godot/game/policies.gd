@@ -6,6 +6,8 @@ extends RefCounted
 ##             doesn't see the mouse
 ##   persist   like reactive, but keeps its last heading while the mouse is hidden
 ##   planner   the shortest way around the walls: the ceiling in a world with walls
+## How fast they go (cat-speed plan S.1): at policy-pace, or by the situation with --policy-paces "far:near:blind:wall": the paces when it
+## sees the mouse further than policy-near away, when it sees it nearer, when it sees none, and when a whisker feels a wall (which goes first).
 ## Their coin tosses last policy-hold-s seconds, so a finer tick rate doesn't make them wander less.
 
 const World := preload("res://game/world.gd")
@@ -19,6 +21,8 @@ var hold: int                 # ticks a toss lasts
 var look: float               # how far ahead the planner tries each direction
 var plan_cell: float
 var plan_clear: float
+var paces: Array[float] = []      # far, near, blind, wall
+var near: float
 var _left := 0                # ticks before the next toss
 var _coin := 0
 var _any := 0
@@ -33,6 +37,32 @@ func _init(cfg: Dictionary) -> void:
 	look = cfg["plan-look"]
 	plan_cell = cfg["plan-cell"]
 	plan_clear = cfg["plan-clear"]
+	paces = parse_paces(cfg["policy-paces"])
+	if paces.is_empty():
+		var p: float = cfg["policy-pace"]
+		paces.assign([p, p, p, p])
+	near = cfg["policy-near"]
+
+
+## "far:near:blind:wall" -> four paces; empty if it can't be read.
+static func parse_paces(text: String) -> Array[float]:
+	var out: Array[float] = []
+	for x in text.split(":"):
+		if not x.is_valid_float() or x.to_float() <= 0.0:
+			return []
+		out.append(x.to_float())
+	if out.size() != 4:
+		out.clear()
+	return out
+
+
+## How fast it goes this tick.
+func pace(w: World) -> float:
+	if w.touch.max() > 0:
+		return paces[3]
+	if w.vision < 0:
+		return paces[2]
+	return paces[0] if w.distance() > near else paces[1]
 
 
 func choose(w: World) -> int:
@@ -66,11 +96,12 @@ func _plan(w: World, dx: float, dy: float) -> int:
 		if Geo.path_distance(look * cos(d * TAU / 8), look * sin(d * TAU / 8), dx, dy) < w.catch_radius:
 			return d
 	w.walls.plan_to(w.mouse_x, w.mouse_y)
+	var ahead := look * maxf(1.0, pace(w))      # at least as far as it will go
 	var best := PLAN_ORDER[0]
 	var nearest := INF
 	for d in PLAN_ORDER:
-		var ex := look * cos(d * TAU / 8)
-		var ey := look * sin(d * TAU / 8)
+		var ex := ahead * cos(d * TAU / 8)
+		var ey := ahead * sin(d * TAU / 8)
 		if w.walls.hit(w.cat_x, w.cat_y, ex, ey, w.cat_size) >= 1.0:
 			var left := w.walls.distance_to_goal(w.cat_x + ex, w.cat_y + ey)
 			if left < nearest:
