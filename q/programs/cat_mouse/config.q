@@ -8,7 +8,7 @@
 args: .z.x
 KNOWN_FLAGS: ("--seed";"--bars";"--output-dir";"--load-weights";
               "--meta-only";"--no-direct-rewards";"--no-meta-rewards";"--ablate-meta";"--no-learning";"--cos-reward";"--reward-scale";"--pg-update";"--pg-eta";"--rpe";"--rpe-rate";"--hebb";"--weight-ratio";"--wiring";"--hidden-reward";"--efference";
-              "--raw-dot-reward";"--random-tie";"--sat-edges";"--lesion";"--log-state";"--single-brain";"--central-rows";"--no-touch";"--meta-entry";
+              "--raw-dot-reward";"--steer";"--random-tie";"--sat-edges";"--lesion";"--log-state";"--single-brain";"--central-rows";"--no-touch";"--meta-entry";"--meta-when";
               "--two-timescale";"--tau-fast";"--tau-slow";
               "--punish-calls";"--wall-punish";"--strategic-gate";"--floor";"--decay-mult";"--steps-per-bar";"--separation-margin";"--hebb-margin";"--catch-ref";
               "--depth-scaling";"--depth-gamma";"--depth-update";"--timing-log";
@@ -79,8 +79,14 @@ efference: hasFlag "--efference"
 / --spontaneous (random resting activity) was removed on 2026-11-03 at the user's request: at P = 0.05 it
 / swamped vision (researchNotes/OBSTACLES_RESULTS.md). Its replacement, a sparse clock-like input at a
 / fixed spot, is METRONOME_PLAN.md (branch metronome). An old --spontaneous now aborts as an unknown flag.
-/ G.3(c): break ties between output slots at random (otherwise the lowest slot wins, F11)
-randomTie: hasFlag "--random-tie"
+/ How the outputs make the move (credit-trace plan §2d; the user, 2026-12-26: "we respect any energy that gets to the
+/ output"). average: every output pulls its way, by its units, and the cat goes where they pull together, in any direction.
+/ The old rules follow the fullest slot alone; when several are as full, lowest took the lowest slot number (until
+/ 2026-12-26; it decided three moves in four) and random takes any of them (G.3c; --random-tie)
+STEER: $[count flagVal "--steer"; `$flagVal "--steer"; hasFlag "--random-tie"; `random; `average]
+if[not STEER in `average`lowest`random; -2 "--steer must be average, lowest or random"; exit 1]
+if[(hasFlag "--random-tie") & not STEER=`random; -2 "--random-tie is --steer random: give one of them"; exit 1]
+randomTie: STEER=`random
 / W.5 the dog: the label its light enters sight with, and how near it must be for a move towards it to be punished
 DOG_LABEL: 6i; DOG_NEAR: 25f
 / I.2, I.4 probes
@@ -101,6 +107,10 @@ if[(null CENTRAL_ROWS)|CENTRAL_ROWS<2i; -2 "--central-rows must be at least 2"; 
 noTouch: hasFlag "--no-touch"
 META_ENTRY: $[count flagVal "--meta-entry"; `$flagVal "--meta-entry"; `right]
 if[not META_ENTRY in `right`top`none; -2 "--meta-entry must be right, top or none"; exit 1]
+/ When it enters (credit-trace plan §2d): always, or idle: only in a bar in which the cat senses no mouse, dog or wall, so
+/ that it makes the cat roam and doesn't bend a chase
+META_WHEN: $[count flagVal "--meta-when"; `$flagVal "--meta-when"; `always]
+if[not META_WHEN in `always`idle; -2 "--meta-when must be always or idle"; exit 1]
 if[(count lesionSpec) & not noLearning; -2 "--lesion needs --no-learning (learning would restore the routes)"; exit 1]
 if[(not MODULAR) & any hasFlag each ("--central-rows";"--no-touch";"--meta-entry"); -2 "--central-rows, --no-touch and --meta-entry need the modular brain (not --single-brain)"; exit 1]
 SIGHT_LABEL: 7i; TOUCH_LABEL: 6i; META_LABEL: 8i   / incoming-direction labels into the central brain

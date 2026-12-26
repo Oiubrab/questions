@@ -532,7 +532,8 @@ func _vector_names(m: Dictionary, big: bool) -> void:
 		_text(n, Vector2(_in_at(m, i).x - p.x / 2, m["in_y"] - 15), 12, Hud.MUTED, HORIZONTAL_ALIGNMENT_CENTER, p.x)
 	if m["key"] == "central":
 		for i in m["out_len"]:
-			var won: bool = i == int(_bar()["slot"]) and m["out_now"][i] > 0
+			var made: Array = _bar().get("made", [_bar()["slot"]])      # the slots whose energy made the move
+			var won: bool = made.has(float(i)) and m["out_now"][i] > 0
 			_text(WAYS[i], Vector2(_out_at(m, i).x - p.x / 2, m["out_y"] + 28), 15 if won else 13, Hud.TEXT if won else Hud.MUTED, HORIZONTAL_ALIGNMENT_CENTER, p.x)
 		_text("moves", Vector2(m["grid_at"].x, m["out_y"] + 4), 12, Hud.MUTED)
 		_text("senses" if mods.size() > 2 else "sees", Vector2(m["grid_at"].x, m["in_y"] + 4), 12, Hud.MUTED)

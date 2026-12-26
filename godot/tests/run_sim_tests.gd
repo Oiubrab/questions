@@ -16,7 +16,7 @@ var waiting := 0
 
 
 func _init() -> void:
-	for f: Callable in [takeover_watching, takeover_paused, brain_dies, brain_cannot_start, brain_refuses, many_at_once, pause_and_step, brain_limit, watching_the_brain, the_tapes, what_is_drawn, two_mice, hunted, going_back]:
+	for f: Callable in [takeover_watching, takeover_paused, brain_dies, brain_cannot_start, brain_refuses, many_at_once, pause_and_step, brain_limit, watching_the_brain, the_tapes, what_is_drawn, two_mice, hunted, changed, going_back]:
 		waiting += 1
 		_case(f)
 	while waiting > 0:
@@ -97,18 +97,18 @@ func _drive(s: Sim) -> Vector2i:
 
 
 func _check_driving(name: String, s: Sim, span: Vector2i) -> void:
-	var person := 0
+	var made := rows(s, "moves.csv")
+	var by: Array = made.map(func(r: PackedStringArray) -> bool: return r[3] == "person")
+	var first := by.find(true)
+	var last := by.rfind(true)
+	var person := by.count(true)
+	# between the person's first move and last nobody else moved the cat, and it only went east; the screen, which the test
+	# watches, may show both a few ticks late on a busy machine
 	var strays := 0
-	var after := 0
-	for r in rows(s, "moves.csv"):
-		var t := r[2].to_int()
-		if r[3] == "person":
-			person += 1
-			strays += int(r[4] != "0" or t < span.x - 1 or t > span.y + 1)
-		elif t > span.x + 1 and t <= span.y - 1:
-			strays += 1
-		elif t > span.y + 1:
-			after += 1
+	for r in made.slice(first, last + 1):
+		strays += int(r[3] != "person" or r[4] != "0")
+	strays += int(absi(made[first][2].to_int() - span.x) > 10) + int(absi(made[last][2].to_int() - span.y) > 10)
+	var after := made.size() - 1 - last
 	ok("%s: the held arrow key moved the cat (%d moves in ticks %s)" % [name, person, span], person > 40)
 	ok("%s: only the person moved it meanwhile, only east" % name, strays == 0)
 	ok("%s: the brain had it again afterwards (%d moves)" % [name, after], after > 40)
@@ -227,7 +227,7 @@ func watching_the_brain() -> void:
 			ok("bar %d: the energy drawn in the brains is the energy sent (%f, %f)" % [b["bar"], drawn, sent], false)
 	ok("the energy drawn in the brains is the energy sent, bar by bar", true)
 	var newest: Dictionary = v["states"].back()
-	ok("the winning output is lit", view.mods[2]["out_now"][int(newest["slot"])] > 0.0 or not str(newest["out"]).contains("1"))
+	ok("every output whose energy made the move is lit", newest["made"].all(func(i: float) -> bool: return view.mods[2]["out_now"][int(i)] > 0.0))
 	# what it has learned (G5.1): the map on screen, and one cell's synapses on a click
 	view.look.connect(func(part: int, cell: int) -> void: s.post("look", [part, cell]))
 	view._learn(v["routes"])
@@ -284,6 +284,7 @@ func the_tapes() -> void:
 	await until(s, at(500))
 	s.post("stop")
 	ok("the run to replay ended well", (await end(s))["status"] == "over")
+	ok("some of its moves went between two directions", rows(s, "moves.csv").any(func(r: PackedStringArray) -> bool: return r[4].contains(".")))
 	var again := start("replayed", {"replay": s.out_dir, "speed": 0.0})
 	ok("the replay ended well: %s" % again.view().get("why"), (await end(again))["status"] == "over")
 	for f: String in ["world_ticks.csv", "moves.csv", "simulation_log.csv", "world_log.csv", "epoch_summary.csv"]:
@@ -343,7 +344,13 @@ func going_back() -> void:
 	var log := rows(s, "world_ticks.csv")
 	var ev: Dictionary = jumps.view()["replay"]["events"]
 	ok("the timeline has every catch and bite", ev["caught"].size() == log.filter(func(r: PackedStringArray) -> bool: return r[13] == "1").size() and ev["bitten"].size() == log.filter(func(r: PackedStringArray) -> bool: return r[14] == "1").size())
-	ok("and the times the mouse was hidden", ev["hidden"].size() > 3 and ev["hidden"].all(func(t: int) -> bool: return log[t - 1][6] == "0" and log[t + 23][6] == "0" and (t == 1 or log[t - 2][6] == "1")))
+	var hidden := []              # by the log: from which tick, when it lasted half a second
+	var since := 0
+	for i in log.size():
+		since = since + 1 if log[i][6] == "0" else 0
+		if since == 25:
+			hidden.append(i - 23)
+	ok("and the times the mouse was hidden %s" % [hidden], not hidden.is_empty() and ev["hidden"] == hidden)
 	jumps.post("pause", false)
 	await until(jumps, func(v: Dictionary) -> bool: return v["replay"]["over"])
 	ok("at the end it waits", jumps.view()["status"] == "running" and jumps.view()["tick"] == 900)
@@ -415,9 +422,24 @@ func hunted() -> void:
 	ok("and a replay of it is the same, tick for tick", FileAccess.get_md5(again.out_dir.path_join("world_ticks.csv")) == FileAccess.get_md5(s.out_dir.path_join("world_ticks.csv")))
 
 
-## What the screen shows against what the logs say (plan G4.5 and G4's acceptance), in rooms with a mouse that blinks.
+## Conditions that change under a live brain: the log says when, the brain goes on, and a replay is the same.
+func changed() -> void:
+	var s := start("changed", {"seed": 7, "conditions": "b0m1d0:3,b6m3d2:3,b6m1d0w1:3", "lockstep": true, "speed": 0.0, "run-for": 450, "logs": false})
+	var last := await end(s)
+	var log := rows(s, "world_ticks.csv")
+	var names := {}
+	for r in log:
+		names[r[17]] = names.get(r[17], 0) + 1
+	ok("each lasts as long as it should %s" % names, names == {"b0m1d0": 150, "b6m3d2": 150, "b6m1d0w1": 150} and last["status"] == "over")
+	var again := start("changed again", {"replay": s.out_dir, "speed": 0.0, "logs": false})
+	await end(again)
+	ok("and a replay of changing conditions is the same", FileAccess.get_md5(again.out_dir.path_join("world_ticks.csv")) == FileAccess.get_md5(s.out_dir.path_join("world_ticks.csv")))
+
+
+## What the screen shows against what the logs say (plan G4.5 and G4's acceptance), among pillars with mice that
+## blink: whatever the cat does, one is in sight for some of the time and none for the rest (in rooms that was left to luck).
 func what_is_drawn() -> void:
-	var s := start("drawn", {"seed": 7, "world": "rooms", "blink": "0.4:0.4", "distractor": true, "mice": 2})
+	var s := start("drawn", {"seed": 7, "world": "pillars", "blink": "0.4:0.4", "dogs": 2, "mice": 3})
 	var shown := {}
 	await until(s, func(v: Dictionary) -> bool:
 		if v["status"] == "running":

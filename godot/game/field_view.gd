@@ -37,7 +37,7 @@ func _process(delta: float) -> void:
 	if m != Vector2.ZERO:
 		mouse_heading = lerp_angle(mouse_heading, m.angle(), 1.0 - exp(-14.0 * delta))
 	var i := 0
-	for a: Array in v["others"] + ([v["dog"]] if not v["dog"].is_empty() else []):
+	for a: Array in v["others"] + v["dogs"]:
 		if a[1] != Vector2.ZERO:
 			turned[i] = lerp_angle(turned.get(i, 0.0), a[1].angle(), 1.0 - exp(-14.0 * delta))
 		i += 1
@@ -90,7 +90,7 @@ func _draw() -> void:
 
 	# the watching brain's own idea of where to go, while a person drives
 	if v["person"] and v["ghost"] >= 0:
-		var e := Vector2(Geo.DIR_X[v["ghost"]], Geo.DIR_Y[v["ghost"]]).normalized() * 13.0 * k
+		var e := Vector2.from_angle(v["ghost"] * TAU / 8) * 13.0 * k
 		for g: Vector2 in _copies(c, 13.0 * k):
 			Hud.arrow(self, g + e * 0.35, g + e, Color(Hud.CENTRAL, 0.75), 3.0, 14.0)
 
@@ -128,9 +128,11 @@ func _draw() -> void:
 	var hurt := 0.0                # 1 at the bite, falling to 0
 	if not v["bite"].is_empty():
 		hurt = maxf(0.0, 1.0 - (Time.get_ticks_usec() - v["bite"]["us"]) / 1e6 / CATCH_FLASH_S)
-	if not v["dog"].is_empty():
-		for g: Vector2 in _copies(gliding(v, v["dog"][0], v["dog"][1]) * k, 12.0 * k):
-			_dog(g, k * 0.75, turned.get(i, 0.0), v["dogMood"], hurt)
+	for d: Array in v["dogs"]:
+		var bit := hurt if v["dogs"].size() == 1 or d[2] == "rests" else 0.0    # of several, the one that rests is the one that bit
+		for g: Vector2 in _copies(gliding(v, d[0], d[1]) * k, 12.0 * k):
+			_dog(g, k * 0.75, turned.get(i, 0.0), d[2], bit)
+		i += 1
 	# a bitten cat turns red and is shaken, until the bite's ring has faded
 	var shake := Vector2(sin(hurt * 43.0), cos(hurt * 31.0)) * hurt * BITE_SHAKE * k
 	for g: Vector2 in _copies(c, 7.0 * k):

@@ -78,7 +78,10 @@ brainSense:{[s]
   / top (modular test): add into the free top-row cells beside sight/touch, cols 0 1 10 11, from
   / outputs 0 1 3 4 (output 2 has no entry cell). none: no energy; the reward brain then acts only
   / through the strategic scope and magnitude.
-  $[META_ENTRY=`right;
+  / --meta-when idle: only when the cat senses nothing (no mouse, no dog, no whisker, not stopped)
+  idle: (s[`vision]<0i)&(s[`dogVision]<0i)&(s[`blocked]<0i)&not any 0<s`whiskers;
+  $[(META_WHEN=`idle)&not idle; 0;
+    META_ENTRY=`right;
     [r0: .brain.applyThrottledMetaInput[sideMetaInp;META_INPUT_OFFSET;brainPressure;prim`br;prim`inc0];
      prim[`br]: r0 0; prim[`inc0]: r0 1];
     META_ENTRY=`top;
@@ -112,7 +115,8 @@ brainThink:{[bar]
       prim[`br`inc0`inc1]: 3#r0];
     / Primary (single) or central (modular) brain step
     prim:: .engine.runCycle[prim];
-    accOut: accOut | prim`out;
+    / every unit that comes out counts (the old rules counted two that left by one slot in different steps as one)
+    accOut: $[STEER=`average; accOut + prim`out; accOut | prim`out];
 
     / Meta-brain: its own clock, META_STEPS_PER_BAR cycles a bar spread over the primary steps (2 per step at 12)
     / Every cycle clears the outputs, so they are merged after each one. (Until 2026-12-25 only the last cycle of a step was
@@ -207,11 +211,19 @@ brainLearn:{[bar]
   if[histIdx>=HISTORY_SIZE; histIdx:: 0i];
   }
 
-/ ---- the output: the winning slot and its count, as a move message ----
+/ ---- the output: which way and how far, as a move message ----
 brainAct:{[bar]
-  / Ties go to the lowest slot unless --random-tie (G.3c: with grid wiring the lowest slot was NW, F11)
-  outAction:: `int$ $[randomTie; {x rand count x} where (prim`out) = max prim`out; first where (prim`out) = max prim`out];
-  moveDist:: (prim`out)[outAction];
+  / All energy that reached the output makes the move: each slot pulls its way by its units, and the cat goes where they
+  / pull together, as far as the fullest slot says and at most 2 (--steer average). Pulls that cancel leave it where it is.
+  / outAction: the slot nearest to that heading, for what is remembered and logged by slot
+  $[STEER=`average;
+    [heading:: .dirs.heading[prim`out;wiringAngle];
+     moveDist:: $[null heading; 0i; .trinary.HIGH & max prim`out];
+     heading:: 0f^heading;
+     outAction:: `int$wiringAngle?`int$(floor 0.5+heading) mod 8];
+    [outAction:: `int$ $[STEER=`random; {x rand count x}; first] where (prim`out) = max prim`out;
+     moveDist:: (prim`out)[outAction];
+     heading:: `float$wiringAngle outAction]];
   brainEnergy:: `int$sum raze prim`br;
   outEnergy::   `int$sum prim`out;
   / I.2: brain state at the end of the bar, with what was last seen (the input column)
@@ -221,8 +233,8 @@ brainAct:{[bar]
   / what this bar did and saw, kept beside its routes in the history buffer: the world may judge the move bars later
   recAction[i: .syn.histSlot[histIdx;bar+1i;bar;HISTORY_SIZE]]: outAction;
   recVisible[i]: bVisible; recGoal[i]: bGoal; recDog[i]: bDogVision;
-  / the output wiring maps the slot to a direction in angle order (the identity for --wiring angle)
-  `t`v`bar`dir`dist!(`move;1i;bar;wiringAngle outAction;moveDist)}
+  / dir is in angle order, after the output wiring (the identity for --wiring angle)
+  `t`v`bar`dir`dist!(`move;1i;bar;heading;moveDist)}
 
 / ---- the world's events, as they happen ----
 / Every event names the bar whose move caused it. In lockstep it comes before the next bar; in real time it can
@@ -295,7 +307,7 @@ brainOnJudged:{[j]
     .watch.lesson[`wall;WALL_PUNISH];
     prim[`syns]: $[DEPTH_ACTIVE; .syn.applySparsePunishNR[prim`syns;jSu;STEPS_PER_BAR;WALL_PUNISH;depthLamR];
       .syn.applySparsePunishNL[prim`syns;jSu;STEPS_PER_BAR;WALL_PUNISH;REWARD_SCALE]];
-    lastRewDir:: 0i; momStreak:: 0i];
+    lastRewDir:: NO_DIR; momStreak:: 0i];
   if[not null j`cos; brainDirect[j;hurts]];
   }
 
@@ -364,13 +376,13 @@ brainDirect:{[j;hurts]
        .watch.lesson[`punish;punishCalls];
        prim[`syns]: $[DEPTH_ACTIVE; .syn.applySparsePunishNR[prim`syns;jSu;STEPS_PER_BAR;punishCalls;depthLamR];
          .syn.applySparsePunishNL[prim`syns;jSu;STEPS_PER_BAR;punishCalls;REWARD_SCALE]];
-       lastRewDir:: 0i; momStreak:: 0i];
+       lastRewDir:: NO_DIR; momStreak:: 0i];
       / Neutral move: 1 call from bar 2,001 by default; with --punish-calls, N calls from bar 1
       (currentEpoch>0i)|not null PUNISH_CALLS;
       [.watch.lesson[`punish;$[null PUNISH_CALLS;1i;PUNISH_CALLS]];
        prim[`syns]: $[DEPTH_ACTIVE; .syn.applySparsePunishNR[prim`syns;jSu;STEPS_PER_BAR;$[null PUNISH_CALLS;1i;PUNISH_CALLS];depthLamR];
          .syn.applySparsePunishNL[prim`syns;jSu;STEPS_PER_BAR;$[null PUNISH_CALLS;1i;PUNISH_CALLS];REWARD_SCALE]];
-       lastRewDir:: 0i; momStreak:: 0i];
+       lastRewDir:: NO_DIR; momStreak:: 0i];
       0]];
   }
 
@@ -379,11 +391,11 @@ BRAIN_NAMES: `TIME_STRETCH`bGoal`fleeNow`bVisible`bVision`bDogVision`bestDist`ep
   `catchesThisEpoch`towardsEpoch`awayEpoch`perpEpoch`rateCounter`catchTs`catchCount`RATE_WINDOW`satCell`satCells,
   `metaBr`META_IN_LEN`DEPTH_ACTIVE`DEPTH_UPDATE`depthA`SCALE_GEOM`prim`DEPTH_LAB`depthLamR`REWARD_SCALE`DEPTH_GAMMA,
   `depthER`depthLog`MODULAR`sightB`SENSE_ROWS`IN_OFF`OUT_OFF`OUT_LEN`touchB`CENTRAL_ROWS`DOG_LABEL`noTouch,
-  `META_ENTRY`sideMetaInp`META_INPUT_OFFSET`brainPressure`META_LABEL`efference`lastMoveSlot`STEPS_PER_BAR,
+  `META_ENTRY`META_WHEN`sideMetaInp`META_INPUT_OFFSET`brainPressure`META_LABEL`efference`lastMoveSlot`STEPS_PER_BAR,
   `SIGHT_LABEL`TOUCH_LABEL`META_OUT_LEN`META_SCHED`ablateMeta`META_INPUT_MAP_LEN`overflow`OVERFLOW_OFFSET,
   `OVERFLOW_MAP_LEN`temporalScope`magnitude`STRAT_SCOPE_MIN`STRAT_SCOPE_MAX`STRAT_SCOPE_PER_OUT`STRAT_MAG_MIN,
   `noLearning`noDirectRewards`STRAT_GATE`noMetaRewards`HISTORY_SIZE`STRAT_MULT`histIdx`hist`META_REWARD_STEPS,
-  `twoTS`slowM`TAU_FAST`TAU_SLOW`PRIM_DECAY`outAction`randomTie`moveDist`brainEnergy`outEnergy`logState,
+  `twoTS`slowM`TAU_FAST`TAU_SLOW`PRIM_DECAY`outAction`heading`STEER`NO_DIR`moveDist`brainEnergy`outEnergy`logState,
   `lastSeenSlice`stBr`stInc`stSeen`stVis`wiringAngle`bAte`catchHead`MAX_CATCHES_IN_WINDOW`CATCH_MULT`CATCH_WINDOW,
   `watching`neverLearns`bNow`recAction`recVisible`recGoal`recDog`eventLate`eventsLost`jSu`jAction`jVisible`jGoal`jDog,
   `DOG_NEAR`barsSinceProgress`cosReward`totalMoves`movesTowards`movesAway`movesPerp`PROGRESS_INTERVAL`adaptThresh,

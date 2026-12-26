@@ -19,6 +19,9 @@ func _init() -> void:
 	walled_world()
 	hiding()
 	animals()
+	pack()
+	changing()
+	any_way()
 	relearning()
 	cats()
 	settings()
@@ -249,6 +252,94 @@ func animals() -> void:
 	ok("no dog: nothing is said of one", make().senses()["dogVision"] == -1 and make().apply(0, 1)["judged"]["dogCos"] == null)
 
 
+## Several dogs (researchNotes/FUNDAMENTAL_EXPERIMENTS.md).
+func pack() -> void:
+	var hunt := {"dogs": 2, "mouse-moves": "organic", "tick-rate": 50.0, "even-steps": true, "mouse-max-speed": 0.0}
+	var w := make(hunt)
+	ok("two dogs", w.dogs.size() == 2)
+	w.cat_x = 50.0; w.cat_y = 50.0
+	w.dogs[0].x = 70.0; w.dogs[0].y = 50.0
+	w.dogs[1].x = 50.0; w.dogs[1].y = 65.0
+	w.advance()
+	ok("the cat attends to the nearer one", w.dog_target == 1 and w.senses()["dogVision"] == 2)
+	near("and its moves are judged against that one", w.apply(2, 1)["judged"]["dogCos"], 1, 1e-6)
+	ok("both hunt it", w.dogs.all(func(d: World.Animal) -> bool: return d.mood == "chases"))
+	w.cat_x = 50.0; w.cat_y = 50.0
+	w.dogs[0].x = 50.5; w.dogs[0].y = 50.0
+	w.dogs[1].x = 90.0; w.dogs[1].y = 90.0
+	ok("one bites", w.rest() and w.bites == 1)
+	ok("and rests; the other doesn't", w.dogs[0].rest == 150 and w.dogs[1].rest == 0)
+	w.dogs[1].x = 50.0; w.dogs[1].y = 50.5
+	ok("so the other can still bite", w.rest() and w.bites == 2)
+	w = make({"dogs": 2, "world": "pillars"})
+	w.cat_x = 18.0; w.cat_y = 26.0
+	w.dogs[0].x = 34.0; w.dogs[0].y = 26.0
+	w.dogs[1].x = 18.0; w.dogs[1].y = 60.0
+	w.advance()
+	ok("a dog in sight comes before a nearer one behind a wall", w.dog_target == 1 and w.dog_vision >= 0)
+	ok("--distractor is one dog", make({"distractor": true}).dogs.size() == 1)
+
+
+## Conditions that change during a run.
+func changing() -> void:
+	var c := World.parse_conditions("b6m3d1:2,b10m1d0w1:0.5")
+	ok("a schedule of conditions is read %s" % [c], c.size() == 2 and c[0][0]["blocks"] == 6 and c[0][0]["mice"] == 3 and c[0][0]["dogs"] == 1
+		and c[0][0]["layout"] == 0 and c[1][0]["layout"] == 1 and c[1][1] == 0.5)
+	var w := make({"mouse-moves": "organic", "conditions": "b0m1d0:2,b6m1d0:2,b6m1d0w1:2,b6m3d2w1:2,b6m1d1w1:2,b0m1d0:2,b6m1d0:2,b10m1d0:2"})
+	var seen := []
+	var held := true
+	var stayed := true
+	var was := Vector2(w.cat_x, w.cat_y)
+	for i in 160:
+		w.advance()
+		if i % 20 == 0:
+			seen.append({"rects": w.walls.rects.duplicate(), "n": [w.walls.rects.size(), w.mice.size(), w.dogs.size()], "name": w.condition["name"]})
+			stayed = stayed and (Vector2(w.cat_x, w.cat_y) == was or w.walls.inside(was.x, was.y, w.spawn_clear))
+		held = held and not w.walls.inside(w.cat_x, w.cat_y, 0) and (w.mice + w.dogs).all(func(a: World.Animal) -> bool: return not w.walls.inside(a.x, a.y, 0))
+		held = held and w.target < w.mice.size() and (w.dogs.is_empty() or w.dog_target < w.dogs.size())
+		held = held and (not w.walls.rects.is_empty() or w.touch.max() == 0) and (not w.dogs.is_empty() or w.dog_vision == -1)
+		w.apply(i % 8, 1)
+		was = Vector2(w.cat_x, w.cat_y)
+	ok("walls, mice and dogs come and go on time %s" % [seen.map(func(s: Dictionary) -> Array: return s["n"])],
+		seen.map(func(s: Dictionary) -> Array: return s["n"]) == [[0, 1, 0], [6, 1, 0], [6, 1, 0], [6, 3, 2], [6, 1, 1], [0, 1, 0], [6, 1, 0], [10, 1, 0]])
+	ok("nobody is ever in a wall, feels one that has gone, or sees a dog that has gone", held)
+	ok("the cat stays where it was, unless a wall fell on it", stayed)
+	ok("another layout is another", seen[1]["rects"] != seen[2]["rects"])
+	ok("and the first one comes back as it was", seen[1]["rects"] == seen[6]["rects"])
+	ok("more blocks are the same ones and some more", seen[7]["rects"].slice(0, 6) == seen[6]["rects"])
+	ok("the message to the brain says nothing of a change", w.senses().keys() == make().senses().keys())
+	# whatever the cat does, the walls of a seed are the same ones
+	var other := make({"mouse-moves": "organic", "conditions": "b0m1d0:2,b6m3d1:2"})
+	for i in 25:
+		other.advance()
+		other.apply(0, 2)
+	ok("the walls depend on the seed alone", other.walls.rects == seen[1]["rects"] and make({"world": "random"}).walls.rects == seen[1]["rects"]
+		and make({"conditions": "b6m1d0:1", "seed": 2}).walls.rects != seen[1]["rects"])
+
+
+## The cat can go any way, not only the eight (credit-trace plan §2d).
+func any_way() -> void:
+	for even: bool in [true, false]:
+		var w := make({"even-steps": even})
+		w.cat_x = 50.0; w.cat_y = 50.0; w.mouse_x = 80.0; w.mouse_y = 50.0
+		var r := w.apply(0.5, 1)
+		near("0.5 is halfway between E and SE", rad_to_deg(atan2(r["dy"], r["dx"])), 22.5, 1e-9)
+		near("one step long" if even else "with uneven steps, on the square the eight lie on", Vector2(r["dx"], r["dy"]).length() if even else r["dx"], 5.0, 1e-5)
+		near("and it is judged by where it really went", r["judged"]["cos"], cos(PI / 8), 1e-9)
+		var a := make({"even-steps": even}).apply(3.0, 1)
+		var b := make({"even-steps": even}).apply(3.0001, 1)
+		ok("nothing jumps at one of the eight", absf(a["dx"] - b["dx"]) + absf(a["dy"] - b["dy"]) < 0.002)
+	var p := make({"world": "pillars"})
+	p.cat_x = 18.0; p.cat_y = 26.0; p.mouse_x = 40.0; p.mouse_y = 26.0
+	ok("a wall stops it on any heading", p.apply(7.7, 1)["blocked"])
+	p.advance()
+	ok("and is felt by the nearest whisker", p.senses()["blocked"] == 0)
+	var turned := make({"relearn": "L180:100"})
+	turned.cat_x = 50.0; turned.cat_y = 50.0
+	turned.advance()
+	near("turned legs turn any heading", turned.apply(0.5, 1)["dx"], -5.0, 1e-9)
+
+
 func relearning() -> void:
 	var w := make({"relearn": "A:1,L180:1,L90:1,E180:1,FLEE:1,A:1"})
 	var got := {}
@@ -304,7 +395,8 @@ func cats() -> void:
 
 
 func settings() -> void:
-	for good: String in ["--world rooms --see-through", "--blink 2:2", "--relearn A:10,FLEE:5", "--world random --layout-every-s 100", "--mice 3 --evasive --distractor"]:
+	for good: String in ["--world rooms --see-through", "--blink 2:2", "--relearn A:10,FLEE:5", "--world random --layout-every-s 100", "--mice 3 --evasive --distractor", "--dogs 3 --world rooms", "--conditions b0m1d0:10,b6m3d2w1:5 --blink 2:2"]:
 		ok("accepted: " + good, Settings.parse(good.split(" "))["error"] == "")
-	for bad: String in ["--world maze", "--blink 2", "--blink 0:2", "--relearn A", "--relearn B:10", "--relearn A:0", "--world wall --layout-every-s 100", "--mice 0", "--block-min 30"]:
+	for bad: String in ["--world maze", "--blink 2", "--blink 0:2", "--relearn A", "--relearn B:10", "--relearn A:0", "--world wall --layout-every-s 100", "--mice 0", "--block-min 30", "--dogs -1", "--conditions b0m1d0", "--conditions b0m0d0:10", "--conditions b6m1d0:0", "--conditions m1d0:5",
+			"--conditions b6m1d0:5 --world rooms", "--conditions b6m1d0:5 --dogs 1", "--conditions b6m1d0:5 --relearn A:10"]:
 		ok("refused: " + bad, Settings.parse(bad.split(" "))["error"] != "")

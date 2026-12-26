@@ -111,6 +111,11 @@
 /   --distractor          a dog, which hunts the cat (--dog-sees 0: it only wanders). It enters the same vision input with
 /                         its own label (6); moving towards it when near is punished, and a bite punishes the last 20
 /                         bars' routes
+/   --dogs N              N dogs instead of one; the cat sees the nearest in sight
+/   --conditions S        conditions that change during a life: "b0m1d0:8000,b6m3d1:8000" is 8,000 bars with no walls and
+/                         one mouse, then 8,000 with 6 random blocks, 3 mice and a dog (w1 at the end: another layout).
+/                         Sets the run length; instead of --world, --mice, --dogs, --distractor and --relearn-schedule
+/                         (researchNotes/FUNDAMENTAL_EXPERIMENTS.md)
 /   --layout-every N      with --world random: draw a new random layout every N bars (training on many)
 /   --mouse-step S        the jumping mouse's random step, every second (default 2.0; G.5)
 /   --field-size F        side of the (square, wrapped) field (default 100; wall layouts scale with it; G.5)

@@ -33,6 +33,6 @@ if[recording;
 takeSenses:{[bar;s]
   if[recording; tapeH .wire.encode s];
   m: brainBar[bar;s];
-  brainLog,: (bar;s`tick;s`vision;satCell;rateCounter;brainEnergy;outEnergy;outAction;moveDist;`float$brainPressure;`int$sum overflow);
+  brainLog,: (bar;s`tick;s`vision;satCell;rateCounter;brainEnergy;outEnergy;outAction;moveDist;`float$brainPressure;`int$sum overflow;heading;raze string prim`out);
   m}
 hear:{[m] if[recording; tapeH .wire.encode m]; brainHear m}
