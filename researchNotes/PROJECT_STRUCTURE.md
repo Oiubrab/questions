@@ -142,7 +142,8 @@
 │   └── PROJECT_STRUCTURE.md     # This file
 ├── README.md
 ├── CLAUDE.md                    # Instructions for AI coding assistants
-└── LICENSE                      # GNU GPLv3
+├── LICENSE                      # Apache 2.0
+└── NOTICE                       # Copyright, and the software this runs on but does not include
 ```
 
 ## Module load order

@@ -1,0 +1,11 @@
+ForWhoseAdvantage
+Copyright 2024-2026 Oiubrab (https://github.com/Oiubrab)
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+Versions published before this file was added (December 2026) were released under the GNU General Public License v3.
+
+Software this project runs on, which is not part of it and is not included here:
+
+- KDB-X / q, by KX Systems, Inc. It is proprietary and has its own licence, which you accept when you
+  install it. The licence above gives no rights to it. This project is not affiliated with or endorsed by KX.
+- Godot Engine, under the MIT licence (https://godotengine.org/license).

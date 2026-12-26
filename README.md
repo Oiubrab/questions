@@ -332,4 +332,4 @@ The project began in Fortran in June 2024 and moved to q in 2026. The Fortran br
 
 If the question interests you, [open an issue](https://github.com/Oiubrab/questions/issues). Ideas, doubts and strange cats are all welcome.
 
-[GNU General Public License v3](LICENSE)
+[Apache License 2.0](LICENSE). The brain runs on KDB-X (q) by KX, which isn't included here and has its own licence; see [NOTICE](NOTICE).
