@@ -9,6 +9,7 @@ const Settings := preload("res://game/settings.gd")
 const Sim := preload("res://game/sim.gd")
 const Hud := preload("res://game/hud.gd")
 const Key := preload("res://game/key.gd")
+const Setups := preload("res://game/setups.gd")
 
 const PANEL_WIDTH := 760.0      # of the start panel's text
 const SPEEDS: Array[float] = [0.1, 0.25, 0.5, 1.0, 2.0, 4.0, 8.0, 16.0, 32.0, 64.0]
@@ -26,6 +27,11 @@ var into_wrong := {}         # ... and what is wrong with a number typed there t
 var panel: PanelContainer
 var marks: Control             # what the marks and keys mean (H)
 var fields := {}              # start panel: setting -> its control
+var world_page: Control        # its two pages: what isn't on this one is on the brains'
+var setups: Setups            # what it remembers
+var pick_setup: OptionButton
+var setup_name: LineEdit
+var drop_setup: Button
 var message: Label
 var again: Button               # after a run: watch it from the start
 var headless := DisplayServer.get_name() == "headless"
@@ -83,11 +89,16 @@ func _ready() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
-		quitting = true
-		if sim == null or sim.ended():
-			_quit(0)
-		else:
-			sim.post("stop")
+		_close()
+
+
+## Leave the game: a run that is still going saves its files first.
+func _close() -> void:
+	quitting = true
+	if sim == null or sim.ended():
+		_quit(0)
+	else:
+		sim.post("stop")
 
 
 func _quit(code: int) -> void:
@@ -331,7 +342,9 @@ func _build_panel() -> void:
 	var tabs := HBoxContainer.new()
 	tabs.add_theme_constant_override("separation", 8)
 	box.add_child(tabs)
+	box.add_child(_setups_row())
 	var grid := GridContainer.new()
+	world_page = grid
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 18)
 	grid.add_theme_constant_override("v_separation", 8)
@@ -371,13 +384,166 @@ func _build_panel() -> void:
 	go.text = "Start  (Enter)"
 	go.add_theme_font_size_override("font_size", 20)
 	go.pressed.connect(_from_panel)
-	box.add_child(go)
+	go.add_theme_stylebox_override("normal", _edged(Hud.TILE, Hud.CAT))
+	go.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var bottom := HBoxContainer.new()
+	bottom.add_theme_constant_override("separation", 8)
+	box.add_child(bottom)
+	bottom.add_child(go)
+	_button(bottom, "Return this page to defaults", "Every box on the page you see goes back to the number the game comes with.", _to_defaults)
+	_button(bottom, "Quit", "Close the game.", _close)
 	var keys := Label.new()
 	keys.text = "K take the cat, arrow keys steer · Space pause · . one tick · + − speed · B show the brain · C follow the cat (wheel: zoom, drag: look around) · F game only · H what everything means · Esc stop"
 	keys.modulate = Hud.MUTED
 	keys.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	keys.custom_minimum_size = Vector2(PANEL_WIDTH, 0)
 	box.add_child(keys)
+	if not cfg["start"]:
+		var given := OS.get_cmdline_user_args()
+		for key: String in setups.last:
+			if not "--" + key in given:      # what the command line says goes first
+				_put(key, setups.last[key])
+		_sizes_changed()
+
+
+## The row with the set-ups: choose one, save the boxes as they are under a name, delete one.
+func _setups_row() -> Control:
+	setups = Setups.new(cfg["panel-file"])
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	pick_setup = OptionButton.new()
+	pick_setup.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pick_setup.add_theme_stylebox_override("normal", _edged(Hud.TILE, Hud.MUTED))
+	pick_setup.item_selected.connect(func(i: int) -> void: _load_setup(pick_setup.get_item_metadata(i)))
+	row.add_child(pick_setup)
+	setup_name = LineEdit.new()
+	setup_name.placeholder_text = "a name for these settings"
+	setup_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	setup_name.add_theme_stylebox_override("normal", _edged(Hud.TILE, Hud.MUTED))
+	setup_name.text_submitted.connect(func(_s: String) -> void: _save_setup())
+	row.add_child(setup_name)
+	_button(row, "Save", "Keep both pages as they are now, under this name.", _save_setup)
+	drop_setup = _button(row, "Delete", "Forget the saved set-up that is chosen.", _delete_setup)
+	_list_setups("")
+	return row
+
+
+func _button(parent: Control, text: String, hint: String, does: Callable) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.tooltip_text = hint
+	b.add_theme_stylebox_override("normal", _edged(Hud.TILE, Hud.MUTED))
+	b.add_theme_stylebox_override("disabled", _edged(Hud.PANEL, Hud.FAINT))
+	b.pressed.connect(does)
+	parent.add_child(b)
+	return b
+
+
+func _list_setups(chosen: String) -> void:
+	pick_setup.clear()
+	pick_setup.add_item("Load a set-up …")
+	pick_setup.set_item_metadata(0, "")
+	pick_setup.set_item_disabled(0, true)
+	for name: String in Setups.READY.keys() + setups.saved.keys():
+		pick_setup.add_item(name)
+		pick_setup.set_item_metadata(pick_setup.item_count - 1, name)
+		if name == chosen:
+			pick_setup.select(pick_setup.item_count - 1)
+	if chosen == "":
+		pick_setup.select(0)
+	_deletable(chosen)
+
+
+func _deletable(name: String) -> void:
+	drop_setup.text = "Delete"
+	drop_setup.disabled = not setups.saved.has(name)
+
+
+func _tell(text: String, bad := false) -> void:
+	message.text = text
+	message.modulate = Hud.BAD if bad else Hud.MUTED
+
+
+func _load_setup(name: String) -> void:
+	if name == "":
+		return
+	var ready := Setups.READY.has(name)
+	_defaults_of(false)
+	if not ready:
+		_defaults_of(true)
+	var what: Dictionary = Setups.READY[name] if ready else setups.saved[name]
+	for key: String in what:
+		_put(key, what[key])
+	_sizes_changed()
+	setup_name.text = "" if ready else name
+	_deletable(name)
+	_tell("Loaded: %s%s" % [name, ". The world stays as it was." if ready else ""])
+
+
+func _save_setup() -> void:
+	var name := setup_name.text.strip_edges()
+	if name == "" or Setups.READY.has(name):
+		_tell("Type a name of your own for these settings first.", true)
+		return
+	var had := setups.saved.has(name)
+	var wrong := setups.save_as(name, _texts())
+	_list_setups(name)
+	_tell(wrong if wrong != "" else ("Saved over the earlier %s." if had else "Saved as %s.") % name, wrong != "")
+
+
+## Asks once more before a saved set-up is gone.
+func _delete_setup() -> void:
+	if drop_setup.text == "Delete":
+		drop_setup.text = "Really delete?"
+		return
+	var name: String = pick_setup.get_selected_metadata()
+	var wrong := setups.delete(name)
+	setup_name.text = ""
+	_list_setups("")
+	_tell(wrong if wrong != "" else "Deleted: %s" % name, wrong != "")
+
+
+func _to_defaults() -> void:
+	_defaults_of(world_page.visible)
+	_sizes_changed()
+	_tell("This page is back to its defaults.")
+
+
+## Put the boxes of one page back: the world's, or the brains'.
+func _defaults_of(world: bool) -> void:
+	for key: String in fields:
+		if world_page.is_ancestor_of(fields[key]) == world:
+			_put(key, "" if key in Settings.BRAIN_SIZES + ["eye-receptors", "whiskers"] else str(Settings.DEFAULTS[key]))
+
+
+## What the boxes of both pages hold, but for runs to be watched again: those are for once.
+func _texts() -> Dictionary:
+	var out := {}
+	for key: String in fields:
+		if not key in ["replay", "compare"]:
+			out[key] = _text_in(key)
+	return out
+
+
+func _text_in(key: String) -> String:
+	var c: Control = fields[key]
+	if c is OptionButton:
+		var o := c as OptionButton
+		return str(o.selected == 1) if typeof(Settings.DEFAULTS[key]) == TYPE_BOOL else o.get_item_text(o.selected)
+	return (c as LineEdit).text.strip_edges()
+
+
+## Set a box. A setting or a choice that no longer exists (an older file) is passed over.
+func _put(key: String, text: String) -> void:
+	if not fields.has(key):
+		return
+	var c: Control = fields[key]
+	if c is LineEdit:
+		(c as LineEdit).text = text
+		return
+	var i: int = int(text == "true") if typeof(Settings.DEFAULTS[key]) == TYPE_BOOL else Settings.CHOICES[key].find(text)
+	if i >= 0:
+		(c as OptionButton).select(i)
 
 
 ## The page with every brain's size: a row for each brain, in the order the energy goes through them. What leaves one brain enters the next, so a
@@ -613,8 +779,7 @@ func _from_panel() -> void:
 	var sized := Settings.brain_sizes(_sizes_typed())
 	for name: String in size_shown:
 		if into_wrong.get(name, sized[name]["wrong"]) != "":
-			message.text = "The %s brain can't be that size: %s" % [name, into_wrong.get(name, sized[name]["wrong"])]
-			message.modulate = Hud.BAD
+			_tell("The %s brain can't be that size: %s" % [name, into_wrong.get(name, sized[name]["wrong"])], true)
 			return
 	# the panel's fields are read as the command line would be
 	var args := PackedStringArray()
@@ -622,17 +787,16 @@ func _from_panel() -> void:
 		if key != "error" and not fields.has(key):
 			args.append_array(["--" + key, str(cfg[key])])
 	for key: String in fields:
-		var c: Control = fields[key]
-		if key in Settings.BRAIN_SIZES + ["eye-receptors", "whiskers"] and (c as LineEdit).text.strip_edges() == "":
-			args.append_array(["--" + key, str(Settings.DEFAULTS[key])])      # for a brain's size 0: the brain's own
-			continue
-		args.append_array(["--" + key, str((c as OptionButton).selected == 1) if typeof(cfg[key]) == TYPE_BOOL else (c as OptionButton).get_item_text((c as OptionButton).selected) if c is OptionButton else (c as LineEdit).text.strip_edges()])
+		var text := _text_in(key)
+		if text == "" and key in Settings.BRAIN_SIZES + ["eye-receptors", "whiskers"]:
+			text = str(Settings.DEFAULTS[key])      # for a brain's size 0: the brain's own
+		args.append_array(["--" + key, text])
 	var parsed := Settings.parse(args)
 	if parsed["error"] != "":
-		message.text = parsed["error"]
-		message.modulate = Hud.BAD
+		_tell(parsed["error"], true)
 		return
 	cfg = parsed
+	setups.remember(_texts())
 	var f := get_viewport().gui_get_focus_owner()
 	if f != null:
 		f.release_focus()

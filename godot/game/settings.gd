@@ -125,6 +125,7 @@ const DEFAULTS := {
 	"brain-start-s": 30.0,   # give up if the brain hasn't answered by then
 	"brain-stop-s": 30.0,    # how long it may take to save its files at the end
 	# --- running ---
+	"panel-file": "user://panel.json",   # where the start panel keeps what was last played and the saved set-ups ("": nowhere)
 	"start": false,          # start at once instead of showing the start panel (a headless game always does)
 	"run-for": 0,            # stop after this many ticks (0: no limit)
 	"run-for-s": 0.0,        # stop after this many seconds (0: no limit)

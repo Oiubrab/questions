@@ -18,6 +18,7 @@ func _init() -> void:
 	steps()
 	scripted()
 	settings()
+	start_panel()
 	print("%d passed, %d failed" % [passed, failed])
 	quit(1 if failed > 0 else 0)
 
@@ -217,3 +218,56 @@ func settings() -> void:
 	ok("settings parse: %s" % c["error"], c["error"] == "" and c["seed"] == 7 and c["lockstep"] and c["speed"] == 4.0)
 	for bad: Array in [["--sede", "7"], ["--seed"], ["--seed", "x"], ["--seed", "0"], ["--controller", "dog"], ["--speed", "0"], ["--field-size", "0"], ["--mouse-moves", "hops"], ["--mouse-fps", "0"], ["--time-stretch", "-1"]]:
 		ok("refused: %s" % " ".join(bad), Settings.parse(PackedStringArray(bad))["error"] != "")
+
+
+## The start panel: defaults, saved set-ups and what it remembers. Built without a window; nothing is started.
+func start_panel() -> void:
+	var file := "user://_test_panel.json"
+	DirAccess.remove_absolute(file)
+	var g := panel(file)
+	ok("nothing is chosen from the list of set-ups at first", g.pick_setup.selected == 0)
+	g._put("mice", "4")
+	g._put("evasive", "true")
+	g._put("world", "pillars")
+	g._put("sight-cols", "140")
+	g._sizes_changed()
+	ok("the panel says how wide the sight brains become", (g.size_shown["sight"][3] as Label).text == "3 × 140 each")
+	g.setup_name.text = "mine"
+	g._save_setup()
+	g._to_defaults()
+	ok("defaults: the page on screen goes back", g._text_in("mice") == "1" and g._text_in("evasive") == "false" and g._text_in("world") == "none")
+	ok("... and the other page stays", g._text_in("sight-cols") == "140")
+	g.world_page.visible = false
+	g._to_defaults()
+	ok("... until it is its turn", g._text_in("sight-cols") == "")
+	g._load_setup("Big brain (100 × 108)")
+	ok("the big brain is 100 by 108, and nothing is wrong with it", (g.size_shown["central"][3] as Label).text == "100 × 108")
+	ok("a set-up that comes with the game can't be deleted", g.drop_setup.disabled)
+	var again := panel(file)
+	again._load_setup("mine")
+	ok("a saved set-up is there the next time, whole", again._text_in("mice") == "4" and again._text_in("world") == "pillars" and again._text_in("sight-cols") == "140" and again._text_in("central-rows") == "")
+	again._list_setups("mine")
+	again._delete_setup()
+	ok("deleting asks once more", again.setups.saved.has("mine"))
+	again._delete_setup()
+	again.setups.remember({"mice": "3", "no-such-setting": "1", "world": "no-such-world"})
+	var third := panel(file)
+	ok("... and then it is gone for good", not third.setups.saved.has("mine"))
+	ok("what was last played is in the boxes; what no longer exists is passed over", third._text_in("mice") == "3" and third._text_in("world") == "none")
+	var f := FileAccess.open(file, FileAccess.WRITE)
+	f.store_string("not a set-up")
+	f.close()
+	var broken := panel(file)
+	broken.setup_name.text = "x"
+	broken._save_setup()
+	ok("a file that can't be read is said to be so, and left alone", "can't be read" in broken.message.text and FileAccess.get_file_as_string(file) == "not a set-up")
+	for x: Control in [g, again, third, broken]:
+		x.free()
+	DirAccess.remove_absolute(file)
+
+
+func panel(file: String) -> Control:
+	var g: Control = load("res://game/game.gd").new()
+	g.cfg = Settings.parse(PackedStringArray(["--panel-file", file]))
+	g._build_panel()
+	return g
