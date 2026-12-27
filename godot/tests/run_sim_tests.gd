@@ -226,7 +226,7 @@ func pause_and_step() -> void:
 ## The sizes the start panel says a brain will have (Settings.brain_sizes) are those of the brain that then starts.
 func sizes_shown() -> void:
 	for more: Dictionary in [{}, {"central-rows": 9, "eye-receptors": 24, "eye-outputs": 24, "touch-cols": 15, "reward-cols": 7, "direction-outputs": 64, "speed-rows": 4, "pace-cells": 2},
-			{"whiskers": 16, "touch-outputs": 24, "reward-inputs": 9, "reward-outputs": 6, "central-outputs": 72, "speed-outputs": 24, "world": "pillars"}]:
+			{"sight-cols": 125, "whiskers": 16, "touch-outputs": 24, "reward-inputs": 9, "reward-outputs": 6, "central-outputs": 72, "speed-outputs": 24, "world": "pillars"}]:
 		var s := start("sizes", {"brain-flags": "--bars 5"}.merged(more))
 		var v := await end(s)
 		var said := Settings.brain_sizes(s.cfg)

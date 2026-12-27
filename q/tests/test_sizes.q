@@ -4,13 +4,14 @@
 part: "sizes"
 \l q/tests/flags_common.q
 -1 "test_sizes";
-ROW: `sightRows`touchRows`touchCols`centralRows`centralCols`speedRows`speedCols`paceCells`directionRows`directionCols`directionOutputs`rewardRows`rewardCols`whiskers`touchOutputs`rewardInputs`rewardOutputs`centralOutputs`speedOutputs;
-TODAY: ROW!3 3 12 5 44 3 25 1 3 36 32 3 5 8 8 5 5 40 25i;
+ROW: `sightRows`sightCols`touchRows`touchCols`centralRows`centralCols`speedRows`speedCols`paceCells`directionRows`directionCols`directionOutputs`rewardRows`rewardCols`whiskers`touchOutputs`rewardInputs`rewardOutputs`centralOutputs`speedOutputs;
+TODAY: ROW!3 100 3 12 5 44 3 25 1 3 36 32 3 5 8 8 5 5 40 25i;
 / whiskers come with the senses: the recording again, with each list of them twice over
 TWICE: dir,"twice.tape"; system "(sed 's/\"whiskers\":\\[\\([0-9,]*\\)\\]/\"whiskers\":[\\1,\\1]/' ",.t.ROOMS," > ",TWICE,")";
 / what is asked for, and what is different from today's brain then
 cases: (
   ("--sight-rows 6";enlist[`sightRows]!enlist 6i);
+  ("--sight-cols 120";enlist[`sightCols]!enlist 120i);
   ("--touch-rows 5";enlist[`touchRows]!enlist 5i);
   ("--touch-cols 17";enlist[`touchCols]!enlist 17i);
   ("--central-rows 9";enlist[`centralRows]!enlist 9i);
@@ -24,8 +25,8 @@ cases: (
   ("--direction-outputs 64";`directionCols`directionOutputs!68 64i);
   ("--direction-outputs 16";enlist[`directionOutputs]!enlist 16i);
   ("--direction-cols 50";enlist[`directionCols]!enlist 50i);
-  ("--sight-rows 2 --touch-rows 4 --touch-cols 14 --central-rows 11 --central-cols 60 --speed-rows 5 --speed-cols 90 --pace-cells 3 --direction-rows 4 --direction-cols 40 --direction-outputs 24 --reward-rows 4 --reward-cols 7";
-    ROW!2 4 14 11 60 5 90 3 4 40 24 4 7 8 8 7 7 40 90i);
+  ("--sight-rows 2 --sight-cols 111 --touch-rows 4 --touch-cols 14 --central-rows 11 --central-cols 60 --speed-rows 5 --speed-cols 90 --pace-cells 3 --direction-rows 4 --direction-cols 40 --direction-outputs 24 --reward-rows 4 --reward-cols 7";
+    ROW!2 111 4 14 11 60 5 90 3 4 40 24 4 7 8 8 7 7 40 90i);
   / how many enter and leave: more out than in, and fewer
   ("--touch-outputs 16";`touchOutputs`touchCols`centralCols`centralOutputs`directionCols`directionOutputs!16 20 52 48 44 40i);
   ("--central-outputs 80";`centralOutputs`centralCols`directionCols`directionOutputs!80 84 76 72i);
@@ -51,9 +52,9 @@ system raze[{[n;f] "env q q/programs/cat_mouse.q --senses-from ",tapeOf[f]," --b
 / refused, with the reason
 no: {[f;why] r: system "(env q q/programs/cat_mouse.q --senses-from ",.t.ROOMS," --bars 1 ",f," --output-dir ",dir,"no < /dev/null 2>&1; echo $?)";
   .t.ok[f," is refused, and says why";("1"~first last r)&any r like "*",why,"*"]};
-no'[("--sight-rows 1";"--touch-rows 0";"--speed-rows x";"--reward-rows 1";"--touch-cols 11";"--central-cols 43";"--speed-cols 24";"--pace-cells 5";"--direction-rows 1";"--direction-outputs 12";"--direction-cols 35";"--output-brains series --direction-rows 3";"--reward-cols 2";"--reward-cols 9 --central-rows 8";"--reward-cols 9 --sat-edges 1,2,3,4";
+no'[("--sight-rows 1";"--sight-cols 99";"--touch-rows 0";"--speed-rows x";"--reward-rows 1";"--touch-cols 11";"--central-cols 43";"--speed-cols 24";"--pace-cells 5";"--direction-rows 1";"--direction-outputs 12";"--direction-cols 35";"--output-brains series --direction-rows 3";"--reward-cols 2";"--reward-cols 9 --central-rows 8";"--reward-cols 9 --sat-edges 1,2,3,4";
     "--touch-outputs 12";"--central-outputs 30";"--central-outputs 8";"--reward-inputs 2";"--reward-outputs 1";"--reward-cols 5 --reward-inputs 9";"--speed-outputs 7";"--speed-outputs 26";"--whiskers 16");
-  ("least 2";"least 2";"whole number";"least 2";"8 whiskers";"a column for each of the 40 outputs";"a column for each output of the central brain";"at least one";"least 2";"8 or a multiple";"a column for each cell";"own";"starving";"9 outputs";"8 increasing";
+  ("least 2";"96 cells of its eye";"least 2";"whole number";"least 2";"8 whiskers";"a column for each of the 40 outputs";"a column for each output of the central brain";"at least one";"least 2";"8 or a multiple";"a column for each cell";"own";"starving";"9 outputs";"8 increasing";
    "8 or a multiple";"8 or a multiple";"at least one";"starving";"how strongly";"at least 9";"8 paces";"at most 25";"recorded with 8")];
 
 / the levels between starving and full follow the reward brain's width

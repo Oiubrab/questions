@@ -14,7 +14,7 @@ spread:{[n;W;off] `int$off+floor (0.5+til n)*W%n}              / n cells spread 
 TOUCH_LEN: IN_LEN|TOUCH_OUTS
 SENSE_COLS: sizeOf["--touch-cols";TOUCH_LEN+2i*IN_OFF;TOUCH_LEN+2i*IN_OFF;"a column for each of the ",(string IN_LEN)," whiskers or for each output, whichever are more, and two either side of them"]
 TOUCH_OFF: (SENSE_COLS-TOUCH_LEN) div 2i
-/ A sight brain for each eye, as wide as its receptors need (left, right, then touch)
+/ A sight brain for each eye, as wide as its receptors need or wider (--sight-cols; left, right, then touch)
 SIGHT_LEN: RECEPTORS*RECEPTOR_CELLS
 / Every brain that feeds the central brain enters it by cells of its own (user, 2026-12-26: "touch and sight need to enter the
 / central brain in two distinct vectors ... many different subbrains can input into the central brain at different sites").
@@ -33,7 +33,8 @@ META_IN_OFF: (META_COLS-META_IN_LEN) div 2i; META_OUT_OFF: (META_COLS-META_OUT_L
 CENTRAL_W: CENTRAL_LEN|OUT_LEN*SENSES                         / cells on its longer edge
 CENTRAL_COLS: sizeOf["--central-cols";CENTRAL_W+2i*IN_OFF;CENTRAL_W+2i*IN_OFF;$[CENTRAL_LEN>OUT_LEN*SENSES; "a column for each of its ",(string CENTRAL_LEN)," outputs, and two either side"; "a column for each of the ",(string OUT_LEN*SENSES)," outputs of the senses that enter it, and two either side"]]
 CENTRAL_OFF: (CENTRAL_COLS-CENTRAL_W) div 2i            / its first column with an entrance and an output: more columns are shared out to both sides
-SIGHT_WIDTH: SIGHT_LEN+2i*IN_OFF
+SIGHT_WIDTH: sizeOf["--sight-cols";SIGHT_LEN+2i*IN_OFF;SIGHT_LEN+2i*IN_OFF;"a column for each of the ",(string SIGHT_LEN)," cells of its eye (--receptors), and two either side"]
+SIGHT_OFF: (SIGHT_WIDTH-SIGHT_LEN) div 2i                    / its first column with an entrance: more columns are shared out to both sides
 MIN_CENTRAL_ROWS: 2i|META_OUT_LEN*`int$META_ENTRY=`right
 if[null CENTRAL_ROWS; CENTRAL_ROWS: 2i|META_OUT_LEN];         / the same for every --meta-entry, so that they compare
 if[CENTRAL_ROWS<MIN_CENTRAL_ROWS;
@@ -82,14 +83,14 @@ SPEED_ENTRY: `int$IN_OFF+til PACE_LEN
 / whole primary side as .steer and .scale want it (.mod.shape)
 EYE_SHARE: SIGHT_LEN div EYE_OUTPUTS
 SENSE_WIDTHS: (EYES#SIGHT_WIDTH),SENSE_COLS
-OUTS: (EYES#enlist `int$IN_OFF+((EYE_SHARE div 2)+EYE_SHARE*til EYE_OUTPUTS),$[LET_GO; EYE_SHARE*til EYE_OUTPUTS; ()]),(spread[TOUCH_OUTS;TOUCH_LEN;TOUCH_OFF];CENTRAL_OUTS)
+OUTS: (EYES#enlist `int$SIGHT_OFF+((EYE_SHARE div 2)+EYE_SHARE*til EYE_OUTPUTS),$[LET_GO; EYE_SHARE*til EYE_OUTPUTS; ()]),(spread[TOUCH_OUTS;TOUCH_LEN;TOUCH_OFF];CENTRAL_OUTS)
 SPEED_LEN: sizeOf["--speed-outputs";SPEED_COLS;SPEED_STEPS;"one for each of ",(string SPEED_STEPS)," paces"]
 if[SPEED_LEN>SPEED_COLS; -2 "--speed-outputs must be at most ",(string SPEED_COLS),", its columns (--speed-cols)"; exit 1]
 SPEED_OUTS: spread[SPEED_LEN;SPEED_COLS;0i]
 SPEED_LEVELS: `int$(til SPEED_LEN) value group (til SPEED_LEN) mod SPEED_STEPS       / the outputs of each pace, slow to fast ...
 PACES: PACE_MIN+(PACE_MAX-PACE_MIN)*(til SPEED_STEPS)%SPEED_STEPS-1               / ... and that pace
 LABELS: (EYES#SIGHT_LABEL),TOUCH_LABEL
-IN_COLS: (EYES#enlist `int$IN_OFF+til SIGHT_LEN),enlist spread[IN_LEN;TOUCH_LEN;TOUCH_OFF]       / the columns each sense's input enters by
+IN_COLS: (EYES#enlist `int$SIGHT_OFF+til SIGHT_LEN),enlist spread[IN_LEN;TOUCH_LEN;TOUCH_OFF]       / the columns each sense's input enters by
 BLOCKS: flip (SENSE_TOPS,CENTRAL_TOP;SENSE_ROWS,CENTRAL_ROWS;SENSE_WIDTHS,CENTRAL_COLS;LABELS,SPEED_LABEL)
 SPEED_BLOCK: (SPEED_TOP;SPEED_ROWS;SPEED_COLS;0i)
 DIR_BLOCK: (DIR_TOP;DIR_ROWS;DIR_COLS;0i)

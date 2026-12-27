@@ -394,7 +394,7 @@ func _brains_page() -> Control:
 		_words(table, head, Hud.MUTED, true)
 	for part: Array in [
 			["WHAT COMES IN", []],
-			["sight", "Sight brains", "one for each eye: 6 ways in for each direction", Hud.SIGHT, "sight-rows", "", "eye-outputs"],
+			["sight", "Sight brains", "one for each eye: 6 ways in for each direction", Hud.SIGHT, "sight-rows", "sight-cols", "eye-outputs"],
 			["touch", "Touch brain", "the whiskers", Hud.TOUCH, "touch-rows", "touch-cols", "touch-outputs"],
 			["reward", "Reward brain", "hunger, from starving to full", Hud.REWARD, "reward-rows", "reward-cols", "reward-outputs"],
 			["WHERE IT ALL MEETS", []],

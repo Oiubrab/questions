@@ -102,7 +102,8 @@ const DEFAULTS := {
 	"central-rows": 0,
 	"central-cols": 0,
 	"central-outputs": 0,    # its ways out, into the direction and the speed brain: a multiple of 8
-	"sight-rows": 0,         # (a sight brain is as wide as its receptors need: eye-receptors)
+	"sight-rows": 0,
+	"sight-cols": 0,         # at least 6 for each of eye-receptors, and 4
 	"eye-outputs": 0,        # ways out of each sight brain into the central brain: 8 or a multiple, at most eye-receptors
 	"touch-rows": 0,
 	"touch-cols": 0,
@@ -208,7 +209,7 @@ static func parse_span(text: String) -> Array:
 
 
 ## the sizes the game hands on to the brain, where they aren't 0
-const BRAIN_SIZES := ["central-rows", "central-cols", "sight-rows", "eye-outputs", "touch-rows", "touch-cols", "touch-outputs", "speed-rows", "speed-cols", "speed-outputs", "central-outputs", "direction-rows", "direction-cols", "direction-outputs", "pace-cells", "reward-rows", "reward-cols", "reward-inputs", "reward-outputs"]
+const BRAIN_SIZES := ["central-rows", "central-cols", "sight-rows", "sight-cols", "eye-outputs", "touch-rows", "touch-cols", "touch-outputs", "speed-rows", "speed-cols", "speed-outputs", "central-outputs", "direction-rows", "direction-cols", "direction-outputs", "pace-cells", "reward-rows", "reward-cols", "reward-inputs", "reward-outputs"]
 
 const CARD_FROM := 2000      # cells from which the brain thinks on the graphics card (cat_mouse.q --card-from)
 
@@ -232,7 +233,7 @@ static func brain_sizes(c: Dictionary) -> Dictionary:
 	for name: String in need:
 		var least := maxi(2, says) if name == "central" else 2
 		var rows: int = of.call(name + "-rows", maxi(least, 2) if name == "central" else 3)
-		var cols: int = need["sight"] if name == "sight" else of.call(name + "-cols", need[name])
+		var cols: int = of.call(name + "-cols", need[name])
 		var leave: int = {"sight": eye_outs, "touch": touch_outs, "reward": says, "central": out, "direction": outs, "speed": of.call("speed-outputs", cols)}[name]
 		var wrong := ""
 		if name == "reward":

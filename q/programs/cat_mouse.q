@@ -102,7 +102,8 @@
 / Brain architecture (default since 2026-11-02, the user's design): separate sight, touch and reward
 / brains feed a central brain, whose output moves the cat (q/modules/brain/modular.q).
 /   Every brain's size (brain-sizes plan S.13). Rows and columns are at least what enters and leaves the brain needs, or the run says why not:
-/   --sight-rows N --touch-rows N --speed-rows N --reward-rows N   (default 3 each, least 2). A sight brain is as wide as its receptors need (--receptors)
+/   --sight-rows N --touch-rows N --speed-rows N --reward-rows N   (default 3 each, least 2)
+/   --sight-cols N          of each eye's brain (default and least: 6 for each of --receptors, and 4 more)
 /   --touch-cols N          (default and least 12)   --speed-cols N   (default and least: what enters it from the central brain, 8 whiskers, the stomach, 4 more)
 /   --output-brains own|series   own (default): a direction brain says which way and a speed brain how fast, each fed by output cells of its own along the
 /                         central brain's bottom edge. series: the central brain says which way itself, and all of it then enters the speed brain (until 2026-12-27)
