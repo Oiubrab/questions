@@ -108,9 +108,9 @@ HISTORY_SIZE: 100i*TIME_STRETCH   / synapse history circular buffer depth
 / Steps per bar: a bar passes the same share of an untrained vision unit's energy as the tested brain does in 12 steps
 SCALE_FREF: (.scale.exitCdf[.scale.REF;.dirs.vBias;.scale.REF_STEPS]) .scale.REF_STEPS-1
 SCALE_NET: .scale.net[MOVE_NET;SENSES;(EYES#enlist `int$IN_OFF+til SIGHT_LEN),enlist `int$TOUCH_OFF+til IN_LEN]
-exitCdf: .scale.netCdf[SCALE_NET;.dirs.vBias]
-STEPS_PER_BAR: $[null STEPS_ARG; .scale.stepsOf[exitCdf;SCALE_FREF]; STEPS_ARG]
-SCALE_FBAR: last exitCdf STEPS_PER_BAR   / share this brain passes per bar (recorded)
+exitCdf: .scale.netUntil[SCALE_NET;.dirs.vBias;$[null STEPS_ARG; .scale.HORIZON; STEPS_ARG];$[null STEPS_ARG; SCALE_FREF; 0w]]
+STEPS_PER_BAR: $[null STEPS_ARG; .scale.steps[exitCdf;SCALE_FREF]; STEPS_ARG]
+SCALE_FBAR: last exitCdf   / share this brain passes per bar (recorded)
 / A lesson's size, in steps (.scale.LESSON_STEPS): the same whatever the depth, unless --lesson-steps says otherwise
 LESSON_STEPS: $[LESSON_ARG=0i; STEPS_PER_BAR; LESSON_ARG]
 / Punish calls: punishment per wrong move beats the undirected gain every used route gets (nP >= margin x C)

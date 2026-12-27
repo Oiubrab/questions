@@ -44,8 +44,6 @@ HORIZON: 400                   / steps searched for S (a brain needing more is r
 
 / Steps per bar: the fewest steps that let a bar pass at least the reference share of the input's energy
 steps:{[F;Fref] i:first where F>=Fref; if[null i; '"steps: the brain passes too little energy within the horizon"]; `int$1+i}
-/ The same without working out the whole horizon for a brain that needs few steps (20 s at 1,036 columns): F over T steps is cdf T
-stepsOf:{[cdf;Fref] T: 25; while[(T<HORIZON)&Fref>last F: cdf T&HORIZON; T*:2]; steps[$[T<HORIZON;F;cdf HORIZON];Fref]}
 
 / How large a lesson is, in steps: REINF_MULT/STEP_MULT^N up, PUNISH_MULT*STEP_MULT^N down. The Fortran brain took N from the bar, which was
 / always 12 steps there; a brain 100 rows deep takes 231, and lessons that grew with them cost it half its aim (0.43 against 0.86 at 44 columns).
@@ -182,13 +180,17 @@ shares:{[nC;part;bias;ws] w: bias*ws*part[`to]<nC+part`ns; w%\:0.0000000001|sum 
 / energy x one step on: (inside; what left, by output)
 onward:{[nC;part;p;x] y: @[(1+nC+part`ns)#0f;raze part`to;+;raze x*/:p]; (part[`ns]#y;nC#part[`ns]_y)}
 / F(t): share of the eyes' energy that has left the central brain within t steps, untrained (as exitCdf)
-netCdf:{[n;bias;T]
-  nC: n`nC; p: {[nC;bias;q] shares[nC;q;bias;8#enlist q[`ns]#1f]}[nC;bias] each n`parts; nb: count p; eyes: nb-2;
-  xs: {[n;eyes;k] @[(n[`parts;k;`ns])#0f;6+8*n[`ins] k;:;1f%eyes*count n[`ins] k]}[n;eyes] each til eyes; xc: n[`parts;nb-1;`ns]#0f; e: ();
-  do[T;
-    r: onward[nC]'[eyes#n`parts;eyes#p;xs]; xs: r[;0]; away: sum {[n;r;k] sum r[k;1] where n[`e;k]<0}[n;r] each til eyes;
-    k: 0; while[k<eyes; m: where (0<r[k;1])&n[`e;k]>=0; xc: @[xc;(8*n[`e;k] m)+n[`b;k;3]-1;+;r[k;1] m]; k+:1];
-    q: onward[nC;last n`parts;last p;xc]; xc: q 0; e,: away+sum q 1];
+netCdf:{[n;bias;T] netUntil[n;bias;T;0w]}
+/ ... no further than the step at which it reaches F. An untrained unit goes the same ways whichever way it came in, so a cell counts as one state here,
+/ not eight
+netUntil:{[n;bias;T;F]
+  nC: n`nC; parts: {[q] s: q`ns; m: s div 8; to: q[`to]@\:8*til m; q[`ns`to]: (m;{[s;m;to] ?[to<s;to div 8;m+to-s]}[s;m] each to); q} each n`parts;
+  p: {[nC;bias;q] shares[nC;q;bias;8#enlist q[`ns]#1f]}[nC;bias] each parts; nb: count p; eyes: nb-2;
+  xs: {[n;parts;eyes;k] @[(parts[k;`ns])#0f;n[`ins] k;:;1f%eyes*count n[`ins] k]}[n;parts;eyes] each til eyes; xc: parts[nb-1;`ns]#0f; e: (); gone: 0f;
+  while[(T>count e)&gone<F;
+    r: onward[nC]'[eyes#parts;eyes#p;xs]; xs: r[;0]; away: sum {[n;r;k] sum r[k;1] where n[`e;k]<0}[n;r] each til eyes;
+    k: 0; while[k<eyes; m: where (0<r[k;1])&n[`e;k]>=0; xc: @[xc;n[`e;k] m;+;r[k;1] m]; k+:1];
+    q: onward[nC;last parts;last p;xc]; xc: q 0; e,: away+sum q 1; gone: sum e];
   sums e}
 
 SETTLED: 1e-4; LONGEST: 600      / the energy still inside when a measurement stops, and the most steps it follows it
