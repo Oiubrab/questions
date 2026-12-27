@@ -206,7 +206,7 @@ BS2 and BS4 are guesses from the old brain's fading. I'm least sure of BS4.
 - [x] **S.7 Time and memory:** (2026-12-27) every size of §2.1 and §2.4 with the whole brain, 2,000 moves; one real-time life in the game at 108 × 100; how many big lives run side by side. *Accept:* goal 1 passed, or the rest of the time accounted for; the largest brain that keeps up, at 16, 32 and 100 rows; BS1, BS7 and BS8 scored.
 
 **Stage B: where does learning break?**
-- [ ] **S.8 The ladder:** 5, 8, 12, 16, 24, 32, 50, 100 rows at 44 columns; then 5 and 100 rows at 108, and 16 rows at 1,036 (512 directions for each eye) if S.7 says it keeps up. Open and 6 walls, 8 cats. *Accept:* the curve of aim and catches over depth and over width, with the moves needed; BS2 and BS5 scored.
+- [x] **S.8 The ladder:** (2026-12-27) 5, 8, 12, 16, 24, 32, 50, 100 rows at 44 columns; then 5 and 100 rows at 108, and 16 rows at 1,036 (512 directions for each eye) if S.7 says it keeps up. Open and 6 walls, 8 cats. *Accept:* the curve of aim and catches over depth and over width, with the moves needed; BS2 and BS5 scored.
 
 **Stage C: a deep brain that learns**
 - [x] **S.9 Lessons of a fixed size** (2026-12-27) (§3 point 2), punishing and rewarding. *Accept:* a test that a lesson's log-step is the same at every depth; today's brain unchanged; the ladder again from 12 rows up; BS3 and BS4 scored.
@@ -461,3 +461,11 @@ BS2 and BS4 are guesses from the old brain's fading. I'm least sure of BS4.
   4. *Both experiments:* done, short of the stages named above.
 - **2026-12-27, the brain view on a quiet machine:** 30 frames a second with today's brain, 24 with 108 × 100. The 4 to 5 seen before came from the experiments running beside it.
 - **2026-12-27, prediction for the last rung of S.8, 1,036 × 16** (`--central-rows 16 --receptors 512 --eye-outputs 512`; 8 cats, seeds 667–674, 8,000 moves, open and 6 walls, beside the lives of S.16; `results/fe_wide_card`): in the open within 10 catches of 108 × 100, among 6 walls no better than it. Finer eyes tell nothing new about a mouse that a 48th of a circle already points to.
+- **2026-12-27, S.8's last rung: 1,036 × 16 hunts worse; the prediction was wrong** (8 cats, seeds 667–674, moves 4,000 to 8,000, catches per 1,000 moves; `results/fe_wide_card`):
+
+  | | 1,036 × 16 | Less 108 × 100 | Less today's |
+  |---|---|---|---|
+  | Open field | 132.5, aim 0.83 | −39.2 [−50.6, −28.3] | −28.9 [−36.6, −21.5] |
+  | 6 walls | 15.3, aim 0.39 | −11.0 [−31.2, 3.1] | +0.1 [−8.9, 9.4] |
+
+  I expected the open field within 10 catches of 108 × 100. It still improves there from the first half (120) to the second. Why it is worse isn't known. One guess, not tested: ten times the units and outputs make every move the average of many more, and the settings of the lessons were found for 16 directions an eye. S.8 is done; only S.18, the user's decision, is left.

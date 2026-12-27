@@ -8,7 +8,7 @@ Results of the [brain-sizes plan](../plans/current/BRAIN_SIZES_PLAN.md) (2026-12
 - **It hunts better in the open and learns faster among walls.** It has no answer to a dog, and it unlearns even worse than today's brain.
 - **What stopped deep brains was the size of a lesson.** Lessons grew with the number of steps in a move; at 100 rows a single one could take a weight from the bottom of its range to the top.
 - **Only the central brain gains from size.** Deeper eyes ruin hunting among walls; deeper touch and more levels of hunger make no difference.
-- **The next limit is time.** 1,036 columns keep up at 16 rows and not at 32.
+- **Wider still is worse.** 1,036 × 16 keeps up with the game and catches 39 fewer in the open than 108 × 100, 29 fewer than today's.
 
 ## 2. The big brain beside today's: the two fundamental experiments
 
@@ -56,6 +56,7 @@ Aim and catches in the last quarter of 16,000 moves, 8 cats each (`results/fe_le
 
 - **Open field, 16 fresh pairs:** 108 × 100 catches +28.9 [24.8, 32.8] more than 44 × 5 and aims better in all 16 (`results/fe_confirm_*`). With the direction brain, which helps today's size by 11 to 14 and the big one hardly, the lead is +13.
 - **Width alone** (108 × 5, lessons that grow) cost about 5% in the open and gained a little among walls.
+- **1,036 × 16** (512 directions for each eye), 8 cats, second half of 8,000 moves (`results/fe_wide_card`): 132.5 catches in the open, −39.2 [−50.6, −28.3] less 108 × 100 and −28.9 [−36.6, −21.5] less today's; with 6 walls 15.3, about today's. Why isn't known; the settings of the lessons were found for 16 directions an eye.
 - **The walls column has a bug in it.** A route that led both into a wall and away from it was strengthened by the hit. In 100 rows two routes in three near the top do both; in 5 rows one in a hundred. Cats stuck at a wall for life came from this. The narrow deep brains haven't been measured since.
 - **The room is used:** 46% of the big brain's cells carry nine tenths of its traffic (53% in today's), and different situations take different ways through it (`scripts/probes/room.sh`). This doesn't show that the extra cells do anything new.
 
@@ -96,4 +97,5 @@ Milliseconds for a whole move with its learning, on recorded senses (`scripts/pr
 ## 6. What stops the next one
 
 1. **Time:** a move takes about two steps for each row, one after another, however many cells work side by side. Width is cheap on the card, depth isn't. A brain that keeps energy between moves wouldn't have to empty itself in each.
-2. **Learning among many things:** more cells haven't helped with a dog, with several mice, or with unlearning. Those are questions of the rules, not of room.
+2. **Width:** with ten times the directions the cat aims worse, so the lessons' settings would have to follow the number of ways in, as the size of a lesson now follows depth.
+3. **Learning among many things:** more cells haven't helped with a dog, with several mice, or with unlearning. Those are questions of the rules, not of room.
