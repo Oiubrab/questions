@@ -21,6 +21,10 @@ module sheets
     integer, device, allocatable :: used(:), lost(:), luck(:)
     integer, device, allocatable :: film(:,:,:)          ! energy and first way in after every round, for the brain view
     integer, device, allocatable :: count(:)             ! how many routes are in `used`
+    ! how much a choice matters (.signal): work that is shared out over many moves
+    integer :: swept = 0, at = 1                         ! sweeps asked for in this measurement; which half of h and x it began with
+    integer, device, allocatable :: go(:,:), quiet(:)    ! the state each way out of a cell leads to; quiet: is something still changing?, the sweep that was the last (0: none yet)
+    real(4), device, allocatable :: p(:,:,:), h(:,:,:), x(:,:,:), x0(:,:), through(:,:), counts(:,:)
   end type
 contains
   attributes(host,device) subroutine split(x, q, r)      ! x = q*P + r, without dividing
@@ -197,6 +201,129 @@ contains
     new = ishft(w(i)*(lo + q) + 8388608_8, -24); w(i) = max(low, new)
   end subroutine
 
+  ! ---- how much a choice matters (q/modules/brain/signal.q says what is what). In every sum the order is q's, so that the last bit is the same too.
+  ! In every array the cells come first, because threads side by side then read side by side (NVIDIA's best practices, 10.2.1): state (cell i, way in d) is number
+  ! i + n*(d-1), and behind them all come the 8 ends and nowhere.
+  ! In single precision: this card does double at a sixty-fourth of its speed ----
+  ! each way's share of a state's energy: of the brain as it is now, whatever happens to its weights while this goes on
+  attributes(global) subroutine odds(n, w, to, group, bias, p)
+    integer, value :: n
+    integer, device :: w(8,8,*), to(8,*), group(*)
+    integer(8), device :: bias(8)
+    real(4), device :: p(n,8,8)
+    integer(8) :: v(8), total
+    integer :: i, j, d
+    i = (blockidx%x - 1)*blockdim%x + threadidx%x
+    if (i > n) return
+    do d = 1, 8
+      total = 0
+      do j = 1, 8
+        v(j) = 0
+        if (to(j,i) /= n + 1 .and. group(i) < 2) v(j) = bias(j)*w(j,d,i)
+        total = total + v(j)
+      end do
+      do j = 1, 8; p(i,j,d) = real(real(v(j), 8)/real(max(total, 1_8), 8), 4); end do
+    end do
+  end subroutine
+  ! the chances of every state, from those of the states it leads to
+  attributes(global) subroutine back(n, p, go, h, new, quiet, still, look)
+    integer, value :: n
+    logical, value :: look
+    real(4), value :: still
+    integer, device :: go(n,8), quiet(2)
+    real(4), device :: p(n,8,8), h(8*n+9,8), new(8*n+9,8)
+    real(4) :: near(8,8), t
+    integer :: i, j, d, k, s
+    logical :: moves
+    i = (blockidx%x - 1)*blockdim%x + threadidx%x
+    if (i > n) return
+    if (quiet(2) > 0) return
+    do j = 1, 8; do k = 1, 8; near(k,j) = h(go(i,j),k); end do; end do
+    moves = .false.
+    do d = 1, 8
+      s = i + n*(d - 1)
+      do k = 1, 8
+        t = 0
+        do j = 1, 8; t = t + p(i,j,d)*near(k,j); end do
+        if (look) moves = moves .or. abs(t - h(s,k)) >= still
+        new(s,k) = t
+      end do
+    end do
+    if (moves) quiet(1) = 1
+  end subroutine
+  ! how often states are passed: what goes out of each cell by each way ...
+  attributes(global) subroutine leave(n, p, x, through, quiet)
+    integer, value :: n
+    integer, device :: quiet(2)
+    real(4), device :: p(n,8,8), x(n,8), through(n,8)
+    real(4) :: t
+    integer :: i, j, d
+    i = (blockidx%x - 1)*blockdim%x + threadidx%x
+    if (i > n) return
+    if (quiet(2) > 0) return
+    do j = 1, 8
+      t = 0
+      do d = 1, 8; t = t + p(i,j,d)*x(i,d); end do
+      through(i,j) = t
+    end do
+  end subroutine
+  ! ... is what comes in at the next ones, and at the central brain's entries what the senses' outputs let go; and x0 comes from outside
+  attributes(global) subroutine arrive(n, through, from, group, feeder, label, x0, x, new, quiet, still, look)
+    integer, value :: n
+    logical, value :: look
+    real(4), value :: still
+    integer, device :: from(8,*), group(*), feeder(*), label(*), quiet(2)
+    real(4), device :: through(n,8), x0(n,8), x(n,8), new(n,8)
+    real(4) :: t, more
+    integer :: i, j, d, s
+    i = (blockidx%x - 1)*blockdim%x + threadidx%x
+    if (i > n) return
+    if (quiet(2) > 0) return
+    do d = 1, 8
+      s = from(9 - d,i); t = 0; if (s > 0) t = through(s,9 - d)
+      if (feeder(i) > 0 .and. group(i) < 2 .and. label(i) == d) then
+        more = 0
+        do j = 1, 8
+          s = from(j,n + 1 + feeder(i)); if (s > 0) more = more + through(s,j)
+        end do
+        t = t + more
+      end if
+      t = x0(i,d) + t; new(i,d) = t
+      if (look .and. abs(t - x(i,d)) >= still*max(1._4, t)) quiet(1) = 1
+    end do
+  end subroutine
+  ! was sweep k the last?
+  attributes(global) subroutine enough(quiet, k)
+    integer, value :: k
+    integer, device :: quiet(2)
+    if (quiet(2) == 0 .and. quiet(1) == 0) quiet(2) = k
+    quiet(1) = 0
+  end subroutine
+  ! the outcome for each cell: how much the ends of two of its ways differ on average, and how often it is passed
+  attributes(global) subroutine differ(n, h, go, to, group, bias, x, counts)
+    integer, value :: n
+    integer, device :: go(n,8), to(8,*), group(*)
+    integer(8), device :: bias(8)
+    real(4), device :: h(8*n+9,8), x(n,8), counts(n,2)
+    real(4) :: near(8,8), t, much
+    integer(8) :: w, all
+    integer :: i, j, l, k
+    i = (blockidx%x - 1)*blockdim%x + threadidx%x
+    if (i > n) return
+    do j = 1, 8; do k = 1, 8; near(k,j) = h(go(i,j),k); end do; end do
+    all = 0; much = 0
+    do j = 1, 7; do l = j + 1, 8
+      w = 0; if (to(j,i) /= n + 1 .and. to(l,i) /= n + 1 .and. group(i) < 2) w = bias(j)*bias(l)
+      t = 0
+      do k = 1, 8; t = t + abs(near(k,j) - near(k,l)); end do
+      much = much + real(w, 4)*(0.5_4*t); all = all + w
+    end do; end do
+    counts(i,1) = much/real(max(all, 1_8), 4)
+    t = 0
+    do k = 1, 8; t = t + x(i,k); end do
+    counts(i,2) = t
+  end subroutine
+
   integer function blocks(n)
     integer, intent(in) :: n
     blocks = (n + BLOCK - 1)/BLOCK
@@ -248,6 +375,11 @@ contains
   function reals(k) result(x)
     type(c_ptr), intent(in) :: k
     real(8), pointer :: x(:)
+    call c_f_pointer(past_head(k), x, [length(k)])
+  end function
+  function singles(k) result(x)
+    type(c_ptr), intent(in) :: k
+    real(4), pointer :: x(:)
     call c_f_pointer(past_head(k), x, [length(k)])
   end function
   function bytes(k) result(x)
@@ -336,6 +468,7 @@ contains
       if (allocated(g%lost)) deallocate(g%lost, stat=ierr)
       if (allocated(g%luck)) deallocate(g%luck, stat=ierr)
       if (allocated(g%film)) deallocate(g%film, stat=ierr)
+      if (allocated(g%go)) deallocate(g%go, g%quiet, g%p, g%h, g%x, g%x0, g%through, g%counts, stat=ierr)
     end associate
   end subroutine
   function card_free(k) bind(c) result(r)
@@ -496,5 +629,83 @@ contains
       deallocate(dr, df)
     end if
     r = new_ints(0)
+  end function
+
+  ! How much a choice matters: get ready. go: the state each way leads to (.signal.plan, by places here); in0, x0: where the senses' units start, and
+  ! how much there
+  function card_ready(k, go, in0, x0) bind(c) result(r)
+    type(c_ptr), value :: k, go, in0, x0
+    type(c_ptr) :: r
+    integer, pointer :: b(:), i(:), t(:,:)
+    real(4), pointer :: f(:)
+    real(4), allocatable :: ends(:,:), start(:)
+    integer :: n, j, ierr
+    b => ints(k); i => ints(in0); f => singles(x0)
+    associate (g => all(b(1)))
+      n = g%n; call c_f_pointer(past_head(go), t, [n,8])
+      if (.not. allocated(g%go)) then
+        allocate(g%go(n,8), g%quiet(2), g%p(n,8,8), g%h(8*n+9,8,2), g%x(n,8,2), g%x0(n,8), g%through(n,8), g%counts(n,2), stat=ierr)
+        if (ierr /= 0) then; r = sorry("card: no room to weigh choices"); return; end if
+      end if
+      allocate(ends(9,8), start(8*n)); ends = 0; do j = 1, 8; ends(j,j) = 1; end do
+      start = 0; start(i + 1) = f
+      g%go = t; g%h = 0; g%h(8*n+1:8*n+9, :, 1) = ends; g%h(8*n+1:8*n+9, :, 2) = ends
+      g%x0 = reshape(start, [n,8]); g%x(:,:,1) = reshape(start, [n,8]); g%swept = 0; g%at = 1
+    end associate
+    r = new_ints(0)
+  end function
+  ! begin, with the brain as it is now, and with the last answer
+  function card_weigh(k, bias8) bind(c) result(r)
+    type(c_ptr), value :: k, bias8
+    type(c_ptr) :: r
+    integer, pointer :: b(:)
+    integer(8), pointer :: q(:)
+    integer(8), device :: bias(8)
+    b => ints(k); q => longs(bias8); bias = q
+    associate (g => all(b(1)))
+      call odds<<<blocks(g%n),BLOCK>>>(g%n, g%w, g%to, g%group, bias, g%p); g%swept = 0; g%quiet = 0
+    end associate
+    r = new_ints(0)
+  end function
+  ! some more sweeps, looking every so many whether they are done. Doesn't wait for them
+  function card_sweep(how, still) bind(c) result(r)
+    type(c_ptr), value :: how, still
+    type(c_ptr) :: r
+    integer, pointer :: b(:)
+    real(4), pointer :: f(:)
+    integer :: n, i, old, new, nb
+    logical :: look
+    b => ints(how); f => singles(still)
+    associate (g => all(b(1)))
+      n = g%n; nb = blocks(n)
+      do i = g%swept + 1, g%swept + b(2)
+        new = 1 + mod(g%at - 1 + i, 2); old = 3 - new; look = mod(i, b(3)) == 0
+        call back<<<nb,BLOCK>>>(n, g%p, g%go, g%h(1,1,old), g%h(1,1,new), g%quiet, f(1), look)
+        call leave<<<nb,BLOCK>>>(n, g%p, g%x(1,1,old), g%through, g%quiet)
+        call arrive<<<nb,BLOCK>>>(n, g%through, g%from, g%group, g%feeder, g%label, g%x0, g%x(1,1,old), g%x(1,1,new), g%quiet, f(1), look)
+        if (look) call enough<<<1,1>>>(g%quiet, i)
+      end do
+      g%swept = g%swept + b(2)
+    end associate
+    r = new_ints(0)
+  end function
+  ! the outcome: (for each cell how much its choice matters, then for each how often it is passed; sweeps)
+  function card_weighed(k, bias8) bind(c) result(r)
+    type(c_ptr), value :: k, bias8
+    type(c_ptr) :: r
+    type(c_ptr), pointer :: out(:)
+    integer, pointer :: b(:), v(:)
+    integer(8), pointer :: q(:)
+    real(4), pointer :: f(:,:)
+    integer(8), device :: bias(8)
+    integer :: n, done(2), i
+    b => ints(k); q => longs(bias8); bias = q
+    associate (g => all(b(1)))
+      n = g%n; done = g%quiet; i = merge(done(2), g%swept, done(2) > 0); g%at = 1 + mod(g%at - 1 + i, 2)   ! (the next one begins here)
+      call differ<<<blocks(n),BLOCK>>>(n, g%h(1,1,g%at), g%go, g%to, g%group, bias, g%x(1,1,g%at), g%counts)
+      r = ktn(0_c_int, 2_c_long_long); out => lists(r)
+      out(1) = ktn(8_c_int, 2_c_long_long*n); call c_f_pointer(past_head(out(1)), f, [n,2]); f = g%counts
+      out(2) = new_ints(1); v => ints(out(2)); v(1) = i
+    end associate
   end function
 end module

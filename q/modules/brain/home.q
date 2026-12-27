@@ -50,4 +50,17 @@ think:{[s;steps;keep]
   e: {[x;y] `int$@[x;cells;:;y]}'[$[(count up)=count gs; 3#enlist n#0; n#/:(.sync.E;.sync.A;.sync.B)];.card.state b];
   e,.sync.tell[g;parts;raze (count each (above;up;below) except enlist `long$())#'til count parts;raze til each count each (above;up;below);steps;keep]}
 
+/ ---- how much a choice in each row matters (.signal), measured while the animal lives ----
+/ The brain of one moment is measured, over the next moves: `weigh` begins, `sweep` after every move goes on, `weighed` gives each row's strength.
+/ In q all of it is done at once, for the same result at the same moment. With some of the animal on the card, a copy of it all is measured there
+pl: ()!(); most: share: left: 0; scale: 0Ni; found: (); new: 1b
+/ plan: .signal.plan's; sweeps: the most a measurement may take; moves: how many moves it is shared out over
+measure:{[plan;sweeps;moves] pl:: plan; most:: sweeps; share:: `long$ceiling sweeps%moves; if[count up; scale:: $[(count up)=count g`groups; b; .card.put[g;weights[];til count g`groups]]; .card.ready[scale;pl]]; found:: (); new:: 1b;}
+weigh:{[]
+  left:: $[new; .signal.BIRTH*most; most]; new:: 0b;
+  if[0=count up; found:: .signal.work[pl;.sync.W;left;$[count found; found 3; ()]]; left:: 0; :(::)];
+  if[not scale=b; .card.replace[scale;weights[]]]; .card.weigh[scale;pl];}
+sweep:{[] if[left>0; .card.sweep[scale;share&left]; left-: share&left];}
+weighed:{[] .signal.rows[pl;$[count up; [if[left>0; .card.sweep[scale;left]; left:: 0]; .card.weighed[scale;pl]]; found]]}
+
 \d .

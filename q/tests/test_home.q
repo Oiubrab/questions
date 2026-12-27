@@ -22,6 +22,10 @@ lives: (("walls, three mice, a dog";"--senses-from ",.t.WALLS);("rooms, touch, a
 w: dir,"0a/weights_seed7.bin";
 .t.ok["a brain saved from one place goes on the same in another";(life["0qq";"--senses-from ",.t.WALLS," --bars 60 --load-weights ",w])~life["0aa";"--senses-from ",.t.WALLS," --bars 60 --card all --load-weights ",w]];
 
+/ a machine without a card (here: a card that CUDA may not see)
+hidden: system "env CUDA_VISIBLE_DEVICES= q q/programs/cat_mouse.q --rule together --card all --senses-from ",.t.WALLS," --bars 60 --output-dir ",dir,"no/ < /dev/null 2>&1";
+.t.ok["without a card the run says so, goes on in q, and ends with the same brain";(any hidden like "*thinks in q*")&(life["yes";"--card all --senses-from ",.t.WALLS," --bars 60"])~get hsym `$dir,"no/weights_seed7.bin"];
+
 / the trace: Fortran's walk back and q's give the same routes
 sh: .trace.shape[14;(0 3;3 2;5 4);(`int$3 6 9 12 2 5 8 11;`int$2+til 4;`int$2+til 8);1;(`int$2 4 6 8;`int$3 5 7 9);7 6 0];
 walks:{[x] u: `int$asc neg[50+rand 1500]?64*9*14; fast: .trace.pulls[sh;u]; f: .trace.FAST; .trace.FAST: (); slow: .trace.pulls[sh;u]; .trace.FAST: f; (fast~slow;0<count raze value slow)};

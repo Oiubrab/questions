@@ -34,7 +34,10 @@ brainBar:{[bar;s]
   / in proportion: directed rewards x a^gamma, strategic and catch boost x a^(1+gamma); Hebb unchanged. As the rows
   / below a row become decisive its a rises, so learning climbs from the output upwards.
   if[DEPTH_ACTIVE & 0i=(bar-1i) mod DEPTH_UPDATE;
-    depthA:: .scale.netSignal[SCALE_NET;prim`syns;.dirs.vBias],SPEED_ROWS#1f;      / (the speed brain is no part of which way: it learns at the full rate)
+    / (all neurons at once: the brain as it was at the last update, measured since then a little after every move. Only a newborn's first one is waited for)
+    a: $[RULE=`turns; .scale.netSignal[SCALE_NET;prim`syns;.dirs.vBias]; [if[bar=1i; .home.weigh[]]; .home.weighed[]]];
+    if[RULE=`together; .home.weigh[]];
+    depthA:: a,SPEED_ROWS#1f;      / (the speed brain is no part of which way: it learns at the full rate)
     depthLamR:: REWARD_SCALE*depthA xexp DEPTH_GAMMA;
     depthER:: depthA xexp 1f+DEPTH_GAMMA;
     depthLog,: enlist (`float$bar),depthA];
@@ -47,7 +50,8 @@ brainBar:{[bar;s]
   brainSense s;
   brainThink bar;
   brainLearn bar;
-  brainAct bar}
+  brainAct bar;
+  if[RULE=`together; .home.sweep[]]}
 
 / ---- what every sense reports enters the top row of its own brain in the stack ----
 / Each cell of an eye reports how strongly one kind of cone sees whatever is in front of it. Nothing says what the thing is

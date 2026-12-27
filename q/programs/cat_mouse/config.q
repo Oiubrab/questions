@@ -12,9 +12,9 @@ KNOWN_FLAGS: ("--seed";"--bars";"--output-dir";"--load-weights";
               "--two-timescale";"--tau-fast";"--tau-slow";
               "--catch-reward";"--hunt-memory";"--move-reward";"--credit";
               "--punish-calls";"--wall-punish";"--wall-pain";"--relief";"--pull-away";"--lacking";"--pull-cost";"--pull-gain";"--let-go-gain";"--steer-lesson";"--strategic-gate";"--floor";"--decay-mult";"--steps-per-bar";"--speed-brain";"--speed-gain";"--separation-margin";"--hebb-margin";"--catch-ref";
-              "--depth-scaling";"--depth-gamma";"--depth-update";"--timing-log";
+              "--depth-scaling";"--depth-gamma";"--depth-update";"--depth-sweeps";"--timing-log";
               "--record-senses";"--senses-from";"--external-world";"--port";"--connect-timeout-s";"--time-stretch";
-              "--rule";"--card")
+              "--rule";"--card";"--card-from")
 / Removed on 2026-12-26 with the input in which the world named one mouse and one dog for the brain, and tagged the dog
 GONE_FLAGS: ("--single-brain";"--efference";"--lesion";"--steer";"--random-tie";"--dog-lesson")
 if[count g: args inter GONE_FLAGS; -2 "Removed on 2026-12-26 with the named input (--eyes 0): ",", " sv g; exit 1]
@@ -123,12 +123,15 @@ if[(null RECEPTORS)|(RECEPTORS<EYE_OUTPUTS)|0<>RECEPTORS mod EYE_OUTPUTS; -2 "--
 SENSE_ROWS: 3i
 / Null unless given: params.q then makes it as tall as what enters at its side needs
 / --rule (brain-sizes plan S.1): turns: neurons act one after another, row by row (the C kernel); together: all at once, by the state at the start of
-/ the step (.sync). --card none|central|all: which brains live on the graphics card (.card) with --rule together; the others live in q
+/ the step (.sync). --card auto|none|central|all: which brains live on the graphics card (.card) with --rule together; the others live in q; auto: all or none, by size
 RULE: $[count flagVal "--rule"; `$flagVal "--rule"; `turns]
 if[not RULE in `turns`together; -2 "--rule must be turns or together"; exit 1]
-ON_CARD: $[count flagVal "--card"; `$flagVal "--card"; `none]
-if[not ON_CARD in `none`central`all; -2 "--card must be none, central or all"; exit 1]
-if[(not ON_CARD=`none)&RULE=`turns; -2 "--card needs --rule together"; exit 1]
+ON_CARD: $[count flagVal "--card"; `$flagVal "--card"; `auto]
+if[not ON_CARD in `auto`none`central`all; -2 "--card must be auto, none, central or all"; exit 1]
+/ --card auto: brains of this many cells or more think on the card. Below, q is about as fast, and many small brains can run side by side
+CARD_FROM: $[count flagVal "--card-from"; "J"$flagVal "--card-from"; 2000]
+if[(null CARD_FROM)|CARD_FROM<0; -2 "--card-from must be a whole number of cells"; exit 1]
+if[(ON_CARD in `central`all)&RULE=`turns; -2 "--card needs --rule together"; exit 1]
 CENTRAL_ROWS: $[count flagVal "--central-rows"; "I"$flagVal "--central-rows"; 0Ni]
 if[(hasFlag "--central-rows") & null CENTRAL_ROWS; -2 "--central-rows must be a whole number"; exit 1]
 noTouch: hasFlag "--no-touch"
@@ -288,6 +291,9 @@ if[(null DEPTH_GAMMA)|DEPTH_GAMMA<0f; -2 "--depth-gamma must be a non-negative n
 / 100 bars: weights change little in 100 bars; a measurement costs about 0.03 s at 9 central rows (6% of the run)
 DEPTH_UPDATE: $[count flagVal "--depth-update"; "I"$flagVal "--depth-update"; 100i*TIME_STRETCH]
 if[(null DEPTH_UPDATE)|DEPTH_UPDATE<1i; -2 "--depth-update must be a positive integer (bars)"; exit 1]
+/ --depth-sweeps: the most steps of the energy that a measurement follows (.signal, with --rule together). 0: 1,200, or 20 moves' worth of steps when that is more
+DEPTH_SWEEPS: $[count flagVal "--depth-sweeps"; "J"$flagVal "--depth-sweeps"; 0]
+if[(null DEPTH_SWEEPS)|DEPTH_SWEEPS<0; -2 "--depth-sweeps must be a positive whole number"; exit 1]
 .brain.hebbEnabled: not noLearning
 outputDir: flagVal "--output-dir"
 if[0=count outputDir; outputDir: "results/seed",string userSeed]

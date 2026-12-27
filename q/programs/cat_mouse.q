@@ -84,6 +84,13 @@
 /   --depth-scaling on|off  on (default); off restores the Phase R behaviour exactly
 /   --depth-gamma G       gamma (default 1, derived: drift against diffusion; 0 scales only the undirected boosts)
 /   --depth-update N      bars between measurements (default 100)
+/   --depth-sweeps N      with --rule together a measurement follows the energy for at most N steps, shared out over the moves until the next one
+/                         (.signal; default 0: 1,200, or 20 moves' worth of steps when that is more)
+/   --rule turns|together  how neurons take turns within a step: one after another (default, for now), or all at once (.sync, brain-sizes plan S.1)
+/   --card auto|none|central|all  with --rule together: where the brain thinks. all: on the graphics card; central: only the central brain; none:
+/                         in q; auto (default): on the card from --card-from cells on. The same life gives the same brain anywhere. Without a
+/                         card or nvfortran the run says so and goes on in q
+/   --card-from N         (default 2000 cells; today's brain has about 1,000)
 /   --wiring W            output slot -> move direction: angle (default; slot s -> direction at 45s degrees,
 /                         the vision slices' order), grid (the original NW N NE W E SW S SE)
 /                         or random (a fixed permutation per seed). REVIVAL_PLAN.md §7 decision 6
@@ -160,7 +167,7 @@ inGodot: not any .z.x in ("--external-world";"--senses-from")
 if[inGodot; part "godot_run"];
 
 / Otherwise, load all modules first
-MODULES: "brain/",/:("trinary";"directions";"synapses";"modular";"scaling";"brain";"brain_engine";"wire";"watch";"kernel";"together";"card";"trace";"home";"steer")
+MODULES: "brain/",/:("trinary";"directions";"synapses";"modular";"scaling";"brain";"brain_engine";"wire";"watch";"kernel";"together";"signal";"card";"trace";"home";"steer")
 if[not inGodot; {system "l q/modules/",x,".q"} each MODULES];
 
 / ================================================================

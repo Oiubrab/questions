@@ -15,7 +15,7 @@ SRC: "q/card/card.cuf"; LIB: "q/card/card"
 / nvfortran: CARD_FC names it; otherwise the one on the PATH, or the newest that NVIDIA's installer put in its usual place
 FC: {[] f: getenv `CARD_FC; $[count f; f; first (system "env sh -c 'command -v nvfortran || ls -d /opt/nvidia/hpc_sdk/*/*/compilers/bin/nvfortran 2>/dev/null | tail -1 || true'"),enlist ""]}
 FLAGS: "-O3 -cuda -gpu=ccnative -Mnofma -fPIC -shared"      / (nofma: a product and a rounding are two operations, as in q)
-FUNCS: `card_count`card_put`card_free`card_lay`card_get`card_think`card_amend`card_fade`card_set`card_reach!1 5 1 4 1 4 3 2 2 4
+FUNCS: `card_count`card_put`card_free`card_lay`card_get`card_think`card_amend`card_fade`card_set`card_reach`card_ready`card_weigh`card_sweep`card_weighed!1 5 1 4 1 4 3 2 2 4 4 2 2 2
 up: 0b
 / Builds the library when it is missing or older than its source, in a folder of its own and then moved into place, so that brains
 / starting together don't read half a library. Fails with a message when there is no card or no nvfortran
@@ -72,6 +72,14 @@ reach:{[exits;states;from;into;out] (0N;count from)#0x00<f[`card_reach][`int$(ex
 local:{[b;routes] (routes mod 64)+64*PART[b;`at] routes div 64}
 replace:{[b;w] f[`card_set][enlist `int$b;`int$w raze (64*PART[b;`cells])+\:til 64];}
 fade:{[b;s;lo;span] f[`card_fade][`int$(b;.syn.MIN_STRENGTH);.sync.SALTS,s,`long$.sync.ONE*lo,span];}
+/ how much a choice matters (.signal), for a brain that is all here. ready: once, before the first; weigh: begin; sweep: so many more
+/ sweeps; weighed: what .signal.work gives, for the whole network. The processor goes on at once after a sweep: only `weighed` waits
+ready:{[b;pl]
+  p: PART b; Z: 8*pl`N; m: 8*count p`cells; own: {[p;Z;m;s] ?[s<Z; p[`at][s div 8]+(m div 8)*s mod 8; m+s-Z]}[p;Z;m];
+  f[`card_ready][enlist `int$b;`int$1+own pl[`go] raze (til 8)+\:8*p`cells;`int$own pl`in0;pl`x0];}
+weigh:{[b;pl] f[`card_weigh][enlist `int$b;`long$pl`bias];}
+sweep:{[b;many] f[`card_sweep][`int$(b;many;.signal.LOOK);enlist `real$.signal.STILL];}
+weighed:{[b;pl] r: f[`card_weighed][enlist `int$b;`long$pl`bias]; c: PART[b;`cells]; ({[n;c;v] @[n#0e;c;:;v]}[pl`N;c] each (count c) cut r 0),`long$r 1}
 amend:{[b;routes;factors;low;high] f[`card_amend][`int$(b;low;high);`int$local[b;routes];`float$factors];}
 
 \d .
