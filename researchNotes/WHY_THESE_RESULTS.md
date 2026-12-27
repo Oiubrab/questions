@@ -142,8 +142,10 @@ The brain with a moderate reach is the first of today's kind that relearns rever
 
 - That is most of the way to walls the eyes can't see (46.3). They get there sooner too: 32 catches in their third thousand moves, against 8.
 - Of a far mouse's light (red, narrow) 0.06 is let go in place of 0.34, of wide wall light all of it (4 columns; 8 cats).
-- The loss in the open is as large as with 48 receptors on 5 rows (§3.5). In both the central brain is far wider (204 and 108 columns) and no deeper. Whether 100 rows mend it is being tested.
+- The loss in the open is as large as with 48 receptors on 5 rows (§3.5). In both the central brain is far wider (204 and 108 columns) and no deeper. **100 rows mend it** (8 cats): 159.9 in the open, 37.8 among 6 walls.
 - **A close mouse's light is still let go (red, wide: 0.84), and for one cone alone that is right.** Walls differ in colour, and many are a little red: of what the wide red cones report among 6 walls, 6.6 units a move are wall and 0.9 mouse. What tells them apart is whether there is blue *beside* the red. No cone knows that by itself (§3.9).
+
+- **With the fairer judging (§3.2) it adds up:** 6 walls and 3 mice, small brain, 16 pairs: 5.4 today, 26.7 with the judging alone, **49.2** with both.
 
 ### 3.8 Walls that are less loud: no
 
