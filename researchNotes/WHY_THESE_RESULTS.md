@@ -147,9 +147,18 @@ The brain with a moderate reach is the first of today's kind that relearns rever
 
 - **With the fairer judging (§3.2) it adds up:** 6 walls and 3 mice, small brain, 16 pairs: 5.4 today, 26.7 with the judging alone, **49.2** with both.
 
-### 3.8 Walls that are less loud: no
+### 3.8 Walls that are less loud: no with one mouse, yes with several mice and a dog
 
-An eye that adapts (`--eye-adapt 2`: each kind of cone sends at most 2 units a move, so that walls send 11 units in place of 40): 15.4 against 15.8 among 6 walls (−0.4 [−3.5, 2.5]), +7.1 [−1.9, 15.9] in the open. **It isn't how much wall light there is, it is that the brain can't tell it from the mouse's.** Also in the big brain (`--eye-adapt 4` with `--pull-baseline on`, 8 cats): −0.8 [−9.0, 7.2] with one mouse; with 3 mice and a dog 27.8 against 5.2, which is the baseline's work (§3.2).
+An eye that adapts (`--eye-adapt N`: each kind of cone sends at most N units a move; with N = 2 walls send 11 units in place of 40).
+
+| | Without | With | Difference |
+|---|---|---|---|
+| Small (N = 2), open | 160.6 | 167.7 | +7.1 [−1.9, 15.9] |
+| Small, 6 walls | 15.8 | 15.4 | −0.4 [−3.5, 2.5] |
+| Big (N = 4), 6 walls, 8 cats | 25.1 | 25.6 | −0.8 [−9.0, 7.2] |
+| Big, 6 walls, 3 mice, a dog, 8 cats | 5.2 | 16.0 | +9.0 [5.7, 12.7] |
+
+**With one mouse it isn't how much wall light there is, it is that the brain can't tell it from the mouse's.** With several mice walls aren't let go (§3.2), so all of their light pushes, and less of it helps. Beside the fairer judging it adds +5.3 [2.8, 7.7] with the dog (15.2 → 20.5) and nothing clear without it (+2.5 [−4.9, 8.9]).
 
 ### 3.9 What a sight brain does with a picture: it sifts, and doesn't combine
 
