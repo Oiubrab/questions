@@ -20,6 +20,15 @@ SALTS: 1299709 15485863                    / (any two numbers will do: these are
 salt:{[cells] fifth (SALTS[1]+fifth SALTS[0]+cells) mod P}
 draw:{[y;s] fifth (y+s) mod P}
 
+/ ---- decay ----
+/ Each weight keeps lo + span x a random share of itself, rounded, and no less than the floor. In whole numbers, as everything here:
+/ a share is in parts of ONE. Each route has a salt of its own (grain), and each time a new random number turns them all
+ONE: 16777216                              / 2^24
+grain:{[n] salt n+til 64*n}
+faded:{[w;grain;s;lo;span]
+  x: grain+s; x-: P*x>=P;
+  `int$.syn.MIN_STRENGTH|((ONE div 2)+w*(`long$ONE*lo)+((`long$ONE*span)*x) div P) div ONE}
+
 / ---- where a unit can go ----
 / The 8 places around each cell of a sheet, cell after cell. slots: for each column the output below it (-1: none).
 / from: the sheet's first cell in the stack; W: the stack's width; full: a place that never has room; out0: where the outputs begin
@@ -57,10 +66,11 @@ percent:{[bias] `long$100*bias}
 E: A: B: `long$(); W: `int$();
 HIGHEST: 9223372036854775807 div 2*P*830   / a cap on weights beyond this could overflow step 1 (830: the biases, in hundredths)
 
+/ w: the weights, or an empty list when they are there already (.home)
 lay:{[g;w;s]
   if[.syn.MAX_STRENGTH>HIGHEST; '"weights above ",(string HIGHEST)," are too large for .sync (see --weight-ratio)"];
   z: (1+g[`nb]*g`nC)#0;
-  E:: @[(`long$s 0),z;g`n;:;2]; A:: (`long$s 1),z; B:: (`long$s 2),z; W:: w;}
+  E:: @[(`long$s 0),z;g`n;:;2]; A:: (`long$s 1),z; B:: (`long$s 2),z; if[count w; W:: w];}
 
 / Units arrive at places ts, in order of place, with the ways in ls; nth: how many came to the same place before this one
 nths:{[ts] i: til count ts; i-maxs i*differ ts}
@@ -110,15 +120,22 @@ move:{[g;gs;steps;luck;keep;came]
     k+:1];
   (raze used;gone;lost;seen)}
 
+/ What the moves came to, for the rest of the animal. parts: results of `move`, together all the groups; by, lag: for each group, which of
+/ them it was in and how many rounds behind. Gives (routes used, in order; units out, brain by brain; units lost; every step, if keep; units let go)
+/ A picture of step t: each group's energy, ways in and outputs as they were in its own round of that step, and the units lost so far
+tell:{[g;parts;by;lag;steps;keep]
+  tally: {[m;x] `int$@[m#0;x;+;1]}[g[`nb]*g`nC]; gone: raze raze parts[;1]; lost: raze parts[;2];
+  at: {[g;parts;by;lag;tally;lost;t] is: til count by; f: parts[;3] ./: flip (by;t+lag);
+    pick: {[g;f;k] `int$@[g[`n]#0;raze g`groups;:;raze f[;k]@'g`groups]}[g;f];
+    left: raze {[g;o;i] o where i=g[`G2] o}[g]'[parts[;1] ./: flip (by;t+lag);is]; (pick 0;pick 1;tally left;`int$sum lost<=t)}[g;parts;by;lag;tally;lost];
+  (`int$asc distinct raze parts[;0];tally gone;`int$count lost;$[keep;at each til steps;()];`int$sum -1=g[`C] gone)}
+
 / One move of a whole network, all of it here. Takes and gives what .kernel.bar does (keep: every step, for the brain view);
 / w: flat weights; s: (energy;first;second way in), flat. luck: a random number below P for each step
 think:{[g;w;s;steps;keep;luck]
-  lay[g;w;s]; n: g`n; gs: til count g`groups; r: move[g;gs;steps;luck;keep;()];
-  tally: {[m;x] `int$@[m#0;x;+;1]}[g[`nb]*g`nC]; gone: raze r 1;
-  / the step t of group i was round t+i: a picture of step t takes each group's cells, and the units its brains let go, from that round
-  at: {[g;gs;r;tally;t] f: r[3] t+gs; pick: {[g;gs;f;k] `int$@[g[`n]#0;raze g`groups;:;raze f[;k]@'g`groups]}[g;gs;f];
-    left: raze {[g;o;i] o where i=g[`G2] o}[g]'[r[1] t+gs;gs]; (pick 0;pick 1;tally left;`int$sum r[2]<=t)}[g;gs;r;tally];
-  (W;`int$n#E;`int$n#A;`int$n#B;`int$asc distinct r 0;tally gone;`int$count r 2;$[keep;at each til steps;()];`int$sum -1=g[`C] gone)}
+  lay[g;w;s]; n: g`n; gs: til count g`groups;
+  t: tell[g;enlist move[g;gs;steps;luck;keep;()];count[gs]#0;gs;steps;keep];
+  (W;`int$n#E;`int$n#A;`int$n#B),t}
 
 / As .kernel.bar, with grids and nested weights
 bar:{[g;syns;s;steps;keep]

@@ -60,7 +60,7 @@ SPEED_BLOCK: (SPEED_TOP;SPEED_ROWS;SPEED_COLS;0i)
 / MOVE_NET: the brains that decide which way, whose clock and learning scales are worked out from it. NET: those and the speed brain
 MOVE_NET: .kernel.shape[COLS;BLOCKS;OUTS;ENTRY;SENSE_BRAINS]
 NET: .kernel.shape[COLS;BLOCKS,enlist SPEED_BLOCK;OUTS,enlist SPEED_OUTS;ENTRY,enlist SPEED_ENTRY;SENSE_BRAINS]
-.kernel.start[]
+$[RULE=`turns; .kernel.start[]; SYNC_NET: .sync.shape[COLS;BLOCKS,enlist SPEED_BLOCK;OUTS,enlist SPEED_OUTS;ENTRY,enlist SPEED_ENTRY;SENSE_BRAINS]]
 NET_SIZES: BLOCKS[;1 2],enlist SPEED_BLOCK 1 2
 TRACE_SHAPE: .trace.shape[COLS;BLOCKS[;0 1];OUTS;SENSES;ENTRY;LABELS]
 SPEED_TRACE: .trace.shape[COLS;enlist SPEED_BLOCK 0 1;enlist SPEED_OUTS;1;enlist `int$();enlist 0i]

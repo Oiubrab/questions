@@ -13,7 +13,8 @@ KNOWN_FLAGS: ("--seed";"--bars";"--output-dir";"--load-weights";
               "--catch-reward";"--hunt-memory";"--move-reward";"--credit";
               "--punish-calls";"--wall-punish";"--wall-pain";"--relief";"--pull-away";"--lacking";"--pull-cost";"--pull-gain";"--let-go-gain";"--steer-lesson";"--strategic-gate";"--floor";"--decay-mult";"--steps-per-bar";"--speed-brain";"--speed-gain";"--separation-margin";"--hebb-margin";"--catch-ref";
               "--depth-scaling";"--depth-gamma";"--depth-update";"--timing-log";
-              "--record-senses";"--senses-from";"--external-world";"--port";"--connect-timeout-s";"--time-stretch")
+              "--record-senses";"--senses-from";"--external-world";"--port";"--connect-timeout-s";"--time-stretch";
+              "--rule";"--central-home")
 / Removed on 2026-12-26 with the input in which the world named one mouse and one dog for the brain, and tagged the dog
 GONE_FLAGS: ("--single-brain";"--efference";"--lesion";"--steer";"--random-tie";"--dog-lesson")
 if[count g: args inter GONE_FLAGS; -2 "Removed on 2026-12-26 with the named input (--eyes 0): ",", " sv g; exit 1]
@@ -121,6 +122,13 @@ if[(null RECEPTORS)|(RECEPTORS<EYE_OUTPUTS)|0<>RECEPTORS mod EYE_OUTPUTS; -2 "--
 / Modular brain (obstacles plan W.4, user 2026-11-02): sight, touch and reward brains feed a central brain
 SENSE_ROWS: 3i
 / Null unless given: params.q then makes it as tall as what enters at its side needs
+/ --rule (brain-sizes plan S.1): turns: neurons act one after another, row by row (the C kernel); together: all at once, by the state at the start of
+/ the step (.sync). --central-home q|card: where the central brain lives with --rule together: in q, or on the graphics card (.card)
+RULE: $[count flagVal "--rule"; `$flagVal "--rule"; `turns]
+if[not RULE in `turns`together; -2 "--rule must be turns or together"; exit 1]
+CENTRAL_HOME: $[count flagVal "--central-home"; `$flagVal "--central-home"; `q]
+if[not CENTRAL_HOME in `q`card; -2 "--central-home must be q or card"; exit 1]
+if[(CENTRAL_HOME=`card)&RULE=`turns; -2 "--central-home card needs --rule together"; exit 1]
 CENTRAL_ROWS: $[count flagVal "--central-rows"; "I"$flagVal "--central-rows"; 0Ni]
 if[(hasFlag "--central-rows") & null CENTRAL_ROWS; -2 "--central-rows must be a whole number"; exit 1]
 noTouch: hasFlag "--no-touch"

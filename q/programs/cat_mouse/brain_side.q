@@ -83,8 +83,11 @@ brainThink:{[bar]
     step+:1i];
   / a person steers: every unit that can still leave in this bar goes to the output of their direction, and on to that of their pace
   goal: $[bSteer<0i; `long$(); .steer.goals[NET;(SENSE_BRAINS+0 1)!((SENSES*wiringAngle?bSteer)+til SENSES;SPEED_LEVELS .steer.nearest[PACES;bPace])]];
-  r: .kernel.steered[NET;prim`syns;prim`br`inc0`inc1;STEPS_PER_BAR;.watch.on;goal];
-  prim[`syns`br`inc0`inc1]: 4#r; prim[`su]: (1b;r 4); prim[`out]: .mod.fold[SENSES;MOVE_LEN#r[5] SENSE_BRAINS];
+  $[RULE=`turns;
+    [r: .kernel.steered[NET;prim`syns;prim`br`inc0`inc1;STEPS_PER_BAR;.watch.on;goal]; prim[`syns]: r 0];
+    [if[count goal; '"steering isn't built yet for --rule together"];
+     r: (enlist (::)),.home.think[raze each prim`br`inc0`inc1;STEPS_PER_BAR;.watch.on]; r[1 2 3]: (0N;`long$COLS)#/:r 1 2 3; r[5]: COLS cut r 5]];
+  prim[`br`inc0`inc1]: r 1 2 3; prim[`su]: (1b;r 4); prim[`out]: .mod.fold[SENSES;MOVE_LEN#r[5] SENSE_BRAINS];
   speedOut:: `int$sum each (r[5] SENSE_BRAINS+1) @/:SPEED_LEVELS;
   unitsLost+: r 6; unitsGone+: barGone:: r 8;
   if[.watch.on; {[f;m] o: COLS cut f 2; .watch.lost: f 3;
@@ -234,10 +237,9 @@ brainFeast:{[b]
   .watch.lesson[`catch;far];
   uses: HUNT_USES&count each group raze neg[far]#led;
   if[0=count uses; :()];
-  flat: .syn.flat prim`syns; idx: key uses;
+  idx: key uses;
   scale: CATCH_MULT xexp (value uses)*(recMag i)*$[DEPTH_ACTIVE; depthER .syn.rowOf[prim`syns;idx]; 1f];
-  flat[idx]: .syn.MAX_STRENGTH & `int$(`float$.syn.MAX_STRENGTH) & flat[idx]*scale;
-  prim[`syns]: .syn.asWas[prim`syns;flat];
+  prim[`syns]: .syn.times[prim`syns;idx;scale;.syn.NO_LOW;.syn.MAX_STRENGTH];
   }
 
 / history slots of bar b and the bars before it, TIME_STRETCH*CATCH_WINDOW in all (fewer when b is so old that they are overwritten).
@@ -436,4 +438,4 @@ BRAIN_NAMES: `TIME_STRETCH`bGoal`fleeNow`bVisible`bestDist`epochCatches`epochTow
   `watching`neverLearns`bNow`recAction`recVisible`recGoal`eventLate`eventsLost`jSu`jAction`jVisible`jGoal,
   `barsSinceProgress`cosReward`totalMoves`movesTowards`movesAway`movesPerp`PROGRESS_INTERVAL`adaptThresh,
   `THRESH_MAX`THRESH_MIN`lastRewDir`momStreak`numEpochs`HIDDEN_REWARD`pgUpdate`rpe`rBar`PG_ETA`RPE_RATE`PUNISH_CALLS`WALL_PUNISH`WALL_PAIN`RELIEF`PULL_AWAY`LACKING`LACK_MIN`PULL_COST`PULL_GAIN`unitsGone`LET_GO`LET_GO_GAIN`recGone`barGone`jGone`hurtBar`hurtWall,
-  `SPEED_ROWS`SPEED_COLS`SPEED_TOP`ROWS`SPEED_LEVELS`speedOut`pace`PACES`SPEED_ON`SPEED_GAIN`SPEED_STEPS`SPEED_TRACE`NET_SIZES`recForce`bSteer`bPace`recSteer`jTaught`STEER_LESSON
+  `SPEED_ROWS`SPEED_COLS`SPEED_TOP`ROWS`SPEED_LEVELS`speedOut`pace`PACES`SPEED_ON`SPEED_GAIN`SPEED_STEPS`SPEED_TRACE`NET_SIZES`recForce`bSteer`bPace`recSteer`jTaught`STEER_LESSON`RULE

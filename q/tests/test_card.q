@@ -11,9 +11,9 @@ P: .sync.P; .brain.HEBB: 51i;
 / the same steps on both sides from the same brain; what differs (empty: nothing)
 both:{[g;w;s;gs;steps;luck;came]
   .sync.lay[g;w;s]; a: .sync.move[g;gs;steps;luck;0b;came]; n: g`n;
-  b: .card.put[g;w]; .card.lay[b;s]; c: .card.move[b;gs;steps;luck;came];
+  b: .card.put[g;w]; .card.lay[b;s]; c: .card.move[b;gs;steps;luck;0b;came];
   / and once more, from where they are: the card must be ready for the next move
-  a2: .sync.move[g;gs;steps;reverse luck;0b;came]; c2: .card.move[b;gs;steps;reverse luck;came];
+  a2: .sync.move[g;gs;steps;reverse luck;0b;came]; c2: .card.move[b;gs;steps;reverse luck;0b;came];
   r: `weights`energy`first`second`routes`gone`lost`again where not ((.sync.W)~.card.weights b;(n#.sync.E)~`long$.card.state[b] 0;(n#.sync.A)~`long$.card.state[b] 1;(n#.sync.B)~`long$.card.state[b] 2;
     (asc distinct a 0)~asc c 0;(a 1)~c 1;(count a 2)=count c 2;((asc distinct a2 0)~asc c2 0)&((a2 1)~c2 1)&(count a2 2)=count c2 2);
   .card.drop b; r}
@@ -33,7 +33,7 @@ nets:{[seed;full] system "S ",string seed; both[net;.syn.flat .syn.init[12;nC];s
 split:{[seed;full] system "S ",string seed; w: .syn.flat .syn.init[12;nC]; s: state full; l: 25?P;
   .sync.lay[net;w;s]; a: .sync.move[net;0 1 2;25;l;0b;()]; whole: (.sync.W;168#.sync.E;168#.sync.A;168#.sync.B);
   .sync.lay[net;w;s]; b: .card.put[net;w]; .card.lay[b;s];
-  up: .sync.move[net;enlist 0;25;l;0b;()]; mid: .card.move[b;enlist 1;25;l;up 1]; down: .sync.move[net;enlist 2;25;l;0b;mid 1];
+  up: .sync.move[net;enlist 0;25;l;0b;()]; mid: .card.move[b;enlist 1;25;l;0b;up 1]; down: .sync.move[net;enlist 2;25;l;0b;mid 1];
   c: where 1=net`G; pick: {[c;x;y] @[x;c;:;y c]}[c]; st: .card.state b; cw: raze (64*c)+\:til 64;
   r: ((@[.sync.W;cw;:;(.card.weights b) cw];pick[168#.sync.E;st 0];pick[168#.sync.A;st 1];pick[168#.sync.B;st 2])~whole;
     (asc distinct a 0)~asc distinct (up 0),(mid 0),down 0; ((count a 2)=sum count each (up 2;mid 2;down 2))&(asc raze a 1)~asc raze raze (up 1;mid 1;down 1));
@@ -53,6 +53,6 @@ w: `int$25+(64*12*nC)?1999976; b: .card.put[net;w]; i: neg[3000]?count w; f: exp
 .card.drop b; b: .card.put[net;(count w)#1 3 5 7i]; .card.amend[b;til 8;8#0.5;0i;100i]; .t.eq["... and halves are rounded alike";8#.card.weights b;`int$0.5*8#1 3 5 7]; .card.drop b;
 / many brains, put and dropped
 .t.ok["brains come and go (40 times)";all {b: .card.put[net;w]; r: w~.card.weights b; .card.drop b; r} each til 40];
-bs: .card.put[net] each (w;reverse w); .card.lay[;state 2] each bs; .card.move[bs 0;0 1 2;5;5?P;()]; .t.ok["two brains don't touch each other";(reverse w)~.card.weights bs 1]; .card.drop each bs;
+bs: .card.put[net] each (w;reverse w); .card.lay[;state 2] each bs; .card.move[bs 0;0 1 2;5;5?P;0b;()]; .t.ok["two brains don't touch each other";(reverse w)~.card.weights bs 1]; .card.drop each bs;
 .t.ok["two outputs into one cell are refused";(@[{.card.put[.sync.shape[nC;blocks;outs;(`int$2 4 6 8;`int$2 5 7 9;`int$3+til 8);2];x]};w;{x}]) like "card: two outputs*"];
 .t.done[];
