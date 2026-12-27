@@ -18,6 +18,7 @@ var sim: Sim = null
 var second: Sim = null        # --compare: the other replay; it follows the first
 var held_back := {}           # ... whose view waits here for it
 var hud: Hud = null
+var sizes_button: Button     # shows the brain's sizes in the start panel
 var panel: PanelContainer
 var marks: Control             # what the marks and keys mean (H)
 var fields := {}              # start panel: setting -> its control
@@ -342,6 +343,42 @@ func _build_panel() -> void:
 	_field(grid, "compare", "... beside this one (its folder)")
 	_field(grid, "weights", "Start from weights file (empty: untrained)")
 	_field(grid, "brain-flags", "Extra brain flags")
+	# every brain's size, in place of the rest while it is asked for
+	var sizes := GridContainer.new()
+	sizes.columns = 4
+	sizes.add_theme_constant_override("h_separation", 18)
+	sizes.add_theme_constant_override("v_separation", 8)
+	sizes.visible = false
+	var more := Button.new()
+	more.text = "The brain's sizes"
+	more.tooltip_text = "Rows and columns of each brain. A size too small for what enters and leaves is refused."
+	more.pressed.connect(func() -> void:
+		sizes.visible = not sizes.visible
+		grid.visible = not sizes.visible
+		more.text = "The world and the game" if sizes.visible else "The brain's sizes")
+	box.add_child(sizes)
+	box.add_child(more)
+	_field(sizes, "central-rows", "Central brain: rows (0: 5)")
+	_field(sizes, "central-cols", "columns (0: as needed)")
+	_field(sizes, "eye-receptors", "Eyes: directions told apart")
+	_field(sizes, "eye-outputs", "ways out of each (0: 16)")
+	_field(sizes, "speed-rows", "Speed brain: rows (0: 3)")
+	_field(sizes, "speed-cols", "columns (0: as needed)")
+	_field(sizes, "touch-rows", "Touch brain: rows (0: 3)")
+	_field(sizes, "touch-cols", "columns (0: 12)")
+	_field(sizes, "reward-rows", "Reward brain: rows (0: 3)")
+	_field(sizes, "reward-cols", "columns: its levels (0: 5)")
+	_field(sizes, "sight-rows", "Sight brains: rows (0: 3)")
+	var note := Label.new()
+	note.text = "0 is the brain's own default. The central brain gets a column for every way out of the eyes and of touch: 16 make it 44 wide, 48 make it 108. From about 2,000 cells it thinks on the graphics card."
+	note.modulate = Hud.MUTED
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	note.custom_minimum_size = Vector2(PANEL_WIDTH, 0)
+	note.visible = false
+	sizes.visibility_changed.connect(func() -> void: note.visible = sizes.visible)
+	box.add_child(note)
+	box.move_child(note, sizes.get_index())
+	sizes_button = more
 	var go := Button.new()
 	go.text = "Start  (Enter)"
 	go.add_theme_font_size_override("font_size", 20)
