@@ -8,7 +8,7 @@
 args: .z.x
 KNOWN_FLAGS: ("--seed";"--bars";"--output-dir";"--load-weights";
               "--meta-only";"--no-direct-rewards";"--no-meta-rewards";"--ablate-meta";"--no-learning";"--cos-reward";"--reward-scale";"--pg-update";"--pg-eta";"--rpe";"--rpe-rate";"--hebb";"--weight-ratio";"--wiring";"--hidden-reward";
-              "--raw-dot-reward";"--sat-edges";"--log-state";"--central-rows";"--no-touch";"--meta-entry";"--meta-when";"--eyes";"--receptors";"--eye-outputs";"--let-go";"--drain";
+              "--raw-dot-reward";"--sat-edges";"--log-state";"--log-use";"--central-rows";"--no-touch";"--meta-entry";"--meta-when";"--eyes";"--receptors";"--eye-outputs";"--let-go";"--drain";
               "--two-timescale";"--tau-fast";"--tau-slow";
               "--catch-reward";"--hunt-memory";"--move-reward";"--credit";
               "--punish-calls";"--wall-punish";"--wall-pain";"--relief";"--pull-away";"--lacking";"--pull-cost";"--pull-gain";"--let-go-gain";"--steer-lesson";"--strategic-gate";"--floor";"--decay-mult";"--steps-per-bar";"--speed-brain";"--speed-gain";"--separation-margin";"--hebb-margin";"--catch-ref";
@@ -88,6 +88,9 @@ SPEED_GAIN: $[count flagVal "--speed-gain"; "F"$flagVal "--speed-gain"; 4f]
 if[(null SPEED_GAIN)|SPEED_GAIN<0f; -2 "--speed-gain must be 0 or a positive number"; exit 1]
 / I.2 probe
 logState: hasFlag "--log-state"
+/ --log-use N: which of the central brain's routes each of the last N bars used (use_log.bin; brain-sizes plan S.10; q/modules/analysis/room.q)
+USE_BARS: $[count flagVal "--log-use"; "J"$flagVal "--log-use"; 0]
+if[(hasFlag "--log-use")&(null USE_BARS)|USE_BARS<1; -2 "--log-use must be a positive number of bars"; exit 1]
 / Viewer plan §4.1: each bar's compute time (wall clock, microseconds) to timing_log.csv; reads the clock only
 timingLog: hasFlag "--timing-log"
 / O.4: satiety scale edges between the 5 meta input cells (starving .. full)

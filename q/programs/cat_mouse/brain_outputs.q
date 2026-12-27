@@ -47,6 +47,11 @@ if[timingLog; saveCsv[outputDir;"timing_log.csv";([] bar:1i+til barsRun; micros:
 if[logState;
   (hsym `$outputDir,"state_log.bin") set `bar`visible`sinceSeen`br`inc0!(1i+til barsRun;stVis;{$[y;0i;x+1i]}\[0i;stVis];stBr;stInc)]
 
+/ --log-use: routes numbered within the central brain (.syn.indexOf with its own columns)
+if[USE_BARS>0;
+  (hsym `$outputDir,"use_log.bin") set `bar`rows`cols`used!((1+barsRun-count useLog)+til count useLog;CENTRAL_ROWS;CENTRAL_COLS;
+    {[u] c: u div 64; r: c div COLS; `int$(u mod 64)+64*(c mod COLS)+CENTRAL_COLS*r-SPEED_TOP-CENTRAL_ROWS} each `long$useLog)]
+
 if[recording; hclose neg tapeH; show "Sense tape written to: ",recordFile]
 saveCsv[outputDir;"brain_log.csv";brainLog]
 show "=== BRAIN RUN COMPLETE ==="

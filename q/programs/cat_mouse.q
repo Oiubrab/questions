@@ -109,6 +109,7 @@
 /                         column, a row for each output; default) or none (it only sets how a catch is rewarded)
 / Structure probe (obstacles plan I.2):
 /   --log-state           save each bar's brain state, and whether a mouse was in sight (state_log.bin; I.2)
+/   --log-use N           save which of the central brain's routes each of the last N bars used (use_log.bin; analysis/room_report.q)
 /   --timing-log          write each bar's wall-clock compute time in microseconds to timing_log.csv (viewer plan §4.1): from the senses to the
 /                         move (micros), and learning from the events that followed, the judged move above all (hearMicros);
 /                         reads the clock only, so the run is unchanged
