@@ -197,3 +197,7 @@ A score above 1 is possible since the brain sets its own speed: the scripted cat
 - **B1 held:** the weights are byte-identical without a dog (seed 65, in the open field and with 6 walls and 3 mice).
 - **B2 held, narrowly:** score +0.01 [−0.01, 0.02], bites +1.6 [−0.0, 3.3] per 1,000 bars. A bite teaches less now, so slightly more bites are possible; 12 short lives can't settle it. Whether bites should teach more strongly is a question for a plan, to be answered with a setting and not by breaking the floor.
 - **B3 held.** When walls come the score goes from 1.35 to 0.04, then 0.12 once settled. With its legs reversed: 145 catches, then 0.4, and aim −0.19.
+
+## 9. The big central brain (2026-12-27)
+
+108 × 100 beside today's 44 × 5, 16 pairs (seeds 667–682), half a life 4,000 moves: [BRAIN_SIZES.md](BRAIN_SIZES.md) §2. It scores higher in the open field and with 6 walls, the same with 3 mice and a dog, settles higher when walls come, and unlearns worse. Today's brain in these runs is the one with the direction brain; it scores 1.51, 0.15 and 0.02 at the three levels.

@@ -222,8 +222,8 @@ BS2 and BS4 are guesses from the old brain's fading. I'm least sure of BS4.
 - [x] **S.15 What the other brains' sizes do:** sight 3, 6 and 9 rows; touch 3, 6 and 9; reward 3 × 5, 6 × 5 and 3 × 9. One at a time, around today's central brain and around the best big one; 8 cats, open and 6 walls. *Accept:* one table; anything that looks better confirmed on fresh seeds.
 
 **Stage F: the verdict**
-- [ ] **S.16 Both fundamental experiments,** the best big brain beside today's, 16 fresh seeds, all stages. Predictions for it are added to §5 first. *Accept:* the report, and goals 1 to 4 each marked passed or not.
-- [ ] **S.17 `researchNotes/BRAIN_SIZES.md`:** what each size does, how large a brain can be and what stops the next one, what the card gives. Then CONSTANT_SCALING.md, README and CLAUDE.md. *Accept:* every number traces to a run.
+- [x] **S.16 Both fundamental experiments,** (2026-12-27; without the climb and four of the changes, see the log) the best big brain beside today's, 16 fresh seeds, all stages. Predictions for it are added to §5 first. *Accept:* the report, and goals 1 to 4 each marked passed or not.
+- [x] **S.17 `researchNotes/BRAIN_SIZES.md`:** (2026-12-27) what each size does, how large a brain can be and what stops the next one, what the card gives. Then CONSTANT_SCALING.md, README and CLAUDE.md. *Accept:* every number traces to a run.
 - [ ] **S.18 The default.** *(user)* Decision 5.
 
 ## 7. Decisions for the user
@@ -442,3 +442,22 @@ BS2 and BS4 are guesses from the old brain's fading. I'm least sure of BS4.
 
   I expected +5 to +15 in the open in the big brain. The two earlier sets of 8 cats (+7.8 and +14.4, both intervals clear of 0) don't hold on fresh seeds; among many sizes tried, some look good by chance. In the first half of life among walls the aim is a little worse in the small brain (−0.03 [−0.05, −0.01]) and more cats are stuck (3 against 1, big 5 against 3). Five levels stay. S.15 is done: no other size of the brains round the centre is better than today's.
 - **2026-12-27, how S.16 is run** (written before its new lives; the user wants a plan's test near 20 minutes, and every stage at full length would take the big brain hours). Seeds 667–682, 16 pairs, half a life = 4,000 moves. The open field and 6 walls are the lives of the hunger test (`big` and `today`, five levels), raised on these seeds with the same code; I had seen each brain's own averages there, not their difference. New: 6 walls + 3 mice + a dog, walls that come halfway, legs reversed halfway (and cats born so), the dark, and the scripted cats. Left out: the long climb, moving walls, the dog that comes or goes, mice that become few. BS9 to BS12 stand as written; BS10 was made while the wall's bug was still in the brain, so I now expect it to fail. Added, **BS13:** with three mice and a dog the big brain does no better than today's (wrong if the interval of catches excludes 0).
+- **2026-12-27, S.16: both fundamental experiments, 108 × 100 beside today's brain** (16 pairs, seeds 667–682; `results/fe_verdict`; tables in [BRAIN_SIZES.md](../../researchNotes/BRAIN_SIZES.md) §2). Second half of 8,000 moves, score with 1 the planner: open +0.13 [0.07, 0.18]; 6 walls +0.09 [0.02, 0.19]; 6 walls, 3 mice and a dog −0.00. Walls that come: settled +0.07 [0.02, 0.14]. Legs reversed: 1.1 catches against 0.0, aim −0.06 against −0.38.
+
+  | | Result |
+  |---|---|
+  | BS9 | Held by its letter: open +13.5 [6.8, 19.9]; 6 walls in the last quarter +6.6 [−0.7, 15.4]. Over the whole second half the walls interval is clear of 0, so "no more with 6 walls" isn't what I'd say now |
+  | BS10 | **Wrong**, as expected since the wall's bug was fixed: none of 16 is stuck among 6 walls, of either. But with 3 mice and a dog 5 big cats are, and none of today's |
+  | BS11 | **Wrong:** just after the walls come both keep 4% of their catches; settled the big one keeps more, 11.7% against 7.9% (+3.7 points [0.8, 7.5]) |
+  | BS12 | Held: 1% and 0% won back |
+  | BS13 | Held: −0.3 catches [−1.9, 1.8] |
+
+  Left out for time: the long climb, moving walls, the dog that comes or goes, mice that become few.
+- **2026-12-27, bug fixed in `fundamental.sh`:** the dark stage showed every arm a recording made with today's 16 receptors; the big brain refused it 48 times and the script reported success. Each kind of eyes and whiskers gets a recording of its own, and a failed life fails the experiment (`test_fundamental.q`). In the dark the big brain is empty after a move.
+- **2026-12-27, the goals of §0:**
+  1. *Keeps up:* passed but for a hair. In the real-time game on a quiet machine 99.9% of moves took under 20 ms in the open field, 99.6 and 98.9% with 6 walls, 3 mice and a dog (97.6% when first measured).
+  2. *Learns:* passed.
+  3. *Uses its room:* passed on its measure (46% of the cells, different ways for different situations).
+  4. *Both experiments:* done, short of the stages named above.
+- **2026-12-27, the brain view on a quiet machine:** 30 frames a second with today's brain, 24 with 108 × 100. The 4 to 5 seen before came from the experiments running beside it.
+- **2026-12-27, prediction for the last rung of S.8, 1,036 × 16** (`--central-rows 16 --receptors 512 --eye-outputs 512`; 8 cats, seeds 667–674, 8,000 moves, open and 6 walls, beside the lives of S.16; `results/fe_wide_card`): in the open within 10 catches of 108 × 100, among 6 walls no better than it. Finer eyes tell nothing new about a mouse that a 48th of a circle already points to.

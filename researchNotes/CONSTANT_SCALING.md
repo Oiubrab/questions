@@ -260,4 +260,4 @@ The Fortran brain gave a lesson a log-step that grew with the steps of a bar: $N
 | 44 × 100 | 232 | 0.43 | 0.86 |
 | 108 × 100 | 231 | 0.66 | 0.90 |
 
-Eight cats a cell, last quarter of 16,000 moves; 108 × 100 confirmed on 16 fresh pairs (the plan's log). So much of what looked like depth breaking learning, in §9 too, may have been this; the depths of §9 haven't been measured again. Among walls narrow brains still learn less the deeper they are.
+Eight cats a cell, last quarter of 16,000 moves; 108 × 100 confirmed on 16 fresh pairs (the plan's log). So much of what looked like depth breaking learning, in §9 too, may have been this; the depths of §9 haven't been measured again. Among walls narrow brains still learned less the deeper they were, but that was before the wall's lesson was fixed ([BRAIN_SIZES.md](BRAIN_SIZES.md) §3).
