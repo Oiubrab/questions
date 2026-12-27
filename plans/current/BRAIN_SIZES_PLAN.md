@@ -1,161 +1,190 @@
-# Plan: brains of different sizes
+# Plan: a big brain (100 × 100) that works, fast enough for the game
 
-> **Status (2026-12-26): planned, not started** (branch `brain-sizes`). Nothing is built and no brain of a new size has been run. §2 comes from reading the code and from calculations; the predictions in §5 were written before any run. Tick a task only when its acceptance check passes, with the date, and add to the progress log (§9). Decisions in §7 belong to the user.
-
-> **Changed by the user's rule of 2026-12-26, before the plan is started:** "if you have outputs that are mapping into another brain, it should map 1 to 1 … for a downstream brain, it can't be smaller than all of the inputs that are facing it. Or at least the surface can't be smaller." So:
-> - **Minimum sizes:** each edge of a brain has at least one cell for every output that enters by it, all the brains on that edge added up. The settings refuse less, and the start panel shows the minimum. On `main` this already holds for the central brain (`q/programs/cat_mouse/params.q`): 5 rows for the reward brain's 5 outputs, 16 top cells for sight and touch.
-> - **§3 point 2 no longer applies between brains** where it lets outputs share a cell (16 into 8). Connections are 1 to 1. It can still join the central outputs to the 8 moves, which aren't a brain.
-> - **The central brain is 5×20 now, not 3×12**, with an entry cell for each sense in every direction. §1, §2's tables, §4's sizes and §5's predictions were written for 3×12 and need redoing when the plan is started. Brains of different widths already stack, by padding (`.mod.stack`).
+> **Status (2026-12-27): planned, not started** (branch `brain-sizes`). Next in line. Rewritten on this date: the first version (`git show 4be717d:plans/current/BRAIN_SIZES_PLAN.md`) set out to document what each size does; this one sets out to make a big brain work, and keeps the first one's settings and game panel as Stage E. §2 is measured or calculated; no cat has been raised at a new size. The predictions in §5 were written before any such run. Tick a task only when its acceptance check passes, with the date, and add to the progress log (§9). Decisions in §7 belong to the user.
 
 ## 0. Goal
 
-The user (2026-12-26): "I just want to check out brain components of different sizes. So a brain that has 9 rows instead of 3, or 100 columns instead of 12 … the output of this plan might simply just be to add to documentation regarding what certain sizes look like within the architecture that's sitting there now." And: "add some feature into the game that allows the user to decide on the brain sizes of all of the brain components and all of the input and output lengths for each of those brains."
+The user (2026-12-27): "the whole point of this is to generate complexity within the brain so that it starts to think for itself. And that's not going to happen with a 12 by 5 matrix." And: "If we could get a 100 by 100 central brain to work and also be efficient enough … in a reasonable time for the game, for each game step, that would be amazing. That would give so much space for all sorts of complexities to rise up." In the end "this system should be able to handle thousands, or eventually millions and billions of these cells. Maybe not on this particular machine."
 
-Done when:
-1. **Every size is a setting**, on the game's start panel and on the command line: rows, columns, input length and output length of the sight, touch, central and reward brains.
-2. **`researchNotes/BRAIN_SIZES.md` says what each size does**: how well the cat hunts, how fast it learns, how the energy flows, what it costs to run, and a picture of it.
-3. **The default brain is unchanged**, byte for byte.
+This is also the unfinished half of the credit-trace plan. Its goal 2 was that a 9-row brain learns to aim. The deeper brains were dropped from its test to finish it, so nobody knows yet whether rewards that follow the energy let a deep brain learn.
 
-For the north star, this shows whether a different size hunts better. It also gives the vision plan (a finer eye) and the evolution plan (sizes as genes) the settings they need.
+**Done when a central brain of at least 100 × 100:**
+1. **keeps up:** 99% of moves take under 20 ms (the game's 50 moves a second), everything included;
+2. **learns:** on 16 fresh paired seeds in the open field, its aim is within 0.05 of today's brain and it makes at least 0.9 of its catches, given as long a life as it needs (the length is reported);
+3. **uses its room:** more of it is at work than in today's brain, and different conditions (mouse alone, wall near, dog near, nothing in sight) take different routes through it (§4);
+4. **has been through both fundamental experiments** beside today's brain.
 
-## 1. What can be set
+And: every brain's size is a setting, with a note on what each does; and we know what a graphics card would give and at what size it starts to pay.
 
-| | Sight | Touch | Central | Reward | Settings |
-|---|---|---|---|---|---|
-| Rows | 3 | 3 | 3 | 3 | `--sight-rows` `--touch-rows` `--central-rows` (exists) `--reward-rows` |
-| Columns | 12 | 12 | 12 | 5 | `--sight-cols` … |
-| Input length | 8 | 8 | 8 | 5 | `--sight-in` … |
-| Output length | 8 | 8 | 8 | 5 | `--sight-out` … |
+If 100 × 100 can't be made to learn, the plan still ends with an answer: the largest size that does, and what stops the next one.
 
-The numbers are today's and stay the defaults. Only the central brain's rows can be changed now. Inputs and outputs sit in the middle of their row, (columns − length) ÷ 2 from the left, which gives today's positions.
+## 1. The sizes today
 
-## 2. What stands in the way
+| Brain | Rows × columns | Can be changed now |
+|---|---|---|
+| Sight, one for each eye | 3 × 100 | columns, by the number of receptors |
+| Touch | 3 × 12 | no |
+| **Central** | **5 × 44** | rows (`--central-rows`); columns follow the eyes' outputs |
+| Speed | 3 × 57 | follows the central brain |
+| Reward | 3 × 5 | no |
 
-**From the code:**
-1. **All three hunting brains share one width and one pair of lengths.** Between bars they are stacked in one grid, and the number of a used synapse is worked out from its row and that one width (`.mod.stack`, `.syn.indexOf`, `rowOf`). The rewards reshape the weights the same way.
-2. **Sight and touch share one row count,** `SENSE_ROWS`, a fixed 3.
-3. **The reward brain's size is written into its rules:** cell 4 is "full" and cell 0 "starving", there are four satiety edges, and its clock is a fixed 24 steps a bar.
-4. **The game draws the central brain at 52 pixels a column,** so 100 columns would need 5,200. Its connection to the brain also keeps Godot's default message buffer (about 64 KB, to be confirmed). By my estimate one brain-view message of three 9×100 brains is about 300 KB.
-5. **Some analysis programs assume 3 rows, 12 columns or 12 steps** (`policy_ceiling.q`, `trace.q`, `lesion_report.q`, `scripts/model/`). They would misread another size without saying so.
+- **So the central brain is wide and shallow already.** What is missing is depth.
+- **The width comes from the 1-to-1 rule** (the user, 2026-12-26): each output that enters a brain has a cell of its own there. Two eyes with 16 outputs each and 8 whiskers need 40 cells, and 4 are margin.
+- **"100 wide" is 108 here** (decision 1). The eyes' outputs go in eights: 48 each gives 12 + 96 = 108 columns, all of them used. It also gives each eye 48 directions in place of 16.
 
-**From calculations** (2026-12-26, the start-up formulas and random weights; no cat was run):
+## 2. What is known
 
-| Sight and touch / central rows | Columns | In / out | Steps a bar | Punish calls | Hebb |
-|---|---|---|---|---|---|
-| 3 / 3 (today) | 12 | 8 / 8 | 12 | 4 | 252 |
-| 3 / 9 | 12 | 8 / 8 | 29 | 2 | 261 |
-| 9 / 3 | 12 | 8 / 8 | 29 | 2 | 261 |
-| 9 / 9 | 12 | 8 / 8 | 45 | 2 | 568 |
-| 3 / 3 | 8 | 8 / 8 | 11 | 5 | 338 |
-| 3 / 3 | 24, 50 or 100 | 8 / 8 | 13 | 4 | 280 |
-| 9 / 9 | 100 | 8 / 8 | 58 | 2 | 1,001 |
-| 3 / 3 | 100 | 100 / 100 | 11 | 5 | 338 |
-| 3 / 3 | 24 | 24 / 8 | 102 | 1 | 673 |
-| 3 / 3 | 100 | 100 / 8 | **none up to 400** | | |
+### 2.1 Speed (measured 2026-12-27, commit `b8bdf50`)
 
-6. **Depth changes a bar a lot, width hardly at all**, as long as inputs and outputs stay above one another.
-7. **A funnel jams.** With 100 inputs over 8 outputs, too little energy ever finds the way out, and the brain stops at start-up with an error.
-8. **A wide brain can't hear the reward brain.** Its energy enters at the central brain's right edge. The share that has left by an output:
+One life of 250 moves for each size, two or three at once, `--lockstep --tick-rate 10`, seed 901. Thinking time only (`--timing-log`). This says nothing about learning.
 
-   | Central columns | Enters at | Within 1 bar | Within 10 bars |
-   |---|---|---|---|
-   | 12 (today) | 12th, the edge | 83% | 100% |
-   | 24 | the edge | 1% | 82% |
-   | 50 | the edge | 0% | 7% |
-   | 100 | the edge | 0% | 0% |
-   | 24 or 100 | beside the outputs, as far from them as today | 50% | 93% / 85% |
+| Central brain (columns × rows) | Steps a move | Median | 90% under | The signal measurement, every 100 moves |
+|---|---|---|---|---|
+| 44 × 5 (today) | 15 | 0.6 ms | 1.5 ms | 0.1 s |
+| 44 × 16 | 36 | 0.9 ms | 2.4 ms | 0.1 to 0.2 s |
+| 44 × 32 | 72 | 1.6 ms | 3.9 ms | 0.5 to 0.9 s |
+| 44 × 100 | 232 | 7.8 ms | 15 ms | 3.7 to 4.0 s |
+| 108 × 5 | not noted | 1.2 ms | 5.2 ms | 0.2 s |
+| **108 × 100** | 231 | **21 ms** | 44 ms | switched off for this run |
 
-   When the mouse is hidden this energy is what keeps the cat moving, so a wide brain would stand still (decision 3).
-9. **One calculation gets very slow with width.** Every 100 bars (500 at the game's 50 moves a second) the brain measures each row's signal (`.scale.rowSignal`): 25 ms today, 1.4 s at 50 columns, 10.7 s at 100. It works through the grid row by row. Working column by column gives the same answer (largest difference 10⁻¹³) in 5.6 ms instead of 2,100 ms for one solve at 3×100, and is faster at today's size too (0.6 against 3.8 ms).
+**So 100 × 100 is close to keeping up already, on the processor, and two things hold it back:**
+1. **Random numbers that are never used.** Each move draws one for every cell at every step, 7.6 million at 108 × 100, though only a handful of cells hold energy. Drawing that many took 17 ms on its own, so most of the 21 ms. (`.kernel.steered`: `(steps*n)?1f`.)
+2. **The signal measurement** (`.scale.netSignal`, Phase D) works in q through every route of every cell, up to 600 times. At 44 × 100 it stops the brain for nearly 4 seconds.
 
-**Known already:** of these sizes only the central brain's rows have been tried. 6 rows hunt about as well as 3. 9 rows are worse: the signal a choice learns from fades with the rows below it (CONSTANT_SCALING.md §9). Those results predate the reward brain's fix of 2026-12-25.
+A third is waste: every brain is padded to the widest one in the stack, and at 108 × 100 that is a sight brain 292 wide.
+
+**Memory:** q peaked at 0.1 GB for today's brain and 1.6 GB for 108 × 100, over 200 moves. The licence allows q 16 GB in all, so at most about 10 big lives at once, fewer if they grow with age.
+
+### 2.2 Learning (the likely limit)
+
+1. **The lesson fades with depth.** A choice high up changes where a unit leaves less and less, because the undecided rows below scramble its path again. The signal falls as (rows below + 1)^−0.83 ([CONSTANT_SCALING.md](../../researchNotes/CONSTANT_SCALING.md) §9.2, measured to 9 rows). Carried on to 100 rows it would be 0.02 at the top.
+2. **Lessons get stronger with depth, wrongly.** One lesson multiplies a weight by a factor that grows with the steps in a move (`STEP_MULT`, `synapses.q`). In log weight one punishment is 0.5 today, 1.0 at 16 rows, 3.0 at 50 and **6.1 at 100**, where it divides a weight by about 430. The whole range from floor to cap is 9.9. Two lessons and a route is at the end of its range: no averaging over luck is left. This would wreck a deep brain by itself, and it is a constant, not a law.
+3. **Before credit trace, 9 rows reached an aim of about 0.5** (0.51 with Phase D) against 0.86 at 3 rows; 6 rows were as good as 3. That was another brain, so it is a warning and not a measurement of this one.
+4. **What credit trace changed:** which energy a lesson reaches, and a look-back over the whole hunt, up to a minute. It doesn't touch point 1 or point 2.
+5. **Unlearning** (relearn plan §1.2, 4 cats): born with reversed legs, 8 and 12 rows did no better than 5.
+
+### 2.3 Room isn't activity
+
+**A big brain is nearly empty.** After a move, 2 units were left in today's brain, 2 in one of 44 × 100, and 8 in one of 108 × 100, which has more eyes to feed it. The brain's energy is what its senses send, so more cells alone give more empty cells. Learning also carves short ways out (OBSTACLES_RESULTS.md §4.4). Complexity needs room **and** energy that stays or keeps coming, and Stage D is about that.
+
+### 2.4 The graphics card
+
+**The q licence here doesn't include it.** KX's GPU module is installed (`~/.kx/mod/kx/gpu.li64.so`, 2.9.0), and loading it fails with "license must include 'gpu' feature flag". [KX sells it as an add-on](https://code.kx.com/kdb-x/modules/module-index.html) (KXG); evaluations through devrel@kx.com.
+
+**We don't need it.** The brain's steps are already C called from q. The same works with CUDA: a small function compiled with the CUDA kit on this machine, called from q under today's licence, gave the right answer on this machine's RTX 4060 (8 GB). Measured with a trivial function (doubling 10,000 numbers):
+
+| | Time |
+|---|---|
+| there and back once, with copying | 0.12 ms |
+| one step over 10,000 cells, in a chain | 2.2 µs |
+
+So 231 steps can't take less than about 0.6 ms a move. The real rule will take longer.
+
+**What stands in the way is the rule, not the licence.** Within a step the neurons take turns: each sees where the ones before it have gone. A graphics card needs them all to move at once, which is another rule with other dynamics (3D plan, C.1; decision 2).
+
+**And a nearly empty brain gives it little to do.** The processor visits only the handful of cells that hold energy. The card does every cell, empty or not. It should pay for a brain that is much fuller, for many cats side by side, and for the signal measurement, which does touch every cell.
+
+### 2.5 Towards millions and billions (calculated)
+
+| Cells | Weights (64 whole numbers a cell) | Steps a move, if square |
+|---|---|---|
+| 10,000 | 2.6 MB | 230 |
+| 1 million | 256 MB | about 2,300 |
+| 1 billion | 256 GB | about 73,000 |
+
+- **Memory:** a million cells fit this card; a billion need a room of them.
+- **Depth is the harder wall.** Energy moves one cell a step, so the time to think grows with the height of the brain, however fast the machine. **Very large brains have to be many brains side by side with links between them,** and not one tall sheet. That is the `cell-network` plan, and what is learned here decides how big one of its cells should be.
 
 ## 3. Design
 
-1. **Stack brains of different shapes** by giving each stacked row its own width and its own first cell number. Padding every brain to the widest would add idle cells that still cost time and random draws. The vision plan's V.C3 needs the same change, so it is done once, here.
-2. **One rule joins lengths that differ:** place j of n connects to place ⌊(2j + 1) · m ÷ 2n⌋ of m. Equal lengths connect one to one, as today; 8 into 24 lands on every third; 16 into 8 pairs neighbours. It is used from the sight and touch outputs into the central input, and from the central outputs to the 8 moves.
-3. **What a length means:**
-   - *Sight in:* how many slices the eye cuts the view into (`--vision-slices` follows it; decision 1).
-   - *Touch in:* how many whiskers, evenly spread. A blocked move lights the nearest.
-   - *Central out:* how many slots vote for the 8 moves (decision 2). The fullest slot wins, as today.
-   - *Reward in:* how many levels between starving and full. The satiety edges are interpolated from today's, and the reward runs evenly from punish ×2 to reinforce ×2, which gives today's rule at 5.
-   - *Reward out:* the first two outputs stay "how far back" and "how strongly", so at least 2. All of them feed the central brain.
-4. **Constants follow the size,** as now (revival plan §2 point 10). Steps a bar come from the slower of sight and touch, and the reward brain's clock from the same rule applied to its own shape (24 today).
-5. **The signal calculation goes column by column** wherever that is quicker. Where it would change the default's output even by rounding, the default keeps the old order.
-6. **Sizes that can't work are refused in plain words** before the run starts: a length above its columns, fewer than 2 rows, or a funnel that never drains.
-7. **`--single-brain`** stays the original 6×12 and refuses the new settings.
+1. **Speed first, same rule.** Draw random numbers only for cells that act; measure the signal in C, a little every move; stop padding. None of it changes how a neuron behaves. The first changes which random number goes where, so each seed gives another life: the golden digests change, and a paired comparison shows that nothing else did.
+2. **Lessons of a size that doesn't depend on the steps.** One lesson's log-step is held at today's value whatever the depth, by a rule in `.scale` (revival plan §2 point 10: constants follow from the brain).
+3. **If the signal still fades, shorten the way.** In this order, each a setting:
+   - (a) **senses enter at several depths,** each by cells of its own, so that shallow and deep ways exist side by side;
+   - (b) **routes that skip rows** (the option 4 of CONSTANT_SCALING §9.5);
+   - (c) **several shallow brains in a chain** in place of one tall one, each with its own outputs judged. This is the step towards `cell-network`.
+4. **The look-back is already long enough:** the hunt since the last meal, up to 600 tenths of a second, with the reach set by the reward brain (a third, two thirds or all of it). The user's 30 to 40 moves are inside that.
+5. **Room gets filled by energy, not by rules.** More receptors, a weaker downward pull, and ways back up from the bottom to the top. Nothing tells the brain what to use the room for, and no input names a thing (CLAUDE.md).
 
-## 4. Sizes to try
+## 4. How it is judged
 
-Each changes one thing from the default, except where it says otherwise. "All three" means sight, touch and central.
+- **The simple goal:** aim, catches, moves needed to learn.
+- **The greater goal,** with measures that exist (`.strat`): plan, settling, own ways, variety. And how long energy stays (`fundamental.sh`, stage `dark`).
+- **Is the room used?** New, built in S.7:
+  - *share at work:* the cells that carry half and nine tenths of the traffic, as a number and as a share;
+  - *ways apart:* how different the routes used are between conditions (mouse alone, wall near, dog near, nothing in sight), against two halves of the same condition. The conditions are named only in the analysis; the brain is told nothing.
+- **Worlds:** open field and 6 walls for the screens, both fundamental experiments at the end. `--lockstep --tick-rate 10`.
+- **Seeds:** screens on 501–508, decisions on 509–524, the final test on 525–540. Many arms are compared, so a surprise counts only on fresh seeds.
+- **Length:** 16,000 moves; an arm still rising by more than 0.03 of aim over its last quarter is run again at 48,000 beside today's brain, so that slow isn't mistaken for unable.
 
-| Group | Sizes |
-|---|---|
-| **Deeper** | sight 6, 9 rows · touch 6, 9 · central 6, 9 · all three 6, 9 |
-| **Wider, same 8 inputs and outputs** | all three 8 (no margins), 24, 50, 100 columns |
-| **More inputs and outputs** | sight in 16 (20 columns) · central out 16 (20 columns) · all three 16 in and out (20 columns) · all three 96 in and out (100 columns) |
-| **Reward brain** | 3×9 with 9 in and out · 6×5 · 9×5 |
-| **Both** | all three 9×100, 8 in and out |
-| **Check of §2 point 8** | all three 100 columns, reward energy at the right edge |
+## 5. Predictions (2026-12-27, before any cat was raised)
 
-- **Worlds:** the open field and pillars. Touch sizes run only in pillars (nothing to touch in the open), and so does the last row.
-- **Setting:** `--lockstep --tick-rate 10 --even-steps false --mouse-moves jumps`, 10,000 bars, the grain of the earlier results.
-- **Seeds:** 501–516, unused so far, paired with the default. Surprises are confirmed on 517–532.
-- **Longer runs:** a size whose aim still rises by more than 0.03 over the last two epochs is run again at 40,000 bars, with the default beside it. A slow learner then isn't mistaken for a poor one.
-- **Cost:** 21 sizes and the check, 656 runs. The 144 runs of 2026-12-25 took about ten minutes, so about 45 minutes if all were today's size. Bigger brains take longer, and T.1 measures how much.
+| | Prediction | Wrong if |
+|---|---|---|
+| BS1 | With Stage A, 108 × 100 takes under 8 ms a move at the median and passes goal 1 | the median is over 12 ms, or 1% of moves are over 20 ms |
+| BS2 | As it stands, today's brain stops learning to aim (below 0.7 in the open) somewhere from 12 to 24 rows; at 100 it is below 0.3 | 32 rows reach 0.7, or 8 don't |
+| BS3 | Lessons of a fixed size add at least 0.1 of aim at 32 rows | the interval includes 0 |
+| BS4 | They aren't enough at 100 rows: aim stays under 0.7 until the way is shortened | 0.7 with them alone |
+| BS5 | Width alone (108 × 5 against 44 × 5) changes catches in the open by less than 10% | more than 10%, interval clear of 0 |
+| BS6 | A 108 × 100 brain that learns uses under 5% of its cells for nine tenths of its traffic | over 10% |
+| BS7 | On the graphics card, one brain as empty as today's is no faster than on the processor; 64 at once are at least 5 times faster | one is twice as fast, or 64 gain under 3 times |
 
-**Measured for each size:** alignment in the last epoch and how many seeds reach 0.7; catches; bars to learn; spontaneity; the share of a bar's input that leaves in that bar; energy held; the share of cells that carry any; thinking time a move, and whether it fits the 20 ms the game allows at normal speed; the size of the weights file; a picture of a trained brain.
-
-## 5. Predictions (2026-12-26, before any run)
-
-1. **Deeper is worse.** With all three at 9 rows, aim in the open is at least 0.2 below the default (interval excluding 0). At 6 rows it is within 0.1.
-2. **Depth costs the same wherever it is:** sight at 9 rows is within 0.1 of central at 9.
-3. **Width alone changes little:** 8, 24, 50 and 100 columns are all within 0.05 of the default's aim in the open. The cat sends one unit of sight a bar, so there is no crowd for the extra room to relieve.
-4. **Most of a 100-column brain stays dark:** under 5% of the energy is ever more than 10 columns outside the outputs.
-5. **More inputs learn more slowly.** At 16 in and out the final aim is within 0.05 and takes at least 1.5 times as long to reach. At 96 each slice is seen a twelfth as often, so aim is below 0.5 at 10,000 bars and still rising.
-6. **Reward energy at the right edge** of a 100-column brain at least halves the catches in pillars, against the same brain with it beside the outputs.
-7. **The reward brain's size** makes no difference in the open (within 0.05). In pillars I have no basis for a prediction.
-8. **Speed:** every size except 9×100 thinks within 20 ms a move at the median.
+BS2 and BS4 are guesses from the old brain's fading. I'm least sure of BS4.
 
 ## 6. Tasks
 
-**Stage A: the brain takes any size**
-- [ ] **A.1 Different shapes in one stack** (§3 points 1 and 2): `.mod`, the synapse numbering, the reward and decay rules, history, weights files. *Accept:* the default is byte-identical on the golden digests and about 20 other configurations; energy is conserved within and between brains of unequal shapes; weights files round-trip, and loading one of another size names both sizes.
-- [ ] **A.2 The settings,** with their checks (§1, §3 points 3, 6 and 7), including the reward brain's levels and where its energy enters (decision 3). *Accept:* a test for each setting and each refusal; the default is byte-identical; sizes are recorded in `brain_summary.csv` and `summary.csv`.
-- [ ] **A.3 Constants for any shape** (§3 point 4). *Accept:* today's values for today's brain; the values in §2's table for the others.
-- [ ] **A.4 The faster signal calculation** (§3 point 5). *Accept:* it agrees with the old one to 10⁻⁹ on random and trained weights; under 100 ms at 3×100; time and memory at 9×100 recorded.
-- [ ] **A.5 Analysis programs:** those used here read the sizes from the run; the others stop with a clear message on a size they don't know. *Accept:* unchanged output on an old run, and a correct or refused result on a 9×24 one.
+**Stage A: fast enough** (needed before big brains can be raised in any number)
+- [ ] **S.1 Random numbers only where needed,** in `think.c` and `.kernel`. *Accept:* `test_kernel.q` still finds the C and the q rule identical on the same numbers; energy conserved; 16 paired seeds, open and 6 walls, with every interval for aim and catches including 0; new golden digests; time at 108 × 100.
+- [ ] **S.2 The signal measurement in C,** spread over the moves between two measurements. *Accept:* agrees with `.scale.netSignal` to 10⁻⁹ on random and trained weights, today's shape and 44 × 16; no move is held up by more than 2 ms at 108 × 100.
+- [ ] **S.3 Each brain at its own width** in the stack (`.mod`, `.syn`, history, weight files, `.trace`). *Accept:* today's brain gives the same life; conservation within and between brains; weights round-trip, and loading another size names both sizes.
+- [ ] **S.4 Time and memory again,** every size of §2.1, 2,000 moves, and one real-time life in the game at 108 × 100. *Accept:* goal 1 passed or the rest of the time accounted for; how many lives fit in the licence's 16 GB; BS1 scored.
 
-**Stage B: the game**
-- [ ] **B.1 Settings and start panel.** A "Brain sizes" part of the panel: the four brains across, the four sizes down, and a button back to the defaults. Start passes them to the brain it launches. `cat_mouse.q` takes the same names. *Accept:* Godot tests that the panel's numbers reach the brain, that the game's defaults equal the brain's, and that a refused size is explained on the panel.
-- [ ] **B.2 The brain view at any size:** each brain's own shape from the brain's `hello`, the central brain scaled to fit, a big enough message buffer. BRAIN_WORLD_INTERFACE.md updated. *Accept:* screenshots at 3×12, 9×12, 3×100 and 9×100, all brains together and one at a time, with nothing cut off; a 9×100 brain watched for 60 s without losing the connection; a recorded run replays.
-- [ ] **B.3 Eyes and whiskers of any number** (§3 point 3). *Accept:* world tests at 8, 16 and 96; the 8-slice world is unchanged.
+**Stage B: where does learning break?**
+- [ ] **S.5 The ladder:** 5, 8, 12, 16, 24, 32, 50, 100 rows at 44 columns; then 5 and 100 rows at 108. Open and 6 walls, 8 cats. *Accept:* the curve of aim and catches over depth and over width, with the moves needed; BS2 and BS5 scored.
 
-**Stage C: try them**
-- [ ] **T.1 Smoke and timing:** every size in §4 for 500 bars. *Accept:* none fails; thinking time and memory tabled; the cost in §4 replaced by a measured one.
-- [ ] **T.2 The runs** in §4, from a zsh script, `scripts/experiments/sizes_experiment.sh`, with sizes, seeds and length as settings. *Accept:* all runs complete, paired report, predictions scored.
-- [ ] **T.3 Pictures:** a trained brain of each size, what it has learned and what it does, from the game's `--shot`. *Accept:* one of each per size, in the note.
+**Stage C: a deep brain that learns**
+- [ ] **S.6 Lessons of a fixed size** (§3 point 2), punishing and rewarding. *Accept:* a test that a lesson's log-step is the same at every depth; today's brain unchanged; the ladder again from 12 rows up; BS3 and BS4 scored.
+- [ ] **S.7 Is the room used?** The two measures of §4, in `q/modules/analysis/`. *Accept:* right on made-up traffic whose answer is known; run on the brains of S.5 and S.6.
+- [ ] **S.8 Shorten the way** (§3 point 3), if S.6 leaves 100 rows below goal 2. One option at a time, in the order given, stopping at the first that passes. *(user)* The user sees S.5 to S.7 first (decision 4). *Accept:* goal 2, or a clear reason why none does and the largest size that does.
 
-**Stage D: write it down**
-- [ ] **D.1 `researchNotes/BRAIN_SIZES.md`:** a short summary, one table over all sizes, then each group with its pictures and what it teaches, and what sizes to avoid. *Accept:* every number traces to a run in `results/`.
-- [ ] **D.2 The other documents:** README and CLAUDE.md (settings, tests), BAR_STRUCTURE.md, CONSTANT_SCALING.md §6 (which says columns are fixed), PROJECT_STRUCTURE.md. *Accept:* none still says a size is fixed when it isn't.
+**Stage D: a full one**
+- [ ] **S.9 Energy for the room:** 16, 48 and 96 directions for each eye; the downward pull at 1, 0.5 and 0; ways back up. On the brain of Stage C. *Accept:* goal 3 or a clear reason why not; what each costs in catches; BS6 scored.
+
+**Stage E: every size a setting** (from the first version of this plan)
+- [ ] **S.10 Settings** for rows and columns of the sight, touch, central, speed and reward brains, in the game and on the command line, each refusing what the 1-to-1 rule or the geometry rules out, in plain words. The reward brain's levels between starving and full follow its width. *Accept:* a test for each setting and refusal; today's brain unchanged; sizes recorded in `brain_summary.csv`.
+- [ ] **S.11 The start panel and the brain view** at any size, up to 108 × 100. *Accept:* the panel's numbers reach the brain; screenshots at 44 × 5, 44 × 32 and 108 × 100 with nothing cut off; a 108 × 100 brain watched for 60 s without losing the connection.
+- [ ] **S.12 What the other brains' sizes do:** sight 3, 6 and 9 rows; touch 3, 6 and 9; reward 3 × 5, 6 × 5 and 3 × 9. One at a time, around today's central brain and around the best big one; 8 cats, open and 6 walls. *Accept:* one table; anything that looks better confirmed on fresh seeds.
+
+**Stage F: the graphics card** (research; can run beside the other stages)
+- [x] **S.13 Does the licence allow it, and can we do without?** (2026-12-27) No, and yes: §2.4.
+- [ ] **S.14 All neurons at once,** in the substrate lab (`.sub`) only: every neuron chooses, then room decides who may enter, in random order. *Accept:* energy conserved exactly; the lab's regimes compared with the rule that takes turns; the user decides whether it may go further (decision 2).
+- [ ] **S.15 A trial in CUDA** of S.14's rule: one brain from 44 × 5 to 1,000 × 1,000, from nearly empty to half full, and 1 to 256 brains at once. *Accept:* the same results as S.14 on the same random numbers; a table of where the card beats the processor; BS7 scored; an estimate for a million cells.
+- [ ] **S.16 Use it or not.** *(user)* Decision 3, from S.15's table.
+
+**Stage G: the verdict**
+- [ ] **S.17 Both fundamental experiments,** the best big brain beside today's, 16 fresh seeds, all stages. Predictions for it are added to §5 first. *Accept:* the report, and goals 1 to 4 each marked passed or not.
+- [ ] **S.18 `researchNotes/BRAIN_SIZES.md`:** what each size does, how large a brain can be and what stops the next one, what the card gives. Then CONSTANT_SCALING.md, README and CLAUDE.md. *Accept:* every number traces to a run.
+- [ ] **S.19 The default.** *(user)* Decision 5.
 
 ## 7. Decisions for the user
 
-1. **What should more sight inputs mean?** (a) A finer eye: 16 inputs, 16 slices of the view. (b) The same 8 slices, spread over more cells. **Recommendation: (a).** With (b) the extra cells stay dark.
-2. **What should more central outputs mean?** (a) More slots voting for today's 8 moves. (b) More moves, such as 16 directions. **Recommendation: (a) here.** (b) changes the cat's body and is already the vision plan's V.16.
-3. **Where should the reward brain's energy enter a wide brain?** (a) At the right edge, as now, where a wide brain never hears it (§2 point 8). (b) Beside the outputs, as far from them as today. **Recommendation: (b).** At 12 columns it is the same cell, so the default doesn't change.
-4. **When?** `credit-trace` is marked as next, and it changes how deep brains learn. (a) This plan first, then its deep sizes again after `credit-trace`. (b) After `credit-trace`. **Recommendation: (a).** The settings are useful to every later plan, and only the deep sizes would need repeating.
-5. **The sizes in §4:** any to add or drop?
-6. **If a size hunts better than today's,** should it become the default? **Recommendation:** decide then, after it has been confirmed on fresh seeds and in every world.
+1. **How wide?** (a) 108, with 48 directions for each eye, so every column has an input. (b) Exactly 100, with some columns that nothing enters. *Suggested:* (a). It gives you finer eyes as well.
+2. **May all the neurons move at once?** It is what a graphics card needs, and it changes the rule the brain has had since Fortran. *Suggested:* in the lab first (S.14), and decide when you can see what it does to the patterns.
+3. **Ask KX for a GPU evaluation?** *Suggested:* no. Our own CUDA code runs under today's licence.
+4. **How may a deep brain be changed so that it learns?** (§3 point 3.) *Suggested:* the order given there; you see the ladder before anything is built.
+5. **When does the big brain become the default?** *Suggested:* when it passes goals 1 to 3 and loses no more than a tenth of the catches. If it catches fewer but forms strategies that today's brain doesn't, you decide with both in front of you.
 
 ## 8. Risks and overlaps
 
-- **Many comparisons.** With 20 sizes in one or two worlds, one or two will look different by chance. Hence the second set of seeds.
-- **The reward brain has misbehaved at other sizes before** (old notes report energy piling up above 3×5). Watch `brainEnergy` in T.1.
-- **Memory at 9×100:** the signal calculation's matrix alone would take about 400 MB per brain as written now, which limits parallel runs unless A.4 avoids it.
-- **Other plans:** A.1 does the stacking half of the vision plan's V.C3. The evolution plan says columns can't simply grow; after Stage A they can. The parameters plan counts these sizes among its hard-coded values. Update each when this one is done.
+- **It learns, and the room stays empty.** Then size wasn't what was missing, and Stage D, `relearn` (Stage C, what stays inside) and `memory` become the way on.
+- **A bigger brain unlearns even worse.** `relearn` found width bad for it. S.17 includes the stage `body`, which shows it.
+- **Slow thinking looks like bad thinking.** Learning is compared in lockstep; real time is S.4's business.
+- **`relearn`** wants steps chosen so that energy can reach every output (its RL.4). Here depth is chosen and steps follow by today's rule. If S.5 shows outputs that are never reached, do RL.4 here.
+- **`offload`:** S.13 to S.15 answer its R.5 (would the card help?), and Stage A part of its R.1.
+- **`cell-network`** and **`3d`:** S.8 (c) and S.14 are their first steps too.
+- **`levels`:** more energy in a cell is another way to fill the room.
 
 ## 9. Progress log
 
-- **2026-12-26.** Written at the user's request. Read the brain, the constants, the game's panel and brain view for everything that assumes a size. Calculated §2's tables from the existing start-up formulas and timed the size-dependent functions on random weights. No brain was run at a new size, and no code was changed.
+- **2026-12-26.** First version written, then changed by the user's 1-to-1 rule.
+- **2026-12-27.** The user found that credit trace had been closed without the larger brain it was meant to allow, and set the target at 100 × 100. Rewritten around that. Checked beforehand: which sizes start, their time and memory (§2.1), the licence and a CUDA call from q (§2.4). No cat was raised beyond 300 moves and no code was changed.
