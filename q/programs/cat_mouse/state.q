@@ -34,6 +34,7 @@ catchCount: 0i                   / number of valid entries in buffer
 / ================================================================
 / Format (written by SAVE BINARY WEIGHTS at the end of a run):
 /   (prim syns; meta syns; prim br; prim inc0; prim inc1; meta br; meta inc0; meta inc1; hist; histIdx)
+/ hist: for each bar the numbers of the routes used (.syn.indexOf); until 2026-12-27 a mask of rows x columns x 8 x 8, which still loads
 / Old Fortran .bin files are a different format and are not supported.
 / Not restored: catch timestamps, so rateCounter starts at 0 on a warm start.
 / dims: shape of a nested list, following first elements (atom -> empty)
@@ -41,21 +42,22 @@ dims:{$[0>type x; `long$(); (count x),.z.s first x]}
 if[loadWeights;
   show "Loading weights from: ",weightFile;
   w: get hsym `$weightFile;
-  denseHistShape: .syn.initHist[HISTORY_SIZE;ROWS;COLS];
   expect: (prim`syns; metaBr`syns; prim`br; prim`inc0; prim`inc1;
-           metaBr`br; metaBr`inc0; metaBr`inc1; denseHistShape; histIdx);
+           metaBr`br; metaBr`inc0; metaBr`inc1);
   / 11 components: the 11th is the G.R5 slow memory M (only written with --two-timescale)
   if[not (count w) in 10 11; -2 "Weight file must have 10 or 11 components"; exit 1];
-  / a brain saved at another --time-stretch: its history covers another number of bars, so it starts with an empty one
-  if[(1_dims w 8)~1_dims denseHistShape; if[not count[w 8]=HISTORY_SIZE;
-    show "Note: the saved history has ",(string count w 8)," bars, this run keeps ",(string HISTORY_SIZE),": starting with an empty one";
-    w[8]: denseHistShape; w[9]: 0i]];
-  if[not (dims each 10#w)~dims each expect;
-    -2 "Weight file shape mismatch: got ",(.Q.s1 dims each w),", want ",.Q.s1 dims each expect;
+  shapes: (dims each 8#w)~dims each expect;
+  if[0h=type first w 8; shapes: shapes & (1_dims w 8)~(`long$ROWS;`long$COLS;8;8); w[8]: .syn.usageIndices each .syn.denseHistToSparse w 8];
+  if[not shapes & (64*ROWS*COLS)>max -1,raze w 8;
+    -2 "Weight file shape mismatch: got ",(.Q.s1 dims each 8#w),", want ",.Q.s1 dims each expect;
     exit 1];
+  / a brain saved at another --time-stretch: its history covers another number of bars, so it starts with an empty one
+  if[not count[w 8]=HISTORY_SIZE;
+    show "Note: the saved history has ",(string count w 8)," bars, this run keeps ",(string HISTORY_SIZE),": starting with an empty one";
+    w[8]: HISTORY_SIZE#enlist `int$(); w[9]: 0i];
   prim[`syns`br`inc0`inc1]: w 0 2 3 4;
   metaBr[`syns`br`inc0`inc1]: w 1 5 6 7;
-  hist: .syn.denseHistToSparse w 8; histIdx: w 9;
+  hist: .syn.sparseUsage each w 8; histIdx: w 9;
   if[(11=count w) & not twoTS; show "Note: the weights file holds a slow memory (G.R5); ignored without --two-timescale"];
   show "Loaded warm state; primary brain energy: ",string sum raze prim`br]
 / G.R5 slow memory: log-weights, flat in the order of raze raze raze syns. Starts at the initial (or

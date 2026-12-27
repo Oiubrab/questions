@@ -61,6 +61,7 @@
 / first: on three recordings the new default is byte-identical to the brain that 16 fresh pairs compared with the old one (no clear difference: plan §9).
 / Run from repo root: q q/tests/test_golden.q
 
+\l q/load.q
 \l q/tests/harness.q
 
 -1 "test_golden";
@@ -69,7 +70,9 @@ dir: "results/_test_golden/";
 digestOf:{[name;tape;flags]
   d: dir,ssr[name;"[ ,]";"_"],"/"; .t.run "--senses-from ",.t.FIX,tape,".tape ",flags," --output-dir ",d;
   f: string first k where (k: key hsym `$d) like "weights_seed*.bin";
-  raze string md5 "c"$-8! get hsym `$d,f}
+  w: get hsym `$d,f; nR: count w 0; nC: count first w 0;
+  w[8]: .syn.sparseHistToDense[.syn.sparseUsage each w 8;nR;nC];      / as the file held it until 2026-12-27: the digests are of that
+  raze string md5 "c"$-8!w}
 check:{[name;tape;flags;want] .t.eq[name,": ",tape," ",flags;digestOf[name;tape;flags];want]}
 
 check["the default brain";"golden_seed42";"";"3de20ad273fdcada5ee1120a9ff121a9"];

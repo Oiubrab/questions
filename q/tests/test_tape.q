@@ -39,7 +39,8 @@ withEvent:{[n;ev;f]
   get hsym `$dir,n,"/weights_seed5.bin"};
 flat:{raze raze raze x}
 W0: withEvent["quiet";();""];
-used:{[bars] any flat each 0<W0[8] (),bars-1};      / a run shorter than the buffer keeps bar b in history slot b-1
+mask:{[w;slots] @[(count flat w 0)#0b;raze w[8] (),slots;:;1b]};
+used:{[bars] mask[W0;bars-1]};      / a run shorter than the buffer keeps bar b in history slot b-1
 changed:{[w] not flat[w 0]=flat W0 0};
 judgedAt:{[b;c] enlist .wire.encode .t.judged[b;`cos`dot!(c;5*c)]};
 wJ: withEvent["late";judgedAt[40i;1f];"--credit shared --let-go-gain 0"];
@@ -61,7 +62,7 @@ w1: tapeOf["take1";100#S];
 w2: tapeOf["take2";(100#S),(enlist on 0b),100#100_S];
 .t.ok["watching: 100 bars with learning off change no weight, in either brain";(w1 0 1)~w2 0 1];
 .t.ok["watching: the brain still thinks (its energy and actions go on)";200=count select from (("IIIIIIIIIFI";enlist ",") 0: hsym `$dir,"take2/brain_log.csv") where not null outAction];
-.t.ok["watching: those bars leave no routes to reward later";not any raze/[w2[8] til 100]];
+.t.ok["watching: those bars leave no routes to reward later";0=count raze w2[8] til 100];
 w3: tapeOf["take3";(100#S),(enlist on 0b),(50#100_S),(enlist on 1b),50#150_S];
 .t.ok["handed back: learning goes on";not (w1 0)~w3 0];
 
@@ -76,7 +77,7 @@ stretched:{[n;ev;f]
 ate:{[b] enlist .wire.encode `t`v`bar!(`ate;1i;b)};
 S0: stretched["s0";();"--time-stretch 5 --catch-reward legacy"]; S1: stretched["s1";ate 150i;"--time-stretch 5 --catch-reward legacy"];
 .t.eq["stretched by 5, the history keeps 500 bars";count S0 8;500];
-usedS:{[bars] any flat each 0<S0[8] bars-1};
+usedS:{[bars] mask[S0;bars-1]};
 chg: not flat[S1 0]=flat S0 0;
 .t.ok["a catch at bar 150 boosts the 100 bars up to it, not 20";(all not chg and not usedS 51+til 100)&(sum chg)>sum chg and usedS 131+til 20];
 / strategic: with the gate open from bar 1, a route used once is reinforced as often as unstretched (its scope in

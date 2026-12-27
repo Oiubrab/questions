@@ -20,7 +20,7 @@ prim[`syns]: .syn.nested[prim`syns;ROWS;COLS]
 / SAVE BINARY WEIGHTS (kdb-x serialization — loads with get)
 / ================================================================
 weightPath: hsym `$":",outputDir,"weights_seed",(string userSeed),".bin"
-histDisk: .syn.sparseHistToDense[hist;ROWS;COLS];
+histDisk: {asc .syn.usageIndices x} each hist;     / the routes used in each bar (.syn.indexOf); written out as masks they took 560 MB for a brain of 108 x 100
 weightPath set (prim`syns; metaBr`syns; prim`br; prim`inc0; prim`inc1;
                 metaBr`br; metaBr`inc0; metaBr`inc1; histDisk; histIdx),$[twoTS; enlist slowM; ()]
 show "Binary weights saved to: ",string weightPath
