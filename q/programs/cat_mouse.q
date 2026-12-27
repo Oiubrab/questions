@@ -84,7 +84,7 @@
 /   --depth-scaling on|off  on (default); off restores the Phase R behaviour exactly
 /   --depth-gamma G       gamma (default 1, derived: drift against diffusion; 0 scales only the undirected boosts)
 /   --depth-update N      bars between measurements (default 100)
-/   --lesson-steps N|bar  a lesson is as large as in a brain of N steps per bar (default bar: grows with this brain's own steps)
+/   --lesson-steps N|bar  a lesson is as large as in a brain of N steps a bar (default 15, today's brain, at every depth); bar: grows with this brain's own
 /   --depth-sweeps N      a measurement follows the energy for at most N steps, shared out over the moves until the next one
 /                         (.signal; default 0: 1,200, or 20 moves' worth of steps when that is more)
 /   --move-directions N|all  the ways the central brain's output cells pull the cat: 8 (default), or more, evenly round the circle; all: one for each

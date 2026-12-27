@@ -198,8 +198,8 @@ BS2 and BS4 are guesses from the old brain's fading. I'm least sure of BS4.
 - [ ] **S.8 The ladder:** 5, 8, 12, 16, 24, 32, 50, 100 rows at 44 columns; then 5 and 100 rows at 108, and 16 rows at 1,036 (512 directions for each eye) if S.7 says it keeps up. Open and 6 walls, 8 cats. *Accept:* the curve of aim and catches over depth and over width, with the moves needed; BS2 and BS5 scored.
 
 **Stage C: a deep brain that learns**
-- [ ] **S.9 Lessons of a fixed size** (§3 point 2), punishing and rewarding. *Accept:* a test that a lesson's log-step is the same at every depth; today's brain unchanged; the ladder again from 12 rows up; BS3 and BS4 scored.
-- [ ] **S.10 Is the room used?** The two measures of §4, in `q/modules/analysis/`. *Accept:* right on made-up traffic whose answer is known; run on the brains of S.8 and S.9.
+- [x] **S.9 Lessons of a fixed size** (2026-12-27) (§3 point 2), punishing and rewarding. *Accept:* a test that a lesson's log-step is the same at every depth; today's brain unchanged; the ladder again from 12 rows up; BS3 and BS4 scored.
+- [x] **S.10 Is the room used?** (2026-12-27) The two measures of §4, in `q/modules/analysis/`. *Accept:* right on made-up traffic whose answer is known; run on the brains of S.8 and S.9.
 - [ ] **S.11 Shorten the way** (§3 point 3), if S.9 leaves 100 rows below goal 2. One option at a time, in the order given, stopping at the first that passes. *(user)* The user sees S.8 to S.10 first (decision 4). *Accept:* goal 2, or a clear reason why none does and the largest size that does.
 
 **Stage D: a full one**
@@ -311,3 +311,30 @@ BS2 and BS4 are guesses from the old brain's fading. I'm least sure of BS4.
   - At 100 rows width helps (aim 0.66 against 0.43), and most of what a deep brain can do in the open it does within its first 4,000 moves: it isn't slow, it is stuck.
   - The rows' measured strength (Phase D) is 1 in nearly every row at the end of life, today's brain included, so that scaling does next to nothing now; only 44 × 100 has rows at 0.1 to 0.6.
   - Still to do: 16 rows at 1,036 columns.
+- **2026-12-27, S.9: lessons as large at every depth as in today's brain. Deep brains learn.** (`results/fe_lessons_q`, `fe_lessons_card`; the seeds of S.8, last quarter of 16,000 moves; in brackets what S.8 gave)
+
+  | Central brain | Open: aim | Catches per 1,000 | 6 walls: aim | Catches |
+  |---|---|---|---|---|
+  | 44 × 5 (today, for comparison) | 0.84 | 148 | 0.49 | 28 |
+  | 44 × 12 | 0.87 (0.83) | 163 (142) | 0.46 (0.38) | 24 (17) |
+  | 44 × 16 | 0.88 (0.80) | 164 (129) | 0.47 (0.30) | 28 (10) |
+  | 44 × 24 | 0.88 (0.75) | 161 (107) | 0.39 (0.26) | 19 (9) |
+  | 44 × 32 | 0.88 (0.71) | 165 (91) | 0.38 (0.23) | 16 (8) |
+  | 44 × 50 | 0.87 (0.63) | 160 (71) | 0.34 (0.23) | 12 (9) |
+  | 44 × 100 | 0.86 (0.43) | 155 (40) | 0.23 (0.25) | 5 (11) |
+  | **108 × 100** | **0.90** (0.66) | **175** (83) | 0.35 (0.19) | 28 (9) |
+
+  - One lesson's log-step at 231 steps was 12, against 1 at 15: it alone could take a weight from floor to cap. In the open every depth now does at least as well as today's brain. BS3 held (+0.17 [0.16, 0.17] of aim at 32 rows); **BS4 was wrong: they are enough at 100 rows.** Eight screening seeds; goal 2 is decided on 601–616.
+  - The cat goes no faster than today's (1.77 a move against 1.76), so the catches come from better aim.
+  - *Among walls* narrow brains still get worse with depth; the wide one doesn't. Its cats differ a lot: 11 to 54 catches, and one pushed against a wall in 99% of its moves.
+  - It is the default (`.scale.LESSON_STEPS`), being a design principle and leaving today's brain byte for byte as it was; `--lesson-steps bar` gives the old rule, and the old digest.
+- **2026-12-27, S.10: the room is used.** The cats of 6 walls watched for 3,000 moves more, in their own world and with 3 mice and a dog (`scripts/probes/room.sh`, `results/room_b6m1d0`, `room_b6m3d1`):
+
+  | | 44 × 5 | 108 × 100 |
+  |---|---|---|
+  | Cells for nine tenths of the traffic, 6 walls | 118 of 220 (53%) | 5,019 of 10,800 (46%) |
+  | ... with 3 mice and a dog as well | 161 (73%) | 7,662 (71%) |
+  | Ways apart beyond chance: mouse and wall; nothing and wall; mouse and nothing | 0.33; 0.35; 0.19 | 0.14; 0.21; 0.08 |
+  | ... dog and mouse; dog and wall | 0.12; 0.14 | 0.17; 0.12 |
+
+  BS6 was wrong: 46%, not under 5%. Different situations take different ways through the big brain too, though in proportion the ways differ less among walls than today's. This doesn't show that the extra cells do anything new, only that they are at work.

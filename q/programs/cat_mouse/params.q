@@ -106,8 +106,8 @@ SCALE_NET: .scale.net[MOVE_NET;SENSES;(EYES#enlist `int$IN_OFF+til SIGHT_LEN),en
 exitCdf: .scale.netCdf[SCALE_NET;.dirs.vBias]
 STEPS_PER_BAR: $[null STEPS_ARG; .scale.steps[exitCdf .scale.HORIZON;SCALE_FREF]; STEPS_ARG]
 SCALE_FBAR: last exitCdf STEPS_PER_BAR   / share this brain passes per bar (recorded)
-/ A lesson's size: that of a bar of so many steps. With the steps of a brain 100 rows deep, one lesson took a weight to its cap or its floor
-LESSON_STEPS: $[null LESSON_ARG; STEPS_PER_BAR; LESSON_ARG]
+/ A lesson's size, in steps (.scale.LESSON_STEPS): the same whatever the depth, unless --lesson-steps says otherwise
+LESSON_STEPS: $[LESSON_ARG=0i; STEPS_PER_BAR; LESSON_ARG]
 / Punish calls: punishment per wrong move beats the undirected gain every used route gets (nP >= margin x C)
 PUNISH_STEP: .scale.punishStep[LESSON_STEPS;REWARD_SCALE]
 / with one reward for a catch the undirected gain is that reward alone, once a catch; with the legacy rules, theirs together

@@ -45,6 +45,11 @@ HORIZON: 400                   / steps searched for S (a brain needing more is r
 / Steps per bar: the fewest steps that let a bar pass at least the reference share of the input's energy
 steps:{[F;Fref] i:first where F>=Fref; if[null i; '"steps: the brain passes too little energy within the horizon"]; `int$1+i}
 
+/ How large a lesson is, in steps: REINF_MULT/STEP_MULT^N up, PUNISH_MULT*STEP_MULT^N down. The Fortran brain took N from the bar, which was
+/ always 12 steps there; a brain 100 rows deep takes 231, and lessons that grew with them cost it half its aim (0.43 against 0.86 at 44 columns).
+/ So a lesson is as large at every depth as in the brain it was found with, which takes this many (brain-sizes plan S.9)
+LESSON_STEPS: 15i
+
 / Log-step of one punish call per route use at S steps per bar and reward scale lam (synapses.q's rule)
 punishStep:{[S;lam] lam*neg log .syn.PUNISH_MULT*.syn.STEP_MULT xexp S}
 

@@ -273,10 +273,10 @@ if[(not "derived"~flagVal "--hebb") & (null .brain.HEBB)|.brain.HEBB<=0i; -2 "--
 / Phase R margins and references (CONSTANT_SCALING.md §8). --steps-per-bar overrides the derived steps per bar.
 STEPS_ARG: $[count flagVal "--steps-per-bar"; "I"$flagVal "--steps-per-bar"; 0Ni]
 if[(hasFlag "--steps-per-bar") & (null STEPS_ARG)|STEPS_ARG<1i; -2 "--steps-per-bar must be a positive integer"; exit 1]
-/ --lesson-steps N|bar: how large a lesson is: REINF_MULT/STEP_MULT^N up, PUNISH_MULT*STEP_MULT^N down. bar: N is the steps of a bar, as in the first
-/ brain, where a bar always had 12
-LESSON_ARG: $[(not hasFlag "--lesson-steps")|"bar"~flagVal "--lesson-steps"; 0Ni; "I"$flagVal "--lesson-steps"]
-if[(hasFlag "--lesson-steps")&(not "bar"~flagVal "--lesson-steps")&(null LESSON_ARG)|LESSON_ARG<1i; -2 "--lesson-steps must be a positive integer, or bar"; exit 1]
+/ --lesson-steps N|bar: how large a lesson is, as in a brain of N steps a bar (default .scale.LESSON_STEPS, whatever the depth); bar: of this
+/ brain's own steps, as until 2026-12-27
+LESSON_ARG: $["bar"~flagVal "--lesson-steps"; 0i; hasFlag "--lesson-steps"; "I"$flagVal "--lesson-steps"; .scale.LESSON_STEPS]
+if[(null LESSON_ARG)|(LESSON_ARG<1i)&not "bar"~flagVal "--lesson-steps"; -2 "--lesson-steps must be a positive integer, or bar"; exit 1]
 SEP_MARGIN: $[count flagVal "--separation-margin"; "F"$flagVal "--separation-margin"; 1.1]     / punishment >= margin x common mode
 HEBB_MARGIN: $[count flagVal "--hebb-margin"; "F"$flagVal "--hebb-margin"; 1.5]              / ln(1+h/floor) = margin x n P
 CATCH_REF: $[count flagVal "--catch-ref"; "F"$flagVal "--catch-ref"; 0.1265]   / catches per bar of the scripted reactive cat, open world

@@ -61,7 +61,8 @@
 / first: on three recordings the new default is byte-identical to the brain that 16 fresh pairs compared with the old one (no clear difference: plan §9).
 / Run from repo root: q q/tests/test_golden.q
 / Updated 2026-12-27 again (brain-sizes plan S.7): a bite weakens each route once, by as much as it was used in the last 20 bars, not bar after bar:
-/ it rounds once. Only the recordings with a dog changed. Checked at 7 bites, on the same weights: no weight differs by more than 3, or 1%.
+/ it rounds once. The same day (S.9) a lesson became as large at every depth as in today's brain: only the 6-row brain changed; it has its old digest with --lesson-steps bar.
+/ Of the bites: only the recordings with a dog changed. Checked at 7 bites, on the same weights: no weight differs by more than 3, or 1%.
 
 \l q/load.q
 \l q/tests/harness.q
@@ -82,7 +83,7 @@ check["walls, three mice, a dog";"walls_seed7";"";"ba6c69d386140d830288005e74489
 check["rooms, touch, a hidden mouse, a dog";"rooms_seed34";"";"8004a1ee69100f14a473d368a869db66"];
 check["worlds that switch, two mice that flee";"relearn_seed5";"";"361415f1dd497fa3e60b62bbd122ab05"];
 check["a speed brain that is never taught";"rooms_seed34";"--speed-gain 0";"066b56043fef2f7781fad94dd188516a"];
-check["a taller central brain";"rooms_seed34";"--central-rows 6";"0c32d093e234a3b812fedf0a4e87b6c3"];
+check["a taller central brain";"rooms_seed34";"--central-rows 6";"244b4f559484fff5ead4b856750a90ac"];
 check["stretched time";"rooms_seed34";"--time-stretch 5";"3bcbc3c5d707abf8d69bc22c869eb5bb"];
 / the rules of before the credit-trace and vision plans, as far as flags still give them
 check["older rules of learning";"rooms_seed34";"--meta-when always --catch-reward legacy --credit shared --relief 0";"70755625c32a6704af5bebe2241b5a96"];
