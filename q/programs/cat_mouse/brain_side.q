@@ -77,7 +77,7 @@ brainThink:{[bar]
   accMetaOut: `int$META_OUT_LEN#0i; metaFrames: (); step: 0i;
   while[step<STEPS_PER_BAR;
     metaStep: `int$META_OUT_LEN#0i;
-    do[META_SCHED step; metaBr:: .engine.runCycleSimple[metaBr]; metaStep: .trinary.HIGH & metaStep + metaBr`out];
+    do[META_SCHED step; metaBr:: .engine.runCycle metaBr; metaStep: .trinary.HIGH & metaStep + metaBr`out];
     accMetaOut: .trinary.HIGH & accMetaOut + metaStep;     / every unit counts (two by one output in different steps counted as one until 2026-12-26)
     if[.watch.on; metaFrames,: enlist (metaBr`br;metaBr`inc0;metaStep)];
     step+:1i];
@@ -228,7 +228,7 @@ brainOnAte:{[m]
 brainFeast:{[b]
   n: 0|(count hunt)-huntAt-b;                  / the hunt up to bar b
   led: n#hunt; hunt:: n _ hunt;
-  if[(0=n)|noLearning|fleeNow; :()];
+  if[(0=n)|noLearning|fleeNow|HISTORY_SIZE<=bNow-b; :()];     / (heard so late that what the reward brain said in that bar is gone: eaten, but nothing to credit)
   i: first boostSlots b;
   far: `long$ceiling n*HUNT_SHARE recReach i;
   .watch.lesson[`catch;far];

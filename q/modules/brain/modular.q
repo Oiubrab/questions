@@ -53,14 +53,4 @@ transferIn:{[br;inc0;inc1;c0;v;d]
        s[0;0;c]: x+1i; $[x=0i; s[1;0;c]: d; s[2;0;c]: d]; s}[d]/[(br;inc0;inc1;0i); cs];
   r}
 
-/ I.4 lesion: zero every route that leads into each stacked cell listed in spec ("R:C,R:C"), coming from
-/ neighbours in the same brain (stacked brains are not neighbours across the brain boundary). modular:
-/ whether the state is the stacked sight/touch/central brain (else one brain of nR rows).
-lesion:{[modular;senseRows;nR;nC;syns;spec]
-  blockOf:{[m;sr;nR;r] $[m; $[r<sr; (0;sr); r<2*sr; (sr;2*sr); (2*sr;nR)]; (0;nR)]}[modular;senseRows;nR];
-  lesion1:{[blockOf;nC;syns;rc] R: rc 0; C: rc 1; bk: blockOf R;
-    {[R;C;bk;nC;syns;d] r: R-.dirs.dr d; c: C-.dirs.dc d;
-      $[(r>=bk 0)&(r<bk 1)&(c>=0)&c<nC; .[syns;(r;c;::;d);:;0i]; syns]}[R;C;bk;nC]/[syns;til 8]}[blockOf;nC];
-  lesion1/[syns;{"I"$":" vs x} each "," vs spec]}
-
 \d .

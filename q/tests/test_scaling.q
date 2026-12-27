@@ -49,7 +49,7 @@ C: .scale.commonMode[0.25;20;1;1.1;20;0.1265;1.5]
 
 / ---- Phase D: each row's signal strength (.scale.rowSignal; CONSTANT_SCALING.md §10) ----
 / A fixed, uneven brain (weights 25..985 from a formula of r, c, d, o). The reference values come from
-/ scripts/model/depth.py row_signal, independent code (Python, numpy), on the same weights.
+/ row_signal in scripts/model/depth.py (removed on 2026-12-27; last in commit 9c1eb62), independent code (Python, numpy), on the same weights.
 fw:{[nR] i:til nR*768; (nR;12;8;8)#`int$25+10*((7*i div 768)+(3*(i div 64) mod 12)+(5*(i div 8) mod 8)+11*i mod 8) mod 97}
 LAB: `vision`sight`touch!7 7 6i
 G3: R

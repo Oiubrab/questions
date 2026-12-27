@@ -881,7 +881,6 @@ func _brain_log() -> String:
 	return out_dir.path_join("brain.log")
 
 
-## The last thing the brain printed that looks like a reason.
 ## The port the brain says it listens on; 0 while it hasn't said.
 func _brain_port() -> int:
 	if FileAccess.file_exists(_brain_log()):
@@ -891,6 +890,7 @@ func _brain_port() -> int:
 	return 0
 
 
+## The last thing the brain printed that looks like a reason.
 func _brain_says() -> String:
 	if not cfg["launch-brain"] or not FileAccess.file_exists(_brain_log()):
 		return ""

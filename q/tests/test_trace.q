@@ -100,5 +100,6 @@ g: pg `blocked`wall`mice!(1b;k0;enlist k0);
 .t.ok["into a wall: it should have been slower, mouse or not";(all 1f>g fast except slow)&all 1f<g slow except fast];
 .t.ok["a pace teaches the way nothing: with no lesson for the way, nothing above the speed brain changes";{MOVE_REWARD:: `off; g: pg enlist[`mice]!enlist enlist k0; MOVE_REWARD:: `on; all 1f=g til first speedOnly}[]];
 / ---- dogs: only the bite teaches (V.B3) ----
+.t.ok["bites never take a weight below the floor";{prim[`syns]: s0; do[20; brainOnBitten `t`v`bar!(`bitten;1i;bn)]; g: min flat prim`syns; prim[`syns]: s0; g=.syn.MIN_STRENGTH}[]];
 .t.ok["a bite weakens the routes that led to it";{prim[`syns]: s0; brainOnBitten `t`v`bar!(`bitten;1i;bn); g: flat[prim`syns]%flat s0; prim[`syns]: s0; (any 1f>g)&not any 1f<g}[]];
 .t.done[];

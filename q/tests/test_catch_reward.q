@@ -41,6 +41,11 @@ g: gain[R;6;2;1];
 .t.ok["the 3 after it don't";all 1f=g raze -3#R];
 .t.eq["they begin the next hunt";hunt;`int$-3#R];
 
+/ a catch heard so late that the history no longer holds its bar: it was eaten, and there is nothing left to credit (until 2026-12-27: an error)
+prim[`syns]: s0; hunt: (n: HISTORY_SIZE+20)#enlist enlist 77i; huntAt: bNow: `int$n; brainFeast 5i; g: flat[prim`syns]%1000f;
+.t.ok["a catch heard after its bar has left the history changes nothing";all 1f=g];
+.t.eq["... and the next hunt begins after it";count hunt;HISTORY_SIZE+15];
+
 / the brain as it lives: no catch, no gain, however many there were before
 blank: .t.blank,`visible`satiety!(1b;5f);
 prim[`syns]: s0; hunt:: (); histIdx:: 0i; catchTs[til 5]: 0i; catchCount:: 5i;

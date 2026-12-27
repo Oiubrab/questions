@@ -51,7 +51,7 @@ flat:{[syns] $[6h=type syns; syns; raze raze raze syns]}
 nested:{[syns;nR;nC] $[6h=type syns; (`int$(nR;nC;8;8))#syns; syns]}
 asWas:{[syns;new] $[6h=type syns; new; (`int$(count syns;count first syns;8i;8i))#new]}
 
-/ Update only indices in tagged sparse usage; dense APIs remain available to the lab.
+/ Update only the indices in tagged sparse usage.
 applySparseReinforce:{[syns;usage;numSteps]
   flat: .syn.flat syns;
   idx: usageIndices usage;
@@ -150,11 +150,12 @@ applySparsePunishNR:{[syns;usage;numSteps;calls;lamR]
   updated: .syn.MIN_STRENGTH | `int$`float$old*(mult*noise) xexp lamR rowOf[syns;idx];
   flat:@[flat;idx;:;updated];
   asWas[syns;flat]}
-/ As applySparseScale and applySparseLookbackScale, with the multiplier's exponent scaled by eR[row]
+/ As applySparseScale and applySparseLookbackScale, with the multiplier's exponent scaled by eR[row]. A multiplier below 1
+/ (a bite) stops at the floor
 applySparseScaleR:{[syns;usage;mult;eR]
   flat: .syn.flat syns;
   idx: usageIndices usage;
-  flat:@[flat;idx;:;.syn.MAX_STRENGTH & `int$`float$flat[idx]*mult xexp eR rowOf[syns;idx]];
+  flat:@[flat;idx;:;.syn.MIN_STRENGTH | .syn.MAX_STRENGTH & `int$`float$flat[idx]*mult xexp eR rowOf[syns;idx]];
   asWas[syns;flat]}
 applySparseLookbackScaleR:{[syns;usages;mult;eR]
   allIdx:raze usageIndices each usages;
@@ -193,7 +194,7 @@ applySparsePG:{[syns;usage;bias;eta;delta]
 applySparseScale:{[syns;usage;mult]
   flat: .syn.flat syns;
   idx: usageIndices usage;
-  flat:@[flat;idx;:;.syn.MAX_STRENGTH & `int$`float$flat[idx]*mult];
+  flat:@[flat;idx;:;.syn.MIN_STRENGTH | .syn.MAX_STRENGTH & `int$`float$flat[idx]*mult];
   asWas[syns;flat]}
 applySparseLookbackScale:{[syns;usages;mult]
   allIdx:raze usageIndices each usages;
@@ -232,15 +233,6 @@ lookbackBars:{[bar;scope;histSize]
   b: `int$(bar-1i) - til scope;
   b where (b>=1i) & (bar-b)<histSize}
 
-/ Reset synapse usage to all false
-resetSU:{[su] {{8 8#0b} each til count x} each su}
-
-/ Decay one 8x8 synapse matrix (multiplier 0.98-0.995 per element)
-/ decay_value(): 0.98 + 0.015*rand gives 0.5-2% loss
-decayCell:{[sc]
-  noise: 8 8 # 0.98 + 0.015*(64?1.0);
-  MIN_STRENGTH | `int$(`float$sc) * noise}
-
 / Apply decay to entire synapse array: each weight times lo + span*U(0,1), floored
 applyDecayBy:{[syns;lo;span]
   flat: .syn.flat syns;
@@ -263,44 +255,5 @@ relaxDecay:{[syns;M;tauF]
   asWas[syns;updated]}
 / consolidate: M moves 1/tauS of the way towards ln W (one decay period)
 consolidate:{[syns;M;tauS] M+((log `float$raze raze raze syns)-M)%tauS}
-
-/ Module-level helpers for reinforce/punish — defined at namespace scope to avoid
-/ kdb-x v5 closure limitation (inner lambdas cannot capture outer local variables).
-
-/ Reinforce one 8x8 matrix sc where usage mask uc is set (caps at MAX_STRENGTH)
-reinforceCell:{[mult;sc;uc]
-  noise: 8 8 # 0.9 + 0.2*(64?1.0);
-  newSc: MAX_STRENGTH & `int$(`float$sc) * mult * noise;
-  sc + uc * (newSc - sc)}
-
-/ Punish one 8x8 matrix sc where usage mask uc is set (floors at MIN_STRENGTH)
-punishCell:{[mult;sc;uc]
-  noise: 8 8 # 0.9 + 0.2*(64?1.0);
-  newSc: MIN_STRENGTH | `int$(`float$sc) * mult * noise;
-  sc + uc * (newSc - sc)}
-
-/ Apply adaptive reinforcement to synapses marked as used
-/ Multiplier = 1.2 / (0.95^numSteps), scaled by random noise 0.9-1.1
-/ Mirrors apply_adaptive_reinforcement in synapses_module.f90
-applyReinforce:{[syns;su;numSteps]
-  mult: `float$REINF_MULT % STEP_MULT xexp numSteps;
-  flat: .syn.flat syns;
-  used: raze raze raze su;
-  noise: 0.9 + 0.2*(count flat)?1.0;
-  updated: MAX_STRENGTH & `int$`float$flat*mult*noise;
-  shape: `int$(count syns;count first syns;8i;8i);
-  shape#(flat + used*(updated-flat))}
-
-/ Apply adaptive punishment (weakens used synapses)
-/ Multiplier = 0.8 * (0.95^numSteps), scaled by random noise 0.9-1.1
-/ Mirrors apply_adaptive_punishment in synapses_module.f90
-applyPunish:{[syns;su;numSteps]
-  mult: `float$PUNISH_MULT * STEP_MULT xexp numSteps;
-  flat: .syn.flat syns;
-  used: raze raze raze su;
-  noise: 0.9 + 0.2*(count flat)?1.0;
-  updated: MIN_STRENGTH | `int$`float$flat*mult*noise;
-  shape: `int$(count syns;count first syns;8i;8i);
-  shape#(flat + used*(updated-flat))}
 
 \d .

@@ -22,7 +22,6 @@ const SPARK_S := 0.12          # how fast a spark fades, in real seconds
 const SLOW_STEP_S := 0.22      # one step in slow motion
 const LESSON_S := 0.6          # how long a lesson stays lit
 const HISTORY_S := 120.0       # world seconds in the charts
-const SHOW: Array[String] = ["all", "sight", "touch", "central", "speed", "reward"]
 const MAPS := {"activity": "what it does now", "learned": "what it has learned", "changed": "what learning changed"}
 const UP := Hud.CAT               # a weight that rose, and one that fell
 const DOWN := Hud.SIGHT

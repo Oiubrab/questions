@@ -87,7 +87,7 @@ satCells: `int$()
 / --log-state: the brain state at the end of every bar (I.2)
 if[logState; stBr: (); stInc: (); stVis: `boolean$()]
 movesTowards: 0i; movesAway: 0i; movesPerp: 0i; totalMoves: 0i
-numEpochs: MAX_BARS div EPOCH_SIZE
+numEpochs: 1i|MAX_BARS div EPOCH_SIZE      / at least one: a run shorter than an epoch divided by 0 here, and --punish-calls legacy punished nothing
 / one entry per epoch, appended when it ends (the last, possibly partial, one at the end of the run)
 epochCatches: epochTowards: epochAway: epochPerp: `int$()
 catchesThisEpoch: 0i; towardsEpoch: 0i; awayEpoch: 0i; perpEpoch: 0i

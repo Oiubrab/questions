@@ -1,4 +1,4 @@
-/ cat_mouse.q part: end of run, the brain's side: final states, weights file, its logs
+/ cat_mouse.q part: end of run, the brain's side: weights file (its final state is in it), its logs
 / Loaded by q/programs/cat_mouse.q (run from the repo root); not a standalone program. The run's state is global,
 / so the parts share variables exactly as the single script did.
 
@@ -16,38 +16,6 @@ barsRun: `int$count satCells
 saveCsv:{[dir;name;t] (hsym `$":",dir,name) 0: csv 0: t}
 
 prim[`syns]: .syn.nested[prim`syns;ROWS;COLS]
-/ Brain state (row-major order matching raze prim`br)
-brState: flip `row`col`state!
-  (`int$raze {COLS # x} each `int$til ROWS;
-   `int$raze ROWS # enlist `int$til COLS;
-   raze prim`br)
-saveCsv[outputDir;"brain_state.csv";brState]
-
-/ Synapse state (max strength across incoming directions for each connection)
-synRows: raze {[r]
-  raze {[r;c]
-    {[r;c;d]
-      nr:r+`int$.dirs.dr[d]; nc:c+`int$.dirs.dc[d];
-      sc: (prim`syns)[r;c];
-      valid: ((nr>=0i)&(nr<ROWS)&(nc>=0i)&(nc<COLS)) | (r=ROWS-1i)&(nr=ROWS);
-      if[valid;
-        maxStr: max sc[;d];                        / max over incoming directions
-        domInDir: `int$ 1+first where sc[;d]=maxStr;
-        enlist `from_row`from_col`to_row`to_col`strength`dom_in_dir!(r;c;nr;nc;maxStr;domInDir)]
-    } each til 8i}[r;] each til COLS
-  } each til ROWS
-/ Filter out :: (null) entries from invalid directions, build table from row-dicts
-synRows: synRows where 99h = type each synRows;
-synState: flip (flip synRows)
-saveCsv[outputDir;"synapse_state.csv";synState]
-
-/ Meta-brain state (row-major order matching raze metaBr`br)
-metaBrState: flip `row`col`state!
-  (`int$raze {META_COLS # x} each `int$til META_ROWS;
-   `int$raze META_ROWS # enlist `int$til META_COLS;
-   raze metaBr`br)
-saveCsv[outputDir;"meta_brain_state.csv";metaBrState]
-
 / ================================================================
 / SAVE BINARY WEIGHTS (kdb-x serialization — loads with get)
 / ================================================================

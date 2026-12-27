@@ -3,6 +3,7 @@
 / the vision unit only, a 12-step bar, T=1, vBias, saturation ignored; modular brains: sight then
 / central as one joint chain) and compare its expected
 / alignment with the alignment the run actually achieved in its last epoch.
+/ Brains from before the two eyes only (one vision unit by slice); today's are refused.
 / Usage (repo root): q q/programs/analysis/policy_ceiling.q results/<arm> [results/<arm2> ...] < /dev/null
 / Optional: -seeds to print the per-seed table. Best possible E[cos] with 8 slices x 8 moves ~ 0.90;
 / predicted E[cos] uses slice-centre angles, so it reads ~2-3% optimistic vs true-angle alignment.
@@ -24,6 +25,7 @@ seedRow:{[d;s]
   / output wiring and architecture from summary.csv (older runs: grid wiring, single brain)
   sf: hsym `$d,"/",s,"/summary.csv"; hdr: `$"," vs first read0 sf;
   sm: first (((count hdr)#"*";enlist ",") 0: sf);
+  if[$[`eyes in hdr; 0<"I"$sm`eyes; 0b]; -2 "policy_ceiling.q reads the brains from before the two eyes only: ",d; exit 1];
   perm: $[`wiringPerm in hdr; -48+"i"$sm`wiringPerm; til 8];
   / modular brain: weights stack sight (3 rows), touch (3) and central; the open-world policy runs
   / vision through sight then central (touch gets no input without walls)

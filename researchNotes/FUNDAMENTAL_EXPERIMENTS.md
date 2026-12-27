@@ -168,3 +168,15 @@ A shorter form of both experiments, new default against the old brain, seeds 65�
 ## 7. Bodies, the wall's lesson, and two eyes (2026-12-26)
 
 The same shorter form on 8 cats (seeds 809–816), in a world where mouse and dog have width ([vision plan](../plans/completed/VISION_PLAN.md) §8.12). Catches per 1,000 moves, for the brain of §6, today's default and the one with two whole eyes: open field 74, 75 and 147; 6 walls 47, 52 and 21; + 3 mice 77, 84 and 16; + a dog 38, 41 and 18. Hits with 6 walls: 232, 60 and 87. When walls or a dog come, today's default starts ahead of a newborn, and loses nothing once they are gone.
+
+## 8. The clean-up of 2026-12-27: a bite stops at the weight floor
+
+A short form of both experiments (the user: an hour is too long for this fix): 12 cats (seeds 65–76), lives of 6,000 bars scored on the second half, changes after 3,000, no return; 4 levels, walls that come, a dog that comes, legs reversed. "Before" is the same code with only the floor in `applySparseScale` and `applySparseScaleR` taken out again. Only worlds with a dog can differ, so "before" is run only there.
+
+**Predictions, written before the run:**
+
+| | Prediction | Wrong if |
+|---|---|---|
+| B1 | Without a dog the two are byte-identical | any weights file differs |
+| B2 | With a dog no clear difference in catches or bites | a 95% interval of the paired difference leaves out 0 |
+| B3 | Today's brain is as measured before: about 145 catches per 1,000 bars in the open, 10 to 20 with 6 walls, under 10 with a dog, and none once its legs are reversed | well outside these |

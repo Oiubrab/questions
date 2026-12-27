@@ -8,33 +8,8 @@
 
 -1 "test_synapses";
 syns: 2#enlist 3#enlist 8 8#100i;
-used: 2#enlist 3#enlist 8 8#1b;
-unused: 2#enlist 3#enlist 8 8#0b;
-oldReinforce:{[weights;usage;numSteps]
-  mult:`float$1.2%0.95 xexp numSteps;
-  {[mult;x;y] .syn.reinforceCell[mult]'[x;y]}[mult]'[weights;usage]};
-oldPunish:{[weights;usage;numSteps]
-  mult:`float$0.8*0.95 xexp numSteps;
-  {[mult;x;y] .syn.punishCell[mult]'[x;y]}[mult]'[weights;usage]};
-oldDecay:{[weights] {.syn.decayCell each x} each weights};
-
-system "S 314";
-expected:oldReinforce[syns;used;12i];
-expectedNext:rand 1.0;
-system "S 314";
-got:.syn.applyReinforce[syns;used;12i];
-gotNext:rand 1.0;
-.t.ok["reinforce values and shape match nested reference";expected~got];
-.t.eq["reinforce preserves RNG stream";gotNext;expectedNext];
-
-system "S 2718";
-expected:oldPunish[syns;used;12i];
-expectedNext:rand 1.0;
-system "S 2718";
-got:.syn.applyPunish[syns;used;12i];
-gotNext:rand 1.0;
-.t.ok["punish values and shape match nested reference";expected~got];
-.t.eq["punish preserves RNG stream";gotNext;expectedNext];
+/ decay, one 8x8 cell at a time
+oldDecay:{[weights] {{.syn.MIN_STRENGTH | `int$(`float$x)*8 8#0.98+0.015*64?1.0} each x} each weights};
 
 system "S 1618";
 expected:oldDecay[syns];
@@ -44,7 +19,13 @@ got:.syn.applyDecay[syns];
 gotNext:rand 1.0;
 .t.ok["decay values and shape match nested reference";expected~got];
 .t.eq["decay preserves RNG stream";gotNext;expectedNext];
-.t.ok["unused synapses stay unchanged";.syn.applyReinforce[syns;unused;12i]~syns];
+
+/ A bite scales weights down (multiplier below 1), over up to 100 bars in a row: they stop at the floor (until 2026-12-27 they went through it)
+low:.syn.sparseUsage 3 5i;
+.t.eq["scaling down stops at the floor";(.syn.applySparseScale[;low;0.5]/)[10;1000 1000 1000 1000 1000 1000i] 3 5;2#.syn.MIN_STRENGTH];
+.syn.COLS: 1i;
+.t.eq["... per row too (Phase D)";(.syn.applySparseScaleR[;low;0.5;enlist 1f]/)[10;64#1000i] 3 5;2#.syn.MIN_STRENGTH];
+.syn.COLS: 0Ni;
 
 / Catch-rate plan: applyDecay is applyDecayBy with the default constants; --decay-mult D gives lo = 1-D*(1-0.98),
 / span = D*0.015, which scales the mean loss (1.25% per period) by D; the floor holds

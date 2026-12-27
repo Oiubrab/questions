@@ -107,8 +107,8 @@ PUNISH_STEP: .scale.punishStep[STEPS_PER_BAR;REWARD_SCALE]
 / with one reward for a catch the undirected gain is that reward alone, once a catch; with the legacy rules, theirs together
 COMMON_MODE: $[CATCH_REWARD=`one; REWARD_SCALE*STRAT_MAG_MIN*log CATCH_BOOST; .scale.commonMode[REWARD_SCALE;STRAT_SCOPE_MIN;STRAT_MAG_MIN;STRAT_MULT;CATCH_WINDOW;CATCH_REF;CATCH_BOOST]]
 if[PUNISH_RULE=`derived; PUNISH_CALLS: .scale.punishCalls[PUNISH_STEP;COMMON_MODE;SEP_MARGIN]]
-/ A wall hurts as much as a wrong move (one call with the legacy rule, whose wrong moves start at one)
 LACK_MIN: 0.1                    / --lacking: a pull that made less difference than this (a cosine) learns nothing
+/ A wall hurts as much as a wrong move (one call with the legacy rule, whose wrong moves start at one)
 if[null WALL_PUNISH; WALL_PUNISH: 1i^PUNISH_CALLS]
 / Hebb: lifts a punished route off the floor by HEBB_MARGIN x its punishment (re-learning limit); 250 with the legacy rule
 if[null .brain.HEBB; .brain.HEBB: $[PUNISH_RULE=`legacy; 250i; .scale.hebb[.syn.MIN_STRENGTH;PUNISH_CALLS*PUNISH_STEP;HEBB_MARGIN]]]

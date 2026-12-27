@@ -27,7 +27,7 @@ W:(get hsym `$WF) 0
 / NC: the stack's width, which is the central brain's; NCS: each brain's own; PER: its output cells a slot (in the central
 / brain one for each sense: 2 in today's 20 columns, 1 in the 12 before 2026-12-26); CAT: where sight enters the central brain
 NC:count first W; NCS:`s`c!(12;NC); PER:`s`c!(1;(NC-4) div 8); CAT:.mod.entry[IN_OFF;L;PER`c;0]
-if[((2*SR)+CR)<>count W; -2 "trace: central rows don't match the weights"; exit 1]
+if[((2*SR)+CR)<>count W; -2 "trace.q reads one sight, one touch and a central brain of CENTRAL_ROWS rows: brains from before the two eyes only"; exit 1]
 
 / vision slices and satiety cells to replay (satiety as the bar loop keeps it: x exp(-1/200) a bar, +1 per catch)
 h:`$"," vs first read0 hsym `$VL
@@ -110,7 +110,7 @@ runBar:{[bar;slice;sc]
   macc:5#0i; st:0;
   do[S; transfer[cycle[`s;bar];bar]; r2:cycle[`c;bar]; acc:acc|r2 0;
     {[bar;j;us] `exU set exU,us; `exBar set exBar,(count us)#bar; `exSlot set exSlot,(count us)#j}[bar]'[til L;r2 1];
-    do[MSCHED st; `META set .engine.runCycleSimple META; macc:macc|META`out]; if[(not FIXED)&0=MSCHED st; macc:macc|META`out]; st+:1];
+    do[MSCHED st; `META set .engine.runCycle META; macc:macc|META`out]; if[(not FIXED)&0=MSCHED st; macc:macc|META`out]; st+:1];
   `side set macc; .[`META;enlist `out;:;macc];
   `winBar set winBar,$[0i<max acc; first where acc=max acc; -1];
   `tieBar set tieBar,(0i<max acc)&1<sum acc=max acc;

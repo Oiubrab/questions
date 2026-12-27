@@ -72,7 +72,7 @@ worldSummary: `seed`bars`catches`totalMoves`towards`away`perp`meanPressure`meanA
   (`int$opt "seed"; `int$n; `int$sum T`caught; `int$count side; `int$sum 1i=side`s; `int$sum -1i=side`s; `int$sum 0i=side`s;
   avg simLog`pressure; avg al; $[null acq; 0Ni; `int$1+acq]; `$relearnBars; 1b;
   `$opt "world"; `$blinkBars; policy; opt "see-through"; avg T`visible; avg al where T`visible; avg al where not T`visible;
-  avg (T`blocked) where moved; $[any T`caught; `float$med deltas 0,1+where T`caught; 0n];
+  avg (T`blocked) where moved; $[any T`caught; `float$med 1_deltas 0,1+where T`caught; 0n];
   opt "mouse-step"; opt "field-size"; `int$opt "mice"; opt "evasive"; opt "distractor"; `int$sum T`bitten; $[0f<x: opt "layout-every-s"; `int$R*x; 0Ni])
 / of the Godot world only: how finely time was cut, and how it ran
 gameSummary: `tickRate`stretch`speed`lockstep`mouseMoves`dogs`conditions!(opt "tick-rate";F;opt "speed";opt "lockstep";`$opt "mouse-moves";`int$(opt "dogs")|`int$opt "distractor";`$ssr[conditionBars;",";"|"])
