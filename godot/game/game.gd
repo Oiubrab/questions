@@ -214,6 +214,10 @@ func _unhandled_key_input(e: InputEvent) -> void:
 			_command("slower")
 		KEY_K:
 			_command("take")
+		KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9:
+			_pace_key(k.keycode - KEY_1)
+		KEY_KP_1, KEY_KP_2, KEY_KP_3, KEY_KP_4, KEY_KP_5, KEY_KP_6, KEY_KP_7, KEY_KP_8, KEY_KP_9:
+			_pace_key(k.keycode - KEY_KP_1)
 		KEY_B:
 			_command("brain")
 		KEY_M:
@@ -234,6 +238,12 @@ func _unhandled_key_input(e: InputEvent) -> void:
 		KEY_ENTER, KEY_KP_ENTER:
 			if panel.visible:
 				_from_panel()
+
+
+## Keys 1 (slowest) to 9 (fastest): how fast the cat goes while a person steers it.
+func _pace_key(i: int) -> void:
+	if sim != null and not sim.ended() and cfg["takeover"] == "steering":
+		sim.post("pace", lerpf(cfg["steer-slowest"], cfg["steer-fastest"], i / 8.0))
 
 
 ## The brain sends its inner state only while it is on screen.
@@ -323,7 +333,8 @@ func _build_panel() -> void:
 	_field(grid, "blink", "Mouse hides: seconds in sight:hidden (empty: never)")
 	_field(grid, "mice", "Mice")
 	_field(grid, "evasive", "Mice run from the cat")
-	_field(grid, "distractor", "A dog, which hunts the cat and bites")
+	_field(grid, "dogs", "Dogs, which hunt the cat and bite")
+	_field(grid, "conditions", "Conditions that change (b6m3d1:100 = 6 blocks, 3 mice, 1 dog, 100 s)")
 	_field(grid, "seed", "Seed (-1: a new one)")
 	_field(grid, "speed", "Speed (1 = %d moves a second)" % int(cfg["tick-rate"]))
 	_field(grid, "record-brain", "Keep the brain's steps, to replay them")

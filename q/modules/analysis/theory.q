@@ -44,28 +44,34 @@ statsW:{[A;p] pm:sum each A; An:A%pm;
 stats:{[A] statsW[A;til 8]}
 
 / ---- Any brain shape, and the modular brain (obstacles plan W.4) ----
-/ chainG: chain for a brain of any size (rows = count syns; outputter = cols 2..9 under the bottom row)
-chainG:{[syns;b]
+/ chainAt: chain for a brain of any size (rows = count syns; outputter = 8n cells from col 2 under the bottom row, n for each
+/ of the 8 slots). chainG: one cell a slot, as in every brain but today's central one
+chainG:{[syns;b] chainAt[syns;b;1]}
+chainAt:{[syns;b;n]
   nR:count syns; nC:count first syns; ns:nR*nC*8;
   Q:(ns;ns)#0f; R:(ns;8)#0f; k:0;
   while[k<ns;
     cell:k div 8; d:k mod 8; r:cell div nC; c:cell mod nC;
     tr:r+dr; tc:c+dc;
     inG:(tr>=0)&(tr<nR)&(tc>=0)&(tc<nC);
-    ex:(r=nR-1)&(tr=nR)&(tc>=2)&(tc<=9);
+    ex:(r=nR-1)&(tr=nR)&(tc>=2)&(tc<2+8*n);
     w:(b*`float$syns[r;c;d])*`float$inG|ex;
     p:w%sum w;
     gi:where inG; Q[k;(8*(nC*tr gi)+tc gi)+7-gi]:p gi;
-    ei:where ex; R[k;(tc ei)-2]:p ei;
+    ei:where ex; R[k]:@[8#0f;(-2+tc ei) div n;+;p ei];
     k+:1];
   (Q;R)}
 / Joint chain of sight brain then central brain: a unit leaving sight slot j enters the central
-/ brain's top row at column 2+j with label 7 (cat_mouse.q SIGHT_LABEL). Sight states come first, so
+/ brain's top row at column 2+n*j with label 7 (cat_mouse.q SIGHT_LABEL). n, the senses that each have an entry cell and an
+/ output a slot, follows from its width: 1 at 12 columns (before 2026-12-26), 2 at 20. Sight has the stack's first 12 columns. Sight states come first, so
 / a slice's start state has the same index as in a single brain.
+SENSE_COLS: 12
+sensesOf:{[nC] (nC-4) div 8}
 chainMod:{[sightSyns;centSyns;b]
-  S:chainG[sightSyns;b]; C:chainG[centSyns;b];
-  ns:count S 0; nc:count C 0; nC:count first centSyns;
-  E:{.[x;y;:;1f]}/[(8;nc)#0f;flip (til 8;(8*2+til 8)+6)];   / exit slot j -> central (0, 2+j), label 7
+  n:sensesOf count first centSyns;
+  S:chainG[SENSE_COLS#/:sightSyns;b]; C:chainAt[centSyns;b;n];
+  ns:count S 0; nc:count C 0;
+  E:{.[x;y;:;1f]}/[(8;nc)#0f;flip (til 8;(8*2+n*til 8)+6)];   / exit slot j -> central (0, 2+n*j), label 7
   Q:(S[0],'S[1] mmu E),((nc;ns)#0f),'C 0;
   (Q;((ns;8)#0f),C 1)}
 / Policy over any chain: A[s;a] = P(a unit entering for slice s exits at slot a within n steps)

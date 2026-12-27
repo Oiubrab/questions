@@ -56,11 +56,13 @@ initBrain:{[nR;nC]
   nrs: r+`int$.dirs.dr;
   ncs: c+`int$.dirs.dc;
   inBrain8: (nrs>=0i)&(nrs<`int$nR)&(ncs>=0i)&(ncs<`int$nC);
-  inOut8:   (r=`int$nR-1i) & (nrs=`int$nR) & ((ncs-`int$outOff)>=0i) & ((ncs-`int$outOff)<`int$outLen);
+  / the output below each target column: outOff on, or, when outOff lists the columns with an output, its place in the list
+  slots:    $[0>type outOff; ncs-`int$outOff; -1i^((`int$outOff)!`int$til count outOff) ncs];
+  inOut8:   (r=`int$nR-1i) & (nrs=`int$nR) & (slots>=0i) & (slots<`int$outLen);
   / Clamp indices for safe reads (guarded by inBrain8/inOut8 so clamped values are never used)
   safeR:      0i|(`int$nR-1i)&nrs;
   safeC:      0i|(`int$nC-1i)&ncs;
-  safeOutIdx: 0i|(`int$outLen-1i)&ncs-`int$outOff;
+  safeOutIdx: 0i|(`int$outLen-1i)&slots;
   / Saturation flags: 1b where target is already at HIGH (2i)
   brSat:  inBrain8 & 2i={[b;r;c] b[r;c]}[br]'[safeR;safeC];
   outSat: inOut8   & 2i=out[safeOutIdx];
@@ -82,14 +84,15 @@ initBrain:{[nR;nC]
   moved:0b;
   tOrig:0i;
   inBrain:(nr>=0i)&(nr<`int$nR)&(nc>=0i)&(nc<`int$nC);
-  inOut:  (r=`int$nR-1i)&(nr=`int$nR)&((nc-`int$outOff)>=0i)&((nc-`int$outOff)<`int$outLen);
+  slot:   slots chosen;
+  inOut:  inOut8 chosen;
 
   if[inBrain&(br[nr;nc]<2i);
     tOrig:br[nr;nc];
     br:.[br;(nr;nc);:;1i+br[nr;nc]];
     moved:1b];
-  if[(not moved)&inOut&(out[nc-`int$outOff]<2i);
-    out:.[out;enlist nc-`int$outOff;:;1i+out[nc-`int$outOff]];
+  if[(not moved)&inOut&(out[slot]<2i);
+    out:.[out;enlist slot;:;1i+out[slot]];
     moved:1b];
 
   if[not moved; :acc];
@@ -145,7 +148,8 @@ propagate:{[shape;br;syns;su;inc0;inc1;out]
 / -------------------------------------------------------------------
 / INPUT INJECTION
 / Copy non-LOW inputter values into the brain's top row.
-/ Direction is set to 7 (SW = "came from above").
+/ They get incoming label 7. (That is also the label of a unit that moves up into the top row
+/ from inside: labels are 1 + the way back, and 7 is south. One that came from above would be 2.)
 / -------------------------------------------------------------------
 copyInputToTopRow:{[inp;inOff;br;inc0]
   bc: `int$inOff+til count inp;          / brain columns
@@ -189,68 +193,33 @@ injectAdd:{[br;inc0;rs;cs;v;d]
 / SIDE I/O: META-BRAIN CROSS-FLOW
 / Apply meta-brain output to right column of primary brain.
 / -------------------------------------------------------------------
-applyMetaInput:{[metaInp;metaOff;br;inc0]
-  nC: count br 0;
-  br_rows: `int$metaOff+til count metaInp;
-  active: where (br_rows>=0i) & (br_rows<`int$count br) & metaInp>0i;
-  if[0=count active; :(br;inc0)];
-  activeRows: br_rows[active];
-  c: nC-1i;
-  / Update right column: br[activeRows[j]; c] := metaInp[active[j]]
-  newBrRows:   {[c;row;v] @[row;c;:;v]}[c]'[br[activeRows];   metaInp[active]];
-  newInc0Rows: {[c;row;v] @[row;c;:;v]}[c]'[inc0[activeRows]; `int$count[activeRows]#8i];
-  br:   @[br;   activeRows; :; newBrRows];
-  inc0: @[inc0; activeRows; :; newInc0Rows];
-  (br;inc0)}
+/ The row of a brain with nR rows that each of n meta outputs enters: a row of its own, from metaOff down. One output, one cell
+/ (user, 2026-12-26: "if you have outputs that are mapping into another brain, it should map 1 to 1"), so a brain too short
+/ for them is an error. (In the 3-row central brain three of the five were dropped until 2026-12-25, then all five shared 2 cells.)
+metaRows:{[nR;metaOff;n] if[nR<metaOff+n; '"metaRows: ",(string n)," outputs need as many rows, from row ",(string metaOff)," of ",string nR]; `int$metaOff+til n}
+/ ... and the first of those rows: row 1, below the corner, as in the original brain, when there is room for it
+metaOff:{[nR;n] `int$0|1&nR-n}
 
-/ The row of a brain with nR rows that each of n meta outputs enters: metaOff, metaOff+1, ... and round again when the brain
-/ is too short for them all. (Until 2026-12-25 outputs beyond the last row were dropped: three of five in the 3-row
-/ central brain, so whatever the reward brain sent there never moved the cat.)
-metaRows:{[nR;metaOff;n] $[nR>metaOff; `int$metaOff+(til n) mod nR-metaOff; `int$n#0N]}
-
-/ Throttled version: apply meta input with probability = f(pressure)
+/ Apply meta input with probability = f(pressure)
 / Valve 1: p<0.3 -> full flow, 0.3-0.6 -> linear taper, >0.6 -> cut off
 applyThrottledMetaInput:{[metaInp;metaOff;pressure;br;inc0]
   flowRate:$[pressure<0.3; 1.0; pressure<0.6; 1.0-(pressure-0.3)%0.3; 0.0];
   if[flowRate<=0.0; :(br;inc0)];
   nC: count br 0;
   br_rows: metaRows[count br;metaOff;count metaInp];
-  active: where (not null br_rows) & metaInp>0i;
+  active: where metaInp>0i;
   if[0=count active; :(br;inc0)];
   / Probabilistic filter: keep each active position independently with prob = flowRate
   active: active where (count[active]?1.0)<flowRate;
   if[0=count active; :(br;inc0)];
-  / outputs that share a row arrive together, up to a full cell
-  sharing: group br_rows active;
-  activeRows: key sharing;
-  vals: `int$2 & sum each metaInp[active] value sharing;
+  activeRows: br_rows active;
+  vals: metaInp active;
   c: nC-1i;
   newBrRows:   {[c;row;v] @[row;c;:;v]}[c]'[br[activeRows];   vals];
   newInc0Rows: {[c;row;v] @[row;c;:;v]}[c]'[inc0[activeRows]; `int$count[activeRows]#8i];
   br:   @[br;   activeRows; :; newBrRows];
   inc0: @[inc0; activeRows; :; newInc0Rows];
   (br;inc0)}
-
-/ -------------------------------------------------------------------
-/ OVERFLOW CAPTURE
-/ Copy values from left column into a vector.
-/ -------------------------------------------------------------------
-captureOverflow:{[br;overflowOff;overflowLen]
-  nR: count br;
-  brRows: `int$overflowOff+til overflowLen;
-  valid: where (brRows>=0i) & (brRows<`int$nR);
-  ov: `int$overflowLen#0i;
-  if[0=count valid; :ov];
-  ov[valid]: `int$first each br[brRows[valid]];
-  ov}
-
-/ -------------------------------------------------------------------
-/ PRESSURE CALCULATION
-/ pressure = sum(all states) / (nR*nC*2)   range [0.0, 1.0]
-/ -------------------------------------------------------------------
-pressure:{[br]
-  nR:count br; nC:count br 0;
-  `float$(sum raze br) % nR*nC*2}
 
 / -------------------------------------------------------------------
 / ENERGY DRAIN

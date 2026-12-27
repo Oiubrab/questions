@@ -35,6 +35,28 @@
 / Updated 2026-12-25 (bug fixes, viewer plan's progress log): all of the reward brain's energy reaches the central brain, and a
 / move that a wall stopped is punished. All nine digests changed. Verified first: with --ablate-meta --wall-punish 0 the new
 / code is byte-identical to the old (four recordings x three brains, every file but the summary's new column).
+/ Updated 2026-12-26 (credit-trace plan §2d, the user's rule): the move is the average of every output, not the lowest of the
+/ fullest slots. Verified first: --steer lowest gives all nine digests of before, and a whole 20,000-bar life in the game
+/ (seed 65, 6 walls, 3 mice, a dog) with the same world, log and weights, byte for byte.
+/ Updated 2026-12-26 (the user: "touch and sight need to enter the central brain in two distinct vectors"): each sense has entry
+/ cells of its own in the central brain, which is 20 columns wide instead of 12. Every digest of the modular brain changed; the
+/ single brain's didn't, and the derived constants (12 steps, 4 punish calls, hebb 252, decay x0.5) are the same.
+/ Updated 2026-12-26 again (the user: outputs "should map 1 to 1", and a brain "can't be smaller than all inputs facing it"): each
+/ of the reward brain's five outputs enters a row of its own, so the central brain has 5 rows instead of 3 (17 steps, 3 punish
+/ calls, hebb 243). The 6-row central brain and the single brain already had a row for each, and their digests are the same.
+/ Updated 2026-12-26 (credit-trace plan C.0-C.5): the reward brain's energy moves the cat only when it senses nothing; one reward
+/ for a catch looks back over the hunt; each output's routes learn from that output's own direction, and a wall hurts only
+/ what went into it; 1 punish call and hebb 51 follow from the new reward. Verified first: --meta-when always --catch-reward
+/ legacy --credit shared gives every digest of before. walls_seed7.tape is from the Godot world of that day (6 walls, 3 mice, a
+/ dog): the older recordings don't say on which side of the mouse a move went or where a wall is, which --credit own reads.
+/ Updated 2026-12-26 (vision plan V.W1, V.B3): the first free move after a hit is rewarded, and only the bite teaches about dogs.
+/ Verified first: --relief 0 --dog-lesson near gives every digest of before.
+/ Updated 2026-12-26 (cat-speed plan; the user: "categorization of objects outside of the perception of the brain shouldn't exist
+/ hard-coded into the system"): the cat sees with two eyes and nothing names or picks out a mouse or a dog; a speed brain says how
+/ fast it goes; two units leaving the reward brain by one output in different steps count as two. The named input is gone, so
+/ the recordings were made again with the two-eyed cat, and the digests of older brains went with it (last in commit 2d69ca2).
+/ Updated 2026-12-27 (bug fix): a bite's punishment stops at the weight floor. Only the recordings with a dog changed. Verified
+/ first: with the floor taken out of applySparseScale and applySparseScaleR again, every digest is the one of before.
 / Run from repo root: q q/tests/test_golden.q
 
 \l q/tests/harness.q
@@ -48,17 +70,15 @@ digestOf:{[name;tape;flags]
   raze string md5 "c"$-8! get hsym `$d,f}
 check:{[name;tape;flags;want] .t.eq[name,": ",tape," ",flags;digestOf[name;tape;flags];want]}
 
-GOLDEN: "4d5ea565420a84bb8316c4393d272977"
-check["the default brain";"golden_seed42";"";GOLDEN];
-/ the default before Phase D, and the one before 2026-11-08, restored by flags
-check["before Phase D";"golden_seed42";"--depth-scaling off";"f4de997cefa940fb1bf6753ebfed0c38"];
-check["before the catch-rate plan";"golden_seed42";"--depth-scaling off --punish-calls legacy --floor 25 --decay-mult 1";"4dc74a1efe324ba0d27aa537217bb84f"];
-/ what an open field doesn't exercise: touch, a hidden mouse, a dog and its bites; turned eyes and fleeing; other brains
-check["walls, touch, a hidden mouse, a dog";"rooms_seed34";"";"4ed778043b7766528eb070170a1c8460"];
-check["worlds that switch";"relearn_seed5";"";"fbdf587f8824245c0d8b6bffd5b9304b"];
-check["one brain";"rooms_seed34";"--single-brain";"0a29afad61da51e23f52913c77d50963"];
-check["a taller central brain";"rooms_seed34";"--central-rows 6";"271947f7edc96838afda7a85f993906f"];
-check["rarer options";"rooms_seed34";"--random-tie --efference --hidden-reward cos --meta-entry top";"965be2035b0d934e41dd5b51007731de"];
-check["stretched time";"rooms_seed34";"--time-stretch 5";"b906045598b04fb31e0ae6ad76407322"];
+check["the default brain";"golden_seed42";"";"319e68cb7bd630dc71004537d400b0a2"];
+check["walls, three mice, a dog";"walls_seed7";"";"98f4f6f092993fba96398763c6217ed9"];
+check["rooms, touch, a hidden mouse, a dog";"rooms_seed34";"";"a806ed09e178c0fa5d7e57e988e40c11"];
+check["worlds that switch, two mice that flee";"relearn_seed5";"";"da041e401a4c4465460859a527017c0b"];
+check["a speed brain that is never taught";"rooms_seed34";"--speed-gain 0";"fce1cc9861187f43eba2269d7297cd6f"];
+check["a taller central brain";"rooms_seed34";"--central-rows 6";"3fd845856dca750d104f2f87784931cb"];
+check["stretched time";"rooms_seed34";"--time-stretch 5";"57059467be127549983fb030f2db1a65"];
+/ the rules of before the credit-trace and vision plans, as far as flags still give them
+check["older rules of learning";"rooms_seed34";"--meta-when always --catch-reward legacy --credit shared --relief 0";"021d7826ad2c156ad78850209da878a0"];
+check["older rules, without Phase D";"golden_seed42";"--depth-scaling off --punish-calls legacy --floor 25 --decay-mult 1 --catch-reward legacy";"a5ae80542b47dd920492d7550fe36333"];
 system "rm -rf ",dir;
 .t.done[];

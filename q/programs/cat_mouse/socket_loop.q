@@ -16,16 +16,18 @@
 world: 0Ni        / the world's connection, once it has said hello
 bar: 0i
 say:{[m] neg[world] .wire.encode m}
-sayRoutes:{[] say .watch.routes[bar;prim`syns;metaBr`syns]}
+sayRoutes:{[] say .watch.routes[bar;.syn.nested[prim`syns;ROWS;COLS];metaBr`syns]}
 / write the brain's files and leave; `code` is the exit status
 finish:{[code] if[(.watch.on) & not null world; sayRoutes[]; neg[world][]]; world:: 0Ni; part "brain_outputs"; exit code}
 
 onHello:{[m]
   world:: .z.w;
   -1 "The world connected";
-  say `t`v`brain!(`hello;.wire.VERSION;`seed`architecture`senseRows`centralRows`cols`stepsPerBar`wiring`learning`bars`satEdges`grid!
-    (userSeed;$[MODULAR;`modular;`single];$[MODULAR;SENSE_ROWS;0i];$[MODULAR;CENTRAL_ROWS;ROWS];COLS;STEPS_PER_BAR;wiringAngle;not noLearning;MAX_BARS_ARG;.brain.SAT_EDGES;
-     `inOff`inLen`outOff`outLen`rewardRows`rewardCols`rewardEntry`rewardInto!(IN_OFF;IN_LEN;OUT_OFF;OUT_LEN;META_ROWS;META_COLS;META_ENTRY;.brain.metaRows[$[MODULAR;CENTRAL_ROWS;ROWS];META_INPUT_OFFSET;META_COLS])));
+  say `t`v`brain!(`hello;.wire.VERSION;`seed`architecture`senseRows`senseCols`centralRows`centralCols`cols`stepsPerBar`wiring`learning`bars`satEdges`grid!
+    (userSeed;`modular;SENSE_ROWS;SENSE_COLS;CENTRAL_ROWS;CENTRAL_COLS;COLS;STEPS_PER_BAR;wiringAngle;not noLearning;MAX_BARS_ARG;.brain.SAT_EDGES;
+     `inOff`inLen`outOff`outLen`moveLen`sightCols`touchCols`rewardRows`rewardCols`rewardEntry`rewardInto`eyes`speedRows`speedCols`speedTop`speedEntry`paces`senses!(IN_OFF;IN_LEN;OUT_OFF;OUT_LEN;MOVE_LEN;SIGHT_COLS;TOUCH_COLS;META_ROWS;META_COLS;META_ENTRY;.brain.metaRows[CENTRAL_ROWS;META_INPUT_OFFSET;META_COLS];EYES;SPEED_ROWS;SPEED_COLS;SPEED_TOP;SPEED_ENTRY;PACES;
+     / each sense brain, where it is in the stack, and which columns its cells enter and leave by
+     {[k] `rows`cols`top`inLen`outs`entry!(SENSE_ROWS;SENSE_WIDTHS k;SENSE_TOPS k;$[k<EYES;SIGHT_LEN;8i];OUTS k;ENTRY k)} each til SENSE_BRAINS)));
   say `t`v!(`ready;.wire.VERSION)}
 
 onSenses:{[s]
@@ -39,7 +41,7 @@ onSenses:{[s]
   say m,`fromTick`brainUs!(s`tick;us);
   if[timingLog; barMicros,: us];
   / after the move, so that watching never delays it
-  if[.watch.on; say .watch.message[`bar`out`rewardOut`slot`scope`magnitude!(bar;prim`out;metaBr`out;outAction;temporalScope;magnitude);((prim`su) 1;(metaBr`su) 1)];
+  if[.watch.on; say .watch.message[`bar`out`rewardOut`slot`made`heading`dist`scope`magnitude!(bar;prim`out;metaBr`out;outAction;`int$where 0<prim`out;heading;moveDist;temporalScope;magnitude);((prim`su) 1;(metaBr`su) 1)];
     if[$[0<.watch.every; 0i=bar mod .watch.every; 0b]; sayRoutes[]]];
   if[0i=bar mod 1000i; -1 "Progress: ",string bar]}
 

@@ -51,6 +51,9 @@ toGame:{[f;v]
     f=`$"relearn-schedule"; [b: ":" vs/: "," vs v;
       if[any 2<>count each b; die "--relearn-schedule must be WORLD:BARS,..."];
       ("--relearn";"," sv {x[0],":",secs x 1} each b;"--run-for";ticks string sum "J"$b[;1])];
+    f=`conditions; [b: ":" vs/: "," vs v;
+      if[any 2<>count each b; die "--conditions must be CONDITION:BARS,..."];
+      ("--conditions";"," sv {x[0],":",secs x 1} each b;"--run-for";ticks string sum "J"$b[;1])];
     f=`$"wrap-world"; ();
     (f in SAME)|s in settingName; $[count v; ("--",s;v); enlist "--",s];
     `brain]}
@@ -75,4 +78,4 @@ cmd: "env ",$[count g: getenv `GODOT; g; "godot"]," --headless --path godot -- "
 / (q keeps the output of the last command only, so the game's own words appear as they come)
 said: @[system;cmd," 2>&1; echo \"exit $?\"";{die "Cannot start Godot (set GODOT to its path): ",x}]
 if[not "exit 0"~last said; exit 1];
-simLog: ("IIIIIIIIIIFIFI";enlist ",") 0: hsym `$outputDir,$["/"=last outputDir;"";"/"],"simulation_log.csv";
+simLog: ("IIIIIIIIIFFIFI";enlist ",") 0: hsym `$outputDir,$["/"=last outputDir;"";"/"],"simulation_log.csv";

@@ -61,27 +61,32 @@ static func random_layout(rng: RandomNumberGenerator, n: int, smallest: float, l
 
 
 ## How far along the path from (px, py) by (dx, dy) the first wall is: 0 to below 1, or INF for a clear path.
-## Sliding along a face, touching a corner and ending exactly at a wall are not hits.
-func hit(px: float, py: float, dx: float, dy: float) -> float:
+## Sliding along a face, touching a corner and ending exactly at a wall are not hits. A body of radius `size` is stopped
+## when its edge reaches the wall (at a corner a little early: there the wall is taken as that much wider each way).
+func hit(px: float, py: float, dx: float, dy: float, size := 0.0) -> float:
 	var first := INF
 	var left := minf(px, px + dx)
 	var right := maxf(px, px + dx)
 	var top := minf(py, py + dy)
 	var bottom := maxf(py, py + dy)
 	for i in _x0.size():
-		if _x0[i] >= right or _x1[i] <= left or _y0[i] >= bottom or _y1[i] <= top:
+		var x0 := _x0[i] - size
+		var x1 := _x1[i] + size
+		var y0 := _y0[i] - size
+		var y1 := _y1[i] + size
+		if x0 >= right or x1 <= left or y0 >= bottom or y1 <= top:
 			continue
 		var in_x := -INF
 		var in_y := -INF
 		var out := 1.0
 		if dx != 0.0:
-			var a := (_x0[i] - px) / dx
-			var b := (_x1[i] - px) / dx
+			var a := (x0 - px) / dx
+			var b := (x1 - px) / dx
 			in_x = minf(a, b)
 			out = minf(out, maxf(a, b))
 		if dy != 0.0:
-			var a := (_y0[i] - py) / dy
-			var b := (_y1[i] - py) / dy
+			var a := (y0 - py) / dy
+			var b := (y1 - py) / dy
 			in_y = minf(a, b)
 			out = minf(out, maxf(a, b))
 		var into := maxf(0.0, maxf(in_x, in_y))
@@ -92,8 +97,8 @@ func hit(px: float, py: float, dx: float, dy: float) -> float:
 
 
 ## The share of the move that can be made: 1 if nothing is in the way, less than 1 if a wall blocks it.
-func reach(px: float, py: float, dx: float, dy: float) -> float:
-	var t := hit(px, py, dx, dy)
+func reach(px: float, py: float, dx: float, dy: float, size := 0.0) -> float:
+	var t := hit(px, py, dx, dy, size)
 	return 1.0 if t >= 1.0 else maxf(0.0, t - STOP_SHORT / sqrt(dx * dx + dy * dy))
 
 

@@ -34,7 +34,7 @@ It reports:
 - paired differences vs the first (reference) arm, matched by id, with a t statistic and a bootstrap 95% CI;
 - per-epoch catch rates.
 
-**`scripts/experiments/phase3_experiment.sh [K] [TRAIN_BARS] [ARM_BARS]`** — the full re-test below (defaults 16 / 20000 / 10000). It skips training if `results/p3_train` is complete, and writes `results/p3_report.txt`.
+**`phase3_experiment.sh`**, the re-test below, was removed on 2026-12-27 (last in commit `9c1eb62`). Its four arms are ordinary flags, so `run_trials.sh` and `compare.q` can repeat it on today's brain.
 
 ## The reaction-dissociation re-test (Phase 3)
 

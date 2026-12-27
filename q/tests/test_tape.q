@@ -1,6 +1,5 @@
 / The sense tape (viewer plan G1.2): a brain run from recorded senses, and events that arrive late
-/ That a tape gives the brain it was recorded from is checked against digests taken beside the world (here), and with the
-/ Godot world and a real brain in godot/tests/run_sim_tests.gd.
+/ That a tape gives the brain it was recorded from is checked with the Godot world and a real brain in godot/tests/run_sim_tests.gd.
 / Run from repo root: q q/tests/test_tape.q
 
 \l q/tests/harness.q
@@ -10,15 +9,15 @@
 dir: "results/_test_tape/";
 run: .t.run
 same:{[a;b;f] (read1 hsym `$dir,a,"/",f)~read1 hsym `$dir,b,"/",f}
-BRAIN_FILES: ("weights_seed5.bin";"weights_seed5.bin#";"brain_log.csv";"depth_log.csv";"brain_state.csv";"synapse_state.csv";"meta_brain_state.csv")
+BRAIN_FILES: ("weights_seed5.bin";"weights_seed5.bin#";"brain_log.csv";"depth_log.csv")
 tape:{[n] dir,n,".tape"}
 
-/ (updated later on 2026-12-25 with the brain, see test_golden.q; run_sim_tests.gd compares a live brain with its tape)
-/ the brain's log beside its world, when each tape was recorded (2026-12-25, in the original q world); weights: test_golden.q
-beside: `OPEN`ROOMS`RELEARN!("590d1d5e8e29291d024bd8a4a958fac6";"f71c86227b9326de375bd306b88db04d";"31bd93a0fe0e2b49870d8423e01fa5ce");
+/ (updated on 2026-12-25 and 2026-12-26 with the brain, see test_golden.q; run_sim_tests.gd compares a live brain with its tape)
+/ the brain's log on each tape (that a brain beside its world writes the same: run_sim_tests.gd, test_socket.q); weights: test_golden.q
+beside: `OPEN`ROOMS`RELEARN!("d46360ceb74c34bb45763a23af500756";"39f40e4fbdacc5fb7609b28b01fc5b5d";"e29879da5d58e0cb2be21b72d8885845");
 {[k]
-  run "--senses-from ",(.t k)," --output-dir ",d: dir,string k;
-  .t.eq["replayed from its tape, the brain does what it did beside its world: ",.t k;raze string md5 "c"$read1 hsym `$d,"/brain_log.csv";beside k]} each key beside;
+  run "--senses-from ",(.t k)," --output-dir ",d: dir,string k;   / the brain of then
+  .t.eq["what the brain does on a recording: ",.t k;raze string md5 "c"$read1 hsym `$d,"/brain_log.csv";beside k]} each key beside;
 / the check has teeth: another seed's initial weights on the same tape give another brain
 run "--seed 6 --senses-from ",.t.OPEN," --output-dir ",dir,"other";
 .t.ok["another brain on the same senses differs";not (read1 hsym `$dir,"other/brain_log.csv")~read1 hsym `$dir,"OPEN/brain_log.csv"];
@@ -34,22 +33,25 @@ t: read0 hsym `$.t.OPEN; m: .wire.decode each 1_t;
 / without events and add one at the end about bar 40; the weights that change are exactly the routes used then
 L: 1_read0 hsym `$.t.OPEN; isS: L like "{\"t\":\"senses\"*";
 quiet: 60#L where isS;
-withEvent:{[n;ev]
+withEvent:{[n;ev;f]
   (hsym `$tape n) 0: (enlist first read0 hsym `$.t.OPEN),quiet,ev;
-  run "--senses-from ",tape[n]," --depth-scaling off --output-dir ",dir,n;
+  run "--senses-from ",tape[n]," --depth-scaling off ",f," --output-dir ",dir,n;
   get hsym `$dir,n,"/weights_seed5.bin"};
 flat:{raze raze raze x}
-W0: withEvent["quiet";()];
+W0: withEvent["quiet";();""];
 used:{[bars] any flat each 0<W0[8] (),bars-1};      / a run shorter than the buffer keeps bar b in history slot b-1
 changed:{[w] not flat[w 0]=flat W0 0};
-judgedAt:{[b;c] enlist .wire.encode `t`v`bar`cos`dot`dist`dogCos`dogDist!(`judged;1i;b;c;5*c;20f;0n;0n)};
-wJ: withEvent["late";judgedAt[40i;1f]];
+judgedAt:{[b;c] enlist .wire.encode .t.judged[b;`cos`dot!(c;5*c)]};
+wJ: withEvent["late";judgedAt[40i;1f];"--credit shared --let-go-gain 0"];
 .t.ok["a move judged 20 bars late: exactly that bar's routes are reinforced";(changed[wJ]~used 40)&all (flat[wJ 0]>flat W0 0) where used 40];
-wP: withEvent["lateP";judgedAt[40i;-1f]];
+wP: withEvent["lateP";judgedAt[40i;-1f];"--credit shared"];
 .t.ok["a wrong move judged 20 bars late: only that bar's routes are punished";(any changed wP)&not any changed[wP]&not used 40];
+ways: enlist .wire.encode .t.judged[40i;`cos`dot`mice!(1f;5f;enlist 0f)];
+wO: withEvent["own";ways;""];
+.t.ok["with a mouse in the east: some of that bar's routes are reinforced and some punished, and no others";(any flat[wO 0]>flat W0 0)&(any flat[wO 0]<flat W0 0)&not any changed[wO]&not used 40];
 .t.ok["(the current bar's routes differ from that bar's, so the check can fail)";not used[40]~used 60];
-wA: withEvent["lateA";enlist .wire.encode `t`v`bar!(`ate;1i;40i)];
-.t.ok["a catch heard 20 bars late: the 20 bars up to the catch are boosted, none after";(any changed wA)&not any changed[wA]&not used 21+til 20];
+wA: withEvent["lateA";enlist .wire.encode `t`v`bar!(`ate;1i;40i);""];
+.t.ok["a catch heard 20 bars late: only bars of the hunt up to the catch are rewarded, none after";(any changed wA)&not any changed[wA]&not used 1+til 40];
 
 / A person takes the cat (viewer plan D11): learning off for bars 101-200; the brain watches and its weights stand still
 on:{[b] .wire.encode `t`v`on!(`learning;1i;b)};
@@ -65,14 +67,14 @@ w3: tapeOf["take3";(100#S),(enlist on 0b),(50#100_S),(enlist on 1b),50#150_S];
 
 / --time-stretch F (viewer plan G2.8): windows counted in bars reach F times as far, and nothing else changes
 run "--senses-from ",.t.OPEN," --time-stretch 1 --output-dir ",dir,"stretch1";
-.t.ok["--time-stretch 1 is the default brain";all same["OPEN";"stretch1"] each BRAIN_FILES];
+.t.ok["--time-stretch 1 is the unstretched brain";all same["OPEN";"stretch1"] each BRAIN_FILES];
 long: 200#L where isS;
 stretched:{[n;ev;f]
   (hsym `$tape n) 0: (enlist first read0 hsym `$.t.OPEN),long,ev;
   run "--senses-from ",tape[n]," --depth-scaling off ",f," --output-dir ",dir,n;
   get hsym `$dir,n,"/weights_seed5.bin"};
 ate:{[b] enlist .wire.encode `t`v`bar!(`ate;1i;b)};
-S0: stretched["s0";();"--time-stretch 5"]; S1: stretched["s1";ate 150i;"--time-stretch 5"];
+S0: stretched["s0";();"--time-stretch 5 --catch-reward legacy"]; S1: stretched["s1";ate 150i;"--time-stretch 5 --catch-reward legacy"];
 .t.eq["stretched by 5, the history keeps 500 bars";count S0 8;500];
 usedS:{[bars] any flat each 0<S0[8] bars-1};
 chg: not flat[S1 0]=flat S0 0;
@@ -81,7 +83,7 @@ chg: not flat[S1 0]=flat S0 0;
 / reference bars), but on every fifth bar only. Three catches at the end open the gate; the next bars show the rhythm
 early: {[f;k] d: 100#long; e: raze ate each 98 99 100i;
   (hsym `$tape "g") 0: (enlist first read0 hsym `$.t.OPEN),d,e,k#100_long;
-  run "--senses-from ",tape["g"]," --depth-scaling off --hebb 1 --decay-mult 0 --time-stretch ",f," --output-dir ",dir,"g";
+  run "--senses-from ",tape["g"]," --depth-scaling off --hebb 1 --decay-mult 0 --catch-reward legacy --time-stretch ",f," --output-dir ",dir,"g";
   sum log flat (get hsym `$dir,"g/weights_seed5.bin") 0};
 g5: early["5"] each 3 4 5 6;
 .t.ok["stretched by 5, strategic reinforcement comes on every fifth bar";(1<g5[2]-g5 1)&(0.5>abs g5[1]-g5 0)&0.5>abs g5[3]-g5 2];

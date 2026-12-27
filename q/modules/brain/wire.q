@@ -9,20 +9,22 @@ DIGITS: 17           / decimal digits that carry a float exactly
 
 / message type -> its fields and their types: i int, f float (JSON null = 0n), b boolean, I list of ints
 FIELDS: (!) . flip (
-  (`senses; `tick`vision`dogVision`visible`whiskers`blocked`satiety`goal`dist!"iiibIifff");
+  (`senses; `tick`visible`whiskers`blocked`satiety`goal`dist`left`right`steer`pace!"ibIifffIIif");
   (`ate;    (enlist `bar)!enlist "i");
   (`bitten; (enlist `bar)!enlist "i");
   (`learning; (enlist `on)!enlist "b");
   (`watch;  `on`every!"bi");
   (`look;   `part`cell!"ii");
-  (`judged; `bar`cos`dot`dist`dogCos`dogDist`blocked!"ifffffb"))
+  (`judged; `bar`cos`dot`dist`blocked`sin`wall`mice!"ifffbffF"))
 
-/ fields added since recordings were first made, and what a message without them means
-LATER: (enlist `judged)!enlist (enlist `blocked)!enlist 0b
+/ left, right: what each eye's cells report of everything in view, by one rule: nothing in a message says what a thing is
+/ fields added since recordings were first made, and what a message without them means. mice: the way to every mouse in sight, for the lessons.
+/ steer: the direction a person holds (0-7, of the cat's own legs; -1: nobody steers), pace: how fast they want to go
+LATER: `judged`senses!(enlist[`mice]!enlist `float$();`steer`pace!(-1;1f))
 
 encode:{[m] p: system "P"; system "P ",string DIGITS; r: .j.j m; system "P ",string p; r}
 
-cast:{[c;x] $[c="i"; `int$x; c="f"; `float$x; c="b"; `boolean$x; c="I"; `int$x; '"wire: unknown field type"]}
+cast:{[c;x] $[c="i"; `int$x; c="f"; `float$x; c="b"; `boolean$x; c="I"; `int$x; c="F"; `float$x; '"wire: unknown field type"]}
 
 / Checks that hold for every message: an object with a type, and this schema version
 parse0:{[x]

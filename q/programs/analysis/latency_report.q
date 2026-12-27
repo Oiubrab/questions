@@ -11,7 +11,7 @@ if[1<>count .z.x; -2 "usage: q q/programs/analysis/latency_report.q results/late
 top: .arm.strip first .z.x
 arms: {x where (x like "*_rows*")&x like "*_speed*"} string key hsym `$top
 TT: `tick`vision`visible`moves`alignment`caught!"IIBIFB"
-MT: `bar`fromTick`appliedTick`dir`dist`brainUs!"IIIIIF"
+MT: `bar`fromTick`appliedTick`dir`dist`brainUs!"IIIFFF"
 / the columns named in t, from a csv with more
 cols0:{[t;f] h: `$"," vs first read0 f; (key t)#((" "^t h);enlist ",") 0: f}
 
@@ -30,7 +30,7 @@ one:{[a;s] d: top,"/",a,"/",s;
   minutes: (n-h)%60*R[`settings]`$"tick-rate";
   / the judgement of a move goes out in the tick it is applied; by then the brain has been given all senses up to that tick
   delay: (M[`fromTick] bin m`appliedTick)-M[`bar]?m`bar;
-  see: (T`vision) (m`fromTick)-1; did: ?[0<m`dist;m`dir;8i];
+  see: (T`vision) (m`fromTick)-1; did: ?[0<m`dist;`int$(floor 0.5+m`dir) mod 8;8i];
   `arm`id`perMove`still`react`delay`unseen`align`catches`bits`perS`ms`realS`from`to!(`$a;"I"$1_s;(n-h)%count m;avg 0=T[`moves] where T[`tick]>h;
     avg m[`appliedTick]-m`fromTick;avg delay;1-(count distinct m`fromTick)%n-h;avg {x where not null x} T[`alignment] where T[`tick]>h;
     (sum T[`caught] where T[`tick]>h)%minutes;info[see where see>=0;did where see>=0];(count m)%60*minutes;1e-3*med m`brainUs;R[`seconds]%n;first m`bar;last m`bar)}

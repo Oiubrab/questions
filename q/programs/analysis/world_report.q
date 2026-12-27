@@ -21,8 +21,8 @@ seedRow:{[d;s]
   r: readSum hsym `$d,"/",s,"/summary.csv";
   / A run without W flags writes no world_log.csv: the mouse was always visible
   w: $[`world_log.csv in key hsym `$d,"/",s; (WL_TYPES;enlist ",") 0: hsym `$d,"/",s,"/world_log.csv";
-    [l: ("I     I  IF";enlist ",") 0: hsym `$d,"/",s,"/simulation_log.csv";
-     ([] bar:l`bar; visible:(count l)#1b; sinceSeen:(count l)#0i; moved:0i<l`moveDist; blocked:(count l)#0b; alignment:l`alignment)]];
+    [l: ("I        FF";enlist ",") 0: hsym `$d,"/",s,"/simulation_log.csv";
+     ([] bar:l`bar; visible:(count l)#1b; sinceSeen:(count l)#0i; moved:0f<l`moveDist; blocked:(count l)#0b; alignment:l`alignment)]];
   F: .arm.stretch[d;s];   / rows a bar: everything here is reported in bars
   hid: update sinceSeen:`int$ceiling sinceSeen%F from w where not w`visible;
   b: {[hid;lo;hi] k: hid where hid[`sinceSeen] within (lo;hi); avg k[`alignment] where not null k`alignment}[hid];

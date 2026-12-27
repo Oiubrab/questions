@@ -1,6 +1,5 @@
 / Brain engine module
 / Orchestrates a complete brain system (neurons + synapses + I/O).
-/ Provides run_cycle and run_cycle_simple for primary and meta-brain respectively.
 / Mirrors brain_engine_module.f90
 
 \d .engine
@@ -40,12 +39,5 @@ runCycle:{[sys]
   sys: sys, `br`syns`su`inc0`inc1`out`inp!
     (r1 0;r1 1;r1 2;r1 3;r1 4;r1 5;`int$(sys`inLen)#0i);
   sys}
-
-/ Simple cycle (no pressure/cross-flow effects): used for the meta-brain.
-/ Same as runCycle but pressure is effectively 0 (no special side effects).
-/ Mirrors run_brain_cycle_simple in brain_engine_module.f90
-runCycleSimple:{[sys]
-  / Identical to runCycle for now; pressure effects are applied externally
-  runCycle[sys]}
 
 \d .

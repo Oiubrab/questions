@@ -7,6 +7,7 @@ signal command(what: String)
 const TOWARDS := 0.6            # a move's cosine to the mouse above this is described as towards it, below minus this as away
 const FieldCamera := preload("res://game/field_camera.gd")
 const Geo := preload("res://game/geometry.gd")
+const Eyes := preload("res://game/eyes.gd")
 const BrainView := preload("res://game/brain_view.gd")
 const Timeline := preload("res://game/timeline.gd")
 
@@ -158,7 +159,7 @@ func _header() -> void:
 	_text("CAT  &  MOUSE", Vector2(20, 34), 20, CAT)
 	var state: String = "PAUSED" if v["paused"] and v["status"] == "running" else "REPLAY" if v["status"] == "running" and not v["replay"].is_empty() else {"starting": "starting the brain …", "running": "LIVE", "stopping": "saving …", "over": "OVER", "failed": "FAILED"}[v["status"]]
 	_text(state, Vector2(200, 33), 16, GOOD if state == "LIVE" else BAD if state == "FAILED" else MUTED)
-	_text("seed %d   ·   tick %d   ·   ×%s speed%s" % [v["seed"], v["tick"], _num(v["speed"]), ("   ·   lockstep" if v["lockstep"] else "") + ("" if v["relearn"] == "" else "   ·   world %s%s" % [v["relearn"], ": flee!" if v["goal"] < 0 else ""])], Vector2(380, 33), 16, TEXT)
+	_text("seed %d   ·   tick %d   ·   ×%s speed%s" % [v["seed"], v["tick"], _num(v["speed"]), ("   ·   lockstep" if v["lockstep"] else "") + ("" if v["relearn"] == "" else "   ·   world %s%s" % [v["relearn"], ": flee!" if v["goal"] < 0 else ""]) + ("" if v["condition"].is_empty() else "   ·   %d blocks, %d mice, %d dogs" % [v["condition"]["blocks"], v["condition"]["mice"], v["condition"]["dogs"]])], Vector2(380, 33), 16, TEXT)
 	buttons["pause"].text = "Resume  (Space)" if v["paused"] else "Pause  (Space)"
 	buttons["take"].text = "Give it back  (K)" if v["person"] else "Take the cat  (K)"
 	buttons["brain"].text = "Hide the brain  (B)" if brain_open else "Show the brain  (B)"
@@ -180,7 +181,7 @@ func _strip(r: Rect2, name := "") -> void:
 	if v["person"]:
 		who = "you have the cat"
 		if v["controller"] == "brain":
-			who += ", and the brain is %s" % ("watching, not learning" if v["takeover"] == "watching" else "paused")
+			who += ", and the brain is %s" % ({"steering": "learning from you", "watching": "watching, not learning", "paused": "paused"}[v["takeover"]])
 	_text(who, r.position + Vector2(30, 42), 16, TEXT)
 	var tiles := [["catches", str(v["catches"]), _this_run()], ["catch rate", str(v["rate"]), "in the last %d s" % int(v["rateS"])],
 		["alignment", _num2(v["align"]), "last %d s" % int(v["alignS"])], ["thinking time", _num2(v["brainMs"]) + " ms", "per move"], ["stood still", "%d%%" % roundi(100 * v["idle"]), "of the time"]]
@@ -213,7 +214,7 @@ func _cat_card(o: Vector2) -> void:
 	_text(who, Vector2(x + 12, y + 68), 16, col)
 	var sub := "K: take the cat" if v["controller"] != "tape" else "a finished run, played again"
 	if v["person"]:
-		sub = "no brain in this run" if v["controller"] != "brain" else "the brain is watching, not learning · K: give it back" if v["takeover"] == "watching" else "the brain is paused · K: give it back"
+		sub = "no brain in this run" if v["controller"] != "brain" else {"steering": "it learns from you · 1-9: speed %.2f · K: let go" % v["heldPace"], "watching": "the brain is watching, not learning · K: give it back", "paused": "the brain is paused · K: give it back"}[v["takeover"]]
 	_text(sub, Vector2(x + 12, y + 87), 12, MUTED)
 	var tiles := [
 		["catches", str(v["catches"]), _this_run()],
@@ -257,23 +258,30 @@ func _cat_card(o: Vector2) -> void:
 			_text(rows[i][1], Vector2(x + 246, y + 24 + i * 20), 13, TEXT, HORIZONTAL_ALIGNMENT_RIGHT, 100)
 
 
+## What an eye reports, as a ring round `at`: a piece for each receptor, in the colours its cones send (dark: nothing there).
+static func eye_ring(on: CanvasItem, at: Vector2, from: float, to: float, cells: Array) -> void:
+	var n := cells.size() / Eyes.CELLS
+	for k in n:
+		var six := cells.slice(k * Eyes.CELLS, (k + 1) * Eyes.CELLS)
+		var a := k * TAU / n + 0.02
+		var b := (k + 1) * TAU / n - 0.02
+		var col := Color(FAINT, 0.35)
+		if six.max() > 0:
+			col = Color((six[0] + six[3]) / 2.0, (six[1] + six[4]) / 2.0, (six[2] + six[5]) / 2.0).lerp(Color.WHITE, 0.12)
+		on.draw_arc(at, (from + to) / 2, a, b, 5, col, to - from, true)
+
+
 func _move_card(o: Vector2) -> void:
 	_card(o, "THE MOVE", CENTRAL)
 	var x := o.x + 16
-	# what the eyes tell the brain: one lit slice
+	# what each eye tells the brain: the colours in front of it, all round
 	_text("SEES", Vector2(x, o.y + 62), 12, SIGHT)
 	var c := Vector2(o.x + CARD_W / 2, o.y + 190)
-	var n: int = v["slices"]
-	for s in n:
-		var pts := PackedVector2Array([c])
-		for j in 9:
-			pts.append(c + Vector2.from_angle((s + j / 8.0) * TAU / n) * 104)
-		draw_colored_polygon(pts, Color(SIGHT, 0.7 if s == v["vision"] else 0.07))
-		draw_line(c, c + Vector2.from_angle(s * TAU / n) * 104, FAINT, 1.0, true)
-	draw_arc(c, 104, 0, TAU, 64, FAINT, 1.0, true)
-	if v["dogVision"] >= 0:
-		draw_arc(c, 96, v["dogVision"] * TAU / n, (v["dogVision"] + 1) * TAU / n, 12, BAD, 6.0, true)
-		_text("the dog", c + Vector2.from_angle((v["dogVision"] + 0.5) * TAU / n) * 70 + Vector2(-30, 5), 12, BAD, HORIZONTAL_ALIGNMENT_CENTER, 60)
+	var two: bool = not v["seen"][1].is_empty()
+	eye_ring(self, c, 80, 104, v["seen"][0])
+	if two:
+		eye_ring(self, c, 48, 72, v["seen"][1])
+		_text("outer ring: left eye, inner: right eye", Vector2(o.x, o.y + 78), 11, MUTED, HORIZONTAL_ALIGNMENT_CENTER, CARD_W)
 	# what the whiskers tell it: walls close by, and the way the last move was stopped in
 	if not v["walls"].is_empty():
 		for i in 8:
@@ -281,7 +289,7 @@ func _move_card(o: Vector2) -> void:
 			draw_circle(at, 6.0, BAD if v["blockedDir"] == i else TOUCH if v["touch"][i] else FAINT, true, -1.0, true)
 		_text("FEELS", Vector2(o.x + CARD_W - 116, o.y + 62), 12, TOUCH, HORIZONTAL_ALIGNMENT_RIGHT, 100)
 	if not v["visible"]:
-		_text("no mouse in sight", c + Vector2(-100, 5), 14, MUTED, HORIZONTAL_ALIGNMENT_CENTER, 200)
+		_text("no mouse in sight", c + Vector2(-100, 5), 11, MUTED, HORIZONTAL_ALIGNMENT_CENTER, 200)
 	# what it does about it: the direction it moved against the direction of the mouse
 	_text("DOES", Vector2(x, o.y + 340), 12, CAT)
 	c.y = o.y + 468
@@ -310,7 +318,7 @@ func _move_card(o: Vector2) -> void:
 
 
 func _this_run() -> String:
-	return "this run" if v["dog"].is_empty() else "this run, and bitten %d time%s" % [v["bites"], "" if v["bites"] == 1 else "s"]
+	return "this run" if v["dogs"].is_empty() and v["bites"] == 0 else "this run, and bitten %d time%s" % [v["bites"], "" if v["bites"] == 1 else "s"]
 
 
 func _num(x: float) -> String:

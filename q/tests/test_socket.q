@@ -3,6 +3,8 @@
 / Run from repo root: q q/tests/test_socket.q
 
 \l q/tests/harness.q
+\l q/modules/brain/trinary.q
+\l q/modules/brain/wire.q
 \l q/modules/brain/directions.q
 
 -1 "test_socket";
@@ -23,19 +25,21 @@ says:{[out;txt] any (read0 hsym `$dir,out,"/brain.out") like "*",txt,"*"}
 run "--seed 5 --senses-from ",.t.ROOMS," --output-dir ",dir,"replay";
 .t.eq["a whole run over the socket: both sides end cleanly";play["sock";"--seed 5 --record-senses ",dir,"b.tape";"--tape ",.t.ROOMS," --moves ",dir,"sock/client.moves"];0 0i];
 .t.ok["over the socket and from the tape: weights and brain log are the same bytes";all same["replay";"sock"] each ("weights_seed5.bin";"weights_seed5.bin#";"brain_log.csv";"depth_log.csv")];
-.t.eq["a tape recorded over the socket holds the same messages";1_read0 hsym `$dir,"b.tape";1_read0 hsym `$.t.ROOMS];
+.t.eq["another, in today's world";play["today";"--seed 7 --record-senses ",dir,"b.tape";"--tape ",.t.WALLS];0 0i];
+.t.eq["a tape recorded over the socket holds the same messages";.wire.decode each 1_read0 hsym `$dir,"b.tape";.wire.decode each 1_read0 hsym `$.t.WALLS];
 
 / the move's direction is in angle order (0 E .. 7 NE; with the default wiring, the output slot itself): a world in
 / another process has only the schema to go by. Until 2026-12-24 q sent its internal numbering, and only q understood it
 mv: .j.k each read0 hsym `$dir,"sock/client.moves";
-al: ("IIIIIIII";enlist ",") 0: hsym `$dir,"sock/brain_log.csv";
-.t.eq["one move message per bar, dir = the winning output slot";`int$mv@\:`dir;al`outAction];
+al: ("IIIIIIIF";enlist ",") 0: hsym `$dir,"sock/brain_log.csv";
+near8:{`int$(floor 0.5+x) mod 8}
+.t.eq["one move message per bar, near the slot it is logged under";near8 mv@\:`dir;al`outAction];
 
 / with another wiring the slots drive other directions: grid wiring's slot s is .dirs direction s, sent in angle order
 play["grid";"--seed 5 --bars 50 --wiring grid";"--tape ",.t.ROOMS," --moves ",dir,"grid/client.moves"];
 mg: .j.k each read0 hsym `$dir,"grid/client.moves";
-ag: ("IIIIIIII";enlist ",") 0: hsym `$dir,"grid/brain_log.csv";
-.t.eq["--wiring grid: the slot's direction in angle order is sent";`int$50#mg@\:`dir;`int$.dirs.ANGLE_ORDER?ag`outAction];
+ag: ("IIIIIIIF";enlist ",") 0: hsym `$dir,"grid/brain_log.csv";
+.t.eq["--wiring grid: the slot's direction in angle order is sent";near8 50#mg@\:`dir;`int$.dirs.ANGLE_ORDER?ag`outAction];
 
 / watching the brain (viewer plan G4.1): the same run with every step sent to the world is the same brain
 .t.eq["a watched run ends cleanly";play["watched";"--seed 5";"--tape ",.t.ROOMS," --states ",dir,"watched/states"];0 0i];
@@ -49,18 +53,22 @@ sh: 8 cut 1e-4*(last ro)`share;
 .t.eq["routes come when asked for, every 100 bars, and at the end";`int$ro@\:`bar;0 0 100 200 300 400 400i];
 .t.ok["the last route map is that of the saved weights: sharpness";all 1e-4>abs (max each sh)-rf[;0]];
 .t.ok["... and the dominant route of every cell";all {[p;d] p[d]>=max[p]-1e-4}'[sh;rf[;1]]];
-.t.eq["the cell looked into shows its 64 synapses";`long$(last ro)`synapses;`long$raze raze[sw] 17];
-.t.ok["its mean log-weight, too";1e-3>abs (1e-3*((last ro)`level) 17)-avg log `float$raze raze[sw] 17];
+.t.eq["the cell looked into shows its 64 synapses";`long$(last ro)`synapses;`long$raze raze[sw] 25];
+.t.ok["its mean log-weight, too";1e-3>abs (1e-3*((last ro)`level) 25)-avg log `float$raze raze[sw] 25];
 .t.ok["learning shows: some cells' levels moved";any (ro[1]`level)<>(last ro)`level];
 .t.eq["one state message per bar, naming its bar";`int$st@\:`bar;al`bar];
-.t.eq["it names the winning slot";`int$st@\:`slot;al`outAction];
+.t.eq["it names the slot nearest to the move";`int$st@\:`slot;al`outAction];
 en: {sum each "J"$/:'x`energy} each st;
-.t.eq["12 steps, 9x12 cells each";distinct raze {(count x`energy;count first x`energy;count first x`reward)} each st;12 108 15];
+.t.eq["15 steps, 17x100 cells each";distinct {(count x`energy;count first x`energy;count first x`reward)} each st;enlist 15 1700 15];
+.t.eq["what left the speed brain, by pace, comes to what the pace was made of";{t: sum "J"$/:/:x`speedLeft; sum each t (til count t) value group (til count t) mod 8} each st;"J"$" " vs/:(("IIIIIIIFFF**";enlist ",") 0: hsym `$dir,"sock/brain_log.csv")`paces];
 .t.eq["the last step's energy is the energy the brain logged";last each en;`long$al`brainEnergy];
-/ from step to step the primary brain only loses what the central brain put out, and units with nowhere to land
+/ from step to step the primary side only loses what left the speed brain (all that leaves the central brain enters it) and units
+/ with nowhere to land; without the units a sight brain lets go, which the message doesn't count
+play["kept";"--seed 5 --let-go off --bars 200";"--tape ",.t.ROOMS," --states ",dir,"kept/states"];
+sk: .j.k each read0 hsym `$dir,"kept/states"; sk: sk where (sk@\:`t)~\:"state"; ek: {sum each "J"$/:'x`energy} each sk;
 .t.ok["energy is conserved from step to step on screen, too";all {[s;e]
-  o: sum each "J"$/:'s`centralLeft; l: `long$s`lost; (1_deltas e)~neg (1_o)+1_deltas l}'[st;en]];
-.t.ok["the routes used are the brain's (inside 9x12 cells x 64 routes)";all {all (x`used) within 0 6911} each st];
+  o: sum each "J"$/:'s`speedLeft; l: `long$s`lost; (1_deltas e)~neg (1_o)+1_deltas l}'[sk;ek]];
+.t.ok["the routes used are the brain's (inside 17x100 cells x 64 routes)";all {all (x`used) within 0 108799} each st];
 .t.ok["lessons are reported";all ("reinforce";"punish") in raze {first each x`lessons} each st];
 
 .t.eq["--bars 100: the brain stops the run, cleanly";play["limit";"--seed 5 --bars 100";"--tape ",.t.ROOMS];0 0i];

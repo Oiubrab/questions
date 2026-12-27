@@ -4,7 +4,7 @@ A **bar** is one decision by the cat. Everything below happens once per bar, in 
 
 Parameter values are the current defaults in `cat_mouse.q` (since 2026-10-29: cosine reward, reward scale 0.25, hebb 250, wrapped world, angle wiring, satiety meta-brain; since 2026-11-02: the modular brain and no direct reward while the mouse is hidden; the flags that restore the originals are noted where they apply).
 
-**The brains (since 2026-11-02, the user's design).** A **sight brain** (3×12) and a **touch brain** (3×12) feed a **central brain** (3×12, `--central-rows`), whose output moves the cat; the **reward brain** (the 3×5 meta-brain, input = satiety) feeds the central brain too. All four are the same kind of system. Between bars, sight, touch and central are kept stacked top to bottom as one 9-row "primary" state (rows 0–2 sight, 3–5 touch, 6–8 central), so every reward, history, decay and save rule below reaches all three. `--single-brain` restores the original single 6×12 primary brain. Code: `q/modules/brain/modular.q`. Known oddities are marked ⚠, with the finding ID from [REVIVAL_PLAN.md](../plans/completed/REVIVAL_PLAN.md).
+**The brains (since 2026-11-02, the user's design).** A **sight brain** (3×12) and a **touch brain** (3×12) feed a **central brain** (5×20, `--central-rows`), each by entry cells of its own, whose output moves the cat; the **reward brain** (the 3×5 meta-brain, input = satiety) feeds the central brain too. All four are the same kind of system. Between bars, sight, touch and central are kept stacked top to bottom as one 11-row "primary" state (rows 0–2 sight, 3–5 touch, 6–10 central; 20 columns wide, of which the senses use the first 12 and the rest is empty padding), so every reward, history, decay and save rule below reaches all three. `--single-brain` restores the original single 6×12 primary brain. Code: `q/modules/brain/modular.q`. Known oddities are marked ⚠, with the finding ID from [REVIVAL_PLAN.md](../plans/completed/REVIVAL_PLAN.md).
 
 ---
 
@@ -19,8 +19,9 @@ Parameter values are the current defaults in `cat_mouse.q` (since 2026-10-29: co
 - Clear synapse-usage flags (`su`) for both brains. They record which synapses fire during *this* bar, for credit assignment.
 - **Modular brain:** split the stacked state into the sight, touch and central brains for this bar (`.mod.sub`).
 - **W.6** (`--world random --layout-every N`): every N bars a new random layout is drawn and the cat, mice and dog are moved clear of walls.
+- **Conditions that change** (`--conditions "b0m1d0:8000,b6m3d1:8000"`): from one bar to the next the world has so many random blocks (`b`), mice (`m`) and dogs (`d`); `w1` at the end picks another random layout. Walls depend on the seed and the layout's number only, so every brain with that seed meets the same ones. The brain gets no message about it (FUNDAMENTAL_EXPERIMENTS.md).
 - Every 10 bars, the mouse takes a 2-unit random step (`--mouse-step`) and wraps around the field edges.
-- **Harder goals (W.5, opt-in):** with `--evasive`, a mouse within 15 units of the cat steps away from it every bar. With `--mice N`, every mouse moves, and the one the cat sees and is rewarded on this bar is the nearest visible one (or the nearest, if none is). With `--distractor`, a dog wanders like the mouse (at the game's defaults it hunts the cat).
+- **Harder goals (W.5, opt-in):** with `--evasive`, a mouse within 15 units of the cat steps away from it every bar. With `--mice N`, every mouse moves, and the one the cat sees and is rewarded on this bar is the nearest visible one (or the nearest, if none is). With `--distractor`, a dog wanders like the mouse (at the game's defaults it hunts the cat). With `--dogs N` there are N of them, all of which hunt; the cat sees one, chosen like the mouse: the nearest in sight.
 - **Vision:** the angle from cat to mouse, split into 8 slices of 45°. Slice k covers angles [45k°, 45(k+1)°), measured from the +x axis turning towards +y. The active slice becomes MEDIUM in the input vector of the sight brain (the primary brain with `--single-brain`).
 - **Dog** (`--distractor`): if visible, one unit enters the same input row at the dog's slice with incoming label 6 (vision uses 7), so the brain's direction-dependent synapses can tell the two apart.
 - **Touch** (modular brain): the touch brain's 8 input cells are in angle order (direction 45d°). A cell is MEDIUM if a wall lies within 3 units that way (whiskers) and HIGH if the cat's last move that way was blocked (the "blocked" sense, obstacles plan §7 decision 2). Without walls, or with `--no-touch`, the touch brain gets no input.
@@ -29,15 +30,15 @@ Parameter values are the current defaults in `cat_mouse.q` (since 2026-10-29: co
   - The brain has to *learn* which output direction matches which slice; nothing pre-wires them.
 
 ## 3. Meta-brain (reward brain) cross-flow into the central brain
-- The **previous** bar's meta-brain output (5 values) is written into the right column of the central brain (the primary brain with `--single-brain`), rows 1–5, with incoming-direction label 8. A brain too short for them shares its rows out: in the default 3-row central brain outputs 0, 2 and 4 enter row 1, and 1 and 3 enter row 2 (since 2026-12-25; before, outputs 2–4 were dropped).
-- `--meta-entry top` instead adds outputs 0, 1, 3, 4 into the free top-row cells 0, 1, 10, 11; `--meta-entry none` injects nothing. Measured in the obstacles plan §6: none is ruinous with walls, top trades open-world precision for pillars; the right edge stays the default.
+- The **previous** bar's meta-brain output (5 values) is written into the right column of the central brain (the primary brain with `--single-brain`), each into a row of its own (`.brain.metaRows`), with incoming-direction label 8: rows 0–4 of the 5-row central brain, rows 1–5 of a taller one. (Until 2026-12-26 the central brain had 3 rows and the five shared two of them.)
+- `--meta-entry top` instead adds each output into a top-row cell of its own that no sense enters (the brain is then 21 columns wide); `--meta-entry none` injects nothing. Measured in the obstacles plan §6: none is ruinous with walls, top trades open-world precision for pillars; the right edge stays the default.
 - It passes through a pressure throttle (see [CROSS_FLOW_ARCHITECTURE.md](CROSS_FLOW_ARCHITECTURE.md)).
 - ⚠ This *overwrites* cell values, so it can create or destroy energy (F16).
 - `--ablate-meta` replaces this input with zeros.
 
-## 4. Propagation: 12 primary steps, 24 meta steps
-For each of `STEPS_PER_BAR` = 12 steps:
-- **Modular brain:** first a sight step and a touch step (each as below). The units that left their bottom rows this step enter the central brain's top row at the same column (`.mod.transferIn`; sight with label 7, touch with label 6), adding to what is there; a unit that finds its cell full is lost. Then the central brain steps.
+## 4. Propagation: 17 primary steps, 24 meta steps
+For each of `STEPS_PER_BAR` = 17 steps (derived from the brain's size; 12 until 2026-12-26, when the central brain had 3 rows):
+- **Modular brain:** first a sight step and a touch step (each as below). The units that left their bottom rows this step enter the central brain's top row, each sense by cells of its own (`.mod.transferIn`): slot j's place is columns 2+2j (sight) and 3+2j (touch), and the two outputs below it both move the cat in direction j (`.mod.fold`). A unit adds to what is in its cell; one that finds it full is lost. (Until 2026-12-26 both senses entered at column 2+j.) Then the central brain steps.
 - **Primary (single) or central brain step** (`.engine.runCycle`):
   1. On the first step only, copy the input into the top row (cols 2–9) with incoming-direction label 7.
   2. Clear the outputter.
@@ -66,6 +67,7 @@ For each of `STEPS_PER_BAR` = 12 steps:
 - ⚠ In practice, pressure stays below about 0.06, so **the drain never fires**. See CROSS_FLOW_ARCHITECTURE.md.
 
 ## 6. Strategic (meta-controlled) reinforcement
+**Only with `--catch-reward legacy` since 2026-12-26.** By default a catch is the one reward (§ on the move, below), and `out[0]` and `out[1]` set its reach and strength.
 - **Reading the meta-brain's output:**
   - `temporalScope = clamp(out[0]×40, 20, 120)`, so 20, 40 or 80 bars (120 is unreachable).
   - `magnitude = max(1, out[1])`, so 1 or 2.
@@ -92,10 +94,11 @@ For each of `STEPS_PER_BAR` = 12 steps:
 - **Direction mapping** (output slot → move), angle wiring (default): slot s moves at angle 45s° from +x towards +y, i.e. 0 E, 1 SE, 2 S, 3 SW, 4 W, 5 NW, 6 N, 7 NE, the same order as the vision slices (row/y +1 = S). `--wiring grid` restores the original 0 NW, 1 N, 2 NE, 3 W, 4 E, 5 SW, 6 S, 7 SE; `--wiring random` uses a fixed permutation per seed.
 - The cat moves and wraps around the edges.
 - **Catch** if the segment from the old to the new position passes within 2.0 of the mouse. On a catch:
-  - **Catch boost:** ×1.5 on synapses used in the current bar and the 19 before it.
+  - **One reward for the hunt** (default since 2026-12-26, `--catch-reward one`): every route used since the last meal gains ×1.5^(reward scale × strength) for each use, up to 20 uses, whatever the moves were like and whether or not the energy left the brain. The reward brain's `out[0]` sets the reach (the last third, two thirds or all of the hunt), `out[1]` the strength (1 or 2). At most `--hunt-memory` 600 bars.
+  - With `--catch-reward legacy`, the **catch boost:** ×1.5 on synapses used in the current bar and the 19 before it.
   - Satiety +1 (it enters the meta input from the next bar).
   - The mouse respawns 30–45 units from the cat (wrapped).
-- **Walls hurt** (since 2026-12-25; the user: "a punishment, a pain element"): a move that a wall stopped is punished like a wrong one (`--wall-punish N` calls, 4 for today's brain), whether or not the mouse is in sight, and gets no direction reward. Brushing a wall costs nothing. Off with `--meta-only`.
+- **Walls hurt** (since 2026-12-25; the user: "a punishment, a pain element"): a move that a wall stopped is punished like a wrong one (`--wall-punish N` calls, 1 for today's brain), whether or not the mouse is in sight, and gets no direction reward. Brushing a wall costs nothing. **Only the energy that went into the wall is hurt** (since 2026-12-26): the routes of outputs that point into it, not of those that point along it or off it. Off with `--meta-only`.
 - **Dog contact** (`--distractor`): if the cat's path passes within 2.0 of the dog, the routes used in the current bar and the 19 before it are scaled by 1/1.5 (the catch boost reversed), and the dog respawns 30–45 units away. If the dog is visible and within 25 units, a move with cosine > 0.5 towards it is punished once.
 
 ## 10. Direct (tactical) reward — skipped with `--meta-only`, and while the mouse is hidden
@@ -106,6 +109,8 @@ For each of `STEPS_PER_BAR` = 12 steps:
 - The move counts as *towards* if `dotP > 0.01`, *away* if `< −0.01`, and *perpendicular* otherwise. These counts are the reported "towards %".
 - **Adaptive threshold** `adaptThresh` (0.6–0.85): every 50 bars, it rises by 0.03 if distance improved by 10%. After 100 bars without progress, it falls by 0.02.
 - **`--time-stretch F`** (default 1; the Godot game uses 5): the world asks for F times as many bars in the same time. The windows given here in bars (rate 200, history 100, strategic scope 20/40/80, catch boost 20, threshold interval 50, momentum streak, Phase D's 100) each span F times as many, and strategic reinforcement is applied every F-th bar, so a route use is reinforced as often as before. Everything per bar (direct reward, punishment, Hebb, decay, the reward brain's reward) is unchanged. Reasoning: viewer plan §10.3.
+- **Walls and relief** (since 2026-12-26, vision plan §8.7): a move that a wall stopped weakens what went into it; the first free move after it strengthens what pulled along the wall or off it, by `--relief` reinforce calls (4). A dog teaches only by its bite (`--dog-lesson bite`).
+- **Who learns** (`--credit`, since 2026-12-26): each output's routes (`.trace`) learn from that output's own cosine to the mouse, `cos·cos(turn) − sin·sin(turn)`, where `turn` is its angle from the move: reinforced `round(1 + 3g)` times above the threshold, otherwise punished. What follows is `--credit shared`, one lesson for every route used in the bar.
 - **The reward or punishment:**
   - `dotP > adaptThresh`: reinforce `round(2 × (0.5 + 1.5·dotP))` times, plus a momentum bonus of up to 3 more for repeating the last rewarded direction. With the cosine `dotP` (default) that is 1–4 calls plus momentum, each a ×2.22 step scaled to ×2.22^0.25 ≈ ×1.22 by the default reward scale; with `--raw-dot-reward --reward-scale 1` one good move could apply dozens of full ×2.22 steps, so weights jumped to the cap.
   - `dotP < −0.01`: punish `round(1 + 2·epochProgress)` times.

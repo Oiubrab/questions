@@ -22,9 +22,12 @@ if[9>count a; -2 "usage: q q/programs/analysis/trace.q WEIGHTS VISION_LOG CENTRA
 WF:a 0; VL:a 1; CR:"J"$a 2; S:"J"$a 3; NB:"J"$a 4; WARM:"J"$a 5; SEED:"J"$a 6; OUTF:a 7; LABEL:a 8
 system "S ",string SEED
 .brain.hebbEnabled:0b
-SR:3; NC:12; IN_OFF:2; OUT_OFF:2; L:8; VLAB:7i; SLAB:7i     / modular geometry and labels (cat_mouse/config.q, params.q)
+SR:3; IN_OFF:2; OUT_OFF:2; L:8; VLAB:7i; SLAB:7i     / modular geometry and labels (cat_mouse/config.q, params.q)
 W:(get hsym `$WF) 0
-if[((2*SR)+CR)<>count W; -2 "trace: central rows don't match the weights"; exit 1]
+/ NC: the stack's width, which is the central brain's; NCS: each brain's own; PER: its output cells a slot (in the central
+/ brain one for each sense: 2 in today's 20 columns, 1 in the 12 before 2026-12-26); CAT: where sight enters the central brain
+NC:count first W; NCS:`s`c!(12;NC); PER:`s`c!(1;(NC-4) div 8); CAT:.mod.entry[IN_OFF;L;PER`c;0]
+if[((2*SR)+CR)<>count W; -2 "trace.q reads one sight, one touch and a central brain of CENTRAL_ROWS rows: brains from before the two eyes only"; exit 1]
 
 / vision slices and satiety cells to replay (satiety as the bar loop keeps it: x exp(-1/200) a bar, +1 per catch)
 h:`$"," vs first read0 hsym `$VL
@@ -35,16 +38,17 @@ vis:(neg WARM+NB)#LG`visionSlice; satc:(neg WARM+NB)#satAll
 MW:(get hsym `$WF) 1
 META:.engine.initSystem[3i;5i;5i;5i;0i;0i]; META[`syns]:MW; META[`su]:.syn.emptySparseUsage[]
 MSCHED:`int$deltas floor (24*1+til S)%S                       / meta cycles in each primary step (params.q META_SCHED)
-MOFF:1; MLAB:8i                                               / meta output -> central right column from row 1, label 8
+if[CR<5; -2 "trace: before 2026-12-26 a central brain this short shared its rows out between the meta outputs; use that version's trace.q"; exit 1]
+MOFF:.brain.metaOff[CR;5]; MLAB:8i                            / meta output -> central right column, a row each, label 8
 FIXED:(enlist "1")~getenv`TRACE_FIXED                                 / TRACE_FIXED=1: no meta latch (see runBar)
 side:5#0i
 
 / ---- brain state and unit bookkeeping (b: `s sight, `c central) ----
 ROWOFF:`s`c!(0;2*SR)             / row in the stacked primary state (the touch rows sit between)
 NR:`s`c!(SR;CR)
-SY:`s`c!(SR#W;(2*SR)_W)
-B:`s`c!((SR;NC)#0i;(CR;NC)#0i); I0:B; I1:B
-U:`s`c!((SR*NC)#enlist `long$();(CR*NC)#enlist `long$())   / unit ids per cell, last = most recent arrival
+SY:`s`c!(NCS[`s]#/:SR#W;(2*SR)_W)
+B:`s`c!((SR;NCS`s)#0i;(CR;NC)#0i); I0:B; I1:B
+U:`s`c!((SR*NCS`s)#enlist `long$();(CR*NC)#enlist `long$())   / unit ids per cell, last = most recent arrival
 nextU:0
 evU:`long$(); evBar:`long$(); evSyn:`long$()               / one row per synapse use
 exU:`long$(); exBar:`long$(); exSlot:`long$()              / units leaving the central brain
@@ -57,16 +61,16 @@ KIND:`v
 / One traced propagation cycle of brain b: as .brain.propagate (each neuron active at the start moves once, row-major),
 / with each move's target read from the change in energy. Returns (out;units leaving at each slot).
 cycle:{[b;bar]
-  nR:NR b; br:B b; i0:I0 b; i1:I1 b; syns:SY b; out:`int$L#0i; ro:ROWOFF b;
-  act:where 0i<raze br; outU:L#enlist `long$(); k:0;
+  nR:NR b; nC:NCS b; n:PER b; br:B b; i0:I0 b; i1:I1 b; syns:SY b; out:`int$(n*L)#0i; ro:ROWOFF b;
+  act:where 0i<raze br; outU:(n*L)#enlist `long$(); k:0;
   while[k<count act;
-    idx:act k; r:idx div NC; c:idx mod NC; v:br[r;c]; d1:i0[r;c]; d2:i1[r;c];
-    acc:.brain.stepNeuron[nR;NC;IN_OFF;L;OUT_OFF;L;(br;syns;.syn.emptySparseUsage[];i0;i1;out);idx];
+    idx:act k; r:idx div nC; c:idx mod nC; v:br[r;c]; d1:i0[r;c]; d2:i1[r;c];
+    acc:.brain.stepNeuron[nR;nC;IN_OFF;L;OUT_OFF;n*L;(br;syns;.syn.emptySparseUsage[];i0;i1;out);idx];
     nb:acc 0; no:acc 5;
     if[nb[r;c]<v;
       dB:(raze nb)-raze br; dB[idx]:0; t:where dB>0;
       tgt:$[count t; first t; -1]; slot:$[count t; -1; first where no>out];
-      dR:$[tgt>=0; (tgt div NC)-r; 1]; dC:$[tgt>=0; (tgt mod NC)-c; (slot+OUT_OFF)-c];
+      dR:$[tgt>=0; (tgt div nC)-r; 1]; dC:$[tgt>=0; (tgt mod nC)-c; (slot+OUT_OFF)-c];
       ch:first where (.dirs.dr=dR)&.dirs.dc=dC;
       cu:U[b;idx];
       $[count cu; [u:last cu; .[`U;(b;idx);:;-1_cu]]; [`KIND set `x; u:newUnit bar; `bad set bad+1]];
@@ -76,14 +80,14 @@ cycle:{[b;bar]
       $[tgt>=0; .[`U;(b;tgt);,;u]; outU[slot],:u]];
     br:nb; i0:acc 3; i1:acc 4; out:no; k+:1];
   .[`B;enlist b;:;br]; .[`I0;enlist b;:;i0]; .[`I1;enlist b;:;i1];
-  (out;outU)}
+  (.trinary.HIGH&.mod.fold[n;out];raze each n cut outU)}
 
 / Sight outputs into the central brain's top row (as .mod.transferIn): units that don't fit are lost
 transfer:{[r1;bar]
   v:r1 0; ou:r1 1; old:B[`c;0];
-  t:.mod.transferIn[B`c;I0`c;I1`c;IN_OFF;v;SLAB];
+  t:.mod.transferIn[B`c;I0`c;I1`c;CAT;v;SLAB];
   .[`B;enlist `c;:;t 0]; .[`I0;enlist `c;:;t 1]; .[`I1;enlist `c;:;t 2];
-  {[old;bar;j;us] col:IN_OFF+j; n:B[`c;0;col]-old col;
+  {[old;bar;j;us] col:CAT j; n:B[`c;0;col]-old col;
     .[`U;(`c;col);,;n#us]; if[count[us]>n; `lostU set lostU,n _ us; `lostBar set lostBar,(count[us]-n)#bar]}[old;bar]'[til L;ou];}
 
 winBar:`long$()
@@ -106,7 +110,7 @@ runBar:{[bar;slice;sc]
   macc:5#0i; st:0;
   do[S; transfer[cycle[`s;bar];bar]; r2:cycle[`c;bar]; acc:acc|r2 0;
     {[bar;j;us] `exU set exU,us; `exBar set exBar,(count us)#bar; `exSlot set exSlot,(count us)#j}[bar]'[til L;r2 1];
-    do[MSCHED st; `META set .engine.runCycleSimple META; macc:macc|META`out]; if[(not FIXED)&0=MSCHED st; macc:macc|META`out]; st+:1];
+    do[MSCHED st; `META set .engine.runCycle META; macc:macc|META`out]; if[(not FIXED)&0=MSCHED st; macc:macc|META`out]; st+:1];
   `side set macc; .[`META;enlist `out;:;macc];
   `winBar set winBar,$[0i<max acc; first where acc=max acc; -1];
   `tieBar set tieBar,(0i<max acc)&1<sum acc=max acc;

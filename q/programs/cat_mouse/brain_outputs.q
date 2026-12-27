@@ -1,4 +1,4 @@
-/ cat_mouse.q part: end of run, the brain's side: final states, weights file, its logs
+/ cat_mouse.q part: end of run, the brain's side: weights file (its final state is in it), its logs
 / Loaded by q/programs/cat_mouse.q (run from the repo root); not a standalone program. The run's state is global,
 / so the parts share variables exactly as the single script did.
 
@@ -15,38 +15,7 @@ barsRun: `int$count satCells
 / Helper: write table t to file dir/name.csv
 saveCsv:{[dir;name;t] (hsym `$":",dir,name) 0: csv 0: t}
 
-/ Brain state (row-major order matching raze prim`br)
-brState: flip `row`col`state!
-  (`int$raze {COLS # x} each `int$til ROWS;
-   `int$raze ROWS # enlist `int$til COLS;
-   raze prim`br)
-saveCsv[outputDir;"brain_state.csv";brState]
-
-/ Synapse state (max strength across incoming directions for each connection)
-synRows: raze {[r]
-  raze {[r;c]
-    {[r;c;d]
-      nr:r+`int$.dirs.dr[d]; nc:c+`int$.dirs.dc[d];
-      sc: (prim`syns)[r;c];
-      valid: ((nr>=0i)&(nr<ROWS)&(nc>=0i)&(nc<COLS)) | (r=ROWS-1i)&(nr=ROWS);
-      if[valid;
-        maxStr: max sc[;d];                        / max over incoming directions
-        domInDir: `int$ 1+first where sc[;d]=maxStr;
-        enlist `from_row`from_col`to_row`to_col`strength`dom_in_dir!(r;c;nr;nc;maxStr;domInDir)]
-    } each til 8i}[r;] each til COLS
-  } each til ROWS
-/ Filter out :: (null) entries from invalid directions, build table from row-dicts
-synRows: synRows where 99h = type each synRows;
-synState: flip (flip synRows)
-saveCsv[outputDir;"synapse_state.csv";synState]
-
-/ Meta-brain state (row-major order matching raze metaBr`br)
-metaBrState: flip `row`col`state!
-  (`int$raze {META_COLS # x} each `int$til META_ROWS;
-   `int$raze META_ROWS # enlist `int$til META_COLS;
-   raze metaBr`br)
-saveCsv[outputDir;"meta_brain_state.csv";metaBrState]
-
+prim[`syns]: .syn.nested[prim`syns;ROWS;COLS]
 / ================================================================
 / SAVE BINARY WEIGHTS (kdb-x serialization — loads with get)
 / ================================================================
@@ -58,11 +27,11 @@ show "Binary weights saved to: ",string weightPath
 
 / The brain's settings and the one thing it measures itself (brain_summary.csv). q/programs/godot/logs.q puts them into a
 / Godot run's summary.csv, beside what the world measured
-brainSummary: `directRewards`metaRewards`ablateMeta`noLearning`weightFile`cosReward`rewardScale`pgUpdate`pgEta`rpe`rpeRate`hebb`weightRatio`wiring`wiringPerm`hiddenReward`efference`meanSatietyCell`randomTie`twoTimescale`tauFast`tauSlow`architecture`centralRows`touch`metaEntry`satEdges`punishCalls`strategicGate`floor`decayMult`stepsPerBar`depthScaling`depthGamma`wallPunish!
+brainSummary: `directRewards`metaRewards`ablateMeta`noLearning`weightFile`cosReward`rewardScale`pgUpdate`pgEta`rpe`rpeRate`hebb`weightRatio`wiring`wiringPerm`hiddenReward`meanSatietyCell`twoTimescale`tauFast`tauSlow`architecture`centralRows`touch`metaEntry`satEdges`punishCalls`strategicGate`floor`decayMult`stepsPerBar`depthScaling`depthGamma`wallPunish`metaWhen`catchReward`huntMemory`moveReward`credit`wallPain`relief`pullAway`lacking`pullCost`pullGain`letGo`letGoGain`eyes`receptors`eyeOutputs`drain`unitsLost`unitsGone`speedBrain`speedGain`meanPace!
   ((not noDirectRewards)&(not noLearning); (not noMetaRewards)&(not noLearning); ablateMeta; noLearning; `$weightFile;
   cosReward; REWARD_SCALE; pgUpdate; PG_ETA; rpe; RPE_RATE; .brain.HEBB; WEIGHT_RATIO; WIRING; `$raze string wiringPerm;
-  HIDDEN_REWARD; efference; avg `float$satCells; randomTie; twoTS; TAU_FAST; TAU_SLOW; $[MODULAR; `modular; `single]; $[MODULAR; CENTRAL_ROWS; 0Ni]; MODULAR & not noTouch; $[MODULAR; META_ENTRY; `right];
-  `$"|" sv string .brain.SAT_EDGES; PUNISH_CALLS; STRAT_GATE; FLOOR; DECAY_MULT; STEPS_PER_BAR; DEPTH_ACTIVE; DEPTH_GAMMA; WALL_PUNISH)
+  HIDDEN_REWARD; avg `float$satCells; twoTS; TAU_FAST; TAU_SLOW; `modular; CENTRAL_ROWS; not noTouch; META_ENTRY;
+  `$"|" sv string .brain.SAT_EDGES; PUNISH_CALLS; STRAT_GATE; FLOOR; DECAY_MULT; STEPS_PER_BAR; DEPTH_ACTIVE; DEPTH_GAMMA; WALL_PUNISH; META_WHEN; CATCH_REWARD; HUNT_MEMORY; MOVE_REWARD; CREDIT; WALL_PAIN; RELIEF; PULL_AWAY; LACKING; PULL_COST; PULL_GAIN; LET_GO; LET_GO_GAIN; EYES; RECEPTORS; EYE_OUTPUTS; DRAIN; unitsLost; unitsGone; SPEED_ON; SPEED_GAIN; avg brainLog`moveDist)
 saveCsv[outputDir;"brain_summary.csv";enlist brainSummary]
 
 / Phase D: each primary row's signal strength a_r (top row first) at every measurement (CONSTANT_SCALING.md §10)
@@ -76,7 +45,7 @@ if[timingLog; saveCsv[outputDir;"timing_log.csv";([] bar:1i+til barsRun; micros:
 
 / I.2: the state log (bars since the mouse was last seen follow from the visible flags)
 if[logState;
-  (hsym `$outputDir,"state_log.bin") set `bar`visible`sinceSeen`lastSeen`br`inc0!(1i+til barsRun;stVis;{$[y;0i;x+1i]}\[0i;stVis];stSeen;stBr;stInc)]
+  (hsym `$outputDir,"state_log.bin") set `bar`visible`sinceSeen`br`inc0!(1i+til barsRun;stVis;{$[y;0i;x+1i]}\[0i;stVis];stBr;stInc)]
 
 if[recording; hclose neg tapeH; show "Sense tape written to: ",recordFile]
 saveCsv[outputDir;"brain_log.csv";brainLog]

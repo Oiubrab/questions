@@ -1,7 +1,7 @@
 / Numerical checks for THEORY.md — reproduces every "Verified" number in it.
 / Usage (repo root): q q/programs/analysis/theory_checks.q < /dev/null
 / Sections 4 and 5 need the Phase 3 outputs (results/p3_train, results/p3_A); they are
-/ skipped if absent (regenerate with scripts/experiments/phase3_experiment.sh).
+/ skipped if absent (trained brains of 2026-10, which today's code can't make: scripts/experiments/phase3_experiment.sh at commit 9c1eb62).
 
 \l q/load.q
 \c 50 220
@@ -41,7 +41,7 @@ remap:{[A;perm] {[perm;row] @[8#0f;perm;:;row]}[perm] each A};
 -1 "remapped wiring: ",.Q.s1 stats remap[Af;perm];
 
 haveP3: all {`summary.csv in key hsym `$x} each ("results/p3_train/s101";"results/p3_A/s101");
-if[not haveP3; -1 ""; -1 "(sections 4 and 5 skipped: run scripts/experiments/phase3_experiment.sh first)"; exit 0];
+if[not haveP3; -1 ""; -1 "(sections 4 and 5 skipped: they need the trained brains of 2026-10 in results/p3_train and results/p3_A)"; exit 0];
 
 -1 "";
 -1 "=== 4. Policy predicted from weights alone vs measured behaviour (16 trained brains) ===";

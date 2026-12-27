@@ -36,6 +36,7 @@ seedRow:{[d;sd]
   w: get hsym `$d,"/",sd,"/weights_seed",(string id),".bin";
   sf: hsym `$d,"/",sd,"/summary.csv"; hdr: `$"," vs first read0 sf;
   sm: first (((count hdr)#"*";enlist ",") 0: sf);
+  if[$[`eyes in hdr; 0<"I"$sm`eyes; 0b]; -2 "structure.q reads the brains from before the two eyes only; for today's: the stage dark of scripts/experiments/fundamental.sh"; exit 1];
   modular: (`architecture in hdr) & "modular"~sm`architecture;
   QR: $[modular; .theory.chainMod[3#w 0;6_w 0;.dirs.vBias]; .theory.chain[w 0;.dirs.vBias]];
   cv: .theory.carry[QR 0;12 24 60];

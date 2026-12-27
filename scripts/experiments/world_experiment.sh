@@ -9,14 +9,14 @@
 #   ALL: flags for every run, brain and baseline: "--speed N" for the world
 #   in real time (N world seconds a second), "--lockstep --speed 0" for the Godot world without latency.
 #   WIRE: output wiring for the brain arms (--wiring; default angle, the best in §6).
-#   BRAIN_ARMS: "name=extra flags" per brain arm, ;-separated (default below: plain brain,
-#   efference copy, meta-brain ablated, and no direct reward while hidden).
+#   BRAIN_ARMS: "name=extra flags" per brain arm, ;-separated (default below: the default brain,
+#   the meta-brain ablated, and no touch).
 set -u
 cd "$(dirname "$0")/../.." || exit 2
 K=${1:-16}; TAG=${2:-$(date +%Y%m%d)}; WIRE=${WIRE:-angle}; BARS=${BARS:-10000}; ALL=${ALL:-}
 IDS=$(seq -s ' ' 1 "$K")
-BRAIN="--cos-reward --reward-scale 0.25 --hebb 250 --wiring $WIRE"
-IFS=';' read -ra BRAIN_ARMS <<< "${BRAIN_ARMS:-brain=;efference=--efference;noMeta=--ablate-meta;noHidRew=--hidden-reward none}"
+BRAIN="--wiring $WIRE"      # everything else is the brain's default
+IFS=';' read -ra BRAIN_ARMS <<< "${BRAIN_ARMS:-brain=;noMeta=--ablate-meta;noTouch=--no-touch}"
 # name=world flags (all wrapped)
 WORLDS=("open=" "blink=--blink 20:20" "seethru=--world pillars --see-through" "pillars=--world pillars" "rooms=--world rooms")
 REPORT="results/w_report_${TAG}.txt"; : > "$REPORT"

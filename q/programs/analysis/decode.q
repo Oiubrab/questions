@@ -2,7 +2,8 @@
 / Usage (repo root): q q/programs/analysis/decode.q results/ARM < /dev/null
 / ARM holds s<id>/ runs made with --log-state (state_log.bin) in a world where the mouse hides.
 / Features: each cell's energy and incoming label at the end of the bar. Label: the vision slice in
-/ which the mouse was last seen. A nearest-centroid classifier is trained on the odd seeds and tested
+/ which the mouse was last seen, from the world's log (world_ticks.csv, by way of moves.csv: the tick each bar's senses
+/ came from): the brain itself is told no slice. A nearest-centroid classifier is trained on the odd seeds and tested
 / on the even seeds, separately for each band of bars since the mouse was last seen (0 = visible this
 / bar, the positive control). Chance is 1/8; the shuffled control trains on randomly permuted labels.
 / nonEmpty: share of those bars whose brain still holds any energy at the end of the bar.
@@ -18,11 +19,16 @@ if[0=count subs; -2 "no state_log.bin under ",d," (run with --log-state)"; exit 
 
 / One seed's samples: (features; label; band) for bars with a last-seen slice
 BANDS: (0 0;1 2;3 5;6 10;11 20;21 1000)
-load1:{[d;s] L: get hsym `$d,"/",s,"/state_log.bin";
-  k: where L[`lastSeen]>=0;
+csvOf:{[f;types] h: `$"," vs first read0 f; (types h;enlist ",") 0: f}
+lastSeen:{[p;bars]
+  T: csvOf[hsym `$p,"/world_ticks.csv";`tick`vision!"II"]; M: csvOf[hsym `$p,"/moves.csv";`bar`fromTick!"II"];
+  v: (T[`tick]!T`vision) (M[`bar]!M`fromTick) bars;       / -1: no mouse in sight; null: a bar without a move in the log
+  -1i^fills ?[v>=0i;v;0Ni]}
+load1:{[d;s] p: d,"/",s; L: get hsym `$p,"/state_log.bin"; seen: lastSeen[p;L`bar];
+  k: where seen>=0;
   f: `float$(L[`br] k),'(L[`inc0] k);
   b: {[B;x] first where x within/: B}[BANDS] each L[`sinceSeen] k;
-  (f; L[`lastSeen] k; b; "I"$1_s)}
+  (f; seen k; b; "I"$1_s)}
 S: load1[d] each subs
 odd: S where 1=(S@\:3) mod 2; even: S where 0=(S@\:3) mod 2
 
