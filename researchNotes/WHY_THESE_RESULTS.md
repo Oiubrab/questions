@@ -197,5 +197,8 @@ As foretold (F-P10): a sight brain has little to remember as long as it can only
 | 6 walls, 3 mice, a dog | 6.0 | **43.7** | +37.7 [34.4, 41.0], ×7.2 |
 | Walls that come halfway, the 4,000 moves after | 14.1 | **30.7** | +16.6 [12.5, 20.5], ×2.2 |
 
+**It is bitten more:** 15.1 times in 1,000 moves with the dog, against 11.0 (+4.2 [2.7, 6.0]). Nothing in these changes teaches it about dogs, and it now moves about where today's cat pushes at walls (0.09 of its moves with a mouse in sight against 0.56).
+
 All as foretold (F-P13). After the walls come it gets over it sooner: 13, 28, 38, 45 catches in each 1,000 moves, against 7, 14, 17, 19. In the live game among 6 walls it makes 1,494 moves in 1,500 ticks, thinking 9.1 ms a move (11.1 ms for 99 in 100) of the 20 it has.
 
+**Its own body changed** (8 cats, 683–690; today's default on 667–674, so not paired). Legs a quarter turned: 28, 64, 77, 82 catches in each 1,000 moves after, 52% of the 159 before; today's default won back 68%. Legs reversed: none, and none for cats born so, as today's default. That is what the law of reach says ([THEORY.md](THEORY.md) §13.2): with colours apart the central brain is 204 columns wide in place of 108 and as deep, so a right angle is twice as far. **It copes better when its world changes and worse when its body does.**
