@@ -38,7 +38,8 @@ isSparseUsage:{[usage]
   first usage}
 sparseUsage:{[indices](1b;`int$distinct indices)}
 addSparseUsage:{[usage;idx] (1b;asc distinct (usage 1),enlist `int$idx)}
-usageIndices:{[usage] `int$distinct (usage 1)}
+/ (each route is listed once wherever a list is made: sparseUsage, .sync.move, the card. Making sure again cost a deep brain 1 ms a move)
+usageIndices:{[usage] `int$usage 1}
 indexOf:{[r;c;inDir;outDir;nC]
   cellIndex:((r*nC)+c);
   dirIndex:((inDir*8i)+outDir);

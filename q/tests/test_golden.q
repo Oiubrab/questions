@@ -60,6 +60,8 @@
 / Updated 2026-12-27 (brain-sizes plan S.6): all neurons act at once (.sync) in place of one after another in C; every digest changed by design. Verified
 / first: on three recordings the new default is byte-identical to the brain that 16 fresh pairs compared with the old one (no clear difference: plan §9).
 / Run from repo root: q q/tests/test_golden.q
+/ Updated 2026-12-27 again (brain-sizes plan S.7): a bite weakens each route once, by as much as it was used in the last 20 bars, not bar after bar:
+/ it rounds once. Only the recordings with a dog changed. Checked at 7 bites, on the same weights: no weight differs by more than 3, or 1%.
 
 \l q/load.q
 \l q/tests/harness.q
@@ -76,14 +78,14 @@ digestOf:{[name;tape;flags]
 check:{[name;tape;flags;want] .t.eq[name,": ",tape," ",flags;digestOf[name;tape;flags];want]}
 
 check["the default brain";"golden_seed42";"";"3de20ad273fdcada5ee1120a9ff121a9"];
-check["walls, three mice, a dog";"walls_seed7";"";"8cd1c481874e474f47578dd2f1e3ea48"];
-check["rooms, touch, a hidden mouse, a dog";"rooms_seed34";"";"658221d8fcc8cf5edc4023792246634b"];
+check["walls, three mice, a dog";"walls_seed7";"";"ba6c69d386140d830288005e74489f5a"];
+check["rooms, touch, a hidden mouse, a dog";"rooms_seed34";"";"8004a1ee69100f14a473d368a869db66"];
 check["worlds that switch, two mice that flee";"relearn_seed5";"";"361415f1dd497fa3e60b62bbd122ab05"];
-check["a speed brain that is never taught";"rooms_seed34";"--speed-gain 0";"acbcaf781552ad190d621a1da16353b7"];
-check["a taller central brain";"rooms_seed34";"--central-rows 6";"8f01a8c49f013e2b8e33853c4ea33795"];
-check["stretched time";"rooms_seed34";"--time-stretch 5";"ef00944fdcd469f556453cf65f434ada"];
+check["a speed brain that is never taught";"rooms_seed34";"--speed-gain 0";"066b56043fef2f7781fad94dd188516a"];
+check["a taller central brain";"rooms_seed34";"--central-rows 6";"0c32d093e234a3b812fedf0a4e87b6c3"];
+check["stretched time";"rooms_seed34";"--time-stretch 5";"3bcbc3c5d707abf8d69bc22c869eb5bb"];
 / the rules of before the credit-trace and vision plans, as far as flags still give them
-check["older rules of learning";"rooms_seed34";"--meta-when always --catch-reward legacy --credit shared --relief 0";"900349d1e16d0f6ef85ec2ecad10cee6"];
+check["older rules of learning";"rooms_seed34";"--meta-when always --catch-reward legacy --credit shared --relief 0";"70755625c32a6704af5bebe2241b5a96"];
 check["older rules, without Phase D";"golden_seed42";"--depth-scaling off --punish-calls legacy --floor 25 --decay-mult 1 --catch-reward legacy";"31e29b130b307e8848030d5ac8052780"];
 system "rm -rf ",dir;
 .t.done[];

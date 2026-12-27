@@ -103,5 +103,8 @@ g: pg `blocked`wall`mice!(1b;k0;enlist k0);
 .t.ok["a pace teaches the way nothing: with no lesson for the way, nothing above the speed brain changes";{MOVE_REWARD:: `off; g: pg enlist[`mice]!enlist enlist k0; MOVE_REWARD:: `on; all 1f=g til first speedOnly}[]];
 / ---- dogs: only the bite teaches (V.B3) ----
 .t.ok["bites never take a weight below the floor";{prim[`syns]: s0; do[20; brainOnBitten `t`v`bar!(`bitten;1i;bn)]; g: min flat prim`syns; prim[`syns]: s0; g=.syn.MIN_STRENGTH}[]];
+.t.ok["... each once for every bar that used it, as far as its row may learn";{prim[`syns]: s0; h0: hist; u: .syn.usageIndices hist first boostSlots bn; hist:: @[hist;boostSlots bn;:;count[boostSlots bn]#enlist .syn.emptySparseUsage[]];
+  hist[3#boostSlots bn]:: 3#enlist .syn.sparseUsage u; brainOnBitten `t`v`bar!(`bitten;1i;bn); w: flat s0; g: flat prim`syns; prim[`syns]: s0; hist:: h0; e: $[DEPTH_ACTIVE; depthER .syn.rowOf[s0;u]; 1f];
+  (0<count u)&(g u)~`int$.syn.MIN_STRENGTH|w[u]*CATCH_MULT xexp -3*e}[]];
 .t.ok["a bite weakens the routes that led to it";{prim[`syns]: s0; brainOnBitten `t`v`bar!(`bitten;1i;bn); g: flat[prim`syns]%flat s0; prim[`syns]: s0; (any 1f>g)&not any 1f<g}[]];
 .t.done[];

@@ -265,8 +265,9 @@ boostSlots:{[b] j: (bNow-b)+1i+til TIME_STRETCH*CATCH_WINDOW; `int$(histIdx-j wh
 / W.5 dog: touching it punishes the last 20 bars' routes (inverse of the catch boost)
 brainOnBitten:{[m]
   if[not noLearning;
-    prim[`syns]: ({[histBuf;syns;i] u: histBuf[i];
-      $[DEPTH_ACTIVE; .syn.applySparseScaleR[syns;u;1f%CATCH_MULT;depthER]; .syn.applySparseScale[syns;u;1f%CATCH_MULT]]}[hist]/)[prim`syns;boostSlots m`bar]];
+    / each route weakened once, by as much as it was used (slot after slot, a bite took a deep brain 90 ms); no weight falls below the floor
+    uses: huntCount .syn.usageIndices each hist boostSlots m`bar; idx: where uses>0;
+    if[count idx; prim[`syns]: .syn.times[prim`syns;idx;(1f%CATCH_MULT) xexp uses[idx]*$[DEPTH_ACTIVE; depthER .syn.rowOf[prim`syns;idx]; 1f];.syn.MIN_STRENGTH;.syn.MAX_STRENGTH]]];
   }
 
 / The body moved: the move judged by the world. mice: the way to every mouse in sight, in slots, none before another; cos, sin,
