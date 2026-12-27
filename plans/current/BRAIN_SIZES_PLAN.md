@@ -1,6 +1,6 @@
 # Plan: a big brain (100 × 100) that works, fast enough for the game
 
-> **Status (2026-12-27): planned, not started** (branch `brain-sizes`). Next in line. Rewritten on this date: the first version (`git show 4be717d:plans/current/BRAIN_SIZES_PLAN.md`) set out to document what each size does; this one sets out to make a big brain work, and keeps the first one's settings and game panel as Stage E. §2 is measured or calculated; no cat has been raised at a new size. The predictions in §5 were written before any such run. Tick a task only when its acceptance check passes, with the date, and add to the progress log (§9). Decisions in §7 belong to the user.
+> **Status (2026-12-27): in progress** (branch `brain-sizes`), Stage A. Rewritten on this date: the first version (`git show 4be717d:plans/current/BRAIN_SIZES_PLAN.md`) set out to document what each size does; this one sets out to make a big brain work, and keeps the first one's settings and game panel as Stage E. The predictions in §5 were written before any cat was raised at a new size. Tick a task only when its acceptance check passes, with the date, and add to the progress log (§9). Decisions in §7 belong to the user.
 
 ## 0. Goal
 
@@ -16,7 +16,7 @@ This is also the unfinished half of the credit-trace plan. Its goal 2 was that a
 
 And: every brain's size is a setting, with a note on what each does; and we know what a graphics card would give and at what size it starts to pay.
 
-**And the machine is used, all of it** (the user, 2026-12-27): "creating an incredibly efficient system that uses all of the processing power of this machine, of any machine to be honest, to be able to run larger brains … can a large enough brain actually run on this one machine?" q stays the language of the project; what it can't do fast goes to Fortran (nvfortran), on the graphics card or on every core.
+**And the machine is used, all of it** (the user, 2026-12-27): "creating an incredibly efficient system that uses all of the processing power of this machine, of any machine to be honest, to be able to run larger brains … can a large enough brain actually run on this one machine?" q runs the small brains and decides every lesson; the big brain lives on the graphics card, in a q module of our own written in Fortran.
 
 If 100 × 100 can't be made to learn, the plan still ends with an answer: the largest size that does, and what stops the next one.
 
@@ -98,6 +98,19 @@ One sheet, every neuron moving at once, choosing by its weights and strengthenin
 
 **What it doesn't say:** this is a trial of the step, not a brain. It has no eyes, outputs, lessons, trace, downward pull or several brains in a chain. One pass over all weights, which a lesson costs at most, took 0.03 ms at 108 × 100, 0.2 ms at 1,000 × 100 and 2 ms at a million cells.
 
+**And plain q does the same step well, now that it is whole-array work** (the user: q "is really good at … handling matrices, so it shouldn't just conduct"). While neurons took turns, q had to visit them one by one, which is why the step was moved to C. All at once, one thread of q, per step:
+
+| Columns × rows | How full | Plain q | Fortran on the card |
+|---|---|---|---|
+| 44 × 5 | 2% | 22 µs | about 40 µs |
+| 108 × 100 | 1% | 68 µs | 31 µs |
+| 1,000 × 100 | 1% | 663 µs | 57 µs |
+| 1,000 × 1,000 | 25% | 80,000 µs | 515 µs |
+
+q's cost follows the energy, the card's the number of cells. q's own 4 threads made no difference here.
+
+**What KX's module would cost:** no public price; an add-on, by request (devrel@kx.com). KX names data-centre cards only. **We write our own small module instead,** from scratch, with what a brain needs. A general one would be a large job, and too slow here: one step is some 90 small array operations, and each costs about 2 µs to start.
+
 ### 2.5 What sets the limit
 
 | | A cell needs | A million cells |
@@ -115,23 +128,23 @@ The first version of this plan said that neurons have taken turns since Fortran.
 
 ## 3. Design
 
-1. **q conducts, Fortran is the brain's body** (the engine).
+1. **Each brain has a home that suits its size.**
 
-   | q | Fortran |
+   | q, on the processor | Fortran, on the graphics card (`.card`) |
    |---|---|
-   | the messages to and from the game | the weights, the energy and the ways in, of every brain in the chain |
-   | what happened, and so which lesson, how strong, about which output | which routes led to that output, and changing them |
-   | the constants, worked out from the brain's shape | the steps of a move, decay, the history of routes |
-   | the reward brain (3 × 5), logs, analysis, experiments | the signal measurement (Phase D) |
-   | the reference: the same rule in plain q, slow and easy to read | the same rule, fast |
+   | the small brains: eyes, touch, speed, reward | the big central brain: its energy and its weights |
+   | which lesson, for which routes, how strong; the trace, the history, the constants | carrying a lesson out: these routes times these factors |
+   | messages, logs, analysis, experiments | decay and the signal measurement of its own weights |
+   | the same rule in plain q for any brain, which is also what the card is checked against | |
 
-   - **The rule for dividing them: whatever touches every cell is Fortran's, and whatever is decided once a move is q's.**
-   - **The brain never travels.** It is made in Fortran and lives there. A move sends the senses in and the outputs back, some hundreds of numbers, and a lesson is a few numbers more. q asks for a copy only to save it, draw it or analyse it. For a million cells one copy is 256 MB, so sending it every move is out of the question.
-   - **One source for any machine:** `do concurrent`, standard Fortran, built for the card and for the cores. CUDA Fortran only where that proves too slow. A machine without nvfortran should be able to use gfortran, as the first Makefile did (S.2 finds out).
-   - **Where it runs is chosen at the start,** by timing a few moves of each; `--engine card|cores|q` sets it by hand.
-   - **It replaces `think.c`.** Two fast versions would drift apart.
-   - **Experiments:** 16 small lives at once still go one to a thread. The card is shared by them only for big brains; how many at once is S.7's question.
-2. **Lessons of a size that doesn't depend on the steps.** One lesson's log-step is held at today's value whatever the depth, by a rule in `.scale` (revival plan §2 point 10: constants follow from the brain).
+   - **Energy only goes one way,** senses → central → speed, so a move needs one handover down and one back: a list of which unit enters which cell at which step. The eyes' whole move is done before the central brain's begins, with the same result as step by step.
+   - **One owner.** Each brain's energy and weights are in one place, and only that side changes them. To save, both finish the move and hand over their part.
+   - **Every lesson is one operation:** weight = round(weight × factor) + term, between floor and cap, for a list of routes. q works out the list and the factors as it always has, so no rule of learning is written twice.
+   - **Nothing depends on rounding or on who gets there first.** The step and decay use whole numbers only, and the random numbers come from the seed, the step and the cell. So q and the card must agree exactly.
+   - **No neuron can hold more than 2 units** (the user's condition for moving all at once). A cell counts its free places from its state at the start of the step and lets in at most that many; a unit leaves its cell only if it was let in.
+   - **The module is q's to use like any other:** `.card.put`, `.card.think`, `.card.amend`, `.card.fade`, `.card.get`. An operation is added when a brain needs it, and tested against plain q.
+   - **`--central-home q|card`** says where the central brain lives; by default the faster one for its size (S.5).
+   - **`think.c` goes** once q does its work as well (S.6).2. **Lessons of a size that doesn't depend on the steps.** One lesson's log-step is held at today's value whatever the depth, by a rule in `.scale` (revival plan §2 point 10: constants follow from the brain).
 3. **If the signal still fades, shorten the way.** In this order, each a setting:
    - (a) **senses enter at several depths,** each by cells of its own, so that shallow and deep ways exist side by side;
    - (b) **routes that skip rows** (the option 4 of CONSTANT_SCALING §9.5);
@@ -160,21 +173,21 @@ The first version of this plan said that neurons have taken turns since Fortran.
 | BS4 | They aren't enough at 100 rows: aim stays under 0.7 until the way is shortened | 0.7 with them alone |
 | BS5 | Width alone (108 × 5 against 44 × 5) changes catches in the open by less than 10% | more than 10%, interval clear of 0 |
 | BS6 | A 108 × 100 brain that learns uses under 5% of its cells for nine tenths of its traffic | over 10% |
-| BS7 | *(Rewritten 2026-12-27, after §2.4's trial.)* With the whole brain in the engine, 108 × 100 takes at most twice the trial's time (14 ms on the card), and 1,000 × 100 keeps up with the game on the card and not on the cores | over 14 ms, or 1,000 × 100 fails goal 1 on the card |
+| BS7 | *(Rewritten 2026-12-27, after §2.4's trial.)* With the central brain on the card and the rest in q, 108 × 100 takes at most twice the trial's time (14 ms on the card), and 1,000 × 100 keeps up with the game on the card and not on the cores | over 14 ms, or 1,000 × 100 fails goal 1 on the card |
 | BS8 | Moving all at once leaves the aim and catches of today's brain where they are | an interval that excludes 0 |
 
 BS2 and BS4 are guesses from the old brain's fading. I'm least sure of BS4.
 
 ## 6. Tasks
 
-**Stage A: the engine** (q and Fortran)
+**Stage A: a home for each brain** (q and Fortran)
 - [x] **S.0 Can q and nvfortran work together, and how far does this machine go?** (2026-12-27) Yes: §2.4.
-- [ ] **S.1 The rule, all at once, in q first:** every neuron chooses by the state at the start of the step; places are then given out in random order; random numbers come from the seed, the step and the cell. In the substrate lab, then as the brain's reference rule. *Accept:* energy conserved exactly, within and between brains; the lab's regimes compared with taking turns, and the pile on the left (F19) gone; *(user)* decision 2.
-- [ ] **S.2 The engine's steps** in Fortran (`q/engine/`): all the brains of the chain, each at its own width, with their entries, outputs, labels and the energy let go; steering and the brain view's pictures too. *Accept:* the same as S.1's reference bit for bit, on the card, on 1 core and on 8; built on its own at the start, like `think.c`; whether gfortran builds it.
-- [ ] **S.3 Learning in the engine:** strengthening by use, lessons by output (`.trace`), pain, relief, the reward for a catch, decay, the history and the hunt. *Accept:* the same weights as the q rules after 1,000 moves on a recorded life with every kind of lesson in it; no weight crosses to q in an ordinary move (counted).
-- [ ] **S.4 The signal measurement in the engine,** spread over the moves between two measurements. *Accept:* agrees with `.scale.netSignal` to 10⁻⁵ on random and trained weights, today's shape and 44 × 16; no move is held up by more than 2 ms at 108 × 100.
-- [ ] **S.5 Saving, loading and choosing where to run.** *Accept:* weights round-trip between card, cores and q; loading another size names both sizes; without a card, or without nvfortran, the run says so and goes on with what there is.
-- [ ] **S.6 Is it still the same cat?** Today's brain size, the engine against `think.c`: 16 paired seeds, open and 6 walls, and the stage `body`. *Accept:* every interval for aim and catches includes 0, or the user has seen what changed; then new golden digests, and `think.c` goes.
+- [ ] **S.1 The rule, all at once, in q** (`.sync`, `q/modules/brain/together.q`): every neuron chooses by the state at the start of the step; places are given out in random order. In the substrate lab too. `--rule turns|together` until S.6. *Accept:* no cell ever above 2 or below 0, proved for every case of one cell and tested on full brains; energy conserved exactly within and between brains; routes chosen as often as their weights say; the lab's regimes compared with taking turns, and the pile on the left (F19) gone.
+- [ ] **S.2 The card's module** (`.card`; `q/card/`): keep a brain, think a move, get it back. *Accept:* the same energy, ways in, weights, routes used and outputs as S.1's q, bit for bit, on small, full and big brains; built at the start when missing, like `think.c`.
+- [ ] **S.3 Learning on the card:** every lesson as one operation, decay, and the brain as a whole with its central brain on the card. *Accept:* on recorded lives with walls, dogs and catches, the same weights at the end wherever the central brain lives; no copy of the weights in an ordinary move.
+- [ ] **S.4 The slow parts at 108 × 100:** the signal measurement on the card, spread over moves; the trace (going back along the routes used). *Accept:* the measurement agrees with `.scale.netSignal` to 10⁻⁵; the same trace as `.trace.pulls`; no move held up by more than 2 ms.
+- [ ] **S.5 Choosing the home, saving, loading.** *Accept:* weights round-trip between homes; without a card, or without nvfortran, the run says so and goes on in q.
+- [ ] **S.6 Is it still the same cat?** Today's size, all at once against `think.c`: 16 paired seeds, open and 6 walls, and the stage `body`. Then steering and the brain view under the new rule. *Accept:* every interval for aim and catches includes 0, or the user has seen what changed; then new golden digests, `--rule` and `think.c` go.
 - [ ] **S.7 Time and memory:** every size of §2.1 and §2.4 with the whole brain, 2,000 moves; one real-time life in the game at 108 × 100; how many big lives run side by side. *Accept:* goal 1 passed, or the rest of the time accounted for; the largest brain that keeps up, at 16, 32 and 100 rows; BS1, BS7 and BS8 scored.
 
 **Stage B: where does learning break?**
@@ -201,8 +214,8 @@ BS2 and BS4 are guesses from the old brain's fading. I'm least sure of BS4.
 ## 7. Decisions for the user
 
 1. **How wide?** (a) 108, with 48 directions for each eye, so every column has an input. (b) Exactly 100, with some columns that nothing enters. *Suggested:* (a). It gives you finer eyes as well.
-2. **All neurons at once, as the brain's rule?** Parallel hardware needs it, and it is closer to your Fortran than what the q port made of it (§2.6). *Suggested:* yes, if S.1 conserves energy and S.6 finds the same cat.
-3. **Fortran in place of the C kernel?** *Suggested:* yes, one fast version, with q's as the reference. *(The user, 2026-12-27, on the C++ trial: CUDA Fortran is "way more appropriate for what we're doing here".)*
+2. ~~**All neurons at once, as the brain's rule?**~~ **Answered 2026-12-27: yes,** "but only if you can guarantee that the brain code can handle that and not overload neurons." §3 point 1 says how; S.1 tests it.
+3. ~~**What replaces the C kernel?**~~ **Answered 2026-12-27:** q for the small brains and Fortran on the card for the big one, in a q module of our own.
 4. **How may a deep brain be changed so that it learns?** (§3 point 3.) *Suggested:* the order given there; you see the ladder before anything is built.
 5. **When does the big brain become the default?** *Suggested:* when it passes goals 1 to 3 and loses no more than a tenth of the catches. If it catches fewer but forms strategies that today's brain doesn't, you decide with both in front of you.
 
@@ -212,7 +225,7 @@ BS2 and BS4 are guesses from the old brain's fading. I'm least sure of BS4.
 - **A bigger brain unlearns even worse.** `relearn` found width bad for it. S.6 and S.16 include the stage `body`, which shows it.
 - **Slow thinking looks like bad thinking.** Learning is compared in lockstep; real time is S.7's business.
 - **`relearn`** wants steps chosen so that energy can reach every output (its RL.4). Here depth is chosen and steps follow by today's rule. If S.8 shows outputs that are never reached, do RL.4 here.
-- **The engine is a big piece of work before the first question about learning is answered.** Up to 32 rows the ladder (S.8) can run on today's `think.c`, slowly, if Stage A drags on.
+- **Stage A is a big piece of work before the first question about learning is answered.** Up to 32 rows the ladder (S.8) can run on today's `think.c`, slowly, if Stage A drags on.
 - **Two versions of one rule drift apart.** Hence bit-for-bit tests against the q reference, as `test_kernel.q` does now.
 - **The card also draws the screen.** Long pieces of work on it can make the desktop stutter; S.7 watches for it.
 - **`offload`:** §2.4 and Stage A answer its R.4 (a compiled inner loop) and R.5 (would the card help?).
@@ -224,3 +237,4 @@ BS2 and BS4 are guesses from the old brain's fading. I'm least sure of BS4.
 - **2026-12-26.** First version written, then changed by the user's 1-to-1 rule.
 - **2026-12-27.** The user found that credit trace had been closed without the larger brain it was meant to allow, and set the target at 100 × 100. Rewritten around that. Checked beforehand: which sizes start, their time and memory (§2.1), the licence and a CUDA call from q (§2.4). No cat was raised beyond 300 moves and no code was changed.
 - **2026-12-27, later.** The user chose Fortran (nvfortran, installed the same day) for what q can't do fast, and asked for the two to be planned together. S.0 done: q calls CUDA Fortran without C; one source for card and cores gives the same brain; sizes to a million cells timed (§2.4). Stage A became the engine, and the graphics card's own stage is gone, since it is part of the engine now. Corrected: the original Fortran brain let its neurons move at once (§2.6). BS7 was rewritten after the trial, so it no longer counts as a prediction made blind; BS8 added.
+- **2026-12-27, evening.** The user corrected the split: q is to do real work, not only conduct. Measured: with all neurons moving at once plain q does a step of a small or nearly empty brain in 20 to 70 µs. So q runs the small brains and decides the lessons, and a module of our own (`.card`, Fortran) holds the big one. The user asked whether we could write our own GPU module; a general one would be slow and large, a small one is what this plan needs. Decisions 2 and 3 answered. `main` merged; all q tests pass on the merge. Stage A begun.
