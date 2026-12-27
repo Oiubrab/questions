@@ -62,6 +62,7 @@
 /                         what went into it (own, default); only the second (wall); every route used in the bar (shared)
 /   --catch-reward one|legacy  one reward for every route of the hunt, its reach and strength set by the reward brain
 /                         (default); or the old catch boost and strategic reward
+/   --pull-baseline on|off  judge a pull by how much better it points than a random one would; matters with several mice (default off; THEORY.md §13.4)
 /   --hunt-memory N       how far back the hunt is remembered, in tenths of a second (default 600)
 /   --move-reward on|off  the lesson for each move's direction (default on; off: the catch and walls teach alone)
 /   --meta-when still|idle|always  when the reward brain's energy enters the central brain: after a move that went nowhere (still, default),
@@ -123,7 +124,8 @@
 /                         or 2 with --meta-entry none). It is as wide as all that enters it: a cell for each output of each sense
 /   --eyes N              2 (default) or 1: each reports all it sees, by receptors all round, and has a sight brain of its own. From a tape: its own
 /   --receptors N         directions an eye tells apart (default 48), each with 6 cells: 3 kinds of cone, for narrow and for wide things
-/   --eye-outputs N       outputs of each sight brain: 8 or a multiple (default: as many as receptors), each with an entry cell of its own in the centre
+/   --eye-outputs N       outputs of each sight brain: 8 or a multiple (default: as many as receptors; up to one for each cone, 6 a receptor), each with an entry cell of its own in the centre
+/   --cone-columns N      columns each cone has to itself in its eye's brain (default 1): more of them keep colours apart (THEORY.md §13.3)
 /   --drain on|off        above a tenth full, the brain loses a little energy each bar (default on)
 /   --no-touch            the touch brain gets no input (ablation; it is silent anyway without walls)
 /   --meta-entry E        where the reward brain's output enters: right (the central brain's right

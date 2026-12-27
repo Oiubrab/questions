@@ -230,9 +230,9 @@ BS2 and BS4 are guesses from the old brain's fading. I'm least sure of BS4.
 
 "Get surgical there and start to analyze, maybe do some more tests and figure that out … why our goals for this project are or are not being met, and what are the key factors there." The analysis of the runs there were is [WHY_THESE_RESULTS.md](../../researchNotes/WHY_THESE_RESULTS.md) §2. It names five suspects. Each is now changed by itself, everything else as it is. A change here is a test, behind a flag that is off; which of them becomes the brain is the user's decision.
 
-- [ ] **F.1 The pull map** (`q/programs/analysis/pull_map.q`). *Accept:* a test that it agrees with thousands of single units sent through the real brain.
+- [x] **F.1 The pull map** (`q/programs/analysis/pull_map.q`). (2026-12-28) *Accept:* a test that it agrees with thousands of single units sent through the real brain.
 - [ ] **F.2 Is it the walls' light?** Walls the eyes can't see (black; they still stop, hide and are felt). 6 walls, small brain, then the big one.
-- [ ] **F.3 Is it the mixing of colours?** (a) Eyes 2 rows deep, where light mixes less. (b) `--eye-outputs 96`: an output, and a way to let go, for every cone, so that colours stay apart and reach the central brain. 6 walls and open.
+- [ ] **F.3 Is it the mixing of colours?** (a) Eyes 2 rows deep, where light mixes less. (b) `--eye-outputs 96`: an output, and a way to let go, for every cone, so that colours stay apart and reach the central brain; with 2 and with 4 columns for each cone (`--cone-columns`; light spreads 2.3, so 4 should do more than 2). 6 walls and open.
 - [ ] **F.4 Is it the judging, when there are several mice?** `--pull-baseline on`: a pull is judged by how much better it points than a pull in any direction would on average (0 with one mouse, 0.61 with three). 6 walls + 3 mice, with and without the dog.
 - [ ] **F.5 What is the pace worth?** Scripted cats first: one pace against slowing down near the mouse. Only if that is worth much, a test in the brain.
 - [ ] **F.6 Rows or receptors?** 5 or 100 rows with 16 or 48 receptors, open and 6 walls.

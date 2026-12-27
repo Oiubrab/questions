@@ -378,11 +378,13 @@ reinforceRoutes:{[su;n] prim[`syns]: $[DEPTH_ACTIVE; .syn.applySparseReinforceNR
 waysTo:{[j;i] $[count j`mice; j`mice; (null j`cos)|null j`sin; `float$(); enlist recHeading[i]-(.dirs.atan2[j`sin;j`cos])%0.25*acos -1]}
 / How well each heading x (in slots) points to a mouse: the cosine to the one it points to best. Going for any mouse is as good as for another
 best:{[ways;x] max each cosTurn x-\:ways}
+ROUND: 0.125*til 64                        / directions all round, in slots
 / --credit own: each pull learns from its own direction, to whichever mouse in sight it points to best
 brainOwn:{[j;i]
   ways: waysTo[j;i]; if[0=count ways; :()];
   ps: jPulls[]; if[(0=count ps)&not .trace.ASIDE in jOn 1; :()];
   g: jGoal*best[ways;key ps];
+  if[PULL_BASELINE; g-: jGoal*avg best[ways;ROUND]];             / how good a pull in any direction would be, on average
   g-: LACKING*cosTurn (key ps)-recHeading i;
   if[not null PULL_COST;
     / Energy that left the central brain to say how fast (--output-brains own) said nothing about the way, just as a pull at right angles to the mouse does, and
@@ -503,5 +505,5 @@ BRAIN_NAMES: `TIME_STRETCH`bGoal`fleeNow`bVisible`bestDist`epochCatches`epochTow
   `stBr`stInc`stVis`wiringAngle`bAte`catchHead`MAX_CATCHES_IN_WINDOW`CATCH_MULT`CATCH_WINDOW,
   `watching`neverLearns`bNow`recAction`recVisible`recGoal`eventLate`eventsLost`jSu`jAction`jVisible`jGoal,
   `barsSinceProgress`cosReward`totalMoves`movesTowards`movesAway`movesPerp`PROGRESS_INTERVAL`adaptThresh,
-  `THRESH_MAX`THRESH_MIN`lastRewDir`momStreak`numEpochs`HIDDEN_REWARD`pgUpdate`rpe`rBar`PG_ETA`RPE_RATE`PUNISH_CALLS`WALL_PUNISH`WALL_PAIN`WALL_CREDIT`PULL_CREDIT`recPulls`bJudged`RELIEF`PULL_AWAY`LACKING`LACK_MIN`PULL_COST`PULL_GAIN`unitsGone`LET_GO`LET_GO_GAIN`recGone`barGone`recAside`barAside`jGone`hurtBar`hurtWall,
+  `THRESH_MAX`THRESH_MIN`lastRewDir`momStreak`numEpochs`HIDDEN_REWARD`pgUpdate`rpe`rBar`PG_ETA`RPE_RATE`PUNISH_CALLS`WALL_PUNISH`WALL_PAIN`WALL_CREDIT`PULL_CREDIT`PULL_BASELINE`ROUND`recPulls`bJudged`RELIEF`PULL_AWAY`LACKING`LACK_MIN`PULL_COST`PULL_GAIN`unitsGone`LET_GO`LET_GO_GAIN`recGone`barGone`recAside`barAside`jGone`hurtBar`hurtWall,
   `SPEED_LEN`SPEED_TOP`ROWS`SPEED_LEVELS`speedOut`pace`PACES`SPEED_ON`SPEED_GAIN`SPEED_STEPS`SPEED_TRACE`NET_SIZES`recForce`bSteer`bPace`recSteer`jTaught`STEER_LESSON`jTraced`jOn`moveOut`moveAngle`MOVE_SHARE`MOVE_DIRS

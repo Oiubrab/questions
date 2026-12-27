@@ -8,7 +8,7 @@
 args: .z.x
 KNOWN_FLAGS: ("--seed";"--bars";"--output-dir";"--load-weights";
               "--meta-only";"--no-direct-rewards";"--no-meta-rewards";"--ablate-meta";"--no-learning";"--cos-reward";"--reward-scale";"--pg-update";"--pg-eta";"--rpe";"--rpe-rate";"--hebb";"--weight-ratio";"--wiring";"--hidden-reward";
-              "--raw-dot-reward";"--sat-edges";"--log-state";"--log-use";"--wall-credit";"--pull-credit";"--watch-cells";"--watch-pictures";"--central-rows";"--central-cols";"--sight-rows";"--sight-cols";"--touch-rows";"--touch-cols";"--speed-rows";"--speed-cols";"--output-brains";"--pace-cells";"--direction-rows";"--direction-cols";"--direction-outputs";"--whiskers";"--touch-outputs";"--reward-inputs";"--reward-outputs";"--central-outputs";"--speed-outputs";"--reward-rows";"--reward-cols";"--no-touch";"--meta-entry";"--meta-when";"--eyes";"--receptors";"--eye-outputs";"--let-go";"--drain";
+              "--raw-dot-reward";"--sat-edges";"--log-state";"--log-use";"--wall-credit";"--pull-credit";"--pull-baseline";"--cone-columns";"--watch-cells";"--watch-pictures";"--central-rows";"--central-cols";"--sight-rows";"--sight-cols";"--touch-rows";"--touch-cols";"--speed-rows";"--speed-cols";"--output-brains";"--pace-cells";"--direction-rows";"--direction-cols";"--direction-outputs";"--whiskers";"--touch-outputs";"--reward-inputs";"--reward-outputs";"--central-outputs";"--speed-outputs";"--reward-rows";"--reward-cols";"--no-touch";"--meta-entry";"--meta-when";"--eyes";"--receptors";"--eye-outputs";"--let-go";"--drain";
               "--two-timescale";"--tau-fast";"--tau-slow";
               "--catch-reward";"--hunt-memory";"--move-reward";"--credit";
               "--punish-calls";"--wall-punish";"--wall-pain";"--relief";"--pull-away";"--lacking";"--pull-cost";"--pull-gain";"--let-go-gain";"--steer-lesson";"--strategic-gate";"--floor";"--decay-mult";"--steps-per-bar";"--speed-brain";"--speed-gain";"--separation-margin";"--hebb-margin";"--catch-ref";
@@ -159,7 +159,13 @@ if[fromTape; if[not EYES=eyesOf seen0; -2 "--eyes ",(string EYES),": the tape wa
 RECEPTORS: $[count flagVal "--receptors"; "I"$flagVal "--receptors"; fromTape; `int$(count seen0`left) div RECEPTOR_CELLS; DEFAULT_RECEPTORS]
 EYE_OUTPUTS: $[count flagVal "--eye-outputs"; "I"$flagVal "--eye-outputs"; RECEPTORS]
 if[(null EYE_OUTPUTS)|(EYE_OUTPUTS<8i)|0<>EYE_OUTPUTS mod 8i; -2 "--eye-outputs must be 8 or a multiple of it"; exit 1]
-if[(null RECEPTORS)|(RECEPTORS<EYE_OUTPUTS)|0<>RECEPTORS mod EYE_OUTPUTS; -2 "--receptors must be --eye-outputs or a multiple of it"; exit 1]
+/ --cone-columns N: columns of its eye's brain that each cone has to itself (default 1). Light spreads some 2 columns on its way down 3 rows, so that the
+/ light of neighbouring cones takes the same routes, and what is learned of one is done to the other (researchNotes/THEORY.md §13.3)
+CONE_COLS: sizeOf["--cone-columns";1i;1i;"a cone has to enter somewhere"]
+/ More outputs than receptors: --eye-outputs may go up to one for each cone, 6 a receptor, so that a colour still has a place of its own when it enters the central brain
+if[(null RECEPTORS)|0<>(RECEPTORS*RECEPTOR_CELLS) mod EYE_OUTPUTS; -2 "--receptors must be --eye-outputs or a multiple of it; or --eye-outputs a multiple of --receptors, up to 6 for each"; exit 1]
+if[(EYE_OUTPUTS>RECEPTORS)&0<>EYE_OUTPUTS mod RECEPTORS; -2 "--eye-outputs must be as many for each receptor"; exit 1]
+if[LET_GO&2>(CONE_COLS*RECEPTORS*RECEPTOR_CELLS) div EYE_OUTPUTS; -2 "so many --eye-outputs leave no column for letting go: --cone-columns 2 or more, or --let-go off"; exit 1]
 / --whiskers N: ways the cat feels for walls, evenly all round (the game says how many it has; a tape's are its own). --touch-outputs N: of the touch brain
 IN_LEN: $[count flagVal "--whiskers"; "I"$flagVal "--whiskers"; fromTape; `int$count seen0`whiskers; 8i]
 if[(null IN_LEN)|(IN_LEN<8i)|0<>IN_LEN mod 8i; -2 "--whiskers must be 8 or a multiple of it"; exit 1]
@@ -259,6 +265,10 @@ if[not WALL_CREDIT in `lean`union; -2 "--wall-credit must be lean or union"; exi
 / lean (default): their mean, by the units each carried. Deep in a big brain most routes serve several pulls, and a sum let them learn faster than the rest
 PULL_CREDIT: $[count flagVal "--pull-credit"; `$flagVal "--pull-credit"; `lean]
 if[not PULL_CREDIT in `lean`sum; -2 "--pull-credit must be lean or sum"; exit 1]
+/ --pull-baseline on | off (default): what a pull is worth is how much better it points than a pull in any direction would on average. A pull is judged by the
+/ mouse it points to best; with one mouse a random pull is worth 0 so, with three 0.61, and then nearly every pull is praised (researchNotes/THEORY.md §13.4)
+if[not any flagVal["--pull-baseline"]~/:("";"on";"off"); -2 "--pull-baseline must be on or off"; exit 1]
+PULL_BASELINE: "on"~flagVal "--pull-baseline"
 / --lacking L: how far a pull is judged by what the move still lacked (vision plan). 0: only by its own direction to the mouse. 1: by
 / how much more it pointed towards the mouse than the whole move did, so a pull that is always there and says nothing about the
 / mouse is unlearned instead of drowning the ones that do, and a move that was right teaches nothing
