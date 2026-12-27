@@ -83,10 +83,10 @@ enter:{[ts;ls]
   o: iasc ts; ts@:o; nth: nths ts; ok: nth<2-E ts; i: where ok;
   settle[ts i;ls o i;nth i]; ts where not ok}
 
-/ One step of the brains whose cells are given (or a number: the first so many cells). T, bias, Y: of the network; s: the step's random number, for each group (G) of brains; h: how much a used route gains; sharp: a change to the weights of the 8 routes before
-/ choosing (:: none; for the lab). Gives the routes used
-step:{[T;bias;Y;G;h;sharp;s;cells]
-  act: $[-7h=type cells; where 0<cells#E; cells where 0<E cells]; act@: where 0<in1: A act; if[0=count act; :`long$()]; in1@: where 0<in1;
+/ One step of all brains that are at work. T, bias, Y: of the network; s: the step's random number, for each group (G) of brains; act: the cells that hold energy, in order; h: how much a used route gains; sharp: a change to the weights of the 8 routes before
+/ choosing (:: none; for the lab). Gives (routes used; places that took a unit)
+step:{[T;bias;Y;G;h;sharp;s;act]
+  act@: where 0<in1: A act; if[0=count act; :2#enlist `long$()]; in1@: where 0<in1;
   a: (64*act)+8*in1-1; two: (2=E act)&0<b: B act; pair: any two; each8: (til 8)+\:;
   w: `long$W each8 a; w: $[pair; w+W each8 b: ?[two;(64*act)+8*b-1;a]; 2*w];    / both ways in count; with one, it counts twice
   w: sharp bias*w*2>E T each8 8*act;
@@ -94,13 +94,13 @@ step:{[T;bias;Y;G;h;sharp;s;cells]
   x: total*draw[Y act;s G act]; pick: x div P; way: sum upto<=\:pick;              / the first route that takes the sum beyond the pick
   go: where total>0; act@:go; way@:go; ts: T way+8*act;
   o: iasc x[go]+P*ts-pick go;                                                / by place, then by what the pick left over: that is a random order
-  ts@:o; nth: nths ts; ok: where nth<2-E ts; if[0=count ok; :`long$()];
+  ts@:o; nth: nths ts; ok: where nth<2-E ts; if[0=count ok; :2#enlist `long$()];
   o@:ok; ts@:ok; nth@:ok; act@:o; way@:o; go@:o;
   used: way+a go; W[used]: `int$.syn.MAX_STRENGTH&h+W used;
   also: `long$(); if[pair; i: where two go; also: way[i]+b go i; W[also]: `int$.syn.MAX_STRENGTH&h+W also];
   E[act]-:1; B[act]: 0; A[act where 0=E act]: 0;
   settle[ts;8-way;nth];
-  used,also}
+  (used,also;ts)}
 
 / `steps` steps of the brains of groups gs (neighbours, in order), on the desk. Energy only goes one way, senses to central to speed, and what leaves a
 / brain in a step enters the next one in that same step. So the brains needn't wait for each other: each group runs one step behind the one that
@@ -108,17 +108,22 @@ step:{[T;bias;Y;G;h;sharp;s;cells]
 / came: for each step the outputs of the group above that let a unit go, when that group is not one of these (or an empty list).
 / Gives (routes used; for each round, the outputs that let a unit go, once for each unit; for each lost unit, the step; if keep, how each round ended)
 move:{[g;gs;steps;luck;keep;came]
-  h: $[.brain.hebbEnabled;`long$.brain.HEBB;0]; T: g`T; bias: g`bias; Y: g`Y; G: g`G; C: g`C; L: g`L; first0: 1+g`n; outs: (first0;g[`nb]*g`nC);
-  m: count gs; every: $[m=count g`groups; g`n; raze g[`groups] gs]; used: gone: seen: (); lost: `long$(); o: `long$();
+  h: $[.brain.hebbEnabled;`long$.brain.HEBB;0]; T: g`T; bias: g`bias; Y: g`Y; G: g`G; C: g`C; L: g`L; first0: 1+g`n;
+  m: count gs; n: g`n;
+  live: $[m=count g`groups; where 0<n#E; [c: asc raze g[`groups] gs; c where 0<E c]];       / the cells that hold energy: from here on they are kept, not looked for
+  used: gone: seen: (); lost: `long$(); o: `long$();
   k: 0; while[k<steps+m-1;
     if[count came; if[k<steps; o,: came k]];
-    if[count o; o@: where (G C o) in gs; if[count o; lost,: k-G[enter[C o;L o]]-gs 0]];
+    if[count o; o@: where (G C o) in gs; if[count o; to: C o; lost,: k-G[enter[to;L o]]-gs 0; live: asc distinct live,to]];
     now: k-til m; on: (now>=0)&now<steps;             / the step each group is at; one that hasn't begun, or is done, does nothing
-    used,: enlist step[T;bias;Y;G;h;::;@[count[g`groups]#0;gs;:;0^luck now];$[all on; every; raze g[`groups] gs where on]];
-    o: where outs sublist E; if[count o; E[first0+o]: 0];
+    o: `long$();
+    if[count live;
+      r: step[T;bias;Y;G;h;::;@[count[g`groups]#0;gs;:;0^luck now];$[all on; live; live where (G live) in gs where on]];
+      used,: enlist r 0; ts: r 1;
+      if[count ts; i: ts>n; o: asc ts[where i]-first0; if[count o; E[first0+o]: 0]; live: asc distinct live,ts where not i; live@: where 0<E live]];
     gone,: enlist o; if[keep; seen,: enlist (E;A)];
     k+:1];
-  (raze used;gone;lost;seen)}
+  (`long$raze used;gone;lost;seen)}
 
 / What the moves came to, for the rest of the animal. parts: results of `move`, together all the groups; by, lag: for each group, which of
 / them it was in and how many rounds behind. Gives (routes used, in order; units out, brain by brain; units lost; every step, if keep; units let go)

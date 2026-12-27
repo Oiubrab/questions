@@ -7,6 +7,7 @@
 
 \d .trace
 
+FAST: ()                 / the walk back through the routes in Fortran, once .card has built it (.card.reach); without it q does it
 GONE: 8                  / the slot of energy that a sense let go (an output beyond those that enter the last brain)
 
 / A brain's shape. nC: the stack's width; blocks: (first row; rows) of each brain, the one that moves the cat last;
@@ -49,6 +50,7 @@ pulls:{[g;idx]
   ks: asc distinct neg 1+to where to<0; ks: ks where not null ks;
   if[0=count ks; :(`long$())!()];
   states: distinct idx div 8; from: states?idx div 8; into: states?to;           / a state's place in the list; one that no route leaves: the last
+  if[count FAST; :ks!idx (first FAST)[count ks;count states;from;?[to<0;-1;into];?[to<0;ks?-1-to;-1]]];     / (Fortran, on the processor: the same, faster)
   o: iasc into; begins: (into o) binr til 1+count states; many: 1_deltas begins; / the routes that lead into state x: o from begins x on, many x of them
   begins: -1_begins;
   on: (m*count ks)#0b;

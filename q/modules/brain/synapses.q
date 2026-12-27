@@ -71,7 +71,7 @@ applySparseReinforceN:{[syns;usage;numSteps;calls]
   mult: (`float$REINF_MULT%STEP_MULT xexp numSteps) xexp calls;
   noise: 0.9 + 0.2*(calls*count idx)?1.0;
   noiseShape:`int$(calls;count idx);
-  noise:prd each flip noiseShape#noise;
+  noise: prd noiseShape#noise;
   times[syns;idx;mult*noise;NO_LOW;MAX_STRENGTH]}
 applySparsePunish:{[syns;usage;numSteps]
   idx: usageIndices usage;
@@ -84,7 +84,7 @@ applySparsePunishN:{[syns;usage;numSteps;calls]
   mult: (`float$PUNISH_MULT*STEP_MULT xexp numSteps) xexp calls;
   noise: 0.9 + 0.2*(calls*count idx)?1.0;
   noiseShape:`int$(calls;count idx);
-  noise:prd each flip noiseShape#noise;
+  noise: prd noiseShape#noise;
   times[syns;idx;mult*noise;MIN_STRENGTH;NO_HIGH]}
 / G.3(b) bounded log-space rewards: the same update as applySparseReinforceN/PunishN, with the
 / same RNG draws, but each synapse's total log-change is multiplied by lam. So lam=0.25 makes a
@@ -95,7 +95,7 @@ applySparseReinforceNL:{[syns;usage;numSteps;calls;lam]
   idx: usageIndices usage;
   mult: (`float$REINF_MULT%STEP_MULT xexp numSteps) xexp calls;
   noise: 0.9 + 0.2*(calls*count idx)?1.0;
-  noise:prd each flip (`int$(calls;count idx))#noise;
+  noise: prd (`int$(calls;count idx))#noise;
   times[syns;idx;(mult*noise) xexp lam;NO_LOW;MAX_STRENGTH]}
 applySparsePunishNL:{[syns;usage;numSteps;calls;lam]
   if[1f=lam; :applySparsePunishN[syns;usage;numSteps;calls]];
@@ -103,7 +103,7 @@ applySparsePunishNL:{[syns;usage;numSteps;calls;lam]
   idx: usageIndices usage;
   mult: (`float$PUNISH_MULT*STEP_MULT xexp numSteps) xexp calls;
   noise: 0.9 + 0.2*(calls*count idx)?1.0;
-  noise:prd each flip (`int$(calls;count idx))#noise;
+  noise: prd (`int$(calls;count idx))#noise;
   times[syns;idx;(mult*noise) xexp lam;MIN_STRENGTH;NO_HIGH]}
 / Deterministic multiplier m scaled in log space by lam (lam=1 returns m unchanged)
 scaleMult:{[m;lam] $[1f=lam; m; m xexp lam]}
@@ -119,14 +119,14 @@ applySparseReinforceNR:{[syns;usage;numSteps;calls;lamR]
   idx: usageIndices usage;
   mult: (`float$REINF_MULT%STEP_MULT xexp numSteps) xexp calls;
   noise: 0.9 + 0.2*(calls*count idx)?1.0;
-  noise:prd each flip (`int$(calls;count idx))#noise;
+  noise: prd (`int$(calls;count idx))#noise;
   times[syns;idx;(mult*noise) xexp lamR rowOf[syns;idx];NO_LOW;MAX_STRENGTH]}
 applySparsePunishNR:{[syns;usage;numSteps;calls;lamR]
   if[calls<=0i; :syns];
   idx: usageIndices usage;
   mult: (`float$PUNISH_MULT*STEP_MULT xexp numSteps) xexp calls;
   noise: 0.9 + 0.2*(calls*count idx)?1.0;
-  noise:prd each flip (`int$(calls;count idx))#noise;
+  noise: prd (`int$(calls;count idx))#noise;
   times[syns;idx;(mult*noise) xexp lamR rowOf[syns;idx];MIN_STRENGTH;NO_HIGH]}
 / As applySparseScale and applySparseLookbackScale, with the multiplier's exponent scaled by eR[row]. A multiplier below 1
 / (a bite) stops at the floor

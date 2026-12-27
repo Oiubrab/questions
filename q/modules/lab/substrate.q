@@ -114,7 +114,7 @@ together:{[cfg;acc]
   nR: `long$cfg`nR; nC: `long$cfg`nC; n: nR*nC; o: `long$cfg`outOff; out: `long$cfg`outLen;
   T: .sync.around[nR;nC;cfg`wrap;$[cfg`sink;@[nC#-1;o+til out;:;til out];nC#-1];0;nC;n;n+1];
   .sync.lay[`n`nb`nC!(n;1;out);raze raze raze acc 1;raze each acc 0 3 4];
-  used: .sync.step[T;.sync.percent cfg`bias;.sync.salt til n;n#0;`long$cfg`hebb;sharp cfg`temp;1?.sync.P;n];
+  used: first .sync.step[T;.sync.percent cfg`bias;.sync.salt til n;n#0;`long$cfg`hebb;sharp cfg`temp;1?.sync.P;where 0<n#.sync.E];
   grid: {[nR;nC;x] (nR;nC)#`int$x}[nR;nC];
   (grid n#.sync.E; (nR;nC;8;8)#.sync.W; (nR;nC;8;8)#@[raze raze raze acc 2;used;:;1b]; grid n#.sync.A; grid n#.sync.B; (acc 5)+`int$out#(n+1)_.sync.E)}
 

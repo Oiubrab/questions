@@ -1,54 +1,53 @@
-/ Where each of the animal's brains lives (.home; brain-sizes plan S.3). The small ones, senses and speed, live in q (.sync), on the
-/ processor; the central brain there too, or on the graphics card (.card). Each brain's weights are in one place, and are changed only there.
+/ Where each of the animal's brains lives (.home; brain-sizes plan S.3): in q (.sync), on the processor, or on the graphics card (.card): the
+/ central brain alone, with the small ones, senses and speed, in q; or all of them, which saves the handing over and is faster when a move has many steps. Each brain's weights are in one place, and are changed only there.
 / The rest of the animal needn't know: its weights are .home.AT, and every rule of learning (.syn) takes that for the weights
-/ themselves. Wherever the central brain lives, the same life gives the same brain, bit for bit (test_home.q).
+/ themselves. Wherever they live, the same life gives the same brain, bit for bit (test_home.q).
 
 \d .home
 
 AT: `home                    / what stands for the weights: prim`syns
-CENTRAL: 1                   / its group in the network (.sync.shape)
 g: ()!()                     / the network
-place: `q; b: 0Ni            / where the central brain lives, and its number on the card
-cells: routes: 0 0           / its rows in the stack, from and to (one past the last): cells, routes
-grain: `long$()
+up: `long$(); b: 0Ni         / the groups of brains that live on the card (0 senses, 1 central, 2 speed), and their number there
+cells: far: `long$()         / their cells; and for each cell of the stack, is it there?
+mine: grain: `long$()        / the routes whose home is q, and their salts (.sync.grain): what decay goes through
 
-/ net: .sync.shape's network; w: weights, flat; at: `q or `card
-start:{[net;w;at]
-  g:: net; place:: at; .sync.W: `int$w; grain:: .sync.grain net`n;
-  c: net[`groups] CENTRAL; w0: net`nC; cells:: w0*(first[c] div w0;1+last[c] div w0); routes:: 64*cells;
-  if[at=`card; b:: .card.put[net;w]];
+/ net: .sync.shape's network; w: weights, flat; groups: those that go to the card (neighbours, in order; none: all stay in q)
+start:{[net;w;groups]
+  g:: net; up:: groups; .sync.W: `int$w; far:: (net`n)#0b; cells:: `long$();
+  if[count up; cells:: asc raze net[`groups] up; b:: .card.put[net;w;up]; far[cells]:: 1b];
+  real: asc raze net`groups; mine:: raze (64*real where not far real)+\:til 64; grain:: .sync.grain[net`n] mine;
   AT}
-away:{[idx] (idx>=routes 0)&idx<routes 1}
-here:{[] (til routes 0),routes[1]+til count[.sync.W]-routes 1}
 
 / all weights, flat; and other ones instead
-weights:{[] $[place=`q; .sync.W; @[.sync.W;i;:;(.card.weights b) i: routes[0]+til routes[1]-routes 0]]}
-replace:{[w] .sync.W: `int$w; if[place=`card; .card.replace[b;w]]; AT}
+weights:{[] $[count up; @[.sync.W;raze (64*cells)+\:til 64;:;.card.weights b]; .sync.W]}
+replace:{[w] .sync.W: `int$w; if[count up; .card.replace[b;w]]; AT}
 
 / a lesson (.syn.times)
 times:{[idx;f;lo;hi]
   if[0=count idx; :AT];
-  if[place=`card; far: away idx;
-    if[any far; i: where far; .card.amend[b;idx i;$[0>type f; count[i]#f; f i];lo;hi]; i: where not far; idx@: i; if[0<type f; f@: i]]];
-  @[`.sync.W;idx;{[w;f;lo;hi] `int$(`float$lo)|(`float$hi)&w*f}[;;lo;hi];f];
+  if[count up; there: far idx div 64;
+    if[any there; i: where there; .card.amend[b;idx i;$[0>type f; count[i]#f; f i];lo;hi]; i: where not there; idx@: i; if[0<type f; f@: i]]];
+  if[0=count idx; :AT];
+  .sync.W[idx]: `int$(`float$lo)|(`float$hi)&f*.sync.W idx;
   AT}
 / decay
 fade:{[lo;span]
-  s: first 1?.sync.P;
-  $[place=`q; .sync.W: .sync.faded[.sync.W;grain;s;lo;span];
-    [i: here[]; .sync.W[i]: .sync.faded[.sync.W i;grain i;s;lo;span]; .card.fade[b;s;lo;span]]];
+  s: first 1?.sync.P; if[count mine; .sync.W[mine]: .sync.faded[.sync.W mine;grain;s;lo;span]];
+  if[count up; .card.fade[b;s;lo;span]];
   AT}
 
 / One move of every brain. s: (energy;first;second way in) of the whole stack, flat. As .sync.think, without the weights
 think:{[s;steps;keep]
   luck: steps?.sync.P; n: g`n; gs: til count g`groups;
-  .sync.lay[g;();s];
-  if[place=`q; t: .sync.tell[g;enlist .sync.move[g;gs;steps;luck;keep;()];count[gs]#0;gs;steps;keep]; :(`int$n#/:(.sync.E;.sync.A;.sync.B)),t];
-  .card.lay[b;s];
-  up: .sync.move[g;enlist 0;steps;luck;keep;()];
-  mid: .card.move[b;enlist CENTRAL;steps;luck;keep;up 1];
-  down: .sync.move[g;enlist 2;steps;luck;keep;mid 1];
-  i: cells[0]+til cells[1]-cells 0; e: {[i;x;y] `int$@[x;i;:;y i]}[i]'[n#/:(.sync.E;.sync.A;.sync.B);.card.state b];
-  e,.sync.tell[g;(up;mid;down);0 1 2;0 0 0;steps;keep]}
+  if[not (count up)=count gs; .sync.lay[g;();s]];
+  if[0=count up; t: .sync.tell[g;enlist .sync.move[g;gs;steps;luck;keep;()];count[gs]#0;gs;steps;keep]; :(`int$n#/:(.sync.E;.sync.A;.sync.B)),t];
+  .card.lay[b;s@\:cells];
+  / those above the card's, then the card's, then those below
+  above: gs where gs<first up; below: gs where gs>last up; came: (); parts: ();
+  if[count above; parts,: enlist .sync.move[g;above;steps;luck;keep;()]; came: (last parts) 1];
+  r: .card.move[b;up;steps;luck;keep;came]; if[keep; r[3]: {[n;x] {[n;y] @[n#0;cells;:;y]}[n] each x}[n] each r 3]; parts,: enlist r;
+  if[count below; parts,: enlist .sync.move[g;below;steps;luck;keep;(count[up]-1)_r 1]];
+  e: {[x;y] `int$@[x;cells;:;y]}'[$[(count up)=count gs; 3#enlist n#0; n#/:(.sync.E;.sync.A;.sync.B)];.card.state b];
+  e,.sync.tell[g;parts;raze (count each (above;up;below) except enlist `long$())#'til count parts;raze til each count each (above;up;below);steps;keep]}
 
 \d .

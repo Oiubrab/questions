@@ -64,7 +64,7 @@ if[twoTS; slowM: $[loadWeights; $[11=count w; w 10; log `float$raze raze raze pr
 / The weights are kept flat from here on (.syn.flat); the files and the brain view get them nested
 .syn.COLS: COLS; prim[`syns]: .syn.flat prim`syns
 / ... and with --rule together they move to where each brain lives (.home); prim`syns only stands for them
-if[RULE=`together; prim[`syns]: @[.home.start[SYNC_NET;;CENTRAL_HOME];prim`syns;{-2 x; exit 1}]]
+if[RULE=`together; prim[`syns]: @[.home.start[SYNC_NET;;(`none`central`all!(`long$();enlist 1;0 1 2)) ON_CARD];prim`syns;{-2 x; exit 1}]]
 / ================================================================
 / ANTI-OSCILLATION STATE
 / ================================================================

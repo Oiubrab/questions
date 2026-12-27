@@ -11,11 +11,11 @@ module sheets
   integer, parameter :: MOST = 16                        ! brains at the same time
   type brain
     logical :: alive = .false.
-    integer :: n = 0, places = 0, outs = 0, columns = 0  ! cells; places; outputs; columns of `given` there is room for
+    integer :: n = 0, whole = 0, places = 0, outs = 0, columns = 0  ! cells here, and in the whole animal; places; outputs; columns of `given` there is room for
     integer, device, allocatable :: w(:,:,:)             ! weights: way out, way in, cell
     integer, device, allocatable :: e(:), a(:), b(:)     ! energy and ways in (places)
     integer, device, allocatable :: to(:,:), from(:,:)   ! the 8 places around a cell; for each place, the cell each way leads here from (0: none)
-    integer, device, allocatable :: salt(:), group(:), feeder(:), label(:)   ! for each cell; feeder: the output that leads into it (0: none)
+    integer, device, allocatable :: salt(:), group(:), feeder(:), label(:), place(:)   ! for each cell; feeder: the output that leads into it (0: none)
     integer, device, allocatable :: way(:), rest(:), let(:), in1(:), in2(:)  ! a step's notes: chosen way, its random rest, let in?, who came
     integer(1), device, allocatable :: marked(:), given(:,:)                 ! route used in this move?; units each output let go, by round
     integer, device, allocatable :: used(:), lost(:), luck(:)
@@ -140,7 +140,7 @@ contains
       units = given(feeder(i), k + 2)
       do m = 1, units
         if (e(i) == 2) then
-          was = atomicadd(lost(k + 2), 1); cycle
+          was = atomicadd(lost(1 + (k + 1 - (group(i) - first))), 1); cycle
         end if
         if (e(i) == 0) then; a(i) = label(i); else; b(i) = label(i); end if
         e(i) = e(i) + 1
@@ -177,18 +177,21 @@ contains
     film(i,1,k+1) = e(i); film(i,2,k+1) = a(i)
   end subroutine
 
-  ! decay (.sync.faded): each weight keeps lo + span x a random share of itself, in parts of 2^24. a, b: .sync.SALTS; s: this time's number
-  attributes(global) subroutine fade(n, w, a, b, s, lo, span, low)
-    integer, value :: n, low
+  ! decay (.sync.faded): each weight keeps lo + span x a random share of itself, in parts of 2^24. a, b: .sync.SALTS; s: this time's number;
+  ! place: each cell's number in the whole animal, of which there are m: a route's random share doesn't depend on where it lives
+  attributes(global) subroutine fade(n, m, w, place, a, b, s, lo, span, low)
+    integer, value :: n, m, low
+    integer, device :: place(*)
     integer(8), value :: a, b, s, lo, span
     integer, device :: w(*)
     integer(8) :: x, q, r
-    integer :: i, m
+    integer :: i, c, new
     i = (blockidx%x - 1)*blockdim%x + threadidx%x
     if (i > 64*n) return
-    call split(a + n + (i - 1), q, r); call split(b + fifth(r), q, r); x = fifth(r) + s; if (x >= P) x = x - P
+    c = (i - 1)/64
+    call split(a + m + 64_8*place(c + 1) + (i - 1 - 64*c), q, r); call split(b + fifth(r), q, r); x = fifth(r) + s; if (x >= P) x = x - P
     call split(span*x, q, r)
-    m = ishft(w(i)*(lo + q) + 8388608_8, -24); w(i) = max(low, m)
+    new = ishft(w(i)*(lo + q) + 8388608_8, -24); w(i) = max(low, new)
   end subroutine
 
   integer function blocks(n)
@@ -277,7 +280,7 @@ contains
     r = new_ints(1); v => ints(r); v(1) = many
   end function
 
-  ! a brain from q: (cells, outputs); to; from; (salt; group; feeder; label); weights. Gives its number
+  ! a brain from q: (cells, outputs, cells of the whole animal); to; from; (salt; group; feeder; label; place); weights. Gives its number
   function card_put(size, to, from, cells, w) bind(c) result(r)
     type(c_ptr), value :: size, to, from, cells, w
     type(c_ptr) :: r
@@ -292,12 +295,12 @@ contains
     if (h > MOST) then; r = sorry("card: too many brains"); return; end if
     x => ints(size); n = x(1); t => ints(to); f => ints(from); v => ints(w); c => lists(cells)
     associate (g => all(h))
-      g%n = n; g%outs = x(2); g%places = n + 1 + g%outs; g%columns = 0
-      allocate(g%w(8,8,n), g%e(g%places), g%a(g%places), g%b(g%places), g%to(8,n), g%from(8,g%places), g%salt(n), g%group(n), g%feeder(n), g%label(n), &
+      g%n = n; g%outs = x(2); g%whole = x(3); g%places = n + 1 + g%outs; g%columns = 0
+      allocate(g%w(8,8,n), g%e(g%places), g%a(g%places), g%b(g%places), g%to(8,n), g%from(8,g%places), g%salt(n), g%group(n), g%feeder(n), g%label(n), g%place(n), &
                g%way(n), g%rest(n), g%let(n), g%in1(n), g%in2(n), g%marked(64*n), g%used(64*n), g%count(1), stat=ierr)
       if (ierr /= 0) then; call drop(h); r = sorry("card: no room for this brain"); return; end if
       g%w = reshape(v, [8,8,n]); g%to = reshape(t, [8,n]); g%from = reshape(f, [8,g%places])
-      v => ints(c(1)); g%salt = v; v => ints(c(2)); g%group = v; v => ints(c(3)); g%feeder = v; v => ints(c(4)); g%label = v
+      v => ints(c(1)); g%salt = v; v => ints(c(2)); g%group = v; v => ints(c(3)); g%feeder = v; v => ints(c(4)); g%label = v; v => ints(c(5)); g%place = v
       g%e = 0; g%a = 0; g%b = 0; g%e(n + 1) = 2; g%marked = 0_1; g%alive = .true.
     end associate
     r = new_ints(1); v => ints(r); v(1) = h
@@ -317,6 +320,7 @@ contains
       if (allocated(g%group)) deallocate(g%group, stat=ierr)
       if (allocated(g%feeder)) deallocate(g%feeder, stat=ierr)
       if (allocated(g%label)) deallocate(g%label, stat=ierr)
+      if (allocated(g%place)) deallocate(g%place, stat=ierr)
       if (allocated(g%way)) deallocate(g%way, stat=ierr)
       if (allocated(g%rest)) deallocate(g%rest, stat=ierr)
       if (allocated(g%let)) deallocate(g%let, stat=ierr)
@@ -370,7 +374,7 @@ contains
 
   ! steps of some of its groups (.sync.move). how: brain, steps, reinforcement, highest weight, first group, groups, keep every round (1) or not; bias in hundredths;
   ! luck: a number for each step; came: units that each output (of a group that isn't here) let go, step after step, or empty
-  ! Gives (routes used; units each output let go, round after round; units lost, by round; energy and ways in after every round, if kept)
+  ! Gives (routes used; units each output let go, round after round; units lost, by step; energy and ways in after every round, if kept)
   function card_think(how, bias8, luck, came) bind(c) result(r)
     type(c_ptr), value :: how, bias8, luck, came
     type(c_ptr) :: r
@@ -416,6 +420,41 @@ contains
     end associate
   end function
 
+  ! Which of a bar's routes led to which exit (.trace.pulls): on the processor, because it is a chain of small steps. Going back from the
+  ! exits, each route is followed once for each exit. size: exits, states; from, into: the state (from 0) each route leaves and leads to
+  ! (none: -1); out: the exit it leads to (none: -1). Gives a byte for each exit and route: did it lead there?
+  function card_reach(size, from, into, out) bind(c) result(r)
+    type(c_ptr), value :: size, from, into, out
+    type(c_ptr) :: r
+    integer, pointer :: h(:), f(:), t(:), x(:)
+    integer(1), pointer :: on(:,:)
+    integer, allocatable :: first(:), next(:), todo(:)
+    integer :: m, i, j, e, left
+    h => ints(size); f => ints(from); t => ints(into); x => ints(out); m = size1(f)
+    r = ktn(4_c_int, int(m, c_long_long)*h(1)); call c_f_pointer(past_head(r), on, [m, h(1)]); on = 0_1
+    allocate(first(0:h(2)), next(m), todo(m)); first = 0
+    do i = 1, m                                          ! the routes that lead into each state, as chains
+      if (t(i) >= 0) then; next(i) = first(t(i)); first(t(i)) = i; end if
+    end do
+    do e = 1, h(1)
+      left = 0
+      do i = 1, m
+        if (x(i) == e - 1) then; left = left + 1; todo(left) = i; on(i,e) = 1; end if
+      end do
+      do while (left > 0)
+        i = todo(left); left = left - 1; j = first(f(i))
+        do while (j > 0)
+          if (on(j,e) == 0) then; on(j,e) = 1; left = left + 1; todo(left) = j; end if
+          j = next(j)
+        end do
+      end do
+    end do
+  end function
+  integer function size1(v)
+    integer, intent(in) :: v(:)
+    size1 = size(v)
+  end function
+
   ! decay. how: brain, lowest weight; numbers: the salts, this time's random number, lo and span in parts of 2^24
   function card_fade(how, numbers) bind(c) result(r)
     type(c_ptr), value :: how, numbers
@@ -424,7 +463,7 @@ contains
     integer(8), pointer :: q(:)
     h => ints(how); q => longs(numbers)
     associate (g => all(h(1)))
-      call fade<<<blocks(64*g%n),BLOCK>>>(g%n, g%w, q(1), q(2), q(3), q(4), q(5), h(2))
+      call fade<<<blocks(64*g%n),BLOCK>>>(g%n, g%whole, g%w, g%place, q(1), q(2), q(3), q(4), q(5), h(2))
     end associate
     r = new_ints(0)
   end function

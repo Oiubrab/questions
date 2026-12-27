@@ -1,6 +1,6 @@
 / Brains on the graphics card (.card; brain-sizes plan S.2): our own small module, in CUDA Fortran (q/card/card.cuf), called from q.
 / A brain is put on the card and stays there; what goes back and forth is what the senses say, what the brain answers, and lessons.
-/   b: .card.put[g;w]            a network (.sync.shape) with these weights (flat); gives the brain's number
+/   b: .card.put[g;w;gs]         groups gs of a network (.sync.shape) with these weights (flat); gives the brain's number
 /   .card.lay[b;s]               its energy: (units;first;second way in), a number for each cell
 /   .card.move[b;...]            steps, as .sync.move
 /   .card.fade[b;s;lo;span]      decay, as .sync.faded
@@ -15,7 +15,7 @@ SRC: "q/card/card.cuf"; LIB: "q/card/card"
 / nvfortran: CARD_FC names it; otherwise the one on the PATH, or the newest that NVIDIA's installer put in its usual place
 FC: {[] f: getenv `CARD_FC; $[count f; f; first (system "env sh -c 'command -v nvfortran || ls -d /opt/nvidia/hpc_sdk/*/*/compilers/bin/nvfortran 2>/dev/null | tail -1 || true'"),enlist ""]}
 FLAGS: "-O3 -cuda -gpu=ccnative -Mnofma -fPIC -shared"      / (nofma: a product and a rounding are two operations, as in q)
-FUNCS: `card_count`card_put`card_free`card_lay`card_get`card_think`card_amend`card_fade`card_set!1 5 1 4 1 4 3 2 2
+FUNCS: `card_count`card_put`card_free`card_lay`card_get`card_think`card_amend`card_fade`card_set`card_reach!1 5 1 4 1 4 3 2 2 4
 up: 0b
 / Builds the library when it is missing or older than its source, in a folder of its own and then moved into place, so that brains
 / starting together don't read half a library. Fails with a message when there is no card or no nvfortran
@@ -29,36 +29,50 @@ start:{[]
   lib: `$":",(first system "pwd"),"/",LIB;
   f:: (key FUNCS)!{[lib;f;n] lib 2: (f;n)}[lib]'[key FUNCS;value FUNCS];
   if[0=first f[`card_count] 0i; '"card: there is no graphics card here that CUDA can use"];
-  up:: 1b;}
+  .trace.FAST: enlist reach; up:: 1b;}
 f: ()!()                                   / the library's functions, by name
-GRID: ()!()                                / what q needs to know of each brain up there: its network
+NET: PART: ()!()                           / for each brain up there: the network it is part of, and which part (below)
 
-/ The network as the card wants it: places from 1; from: for each place, the cell each way leads here from; feeder and label: for each
-/ cell the output that leads into it, and how its units are known. An output has a cell of its own there, so one is enough
-put:{[g;w]
-  start[]; n: g`n; outs: g[`nb]*g`nC; T: g`T;
-  if[(64*n)<>count w; '"card: a weight for every route, please"];
-  from: @[(8*1+n+outs)#0;(8*T)+(8*n)#til 8;:;1+raze 8#/:til n]; from[(8*n)+til 8]: 0;
-  o: where 0<=g`C; if[(count o)<>count distinct g[`C] o; '"card: two outputs enter the same cell"];
-  b: first f[`card_put][`int$(n;outs);`int$1+T;`int$from;`int$/:(g`Y;g`G;@[n#0;g[`C] o;:;1+o];@[n#0;g[`C] o;:;g[`L] o]);`int$w];
-  GRID[b]:: g; b}
-drop:{[b] f[`card_free] enlist b; GRID:: (enlist b)_GRID;}
+/ Puts groups gs of network g on the card, with their weights out of w, everybody's. Only their own cells and the outputs they give to or
+/ get from go up, close together: the padding beside a narrow brain would cost the card as much as the brain. q goes on speaking of cells,
+/ outputs and routes by their numbers in the whole network. cells: which cells are up there; at: a cell's place there (null: not there); outs, slot: the same for outputs
+/ The card numbers places from 1. from: for each place, the cell each way leads here from; feeder and label: for each cell the output that
+/ leads into it, and how its units are known. An output has a cell of its own there, so one is enough
+put:{[g;w;gs]
+  start[]; N: g`n; O: g[`nb]*g`nC; C: g`C;
+  if[(64*N)<>count w; '"card: a weight for every route, please"];
+  cells: asc raze g[`groups] gs; n: count cells; at: @[N#0N;cells;:;til n];
+  T: g[`T] raze (8*cells)+\:til 8;
+  up: where not null at C; if[(count up)<>count distinct C up; '"card: two outputs enter the same cell"];
+  outs: asc distinct up,(T where T>N)-1+N; slot: @[O#0N;outs;:;til count outs];
+  t: (at,n,n+1+slot) T;
+  from: @[(8*1+n+count outs)#0;(8*t)+(8*n)#til 8;:;1+raze 8#/:til n]; from[(8*n)+til 8]: 0;
+  own: `int$/:(g[`Y] cells;g[`G] cells;@[n#0;at C up;:;1+slot up];@[n#0;at C up;:;g[`L] up];cells);
+  b: first f[`card_put][`int$(n;count outs;N);`int$1+t;`int$from;own;`int$w raze (64*cells)+\:til 64];
+  NET[b]:: g; PART[b]:: `cells`at`outs`slot!(cells;at;outs;slot); b}
+drop:{[b] f[`card_free] enlist b; NET:: (enlist b)_NET; PART:: (enlist b)_PART;}
+/ energy and ways in, a number for each of its cells, in order
 lay:{[b;s] f[`card_lay][enlist `int$b;`int$s 0;`int$s 1;`int$s 2];}
 get0:{[what;b] f[`card_get] `int$(b;what)}
 weights: get0 0
 state:{[b] get0[;b] each 1 2 3}
 
-/ steps of the brains of groups gs; all as in .sync.move (with more than one group, a lost unit is noted by its round, not its step)
+/ steps of the brains of groups gs; all as in .sync.move (keep gives pictures of its own cells only)
 move:{[b;gs;steps;luck;keep;came]
-  g: GRID b; outs: g[`nb]*g`nC; h: $[.brain.hebbEnabled;.brain.HEBB;0i];
+  g: NET b; p: PART b; m: count p`outs; h: $[.brain.hebbEnabled;.brain.HEBB;0i];
   if[.syn.MAX_STRENGTH>.sync.HIGHEST; '"weights above ",(string .sync.HIGHEST)," are too large (see --weight-ratio)"];
-  c: $[count came; "x"$@[(steps*outs)#0;(raze came)+outs*where count each came:steps#came;+;1]; `byte$()];
+  c: `byte$();
+  if[count came; came: steps#came; k: where count each came; o: p[`slot] raze came; i: where not null o; c: "x"$@[(steps*m)#0;o[i]+m*k i;+;1]];
   r: f[`card_think][`int$(b;steps;h;.syn.MAX_STRENGTH;first gs;count gs;keep);g`bias;`int$luck;c];
   / which outputs let a unit go, round by round: r 1 has a byte for each output and round (what came from above is in there too)
-  i: where `int$r 1; i@: where g[`G2][i mod outs] in gs; k: i div outs; rounds: steps+(count gs)-1;
-  (`long$r 0;$[count i;@[rounds#enlist `long$();key j;:;value j: (i mod outs) group k];rounds#enlist `long$()];where r 2;$[keep;2 cut (g`n) cut r 3;()])}
-replace:{[b;w] f[`card_set][enlist `int$b;`int$w];}
+  u: `int$r 1; i: where 0<u; i: i where u i; k: i div m; o: p[`outs] i mod m; i: where g[`G2][o] in gs; rounds: steps+(count gs)-1;
+  used: `long$r 0;
+  ((used mod 64)+64*p[`cells] used div 64;$[count i;@[rounds#enlist `long$();key j;:;value j: o[i] group k i];rounds#enlist `long$()];where r 2;$[keep;2 cut (count p`cells) cut r 3;()])}
+/ which routes lead to which exit (.trace.pulls): for each exit, the places in the list of routes
+reach:{[exits;states;from;into;out] where each (0N;count from)#0<`int$f[`card_reach][`int$(exits;states);`int$from;`int$into;`int$out]}
+local:{[b;routes] (routes mod 64)+64*PART[b;`at] routes div 64}
+replace:{[b;w] f[`card_set][enlist `int$b;`int$w raze (64*PART[b;`cells])+\:til 64];}
 fade:{[b;s;lo;span] f[`card_fade][`int$(b;.syn.MIN_STRENGTH);.sync.SALTS,s,`long$.sync.ONE*lo,span];}
-amend:{[b;routes;factors;low;high] f[`card_amend][`int$(b;low;high);`int$routes;`float$factors];}
+amend:{[b;routes;factors;low;high] f[`card_amend][`int$(b;low;high);`int$local[b;routes];`float$factors];}
 
 \d .

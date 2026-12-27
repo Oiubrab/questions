@@ -4,18 +4,18 @@
 \l q/load.q
 \l q/tests/harness.q
 -1 "test_card";
-why: @[{.card.start[]; .card.drop .card.put[.sync.shape[2;enlist 0 1 2 0;enlist `int$();();0];128#1i]; ""};0;{x}];
+why: @[{.card.start[]; .card.drop .card.put[.sync.shape[2;enlist 0 1 2 0;enlist `int$();();0];128#1i;enlist 0]; ""};0;{x}];
 if[count why; -1 "  SKIPPED: ",why; .t.done[]];
 
 P: .sync.P; .brain.HEBB: 51i;
 / the same steps on both sides from the same brain; what differs (empty: nothing)
 both:{[g;w;s;gs;steps;luck;came]
   .sync.lay[g;w;s]; a: .sync.move[g;gs;steps;luck;0b;came]; n: g`n;
-  b: .card.put[g;w]; .card.lay[b;s]; c: .card.move[b;gs;steps;luck;0b;came];
+  b: .card.put[g;w;til count g`groups]; .card.lay[b;s@\:cs: asc raze g`groups]; c: .card.move[b;gs;steps;luck;0b;came];
   / and once more, from where they are: the card must be ready for the next move
   a2: .sync.move[g;gs;steps;reverse luck;0b;came]; c2: .card.move[b;gs;steps;reverse luck;0b;came];
-  r: `weights`energy`first`second`routes`gone`lost`again where not ((.sync.W)~.card.weights b;(n#.sync.E)~`long$.card.state[b] 0;(n#.sync.A)~`long$.card.state[b] 1;(n#.sync.B)~`long$.card.state[b] 2;
-    (asc distinct a 0)~asc c 0;(a 1)~c 1;(count a 2)=count c 2;((asc distinct a2 0)~asc c2 0)&((a2 1)~c2 1)&(count a2 2)=count c2 2);
+  r: `weights`energy`first`second`routes`gone`lost`again where not ((.sync.W raze (64*cs)+\:til 64)~.card.weights b;.sync.E[cs]~`long$.card.state[b] 0;.sync.A[cs]~`long$.card.state[b] 1;.sync.B[cs]~`long$.card.state[b] 2;
+    (asc distinct a 0)~asc c 0;(a 1)~c 1;(asc a 2)~asc c 2;((asc distinct a2 0)~asc c2 0)&((a2 1)~c2 1)&(count a2 2)=count c2 2);
   .card.drop b; r}
 
 / ---- one sheet, with an output below every column, of many shapes, from nearly empty to nearly full ----
@@ -32,10 +32,10 @@ nets:{[seed;full] system "S ",string seed; both[net;.syn.flat .syn.init[12;nC];s
 .t.eq["four brains that feed each other, 16 lives: what differs";raze nets .' (1+til 8) cross 2 3;`$()];
 split:{[seed;full] system "S ",string seed; w: .syn.flat .syn.init[12;nC]; s: state full; l: 25?P;
   .sync.lay[net;w;s]; a: .sync.move[net;0 1 2;25;l;0b;()]; whole: (.sync.W;168#.sync.E;168#.sync.A;168#.sync.B);
-  .sync.lay[net;w;s]; b: .card.put[net;w]; .card.lay[b;s];
+  .sync.lay[net;w;s]; b: .card.put[net;w;enlist 1]; c: asc net[`groups] 1; .card.lay[b;s@\:c];
   up: .sync.move[net;enlist 0;25;l;0b;()]; mid: .card.move[b;enlist 1;25;l;0b;up 1]; down: .sync.move[net;enlist 2;25;l;0b;mid 1];
-  c: where 1=net`G; pick: {[c;x;y] @[x;c;:;y c]}[c]; st: .card.state b; cw: raze (64*c)+\:til 64;
-  r: ((@[.sync.W;cw;:;(.card.weights b) cw];pick[168#.sync.E;st 0];pick[168#.sync.A;st 1];pick[168#.sync.B;st 2])~whole;
+  pick: {[c;x;y] @[x;c;:;`long$y]}[c]; st: .card.state b; cw: raze (64*c)+\:til 64;
+  r: ((@[.sync.W;cw;:;.card.weights b];pick[168#.sync.E;st 0];pick[168#.sync.A;st 1];pick[168#.sync.B;st 2])~whole;
     (asc distinct a 0)~asc distinct (up 0),(mid 0),down 0; ((count a 2)=sum count each (up 2;mid 2;down 2))&(asc raze a 1)~asc raze raze (up 1;mid 1;down 1));
   .card.drop b; r}
 r: split .' (11+til 8) cross 2 3;
@@ -45,14 +45,19 @@ r: split .' (11+til 8) cross 2 3;
 / ---- learning ----
 .brain.hebbEnabled: 0b; .t.eq["without learning: what differs";nets[31;3];`$()]; .brain.hebbEnabled: 1b;
 .t.eq["at the cap: what differs";both[net;(64*12*nC)#.syn.MAX_STRENGTH-60i;state 3;0 1 2;25;25?P;()];`$()];
-w: `int$25+(64*12*nC)?1999976; b: .card.put[net;w]; i: neg[3000]?count w; f: exp (3000?4f)-2;
+here: asc raze net`groups; hr: raze (64*here)+\:til 64;      / the cells of the four brains, without the padding, and their routes
+w: `int$25+(64*12*nC)?1999976; b: .card.put[net;w;0 1 2]; i: neg[3000]?hr; f: exp (3000?4f)-2;
 .card.amend[b;i;f;.syn.MIN_STRENGTH;.syn.MAX_STRENGTH];
-.t.ok["a lesson: 3,000 routes times their factors, rounded, between floor and cap, as q does it";(.card.weights b)~@[w;i;:;.syn.MIN_STRENGTH|.syn.MAX_STRENGTH&`int$w[i]*f]];
-.card.amend[b;`int$();`float$();100i;2000000i]; .t.ok["a lesson for nobody changes nothing";(.card.weights b)~@[w;i;:;.syn.MIN_STRENGTH|.syn.MAX_STRENGTH&`int$w[i]*f]];
+.t.ok["a lesson: 3,000 routes times their factors, rounded, between floor and cap, as q does it";(.card.weights b)~@[w;i;:;.syn.MIN_STRENGTH|.syn.MAX_STRENGTH&`int$w[i]*f] hr];
+.card.amend[b;`int$();`float$();100i;2000000i]; .t.ok["a lesson for nobody changes nothing";(.card.weights b)~@[w;i;:;.syn.MIN_STRENGTH|.syn.MAX_STRENGTH&`int$w[i]*f] hr];
 / halves: rounded up, on both sides
-.card.drop b; b: .card.put[net;(count w)#1 3 5 7i]; .card.amend[b;til 8;8#0.5;0i;100i]; .t.eq["... and halves are rounded alike";8#.card.weights b;`int$0.5*8#1 3 5 7]; .card.drop b;
+.card.drop b; b: .card.put[net;(count w)#1 3 5 7i;0 1 2]; .card.amend[b;til 8;8#0.5;0i;100i]; .t.eq["... and halves are rounded alike";8#.card.weights b;`int$0.5*8#1 3 5 7]; .card.drop b;
+/ decay: a route's share of luck is the same wherever it lives
+fadeTest:{[gs] b: .card.put[net;w;gs]; c: raze (64*asc raze net[`groups] gs)+\:til 64; .card.fade[b;12345;0.99;0.0075]; r: (.card.weights b)~.sync.faded[w c;.sync.grain[net`n] c;12345;0.99;0.0075]; .card.drop b; r};
+.t.ok["decay is q's, bit for bit: four brains there, and the central one alone";all fadeTest each (0 1 2;enlist 1)];
+fd: .sync.faded[1000000#1000000i;.sync.grain[100000] til 1000000;777;0.99;0.0075]; .t.ok["... and takes what it should: the mean, and the range";(all fd within 990000 997500)&20>abs 993750-avg fd];
 / many brains, put and dropped
-.t.ok["brains come and go (40 times)";all {b: .card.put[net;w]; r: w~.card.weights b; .card.drop b; r} each til 40];
-bs: .card.put[net] each (w;reverse w); .card.lay[;state 2] each bs; .card.move[bs 0;0 1 2;5;5?P;0b;()]; .t.ok["two brains don't touch each other";(reverse w)~.card.weights bs 1]; .card.drop each bs;
-.t.ok["two outputs into one cell are refused";(@[{.card.put[.sync.shape[nC;blocks;outs;(`int$2 4 6 8;`int$2 5 7 9;`int$3+til 8);2];x]};w;{x}]) like "card: two outputs*"];
+.t.ok["brains come and go (40 times)";all {b: .card.put[net;w;0 1 2]; r: w[hr]~.card.weights b; .card.drop b; r} each til 40];
+bs: .card.put[net;;0 1 2] each (w;reverse w); .card.lay[;state[2]@\:here] each bs; .card.move[bs 0;0 1 2;5;5?P;0b;()]; .t.ok["two brains don't touch each other";(reverse[w] hr)~.card.weights bs 1]; .card.drop each bs;
+.t.ok["two outputs into one cell are refused";(@[{.card.put[.sync.shape[nC;blocks;outs;(`int$2 4 6 8;`int$2 5 7 9;`int$3+til 8);2];x;0 1 2]};w;{x}]) like "card: two outputs*"];
 .t.done[];
