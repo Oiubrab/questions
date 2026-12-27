@@ -53,12 +53,19 @@ transferIn:{[br;inc0;inc1;c0;v;d]
        s[0;0;c]: x+1i; $[x=0i; s[1;0;c]: d; s[2;0;c]: d]; s}[d]/[(br;inc0;inc1;0i); cs];
   r}
 
+/ Which brain each output of each brain enters: a list for each brain, empty for one whose energy leaves the animal. mid: the central brain's number, when
+/ everything runs in one line (the senses into it, each later brain into the one after it); or those lists already
+into:{[nb;mid] $[0>type mid; {[nb;mid;k] $[k=nb-1; `long$(); enlist `long$mid|k+1]}[nb;mid] each til nb; mid]}
+/ How many brains energy has crossed before it gets to each: 0 for the senses. Brains of one depth think side by side
+depth:{[into] {[into;d] d|@[d;raze into;|;1+raze (count each into)#'d]}[into]/[(count into)#0]}
+
 / A network: nC the stack's width; blocks: (first row; rows; columns; label) of each brain, senses first, then the central one,
 / and at most one it feeds (the speed brain); outs: the columns above each brain's outputs; entry: for each brain but the last, the
 / column of the next brain each of its outputs enters by (outputs beyond those let their energy go); mid: which one is central
+/ into: .mod.into's lists
 shape:{[nC;blocks;outs;entry;mid]
   slots: {[nC;cs] @[nC#-1i;cs;:;`int$til count cs]}[nC] each outs;
   enter: {[nC;cs] nC#(`int$cs),nC#-1i}[nC] each entry,enlist `int$();
-  `nC`b`o`e`mid!(`long$nC;`long$raze blocks;raze slots;raze enter;`long$mid)}
+  `nC`b`o`e`mid`into!(`long$nC;`long$raze blocks;raze slots;raze enter;mid;into[count blocks;mid])}
 
 \d .

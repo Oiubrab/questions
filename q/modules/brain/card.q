@@ -73,7 +73,7 @@ SAID: `long$()                             / the brains that know where their wa
 lead:{[b;goal;steps]
   g: NET b; p: PART b; e: `int$();
   if[count[goal]&not b in SAID; x: .sync.exits g; m: 8*x`n; SAID,: b; e: `int$1+?[m>x`go; x`go; m+(count p`outs)^p[`slot] 0|x[`go]-m]];
-  f[`card_lead][`int$(b;$[count goal;steps;0]);e;$[count goal; `int$.sync.FAR*not goal p`outs; `int$()];g`bias];}
+  f[`card_lead][`int$(b;$[count goal;steps;0];g`crossings);e;$[count goal; `int$.sync.FAR*not goal p`outs; `int$()];g`bias];}
 / which routes lead to which exit (.trace.pulls): for each exit, a flag for each route
 reach:{[exits;states;from;into;out] (0N;count from)#0x00<f[`card_reach][`int$(exits;states);`int$from;`int$into;`int$out]}
 local:{[b;routes] (routes mod 64)+64*PART[b;`at] routes div 64}

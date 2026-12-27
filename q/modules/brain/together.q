@@ -39,11 +39,11 @@ around:{[nR;nC;wrap;slots;from;W;full;out0]
   side: (c>=0)&c<nC; o: -1^slots c;
   ?[side&(r>=0)&r<nR; from+c+r*W; ?[side&(r=nR)&o>=0; out0+o; full]]}
 
-/ A network of brains, stacked. nC, blocks, outs, entry, mid: as for .mod.shape. Its cells are numbered row after row through the
+/ A network of brains, stacked. nC, blocks, outs, entry, mid: as for .mod.shape (mid: which brain is the central one, or .mod.into's lists). Its cells are numbered row after row through the
 / stack; behind them comes the place that is always full, and then nC outputs for each brain
 /   T: the 8 places around each cell; C: the cell each output's units enter next (-1: let go, -2: they leave the network); L: with
 /   what label; Y: each cell's salt; G: which group its brain is in,
-/   in the order the energy goes: 0 the senses, 1 the central brain, 2 the speed brain; G2: the same for each output; groups: the cells of each
+/   in the order the energy goes: 0 the senses, 1 the central brain, 2 the brains it feeds; G2: the same for each output; groups: the cells of each
 shape:{[nC;blocks;outs;entry;mid]
   nb: count blocks; blocks: `long$blocks; n: nC*sum last[blocks] 0 1; out0: n+1;
   slots: {[nC;cs] @[nC#-1;cs;:;til count cs]}[nC] each outs;
@@ -52,11 +52,16 @@ shape:{[nC;blocks;outs;entry;mid]
     b: blocks k; cells: raze (nC*b[0]+til b 1)+\:til b 2;
     T[raze (8*cells)+\:til 8]: around[b 1;b 2;0b;slots k;nC*b 0;nC;n;out0+k*nC];
     k+:1];
-  to: {[nC;blocks;entry;mid;nb;k] $[k=nb-1; nC#-2; nC#((nC*blocks[mid|k+1;0])+`long$entry k),nC#-1]}[nC;blocks;entry;mid;nb] each til nb;
-  parts: (enlist til mid),enlist each mid+til nb-mid;
-  groups: {[nC;blocks;ks] raze {[nC;b] raze (nC*b[0]+til b 1)+\:til b 2}[nC] each blocks ks}[nC;blocks] each parts where 0<count each parts;
+  into: .mod.into[nb;mid];
+  to: {[nC;blocks;entry;into;k] $[0=count into k; nC#-2; nC#((nC*blocks[(count entry k)#into k;0])+`long$entry k),nC#-1]}[nC;blocks;entry;into] each til nb;
+  parts: value group .mod.depth into;
+  groups: {[nC;blocks;ks] raze {[nC;b] raze (nC*b[0]+til b 1)+\:til b 2}[nC] each blocks ks}[nC;blocks] each parts;
   G: @[n#0;raze groups;:;where count each groups];
-  `nC`n`nb`T`C`L`Y`G`G2`groups`bias!(nC;n;nb;T;raze to;raze nC#/:blocks[;3];salt til n;G;raze nC#/:G nC*blocks[;0];groups;percent .dirs.vBias)}
+  G2: raze nC#/:G nC*blocks[;0]; C: raze to;
+  / for steering: the outputs somebody can ask for. In one line, those of the central brain (the way) and of the one after it (the pace); else only
+  / those by which energy leaves the animal, and a steered unit can cross into every brain on its way there
+  line: 0>type mid;
+  `nC`n`nb`T`C`L`Y`G`G2`groups`ends`crossings`bias!(nC;n;nb;T;C;raze nC#/:blocks[;3];salt til n;G;G2;groups;$[line;0<G2;C=-2];$[line;1;max G];percent .dirs.vBias)}
 / (the bias in hundredths, so that a route's weight is a whole number)
 percent:{[bias] `long$100*bias}
 
@@ -88,8 +93,8 @@ enter:{[ts;ls]
 / that can't get there goes by chance, but by no other output. Costs stand for chances: the cost of a way is -log2 of its
 / share, in whole parts of FINE, so that the costs of a long route can be added up without becoming too small to tell apart
 / LED: round after round, a cost for each state (cell i, way in d: number i + n x d, cells counted without the padding), output and nowhere: that of
-/ the best route from there. A state's cost in a round follows from the round after it. As in `move` the senses run one round behind the brain they
-/ feed, so that a unit's crossing takes no time of its own. WAYS: what .sync.exits says; LED empty: nobody steers. NOW: the step each group is at
+/ the best route from there. A state's cost in a round follows from the round after it. As in `move` a brain runs one round behind the one that
+/ feeds it (`lag`), so that a unit's crossing takes no time of its own. WAYS: what .sync.exits says; LED empty: nobody steers. NOW: the step each group is at
 FINE: 4096; FAR: 1073741823i               / (FAR: no way there; twice as much is still a number)
 LED: `int$(); NOW: `long$(); WAYS: ()!()
 cost:{[w] ?[w>0; `int$neg FINE*2 xlog w|0.0000000001; FAR]}
@@ -97,13 +102,13 @@ cost:{[w] ?[w>0; `int$neg FINE*2 xlog w|0.0000000001; FAR]}
 / sense's output, the state in the central brain's entry; an output (8n + its number); or nowhere, the last. from: where each of a state's 8 weights is; S: how many places there are
 exits:{[g] cells: asc raze g`groups; n: count cells; at: @[(1+g`n)#n;cells;:;til n]; m: 8*n; T: g[`T] raze (til 8)+\:8*cells; N: g`n;
   o: 0|T-N+1; C: g[`C] o; none: m+g[`nb]*g`nC;
-  `n`cells`at`go`ok`from`lag`S!(n;cells;at;?[T<N; at[N&T]+n*7-raze n#/:til 8; ?[T=N; none; ?[0<g[`G2] o; m+o; ?[C>=0; at[C|0]+n*g[`L][o]-1; none]]]];
-    n cut T<>N;{[c;j] j+raze (8*til 8)+\:c}[64*cells] each til 8;0=g`G;1+none)}
+  `n`cells`at`go`ok`from`lag`crossings`S!(n;cells;at;?[T<N; at[N&T]+n*7-raze n#/:til 8; ?[T=N; none; ?[g[`ends] o; m+o; ?[C>=0; at[C|0]+n*g[`L][o]-1; none]]]];
+    n cut T<>N;{[c;j] j+raze (8*til 8)+\:c}[64*cells] each til 8;g[`crossings]&g`G;g`crossings;1+none)}
 / x: .sync.exits; goal: a flag for each output of each brain
 lead:{[x;bias;w;goal;steps]
   m: 8*x`n; ends: (FAR*`int$not goal),FAR; go: (x`n) cut x`go;
   v: bias*'{[w;ok;i] (count[i]#ok)*w i}[w]'[x`ok;x`from]; price: cost each v%\:1|sum v;
-  LED:: raze reverse {[price;go;m;ends;r;k] (FAR&(&/){[m;r;p;g] p+m#r g}[m;r]'[price;go]),ends}[price;go;m;ends]\[(m#FAR),ends;til 1+steps];     / (the first of them, before any step, is the senses' round 0)
+  LED:: raze reverse {[price;go;m;ends;r;k] (FAR&(&/){[m;r;p;g] p+m#r g}[m;r]'[price;go]),ends}[price;go;m;ends]\[(m#FAR),ends;til steps+x`crossings];     / (the first of them, before any step, is the senses' round 0)
   LED,: (m#FAR),ends; WAYS:: x;}
 
 / One step of all brains that are at work. T, bias, Y: of the network; s: the step's random number, for each group (G) of brains; act: the cells that hold energy, in order; h: how much a used route gains; sharp: a change to the weights of the 8 routes before
@@ -115,7 +120,7 @@ step:{[T;bias;Y;G;h;sharp;s;act]
   w: sharp bias*w*2>E T each8 8*act;
   if[count LED;
     x0: WAYS; i: x0[`at] act; n: x0`n; to: x0[`go] (n*til 8)+\:i; mine: G act; S: x0`S;
-    on: LED to+\:S*2+NOW[mine]-x0[`lag] act;                                     / the round after this one: the senses' is one behind
+    on: LED to+\:S*1+NOW[mine]+x0[`lag] act;                                     / the round after this one
     w*: not (mine>0)&/:(to>=8*n)&on>=FAR;
     score: ?'[(on>=FAR)|w=0;FAR;on+cost each w]; near: min score; led: near<FAR; best: sum not sums score=\:near];
   upto: sums w; total: last upto;

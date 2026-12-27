@@ -13,15 +13,15 @@ STILL: 1e-6                  / a sweep that changes nothing by this much (or by 
 LOOK: 8                      / sweeps between two looks whether that is so
 BIRTH: 4                     / a life's first measurement, which has no answer to begin with, may take this many times as many sweeps
 
-/ g: .sync.shape's network; blocks: (top row;rows;columns;..) of its senses and the central brain; per: output cells for each of the 8 kinds; ins: each sense's input columns
+/ g: .sync.shape's network; blocks: (top row;rows;columns;..) of its senses and the central brain; per: output cells for each of the 8 kinds, or for each column of the central brain the kind of the output below it (-1: no kind); ins: each sense's input columns
 / Cells are counted without the padding beside narrow brains, and state (cell i, way in d) is number i + n x d, so that one lookup serves the 8 ways in
 /   cells: the cells' numbers in the network; go: for each way out, then each cell, the state it leads to; behind the states of all cells come
 /   the 8 ends, then one for nowhere; on: does it lead anywhere?; src: for each state, the way out and the cell its units come from (n: none); gate: the
 /   same for the 8 ways into each output that feeds the central brain, and `to` the state they enter; x0: how much starts in each state; rows: the cells of each row
 plan:{[g;blocks;per;ins]
   cells: asc raze g`groups; n: count cells; N: g`n; at: @[(N+1)#n;cells;:;til n]; m: 8*n; none: m+KINDS; nC: g`nC; blocks: `long$blocks; ins: `long$ins;
-  j: raze n#/:til 8; T: g[`T] raze (til 8)+\:8*cells; who: (8*n)#g[`G] cells; o: 0|T-N+1; k: g[`G2] o; C: g[`C] o;
-  go: ?[T<N; at[N&T]+n*7-j; ?[T=N; none; ?[k=1; m+(KINDS-1)&(o mod nC) div per; ?[(k=0)&C>=0; at[C|0]+n*g[`L][o]-1; none]]]];
+  j: raze n#/:til 8; T: g[`T] raze (til 8)+\:8*cells; who: (8*n)#g[`G] cells; o: 0|T-N+1; k: g[`G2] o; C: g[`C] o; kind: ($[0>type per; (KINDS-1)&(til nC) div per; per]) o mod nC;
+  go: ?[T<N; at[N&T]+n*7-j; ?[T=N; none; ?[k=1; ?[kind<0;none;m+kind]; ?[(k=0)&C>=0; at[C|0]+n*g[`L][o]-1; none]]]];
   i: where T<>N; P: N+1+g[`nb]*nC; from: @[(8*P)#n;T[i]+P*j i;:;i mod n];                / for each way, then each place: the cell that leads there
   e: where (g[`C]>=0)&0=g`G2; in0: raze {[nC;b;c] (nC*b 0)+c}[nC]'[-1_blocks;ins];
   `n`cells`go`on`src`gate`to`x0`rows`bias!(n;cells;go;(T<>N)&who<2;raze {[n;P;from;cells;d] (from cells+P*7-d)+(n+1)*7-d}[n;P;from;cells] each til 8;

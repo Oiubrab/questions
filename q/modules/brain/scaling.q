@@ -174,23 +174,24 @@ net:{[g;per;ins]
     to: {[nC;b;o;n;r;c;d] tr: r+.dirs.dr d; tc: c+.dirs.dc d; s: o 0|tc&nC-1;
       ?[(tr>=0)&(tr<b 1)&(tc>=0)&tc<b 2; (8*(tr*b 2)+tc)+7-d; ?[(tr=b 1)&(tc>=0)&(tc<b 2)&s>=0; (8*n)+s; (8*n)+nC]]}[nC;b;o;n;r;c] each til 8;
     `ns`cells`to!(8*n;b 1 2;to[;(til 8*n) div 8])}[nC]'[b;o];
-  `nC`per`b`parts`e`ins!(nC;per;b;one;nC cut g`e;`long$ins)}
+  `nC`per`b`parts`e`ins`into!(nC;per;b;one;nC cut g`e;`long$ins;g`into)}
 / each route's share of its state's energy: bias x weight over the routes that lead somewhere. ws: 8 vectors, one a route
 shares:{[nC;part;bias;ws] w: bias*ws*part[`to]<nC+part`ns; w%\:0.0000000001|sum w}
 / energy x one step on: (inside; what left, by output)
 onward:{[nC;part;p;x] y: @[(1+nC+part`ns)#0f;raze part`to;+;raze x*/:p]; (part[`ns]#y;nC#part[`ns]_y)}
-/ F(t): share of the eyes' energy that has left the central brain within t steps, untrained (as exitCdf)
+/ F(t): share of the eyes' energy that has left the network (its last brain, or a way that leads nowhere) within t steps, untrained (as exitCdf)
 netCdf:{[n;bias;T] netUntil[n;bias;T;0w]}
 / ... no further than the step at which it reaches F. An untrained unit goes the same ways whichever way it came in, so a cell counts as one state here,
 / not eight
 netUntil:{[n;bias;T;F]
   nC: n`nC; parts: {[q] s: q`ns; m: s div 8; to: q[`to]@\:8*til m; q[`ns`to]: (m;{[s;m;to] ?[to<s;to div 8;m+to-s]}[s;m] each to); q} each n`parts;
-  p: {[nC;bias;q] shares[nC;q;bias;8#enlist q[`ns]#1f]}[nC;bias] each parts; nb: count p; eyes: nb-2;
-  xs: {[n;parts;eyes;k] @[(parts[k;`ns])#0f;n[`ins] k;:;1f%eyes*count n[`ins] k]}[n;parts;eyes] each til eyes; xc: parts[nb-1;`ns]#0f; e: (); gone: 0f;
+  p: {[nC;bias;q] shares[nC;q;bias;8#enlist q[`ns]#1f]}[nC;bias] each parts; nb: count p; eyes: -1+count n`ins;
+  x: {[n;parts;eyes;k] a: parts[k;`ns]#0f; $[k<eyes; @[a;n[`ins] k;:;1f%eyes*count n[`ins] k]; a]}[n;parts;eyes] each til nb; e: (); gone: 0f;
   while[(T>count e)&gone<F;
-    r: onward[nC]'[eyes#parts;eyes#p;xs]; xs: r[;0]; away: sum {[n;r;k] sum r[k;1] where n[`e;k]<0}[n;r] each til eyes;
-    k: 0; while[k<eyes; m: where (0<r[k;1])&n[`e;k]>=0; xc: @[xc;n[`e;k] m;+;r[k;1] m]; k+:1];
-    q: onward[nC;last parts;last p;xc]; xc: q 0; e,: away+sum q 1; gone: sum e];
+    / brain after brain, the way the energy goes: what leaves one enters the next in the same step
+    left: 0f; k: 0; while[k<nb; if[0f<sum x k; r: onward[nC;parts k;p k;x k]; x[k]: r 0; en: n[`e] k; m: where (0<r 1)&en>=0;
+      left+: sum r[1] where en<0; if[count m; d: nC#n[`into] k; x: {[x;t;c;v] .[x;(t;c);+;v]}/[x;d m;en m;r[1] m]]]; k+:1];
+    e,: left; gone: sum e];
   sums e}
 
 SETTLED: 1e-4; LONGEST: 600      / the energy still inside when a measurement stops, and the most steps it follows it

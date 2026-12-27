@@ -13,11 +13,13 @@ GONE: 1000000            / the slot of energy that a sense let go (an output bey
 / A brain's shape. nC: the stack's width; blocks: (first row; rows) of each brain, the one that moves the cat last;
 / outs: the columns above each brain's outputs, or for all of them the first column (8 outputs; 8 x per in the last); per: output cells a slot; entry: for each sense its columns in the last brain's top row, a
 / slot each; label: the way in it is given there (1-8)
-shape:{[nC;blocks;outs;per;entry;label]
+/ shapeInto: where the brains don't all enter the last one; into: for each brain but the last, the one its outputs enter
+shape:{[nC;blocks;outs;per;entry;label] shapeInto[nC;blocks;outs;per;entry;label;(-1+count blocks)#-1+count blocks]}
+shapeInto:{[nC;blocks;outs;per;entry;label;into]
   if[0>type outs; outs: outs+til each ((-1+count blocks)#8),8*per];
   slot: {[nC;cs] @[nC#-1;cs;:;til count cs]}[nC] each `long$outs;     / for each brain and column of the stack, the output below it
   slot: (-1_slot),enlist ?[0>last slot;-1;(last slot) div per];
-  g: `nC`blocks`slot`entry`label!(`long$nC;`long$blocks;slot;`long$entry;`long$label);
+  g: `nC`blocks`slot`entry`label`top!(`long$nC;`long$blocks;slot;`long$entry;`long$label;`long$blocks[into;0]);
   / the answers of `leads`, worked out once: they depend only on the cell and the way out
   nC: `long$nC; n: 8*nC*sum last g`blocks; k: (8*nC*first first g`blocks)_til n;       / (null above its first brain: that is somebody else's)
   g,`states`on!(`long$n;@[n#0N;k;:;work[g;(64*k div 8)+k mod 8]])}
@@ -26,7 +28,7 @@ shape:{[nC;blocks;outs;per;entry;label]
 / when nowhere
 leads:{[g;idx] g[`on] (8*idx div 64)+idx mod 8}
 work:{[g;idx]
-  nC: g`nC; b: g`blocks; last0: first last b;
+  nC: g`nC; b: g`blocks;
   cell: idx div 64; out: idx mod 8; r: cell div nC; c: cell mod nC;
   tr: r+.dirs.dr out; tc: c+.dirs.dc out;
   k: b[;0] bin r;                                      / which brain
@@ -37,8 +39,8 @@ work:{[g;idx]
   goes: ?[ok&final;-1-slot;goes];
   goes: ?[ok&(not final)&slot>=0^(count each g`entry) k;-1-GONE;goes];      / let go: an output that enters nowhere
 
-  up: where ok&(not final)&slot<0^(count each g`entry) k;                              / a sense's output goes on into the last brain's top row
-  if[count up; goes[up]: (8*(nC*last0)+(g`entry) ./: flip (k up;slot up))+-1+(g`label) k up];
+  up: where ok&(not final)&slot<0^(count each g`entry) k;                              / a brain's output goes on into the next one's top row
+  if[count up; goes[up]: (8*(nC*g[`top] k up)+(g`entry) ./: flip (k up;slot up))+-1+(g`label) k up];
   `long$goes}
 
 / The routes in idx that are in rows from (first) to to (one past the last)

@@ -28,7 +28,8 @@ module sheets
     real(4), device, allocatable :: p(:,:,:), h(:,:,:), x(:,:,:), x0(:,:), through(:,:), counts(:,:)
     ! steering (.sync.lead): where each way leads (state, output or nowhere); its cost, by way out and way in; the cost of the best route from every state, by step
     logical :: led = .false.
-    integer :: states = 0, room = 0                      ! states, outputs and nowhere; steps there is room for
+    integer :: states = 0, room = 0                      ! states, outputs and nowhere; rounds there is room for
+    integer :: crossings = 1                             ! how many brains a steered unit may cross into (.sync.exits)
     integer, device, allocatable :: exits(:,:), price(:,:,:), best(:,:)
   end type
 contains
@@ -56,8 +57,8 @@ contains
     cost = FAR; if (x > 0) cost = floor(0.5_8 - FINE*(log(x)/log(2._8)))
   end function
   ! 1. choose: a way for one unit of each neuron, among places with room as the step begins. led: somebody steers
-  attributes(global) subroutine choose(n, w, e, a, b, to, salt, group, way, rest, let, luck, bias, first, groups, steps, k, led, states, exits, best)
-    integer, value :: n, first, groups, steps, k, states
+  attributes(global) subroutine choose(n, w, e, a, b, to, salt, group, way, rest, let, luck, bias, first, groups, steps, k, led, states, crossings, exits, best)
+    integer, value :: n, first, groups, steps, k, states, crossings
     logical, value :: led
     integer, device :: exits(n,8), best(states,0:*)
     integer :: on, near, score, m2
@@ -77,7 +78,7 @@ contains
       v(j) = 0
       if (e(to(j,i)) < 2) v(j) = bias(j)*(int(w(j,d1,i), 8) + w(j,d2,i))
       if (led) then
-        on = best(exits(i,j), now + merge(1, 2, group(i) == 0))             ! the round after this one
+        on = best(exits(i,j), now + 1 + min(group(i), crossings))           ! the round after this one
         if (on >= FAR) then
           if (group(i) > 0 .and. to(j,i) > n + 1) v(j) = 0           ! by no other output
         else if (v(j) > 0) then
@@ -612,7 +613,7 @@ contains
       do k = -1, rounds - 1                              ! (round -1: only what came for the first step goes in)
         if (k >= 0) then
           call choose<<<nb,BLOCK>>>(n, g%w, g%e, g%a, g%b, g%to, g%salt, g%group, g%way, g%rest, g%let, g%luck, bias, h(5), h(6), h(2), k, &
-                                    g%led, g%states, g%exits, g%best)
+                                    g%led, g%states, g%crossings, g%exits, g%best)
           call claim<<<pb,BLOCK>>>(g%places, n, g%e, g%from, g%way, g%rest, g%let, g%in1, g%in2, g%given, g%outs, k)
         end if
         m = 0
@@ -797,23 +798,23 @@ contains
     integer(8), pointer :: q(:)
     integer(8), device :: bias(8)
     integer, device, allocatable :: gate(:)
-    integer :: n, k, nb, ierr
+    integer :: n, k, nb, ierr, last
     h => ints(how); r = new_ints(0)
     associate (g => all(h(1)))
-      n = g%n; g%led = h(2) > 0; if (.not. g%led) return
+      n = g%n; g%crossings = h(3); last = h(2) + h(3); g%led = h(2) > 0; if (.not. g%led) return
       v => ints(open); q => longs(bias8); bias = q; nb = blocks(n); g%states = 8*n + g%outs + 1
       if (length(exits) > 0) then
         call c_f_pointer(past_head(exits), t, [n,8]); g%exits = t
       end if
       if (.not. allocated(g%price)) allocate(g%price(n,8,8), stat=ierr)
-      if (g%room < h(2)) then
-        deallocate(g%best); allocate(g%best(g%states,0:h(2)+1), stat=ierr); g%room = h(2)
+      if (g%room < last) then
+        deallocate(g%best); allocate(g%best(g%states,0:last), stat=ierr); g%room = last
         if (ierr /= 0) then; g%room = 0; g%led = .false.; allocate(g%best(1,0:0)); r = sorry("card: no room to steer a brain of this size"); return; end if
       end if
       allocate(gate(g%outs)); gate = v
-      call edges<<<blocks(g%states),BLOCK>>>(n, g%states, h(2) + 1, gate, g%best)
+      call edges<<<blocks(g%states),BLOCK>>>(n, g%states, last, gate, g%best)
       call prices<<<nb,BLOCK>>>(n, g%w, g%to, bias, g%price)
-      do k = h(2), 0, -1
+      do k = last - 1, 0, -1
         call nearest<<<nb,BLOCK>>>(n, g%states, g%exits, g%price, g%best, k)
       end do
       deallocate(gate)
