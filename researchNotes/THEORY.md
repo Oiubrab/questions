@@ -12,7 +12,7 @@ Each claim carries a status:
 | **Prediction** | not yet tested; each has a test proposed in §11 |
 | **Conjecture** | a proposed principle that needs more work to make precise |
 
-Status as of 2026-10-24: first version.
+Status: §1 to §12 are of 2026-10 and describe the brain of that time, one sheet of 6 × 12 whose neurons took turns; their method holds, most of their numbers don't. **§13 (2026-12-28) carries the theory to today's brain and to other sizes: read it before choosing a size.**
 
 ---
 
@@ -276,6 +276,10 @@ The design intent (REVIVAL_PLAN.md §2) is that a higher system sets how much re
 | P4 | Angle-ordered output wiring makes an untrained cat lean towards the mouse (towards 0.66 vs 0.36) and speeds acquisition | policy matrix + paired training runs | **Confirmed** (M.4, 2026-10-29): untrained E[cos] +0.31 vs −0.25 (grid); wrapped-world median acquisition 530 vs 2,793 bars, alignment +0.27 (CI +0.20 to +0.34), 16 seeds |
 | P5 | The weights-only $E[\cos]$ predicts catches for *other* conditions too (meta-only, new seeds) | rerun §3.2 on arms B–D | **Confirmed** (M.3, 2026-10-29): over 144 brains in 9 conditions (Phase 3 arms A–D incl. meta-only, three wirings, satiety meta, meta ablated), r = 0.78 with catches per 1,000 bars pooled, 0.49–0.77 within each condition, 0.97 between condition means |
 | P6 | Pressure reaches 0.1 only when inflow ≳ 11 units per bar | open-system lab with controlled injection | S.5 |
+| P8 | **Reach decides what can be relearned** (§13.2). With its legs reversed after 4,000 moves, a 44 × 100 brain (16 receptors; 1 unit in 17 gets to the opposite side by chance) wins back at least 30% of its catches in 4,000 moves and 44 × 32 (1 in 140) at least 10%, where 44 × 5 and 108 × 100 win back 1% and 0% | `fundamental.sh`, stage body | brain-sizes F.7 |
+| P9 | With 108 × 100 legs a quarter turned are relearned (1 unit in 15 gets there), reversed ones aren't (1 in 4,000) | the same | brain-sizes F.7 |
+| P10 | Colours kept apart in the eye bring back the mouse's light among walls (§13.3) | an output for each cone | brain-sizes F.3 |
+| P11 | Judged against the average pull, a cat with 3 mice about lets walls go again (§13.4) | `--pull-baseline on` | brain-sizes F.4 |
 | P7 | Bounded log-space rewards remove weight bimodality and give graded policies | weight histogram + policy MI after training | **Refuted** (G.3b): weights became sparser, while hunting improved |
 
 ## 12. Reproducing the numbers
@@ -283,6 +287,40 @@ The design intent (REVIVAL_PLAN.md §2) is that a higher system sets how much re
 ```bash
 q q/programs/analysis/theory_checks.q < /dev/null     # sections 1-3 always; 4-5 need results/p3_* (Phase 3)
 ```
+
+## 13. Sizes: how far energy gets, and what follows (2026-12-28)
+
+### 13.1 Seven brains are still one chain (Verified)
+All neurons act at once now, and a unit that leaves one brain enters the next. With hardly any energy waiting (under 1 unit in 100 cells) units still walk alone, so §2 holds for the whole animal: a state is (cell, way in) in any of its brains, and the ends are the 8 ways, the pace, and being let go. [pull_map.q](../q/programs/analysis/pull_map.q) works out every sense's chances from the weights. **The policy matrix $A$ of §3 is now one row for each cone of each receptor**, not one for each direction, and it foretells what grown cats do: multiplied by recorded senses it gives an aim of 0.38 where the cats had 0.36 (44 × 5, 6 walls), 0.48 against 0.41 (108 × 100), 0.91 against 0.93 and 0.95 against 0.96 in the open.
+
+### 13.2 The law of reach (Derived, Verified)
+From §2.1: a fresh brain's energy falls $v = 0.398$ rows a step and spreads sideways with variance $0.723$ a step. So over $H$ rows it spreads
+
+$$\sigma(H) = \sqrt{0.723\,H/0.398} \approx 1.35\sqrt{H}\ \text{columns.}$$
+
+Let a direction be $c$ columns wide. The chance that what comes in at one direction leaves $k$ directions further on is the part of a bell curve of width $\sigma$ that lies there. Nothing in this is fitted. Newborns, three a shape (`pull_map.q`, seeds 1–3), directions away from the strip's ends:
+
+| Central brain (columns with an entry × rows) | $\sigma$ | Opposite: measured | theory | A right angle: measured | theory |
+|---|---|---|---|---|---|
+| 40 × 5 | 3.0 | 4·10⁻⁷ | 3·10⁻⁹ | 0.018 | 0.006 |
+| 40 × 12 | 4.7 | 9·10⁻⁵ | 9·10⁻⁵ | 0.052 | 0.050 |
+| 40 × 32 | 7.6 | 0.007 | 0.009 | 0.12 | 0.11 |
+| 40 × 100 | 13.5 | 0.059 | 0.050 | 0.15 | 0.11 |
+| 104 × 5 | 3.0 | 0 | 10⁻⁵¹ | 9·10⁻⁷ | 5·10⁻¹¹ |
+| 104 × 32 | 7.6 | 7·10⁻¹⁰ | 1·10⁻⁹ | 0.006 | 0.005 |
+| 104 × 100 | 13.5 | 3·10⁻⁴ | 4·10⁻⁴ | 0.065 | 0.066 |
+
+(In 5 rows it is too low: the brains above and below spread the energy too, which counts only when the central brain is shallow. In very narrow brains it is off by the strip's ends.)
+
+- **Rows buy reach, columns cost it.** Opposite directions are half the strip apart, so what counts is $W/\sqrt H$.
+- **A route that is never taken can't be learned** (use and rewards only touch routes that carried energy), so this is a limit on what a brain *can* learn, whatever the lessons.
+- **Design rule (Conjecture until P8):** to relearn any direction, at least 1 unit in 200 has to get to the opposite one by chance: $W \lesssim 7\sqrt H$. 16 columns for 5 rows, 40 for 32, 70 for 100. The brain of before the two eyes (16 × 5) could relearn; 40 × 5 and 104 × 100 can't.
+
+### 13.3 The same law in the eye, wanted the other way round (Consistent)
+A receptor's six cones lie side by side, one column each. In an eye of 3 rows light spreads $\sigma = 2.3$ columns, in 6 rows 3.3, in 9 rows 4.0. So the light of a wall's cone and of a mouse's take the same routes on the way down, and what is learned of one is done to the other: with 3, 6 and 9 rows the cats lost 39, 80 and 84% of the light of a far mouse, having learned to let go of 95, 95 and 88% of the walls'. **An eye should keep apart what comes in, so it wants $\sigma$ small beside a cone; the central brain should bring together what comes in, so it wants $\sigma$ large beside a direction.** One rule of movement serves both only if their shapes differ.
+
+### 13.4 What a pull is worth by chance (Derived)
+A pull is judged by the mouse it points to best, less a cost of 0.25. A pull in a random direction with $m$ mice around is worth $E[\max_i \cos\theta_i]$: 0, 0.41, 0.61 and 0.79 for 1, 2, 3 and 5 mice. Above the cost, *every* route is strengthened on average, whatever it carries. A lesson that is to tell good routes from bad needs that average taken away (the baseline of §6.0's rule).
 
 ## Why the cat gets stuck at corners (2026-12-26)
 

@@ -68,7 +68,7 @@ Chance that a unit of mouse light leaves by a given direction, newborns:
 | 44 columns | 10 in 1,000 | **4 in a million** | 114 (own legs 148) | **0** |
 | 108 columns × 100 rows | 8 in 1,000 | **7 in 100,000** | not known | **0** |
 
-(Catches of small brains from the `relearn` plan §1.1.) A cat *born* with reversed legs does no better than one that has to change, so this isn't about holding on to the old. The brain is laid out like a map of directions, and from east to west is too far to be found by chance. After 4,000 moves on reversed legs the small brain has got to 3 in 100, the big one to 6 in 10,000.
+(Catches of small brains from the `relearn` plan §1.1.) A cat *born* with reversed legs does no better than one that has to change, so this isn't about holding on to the old. The brain is laid out like a map of directions, and from east to west is too far to be found by chance. After 4,000 moves on reversed legs the small brain has got to 3 in 100, the big one to 6 in 10,000. How far energy gets by chance follows from the brain's shape alone ([THEORY.md](THEORY.md) §13.2): rows buy reach, columns cost it.
 
 ### 2.6 Wider than 108
 

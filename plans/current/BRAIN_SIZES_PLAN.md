@@ -236,10 +236,10 @@ BS2 and BS4 are guesses from the old brain's fading. I'm least sure of BS4.
 - [ ] **F.4 Is it the judging, when there are several mice?** `--pull-baseline on`: a pull is judged by how much better it points than a pull in any direction would on average (0 with one mouse, 0.61 with three). 6 walls + 3 mice, with and without the dog.
 - [ ] **F.5 What is the pace worth?** Scripted cats first: one pace against slowing down near the mouse. Only if that is worth much, a test in the brain.
 - [ ] **F.6 Rows or receptors?** 5 or 100 rows with 16 or 48 receptors, open and 6 walls.
-- [ ] **F.7 How far can it relearn?** The big brain with its legs a quarter turned: right-angle outputs are in reach there, so it should.
+- [ ] **F.7 How far can it relearn?** The law of reach ([THEORY.md](../../researchNotes/THEORY.md) §13.2, checked on newborns of 12 shapes) says which brains can. Legs reversed and a quarter turned: 44 × 32, 44 × 100, and a quarter for 108 × 100. 8 cats.
 - [ ] **F.8 What holds together** is tried in the big brain, alone and combined, on fresh seeds, and goes into the note. *Accept:* the user sees which causes were confirmed, which weren't, and what each is worth.
 
-Tests: 16 pairs, seeds 683–698 (never used), lives of 8,000 moves, second half, catches per 1,000 moves, 95% intervals. Predictions, written before any of it ran (F.3 b and F.4 before their code was):
+Tests: 16 pairs, seeds 667–682, whose lives with the small and the big brain are there already (`results/fe_verdict`, the same rules; 8 pairs where the card is needed), what holds again on fresh ones (683–698); lives of 8,000 moves, second half, catches per 1,000 moves, 95% intervals. Predictions, written before any of it ran (F.3 b and F.4 before their code was):
 
 | | Prediction | Wrong if |
 |---|---|---|
@@ -250,6 +250,7 @@ Tests: 16 pairs, seeds 683–698 (never used), lives of 8,000 moves, second half
 | F-P5 | Scripted cats that slow down near the mouse catch over 20% more than at one pace of 1.8 | under 10% |
 | F-P6 | In the open the receptors do it: 5 rows with 48 receptors is within 5 catches of the big brain, 100 rows with 16 within 5 of the small one | the rows bring more than the receptors |
 | F-P7 | Legs a quarter turned: the big brain wins back over half | under a quarter |
+| F-P8 | Legs reversed: 44 × 100 wins back at least 30%, 44 × 32 at least 10% (THEORY.md P8) | 44 × 100 under 10% |
 
 ## 7. Decisions for the user
 
