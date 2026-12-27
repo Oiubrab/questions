@@ -308,7 +308,7 @@ brainOnJudged:{[j]
     blame: 1f&(.trinary.HIGH-recForce i)%1|recGone i;
     if[(blame>0f)&0<recGone i; jPulls[];
       if[count jGone; .watch.lesson[`punish;1i];
-        prim[`syns]: .syn.applySparsePunishNR[prim`syns;.syn.sparseUsage jGone;STEPS_PER_BAR;1i;LET_GO_GAIN*blame*$[DEPTH_ACTIVE; depthLamR; (count prim`br)#REWARD_SCALE]]]]];
+        prim[`syns]: .syn.applySparsePunishNR[prim`syns;.syn.sparseUsage jGone;LESSON_STEPS;1i;LET_GO_GAIN*blame*$[DEPTH_ACTIVE; depthLamR; (count prim`br)#REWARD_SCALE]]]]];
   }
 
 / The cosine of a turn of x slots (45 degrees each)
@@ -320,13 +320,13 @@ jPulls:{[] if[count jTraced; :jTraced 0]; us: `long$.trace.within0[TRACE_SHAPE;0
 / to weaken them. A route that served several pulls gets the sum of what they say (in logs, as the calls themselves add up), and one random
 / part as wide as that many calls' would be. With more than 8 ways (--move-directions) the outputs of one eighth speak as one. Pull after pull, a deep brain's 20,000 routes were gone through once for each direction
 pullLessons:{[ns]
-  k: where (jOn 1)<>.trace.GONE; on: (jOn 2) k; up: log .syn.REINF_MULT%.syn.STEP_MULT xexp STEPS_PER_BAR; down: neg log .syn.PUNISH_MULT*.syn.STEP_MULT xexp STEPS_PER_BAR;
+  k: where (jOn 1)<>.trace.GONE; on: (jOn 2) k; up: log .syn.REINF_MULT%.syn.STEP_MULT xexp LESSON_STEPS; down: neg log .syn.PUNISH_MULT*.syn.STEP_MULT xexp LESSON_STEPS;
   if[MOVE_DIRS>8i; e: ((jOn 1) k) div MOVE_DIRS div 8i; on: on%1|(sum each on group e) e];     / outputs of one eighth: their mean, or a route above them all would learn five times as fast as with 8 ways
   calls: sum abs[ns]*on; i: where calls>0; if[0=count i; :()];
   idx: (jOn 0) i; says: (sum (ns*?[ns>0;up;down])*on) i; wobble: (sqrt calls i)*log 0.9+0.2*(count i)?1f;
   prim[`syns]: .syn.times[prim`syns;idx;exp (says+wobble)*$[DEPTH_ACTIVE; depthLamR .syn.rowOf[prim`syns;idx]; REWARD_SCALE];.syn.MIN_STRENGTH;.syn.MAX_STRENGTH];}
-punishRoutes:{[su;n] prim[`syns]: $[DEPTH_ACTIVE; .syn.applySparsePunishNR[prim`syns;su;STEPS_PER_BAR;n;depthLamR];
-  .syn.applySparsePunishNL[prim`syns;su;STEPS_PER_BAR;n;REWARD_SCALE]];}
+punishRoutes:{[su;n] prim[`syns]: $[DEPTH_ACTIVE; .syn.applySparsePunishNR[prim`syns;su;LESSON_STEPS;n;depthLamR];
+  .syn.applySparsePunishNL[prim`syns;su;LESSON_STEPS;n;REWARD_SCALE]];}
 / What a wall does to the routes that went into it (--wall-pain)
 hurtRoutes:{[su;n]
   if[WALL_PAIN=`rows; :punishRoutes[su;n]];
@@ -334,9 +334,9 @@ hurtRoutes:{[su;n]
     flat: .syn.flat prim`syns; idx: .syn.usageIndices su;
     flat[idx]: .syn.MIN_STRENGTH | flat[idx]-.brain.HEBB;       / what this use has just added
     prim[`syns]: .syn.asWas[prim`syns;flat]];
-  prim[`syns]: .syn.applySparsePunishNL[prim`syns;su;STEPS_PER_BAR;n;REWARD_SCALE];}
-reinforceRoutes:{[su;n] prim[`syns]: $[DEPTH_ACTIVE; .syn.applySparseReinforceNR[prim`syns;su;STEPS_PER_BAR;n;depthLamR];
-  .syn.applySparseReinforceNL[prim`syns;su;STEPS_PER_BAR;n;REWARD_SCALE]];}
+  prim[`syns]: .syn.applySparsePunishNL[prim`syns;su;LESSON_STEPS;n;REWARD_SCALE];}
+reinforceRoutes:{[su;n] prim[`syns]: $[DEPTH_ACTIVE; .syn.applySparseReinforceNR[prim`syns;su;LESSON_STEPS;n;depthLamR];
+  .syn.applySparseReinforceNL[prim`syns;su;LESSON_STEPS;n;REWARD_SCALE]];}
 / The ways to the mice in sight, in slots (a world that doesn't send them: to the one its cosine was measured against)
 waysTo:{[j;i] $[count j`mice; j`mice; (null j`cos)|null j`sin; `float$(); enlist recHeading[i]-(.dirs.atan2[j`sin;j`cos])%0.25*acos -1]}
 / How well each heading x (in slots) points to a mouse: the cosine to the one it points to best. Going for any mouse is as good as for another
@@ -431,22 +431,22 @@ brainDirect:{[j;hurts]
       [reinforceCalls:`int$`float$dirMult*2.0;
        reinforceCalls+:momBonus-1i;
        .watch.lesson[`reinforce;reinforceCalls];
-       prim[`syns]: $[DEPTH_ACTIVE; .syn.applySparseReinforceNR[prim`syns;jSu;STEPS_PER_BAR;reinforceCalls;depthLamR];
-         .syn.applySparseReinforceNL[prim`syns;jSu;STEPS_PER_BAR;reinforceCalls;REWARD_SCALE]];
+       prim[`syns]: $[DEPTH_ACTIVE; .syn.applySparseReinforceNR[prim`syns;jSu;LESSON_STEPS;reinforceCalls;depthLamR];
+         .syn.applySparseReinforceNL[prim`syns;jSu;LESSON_STEPS;reinforceCalls;REWARD_SCALE]];
        lastRewDir:: jAction];
       / Bad move. --punish-calls N (catch-rate plan): N calls from bar 1, so a wrong route's punishment
       / can beat the reinforcement every used route gets (nP > C, CATCH_RATE_ANALYSIS.md §3.1)
       goalDot<-0.01;
       [punishCalls:$[null PUNISH_CALLS; `int$1.0+epochProg*2.0; PUNISH_CALLS];
        .watch.lesson[`punish;punishCalls];
-       prim[`syns]: $[DEPTH_ACTIVE; .syn.applySparsePunishNR[prim`syns;jSu;STEPS_PER_BAR;punishCalls;depthLamR];
-         .syn.applySparsePunishNL[prim`syns;jSu;STEPS_PER_BAR;punishCalls;REWARD_SCALE]];
+       prim[`syns]: $[DEPTH_ACTIVE; .syn.applySparsePunishNR[prim`syns;jSu;LESSON_STEPS;punishCalls;depthLamR];
+         .syn.applySparsePunishNL[prim`syns;jSu;LESSON_STEPS;punishCalls;REWARD_SCALE]];
        lastRewDir:: NO_DIR; momStreak:: 0i];
       / Neutral move: 1 call from bar 2,001 by default; with --punish-calls, N calls from bar 1
       (currentEpoch>0i)|not null PUNISH_CALLS;
       [.watch.lesson[`punish;$[null PUNISH_CALLS;1i;PUNISH_CALLS]];
-       prim[`syns]: $[DEPTH_ACTIVE; .syn.applySparsePunishNR[prim`syns;jSu;STEPS_PER_BAR;$[null PUNISH_CALLS;1i;PUNISH_CALLS];depthLamR];
-         .syn.applySparsePunishNL[prim`syns;jSu;STEPS_PER_BAR;$[null PUNISH_CALLS;1i;PUNISH_CALLS];REWARD_SCALE]];
+       prim[`syns]: $[DEPTH_ACTIVE; .syn.applySparsePunishNR[prim`syns;jSu;LESSON_STEPS;$[null PUNISH_CALLS;1i;PUNISH_CALLS];depthLamR];
+         .syn.applySparsePunishNL[prim`syns;jSu;LESSON_STEPS;$[null PUNISH_CALLS;1i;PUNISH_CALLS];REWARD_SCALE]];
        lastRewDir:: NO_DIR; momStreak:: 0i];
       0]];
   }
@@ -456,7 +456,7 @@ BRAIN_NAMES: `TIME_STRETCH`bGoal`fleeNow`bVisible`bestDist`epochCatches`epochTow
   `EYES`EYE_OUTPUTS`SIGHT_LEN`SENSE_BRAINS`SENSE_TOPS`CENTRAL_COLS`NET`unitsLost`DRAIN`catchesThisEpoch`towardsEpoch`awayEpoch`perpEpoch`rateCounter`catchTs`catchCount`RATE_WINDOW`satCell`satCells,
   `metaBr`META_IN_LEN`DEPTH_ACTIVE`DEPTH_UPDATE`depthA`prim`depthLamR`REWARD_SCALE`DEPTH_GAMMA,
   `depthER`depthLog`SENSE_ROWS`COLS`SENSES`MOVE_LEN`IN_OFF`OUT_LEN`CENTRAL_ROWS`noTouch,
-  `META_ENTRY`META_WHEN`sideMetaInp`META_INPUT_OFFSET`brainPressure`STEPS_PER_BAR,
+  `META_ENTRY`META_WHEN`sideMetaInp`META_INPUT_OFFSET`brainPressure`STEPS_PER_BAR`LESSON_STEPS,
   `META_OUT_LEN`META_SCHED`ablateMeta`META_INPUT_MAP_LEN,
   `temporalScope`magnitude`CATCH_REWARD`HUNT_SHARE`HUNT_USES`HUNT_MAX`hunt`huntAt`huntSums`HUNT_BLOCK`recReach`recMag`recHeading`CREDIT`TRACE_SHAPE`MOVE_REWARD`STRAT_SCOPE_MIN`STRAT_SCOPE_MAX`STRAT_SCOPE_PER_OUT`STRAT_MAG_MIN,
   `noLearning`noDirectRewards`STRAT_GATE`noMetaRewards`HISTORY_SIZE`STRAT_MULT`histIdx`hist`META_REWARD_STEPS,

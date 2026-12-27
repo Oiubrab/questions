@@ -39,6 +39,11 @@ run "--seed 5 --bars 1 --hebb derived --output-dir ",dir,"hd";
 run "--seed 5 --bars 50 --central-rows 6 --hebb derived --output-dir ",dir,"c6";
 .t.eq["central rows 6 derives 16 steps, 1 call, hebb 119";sumOf["c6"] each `stepsPerBar`punishCalls`hebb;(16i;1i;119i)];
 run "--seed 5 --bars 50 --central-rows 6 --steps-per-bar 12 --punish-calls 4 --hebb 250 --output-dir ",dir,"c6f";
+/ a lesson's size doesn't follow the depth when it is given (brain-sizes plan S.9)
+run "--seed 5 --bars 60 --central-rows 12 --lesson-steps 15 --output-dir ",dir,"ls12"; run "--seed 5 --bars 60 --central-rows 12 --output-dir ",dir,"lsb"; run "--seed 5 --bars 200 --lesson-steps 15 --output-dir ",dir,"ls5";
+.t.eq["--lesson-steps 15: a brain of 12 rows takes more steps a bar, but its lessons are today's";sumOf["ls12";`lessonSteps];15i];
+.t.ok["... and a bar's steps by default";(sumOf["lsb";`lessonSteps]=sumOf["lsb";`stepsPerBar])&15i<sumOf["lsb";`stepsPerBar]];
+.t.ok["today's brain is the same with either";(get hsym `$dir,"ls5/weights_seed5.bin")~wa];
 .t.eq["explicit flags override every derived constant";sumOf["c6f"] each `stepsPerBar`punishCalls`hebb;(12i;4i;250i)];
 run "--seed 5 --bars 1 --punish-calls legacy --hebb derived --output-dir ",dir,"lh";
 .t.eq["legacy punishment with hebb derived: 250";sumOf["lh";`hebb];250i];

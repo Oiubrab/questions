@@ -12,7 +12,7 @@ KNOWN_FLAGS: ("--seed";"--bars";"--output-dir";"--load-weights";
               "--two-timescale";"--tau-fast";"--tau-slow";
               "--catch-reward";"--hunt-memory";"--move-reward";"--credit";
               "--punish-calls";"--wall-punish";"--wall-pain";"--relief";"--pull-away";"--lacking";"--pull-cost";"--pull-gain";"--let-go-gain";"--steer-lesson";"--strategic-gate";"--floor";"--decay-mult";"--steps-per-bar";"--speed-brain";"--speed-gain";"--separation-margin";"--hebb-margin";"--catch-ref";
-              "--depth-scaling";"--depth-gamma";"--depth-update";"--depth-sweeps";"--timing-log";
+              "--depth-scaling";"--depth-gamma";"--depth-update";"--depth-sweeps";"--lesson-steps";"--timing-log";
               "--record-senses";"--senses-from";"--external-world";"--port";"--connect-timeout-s";"--time-stretch";
               "--card";"--card-from";"--move-directions")
 / Removed on 2026-12-26 with the input in which the world named one mouse and one dog for the brain, and tagged the dog
@@ -270,6 +270,10 @@ if[(not "derived"~flagVal "--hebb") & (null .brain.HEBB)|.brain.HEBB<=0i; -2 "--
 / Phase R margins and references (CONSTANT_SCALING.md §8). --steps-per-bar overrides the derived steps per bar.
 STEPS_ARG: $[count flagVal "--steps-per-bar"; "I"$flagVal "--steps-per-bar"; 0Ni]
 if[(hasFlag "--steps-per-bar") & (null STEPS_ARG)|STEPS_ARG<1i; -2 "--steps-per-bar must be a positive integer"; exit 1]
+/ --lesson-steps N|bar: how large a lesson is: REINF_MULT/STEP_MULT^N up, PUNISH_MULT*STEP_MULT^N down. bar: N is the steps of a bar, as in the first
+/ brain, where a bar always had 12
+LESSON_ARG: $[(not hasFlag "--lesson-steps")|"bar"~flagVal "--lesson-steps"; 0Ni; "I"$flagVal "--lesson-steps"]
+if[(hasFlag "--lesson-steps")&(not "bar"~flagVal "--lesson-steps")&(null LESSON_ARG)|LESSON_ARG<1i; -2 "--lesson-steps must be a positive integer, or bar"; exit 1]
 SEP_MARGIN: $[count flagVal "--separation-margin"; "F"$flagVal "--separation-margin"; 1.1]     / punishment >= margin x common mode
 HEBB_MARGIN: $[count flagVal "--hebb-margin"; "F"$flagVal "--hebb-margin"; 1.5]              / ln(1+h/floor) = margin x n P
 CATCH_REF: $[count flagVal "--catch-ref"; "F"$flagVal "--catch-ref"; 0.1265]   / catches per bar of the scripted reactive cat, open world
