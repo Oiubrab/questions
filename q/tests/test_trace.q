@@ -76,6 +76,16 @@ less:{[how] WALL_PAIN:: how; g: judge hit; WALL_PAIN:: `rows; avg g into};
 .t.ok["net pain takes back what the use added, and hurts on top";(less`net)<(less`full)-0.5*.brain.HEBB%1000];
 .t.near["... by exactly the use: the rest is the full pain";less`net;(less`full)*1-.brain.HEBB%1000;0.02];
 .t.ok["net pain too reaches only what went into the wall";{WALL_PAIN:: `net; g: judge hit; WALL_PAIN:: `rows; all 1f=g (til count g) except into}[]];
+/ ---- a route whose energy went both into the wall and away from it is judged by the balance (2026-12-27: it was hurt once, then strengthened four times) ----
+/ by hand: three routes; pull 0 went into the wall, pull 1 away from it, pull 2 along it. Route 0 led only into it, 1 only away, 2 to both
+jOn: (0 1 2;0 1 2;(101b;011b;111b)); jTraced: enlist ()!(); recPulls[i]: MOVE_DIRS#0i; recPulls[i;0 1 2]: 3 1 9i;
+.t.near["a route's lean: -1 only into the wall, 1 only away, between them by the units of each";lean[i;-1 1 0f];-1 1 -0.5;1e-9];
+recPulls[i;0 1 2]: 2 2 9i; .t.near["as many each way: no lesson";last lean[i;-1 1 0f];0f;1e-9];
+.t.near["... whatever the angle, a pull half off the wall counts half";last lean[i;-1 0.5 0f];-1%3;1e-9];
+/ and in a whole lesson, with what pulls away rewarded too: a route that led mostly into the wall ends weaker
+u: `long$2#r 1; both: {[w;a] jOn:: (u;0 1;(11b;01b)); recPulls[i;0 1]:: (w;a); prim[`syns]: s0; c: lean[i;-1 1f]; teach[u;c*?[c<0f;WALL_PUNISH;4i];0b]; g: (.syn.flat[prim`syns]%.syn.flat s0) u; prim[`syns]: s0; g};
+.t.ok["a route used by three units into the wall and one away from it ends weaker";1f>last both[3i;1i]];
+.t.ok["... and stronger the other way round";1f<last both[1i;3i]];
 / a hit in the bar before, then a free move of the same pulls: those along the wall or off it are strengthened, the others not
 relieved:{[n;before] RELIEF:: n; hurtBar:: bn-before; hurtWall:: `float$first key ps; recHeading[i]:: `float$first key ps; g: judge `cos`dot!0n 0n; RELIEF:: 0i; hurtBar:: 0Wi; g};
 offIt: distinct raze value ((key ps) where not off>0.001)#ps;

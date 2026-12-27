@@ -186,7 +186,7 @@ brainAct:{[bar]
   outEnergy::   `int$sum prim`out;
   if[logState; stBr,: enlist raze prim`br; stInc,: enlist raze prim`inc0; stVis,: bVisible];    / I.2
   / what this bar did and saw, kept beside its routes in the history buffer: the world may judge the move bars later
-  recAction[i: .syn.histSlot[histIdx;bar+1i;bar;HISTORY_SIZE]]: outAction; recHeading[i]: heading; recForce[i]: .trinary.HIGH & max prim`out; recGone[i]: barGone; recSteer[i]: bSteer;
+  recAction[i: .syn.histSlot[histIdx;bar+1i;bar;HISTORY_SIZE]]: outAction; recHeading[i]: heading; recForce[i]: .trinary.HIGH & max prim`out; recGone[i]: barGone; recPulls[i]: moveOut; recSteer[i]: bSteer;
   recVisible[i]: bVisible; recGoal[i]: bGoal;
   / dir is in angle order, after the output wiring (the identity for --wiring angle)
   / steer: whose move it is, so that the world never takes a person's move for the brain's or the reverse
@@ -281,7 +281,7 @@ brainOnBitten:{[m]
 / dot, dist: the move and the nearest mouse, for the counts and for worlds that don't say mice; blocked: a wall stopped it, wall: which way that lay
 brainOnJudged:{[j]
   / the judged bar: its routes, action, and what it saw (the current bar's when the world answers before the next bar)
-  i: first boostSlots j`bar;
+  i: first boostSlots bJudged:: j`bar;
   jSu:: hist i; jTraced:: (); jAction:: recAction i; jVisible:: recVisible i; jGoal:: recGoal i;
   / A person chose this move: with --steer-lesson person nobody marks its direction, its pace or what was let go. Walls, meals and
   / use teach as ever (the user, 2026-12-26: the player is the teacher)
@@ -293,7 +293,14 @@ brainOnJudged:{[j]
   / direction. Brushing a wall costs nothing. Without this a push into a wall trains the next one: every used route
   / gains a little (Hebb), and the blocked whisker lights the input above that same direction.
   hurts: j[`blocked] & WALL_PUNISH>0i;
-  if[hurts & (not noLearning) & not noDirectRewards;
+  if[hurts & (not noLearning) & (not noDirectRewards) & (CREDIT=`own) & WALL_CREDIT=`lean;
+    .watch.lesson[`wall;WALL_PUNISH]; if[PULL_AWAY>0i; .watch.lesson[`reinforce;PULL_AWAY]];
+    c: cosTurn pullWays[]-recHeading[i]^j`wall;
+    x: lean[i;?[0.001<abs c;neg c;0f]];                          / -1: all its energy went into the wall; 1: all of it away; along it: 0
+    if[WALL_PAIN=`net; k: (jOn 0) where x<0f; prim[`syns]: .syn.asWas[prim`syns;@[.syn.flat prim`syns;k;{.syn.MIN_STRENGTH|x-.brain.HEBB}]]];
+    teach[jOn 0;x*?[x<0f;WALL_PUNISH;PULL_AWAY];WALL_PAIN=`rows];
+    hurtBar:: j`bar; hurtWall:: recHeading[i]^j`wall];
+  if[hurts & (not noLearning) & (not noDirectRewards) & (CREDIT=`shared)|WALL_CREDIT=`union;
     .watch.lesson[`wall;WALL_PUNISH];
     / the pulls that went into the wall are hurt; one that pulled along it or off it is spared. A world that doesn't say where
     / the wall is (tapes from before 2026-12-26): it lies the way the cat was sent
@@ -306,8 +313,10 @@ brainOnJudged:{[j]
     lastRewDir:: NO_DIR; momStreak:: 0i];
   if[(RELIEF>0i) & (not hurts) & (not noLearning) & (j[`bar]-hurtBar) within 1,TIME_STRETCH;
     hurtBar:: 0Wi;
+    lean1: (CREDIT=`own)&WALL_CREDIT=`lean;
+    if[lean1; .watch.lesson[`reinforce;RELIEF]; jPulls[]; teach[jOn 0;RELIEF*0f|lean[i;?[0.001<cosTurn pullWays[]-hurtWall;-1f;1f]];1b]];
     ps: jPulls[]; free: raze value ((key ps) where 0.001>=cosTurn (key ps)-hurtWall)#ps;
-    if[count free; .watch.lesson[`reinforce;RELIEF]; reinforceRoutes[.syn.sparseUsage free;RELIEF]]];
+    if[(not lean1)&count free; .watch.lesson[`reinforce;RELIEF]; reinforceRoutes[.syn.sparseUsage free;RELIEF]]];
   if[not null j`cos; brainDirect[j;hurts]];
   if[(SPEED_GAIN>0f)&(not jTaught)&(not noLearning)&(not noDirectRewards)&MOVE_REWARD=`on; brainPace[j;hurts;i]];
   if[(LET_GO_GAIN>0f)&(not jTaught)&LET_GO&(not noLearning)&(not noDirectRewards)&jVisible&MOVE_REWARD=`on;
@@ -323,10 +332,25 @@ cosTurn:{[x] cos x*0.25*acos -1}
 / (worked out once for each judged move, however many lessons ask)
 / The judged bar's pulls: direction (in slots, after the wiring) -> the routes whose energy pulled that way
 jPulls:{[] if[count jTraced; :jTraced 0]; us: `long$.trace.within0[TRACE_SHAPE;0;SPEED_TOP;.syn.usageIndices jSu]; jOn:: (enlist us),.trace.split[TRACE_SHAPE;us]; p: (jOn 1)!us where each jOn 2; jGone:: p .trace.GONE; p: (enlist .trace.GONE) _ p; p: (moveAngle key p)!value p; jTraced:: enlist p; p}
+/ The directions of the judged bar's pulls, in slots, in the order of jOn 1 (without what was let go)
+pullWays:{[] jPulls[]; moveAngle (jOn 1) except .trace.GONE}
+/ Where each route's energy (jOn 0) went, on balance. says: a number for each pull; for each route: their sum over the pulls it led to, each
+/ counted by the units that left there, over the sum of their sizes: from -1 (only to pulls below 0) to 1 (only to pulls above 0)
+lean:{[i;says] k: where (jOn 1)<>.trace.GONE; if[0=count k; :count[jOn 0]#0f];
+  w: ((jOn 2) k)*`float$1i|recPulls[i] (jOn 1) k; (sum w*says)%1e-9|sum w*abs says}
+/ Lessons of any size at once: routes idx get calls c, above 0 to strengthen and below 0 to weaken, each with the random part that many calls
+/ would have. rows: less where a row's choices don't matter yet (Phase D)
+teach:{[idx;c;rows]
+  k: where c<>0f; if[0=count k; :()]; idx@: k; c@: k; a: abs c;
+  up: log .syn.REINF_MULT%.syn.STEP_MULT xexp LESSON_STEPS; down: log .syn.PUNISH_MULT*.syn.STEP_MULT xexp LESSON_STEPS;
+  says: (a*?[c>0f;up;down])+(sqrt a)*log 0.9+0.2*(count k)?1f;
+  prim[`syns]: .syn.times[prim`syns;idx;exp says*$[rows&DEPTH_ACTIVE; depthLamR .syn.rowOf[prim`syns;idx]; REWARD_SCALE];.syn.MIN_STRENGTH;.syn.MAX_STRENGTH];}
+
 / All pulls of the judged move learn in one lesson : ns: how many calls each pull's routes get, in the order of jPulls, below 0
 / to weaken them. A route that served several pulls gets the sum of what they say (in logs, as the calls themselves add up), and one random
 / part as wide as that many calls' would be. With more than 8 ways (--move-directions) the outputs of one eighth speak as one. Pull after pull, a deep brain's 20,000 routes were gone through once for each direction
 pullLessons:{[ns]
+  if[PULL_CREDIT=`lean; k: where (jOn 1)<>.trace.GONE; w: ((jOn 2) k)*`float$1i|recPulls[first boostSlots bJudged] (jOn 1) k; :teach[jOn 0;(sum w*ns)%1e-9|sum w;1b]];
   k: where (jOn 1)<>.trace.GONE; on: (jOn 2) k; up: log .syn.REINF_MULT%.syn.STEP_MULT xexp LESSON_STEPS; down: neg log .syn.PUNISH_MULT*.syn.STEP_MULT xexp LESSON_STEPS;
   if[MOVE_DIRS>8i; e: ((jOn 1) k) div MOVE_DIRS div 8i; on: on%1|(sum each on group e) e];     / outputs of one eighth: their mean, or a route above them all would learn five times as fast as with 8 ways
   calls: sum abs[ns]*on; i: where calls>0; if[0=count i; :()];
@@ -471,5 +495,5 @@ BRAIN_NAMES: `TIME_STRETCH`bGoal`fleeNow`bVisible`bestDist`epochCatches`epochTow
   `stBr`stInc`stVis`wiringAngle`bAte`catchHead`MAX_CATCHES_IN_WINDOW`CATCH_MULT`CATCH_WINDOW,
   `watching`neverLearns`bNow`recAction`recVisible`recGoal`eventLate`eventsLost`jSu`jAction`jVisible`jGoal,
   `barsSinceProgress`cosReward`totalMoves`movesTowards`movesAway`movesPerp`PROGRESS_INTERVAL`adaptThresh,
-  `THRESH_MAX`THRESH_MIN`lastRewDir`momStreak`numEpochs`HIDDEN_REWARD`pgUpdate`rpe`rBar`PG_ETA`RPE_RATE`PUNISH_CALLS`WALL_PUNISH`WALL_PAIN`RELIEF`PULL_AWAY`LACKING`LACK_MIN`PULL_COST`PULL_GAIN`unitsGone`LET_GO`LET_GO_GAIN`recGone`barGone`jGone`hurtBar`hurtWall,
+  `THRESH_MAX`THRESH_MIN`lastRewDir`momStreak`numEpochs`HIDDEN_REWARD`pgUpdate`rpe`rBar`PG_ETA`RPE_RATE`PUNISH_CALLS`WALL_PUNISH`WALL_PAIN`WALL_CREDIT`PULL_CREDIT`recPulls`bJudged`RELIEF`PULL_AWAY`LACKING`LACK_MIN`PULL_COST`PULL_GAIN`unitsGone`LET_GO`LET_GO_GAIN`recGone`barGone`jGone`hurtBar`hurtWall,
   `SPEED_ROWS`SPEED_COLS`SPEED_TOP`ROWS`SPEED_LEVELS`speedOut`pace`PACES`SPEED_ON`SPEED_GAIN`SPEED_STEPS`SPEED_TRACE`NET_SIZES`recForce`bSteer`bPace`recSteer`jTaught`STEER_LESSON`jTraced`jOn`moveOut`moveAngle`MOVE_SHARE`MOVE_DIRS

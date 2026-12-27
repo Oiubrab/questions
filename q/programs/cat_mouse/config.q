@@ -8,7 +8,7 @@
 args: .z.x
 KNOWN_FLAGS: ("--seed";"--bars";"--output-dir";"--load-weights";
               "--meta-only";"--no-direct-rewards";"--no-meta-rewards";"--ablate-meta";"--no-learning";"--cos-reward";"--reward-scale";"--pg-update";"--pg-eta";"--rpe";"--rpe-rate";"--hebb";"--weight-ratio";"--wiring";"--hidden-reward";
-              "--raw-dot-reward";"--sat-edges";"--log-state";"--log-use";"--watch-cells";"--watch-pictures";"--central-rows";"--central-cols";"--sight-rows";"--touch-rows";"--touch-cols";"--speed-rows";"--speed-cols";"--reward-rows";"--reward-cols";"--no-touch";"--meta-entry";"--meta-when";"--eyes";"--receptors";"--eye-outputs";"--let-go";"--drain";
+              "--raw-dot-reward";"--sat-edges";"--log-state";"--log-use";"--wall-credit";"--pull-credit";"--watch-cells";"--watch-pictures";"--central-rows";"--central-cols";"--sight-rows";"--touch-rows";"--touch-cols";"--speed-rows";"--speed-cols";"--reward-rows";"--reward-cols";"--no-touch";"--meta-entry";"--meta-when";"--eyes";"--receptors";"--eye-outputs";"--let-go";"--drain";
               "--two-timescale";"--tau-fast";"--tau-slow";
               "--catch-reward";"--hunt-memory";"--move-reward";"--credit";
               "--punish-calls";"--wall-punish";"--wall-pain";"--relief";"--pull-away";"--lacking";"--pull-cost";"--pull-gain";"--let-go-gain";"--steer-lesson";"--strategic-gate";"--floor";"--decay-mult";"--steps-per-bar";"--speed-brain";"--speed-gain";"--separation-margin";"--hebb-margin";"--catch-ref";
@@ -219,6 +219,16 @@ if[(null RELIEF)|RELIEF<0i; -2 "--relief must be 0 or a positive integer"; exit 
 / needs a free move first, and a cat whose every move goes into the wall never makes one (vision plan)
 PULL_AWAY: $[count flagVal "--pull-away"; "I"$flagVal "--pull-away"; 4i]
 if[(null PULL_AWAY)|PULL_AWAY<0i; -2 "--pull-away must be 0 or a positive integer"; exit 1]
+/ --wall-credit: whose fault a hit is, when a route's energy went several ways. lean (default since 2026-12-27): what counts is where it went on
+/ balance, unit by unit: a route that led only into the wall gets the whole pain, one that led only away all of --pull-away, one that led both
+/ ways as much of either as it leaned that way. union: one unit into the wall is enough for the whole pain and one away for all of --pull-away.
+/ In a brain 100 rows deep two routes in three near the top led both ways, so pushing against a wall strengthened what had caused it
+WALL_CREDIT: $[count flagVal "--wall-credit"; `$flagVal "--wall-credit"; `lean]
+if[not WALL_CREDIT in `lean`union; -2 "--wall-credit must be lean or union"; exit 1]
+/ --pull-credit: the same question for what a move teaches with a mouse in sight. sum: a route gets what each of its pulls says, added up.
+/ lean: their mean, by the units each carried
+PULL_CREDIT: $[count flagVal "--pull-credit"; `$flagVal "--pull-credit"; `sum]
+if[not PULL_CREDIT in `lean`sum; -2 "--pull-credit must be lean or sum"; exit 1]
 / --lacking L: how far a pull is judged by what the move still lacked (vision plan). 0: only by its own direction to the mouse. 1: by
 / how much more it pointed towards the mouse than the whole move did, so a pull that is always there and says nothing about the
 / mouse is unlearned instead of drowning the ones that do, and a move that was right teaches nothing
