@@ -43,7 +43,7 @@ JSON over WebSocket (D2). q serves; Godot connects. Every message has `t` (type)
 
 **Start of run.** Godot sends `{"t":"hello","v":1,"world":{seed, settings, tick rate}}`; q answers `{"t":"hello","v":1,"brain":{seed, architecture, senseRows, senseCols, centralRows, cols, stepsPerBar, wiring, learning, bars, satEdges}}`, then `ready`. A version mismatch stops both.
 
-**End of run.** Either side sends `{"t":"stop","v":1}`: the world when it is done, the brain when it has lived its `--bars`. The brain then writes its files and exits 0. If the world disconnects without a `stop`, the brain still writes its files, says so, and exits 1. If the brain can't use a message, or fails, it sends `{"t":"error","v":1,"why":"…"}` and exits 1.
+**End of run.** Either side sends `{"t":"stop","v":1}`: the world when it is done, the brain when it has lived its `--bars`. The brain sends its last `routes` if it is watched, then a `stop` of its own, which is always the last thing it says; it writes its files, waits for the world to hang up (at most `--goodbye-s`, 10 s) and exits 0. (Until 2026-12-27 the brain hung up first, and a world that was busy for those few milliseconds lost the last `routes`.) If the world disconnects without a `stop`, the brain still writes its files, says so, and exits 1. If the brain can't use a message, or fails, it sends `{"t":"error","v":1,"why":"…"}` and exits 1.
 
 **The exchange.** The brain asks for senses when it is free: `{"t":"ready","v":1}` after `hello`, and from then on each `move` is also the next request. The world answers with its newest snapshot at once, or at its next tick if it has already sent the current one. (Pushing a snapshot every tick let them queue behind a busy brain; found in G0.2.)
 

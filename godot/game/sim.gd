@@ -929,6 +929,9 @@ func _finish() -> void:
 				if last is Dictionary and last.get("t", "") == "routes":
 					_routes = last      # what it knows in the end
 					_record(last, JSON.stringify(last, "", false))
+				_brain_left = _brain_left or (last is Dictionary and last.get("t", "") == "stop")
+			if _brain_left and _ws.get_ready_state() == WebSocketPeer.STATE_OPEN:
+				_ws.close()      # stop is the last thing it says, so nothing is left to read; it waits for us to hang up
 			OS.delay_msec(5)
 		while _brain_alive() and Time.get_ticks_usec() < give_up:
 			OS.delay_msec(5)

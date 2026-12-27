@@ -7,6 +7,7 @@
 /   --tape FILE        a tape written by --record-senses
 /   --port N           the brain's port (default 5100, as the brain's)
 /   --ending E         after the last bar: stop (say stop; default) or vanish (disconnect without a word)
+/   --hang-up on|off   hang up on the brain's stop (default), or leave that to the brain, which waits --goodbye-s
 /   --states FILE      watch the brain: ask for its state messages and write them, one a line
 /   --every N          ... and what it has learned every N bars (default 100), with the synapses of cell --cell N (default 25)
 /   --moves FILE       write the move messages the brain sends, one a line
@@ -16,11 +17,12 @@
 
 \l q/modules/brain/wire.q
 args: .z.x
-KNOWN: ("--tape";"--moves";"--states";"--every";"--cell";"--port";"--ending";"--schema";"--connect-ms")
+KNOWN: ("--tape";"--moves";"--states";"--every";"--cell";"--port";"--ending";"--hang-up";"--schema";"--connect-ms")
 bad: (args where args like "--*") except KNOWN
 if[count bad; -2 "Unknown flag(s): ",", " sv bad; exit 1]
 flagVal:{[f;d] i: first where args like f; $[null i; d; args i+1]}
 PORT: "I"$flagVal["--port";"5100"]; ENDING: `$flagVal["--ending";"stop"]
+HANG_UP: "on"~flagVal["--hang-up";"on"]
 EVERY: "I"$flagVal["--every";"100"]; CELL: "I"$flagVal["--cell";"25"]
 SCHEMA: "I"$flagVal["--schema";string .wire.VERSION]; CONNECT_MS: "J"$flagVal["--connect-ms";"5000"]
 if[not ENDING in `stop`vanish; -2 "--ending must be stop or vanish"; exit 1]
@@ -52,7 +54,7 @@ next1:{[]
     neg[h] .wire.encode `t`v`part`cell!(`look;.wire.VERSION;0i;CELL)];
   $[t in `ready`move; next1[];
     t=`hello; -1 "tape_client: the brain says ",.Q.s1 m`brain;
-    t=`stop; [ending:: 1b; -1 "tape_client: the brain stopped after ",(string sent-1)," bars"];
+    t=`stop; [if[not ending; -1 "tape_client: the brain stopped after ",(string sent-1)," bars"]; ending:: 1b; if[HANG_UP; hclose h; exit 0]];     / the last thing it says
     t=`error; [-2 "tape_client: the brain refused: ",m`why; exit 1];
     -2 "tape_client: unknown message ",x]}
 .z.wc:{[x] $[ending; exit 0; [-2 "tape_client: the brain disconnected"; exit 1]]}

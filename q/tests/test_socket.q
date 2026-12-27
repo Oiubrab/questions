@@ -81,6 +81,11 @@ sk: .j.k each read0 hsym `$dir,"kept/states"; sk: sk where (sk@\:`t)~\:"state"; 
 .t.eq["--bars 100: the brain stops the run, cleanly";play["limit";"--seed 5 --bars 100";"--tape ",.t.ROOMS];0 0i];
 .t.eq["--bars 100: it lived the run's first 100 bars";read0 hsym `$dir,"limit/brain_log.csv";101#read0 hsym `$dir,"replay/brain_log.csv"];
 
+/ (until 2026-12-27 the brain hung up as soon as its files were written, and a world busy just then lost the last map)
+t0: .z.p; .t.eq["a world that never hangs up: the brain leaves by itself";play["stays";"--seed 5 --bars 50 --goodbye-s 2";"--hang-up off --tape ",.t.ROOMS];0 0i];
+.t.ok["... after --goodbye-s, having waited for it";says["stays";"didn't hang up"]&2000000000<`long$.z.p-t0];
+.t.ok["a world that hangs up isn't waited for";not says["limit";"didn't hang up"]];
+
 .t.eq["the world vanishes: the brain exits 1";first play["gone";"--seed 5";"--tape ",.t.ROOMS," --ending vanish"];1i];
 play["gone2";"--seed 5";"--tape ",.t.ROOMS," --ending vanish --states ",dir,"gone2/states"];
 .t.ok["... also while somebody watches the brain";same["sock";"gone2";"brain_log.csv"]];

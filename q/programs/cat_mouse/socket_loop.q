@@ -17,8 +17,18 @@ world: 0Ni        / the world's connection, once it has said hello
 bar: 0i
 say:{[m] neg[world] .wire.encode m}
 sayRoutes:{[] say .watch.routes[bar;.syn.flat prim`syns;.syn.flat metaBr`syns]}
-/ write the brain's files and leave; `code` is the exit status
-finish:{[code] if[(.watch.on) & not null world; sayRoutes[]; neg[world][]]; world:: 0Ni; part "brain_outputs"; exit code}
+/ Write the brain's files and leave; `code` is the exit status. The last map, if somebody watches, and then stop are the last things the world
+/ hears. The brain leaves when the world hangs up: a world that was busy when the brain hung up first lost what it hadn't read yet
+leaving: 0b
+finish:{[code]
+  if[null world; part "brain_outputs"; exit code];
+  if[.watch.on; sayRoutes[]];
+  say `t`v!(`stop;.wire.VERSION); neg[world][];
+  leaving:: 1b; part "brain_outputs";
+  .z.wc: {[c;h] if[h=world; exit c]}[code];
+  leaveBy:: .z.p+`timespan$1000000000*GOODBYE_S;
+  .z.ts: {[c;x] if[.z.p>leaveBy; -1 "The world didn't hang up within ",(string GOODBYE_S)," s"; exit c]}[code];
+  system "t 100"}
 
 onHello:{[m]
   world:: .z.w;
@@ -32,7 +42,7 @@ onHello:{[m]
 
 onSenses:{[s]
   if[bar>=MAX_BARS_ARG|0Wi*null MAX_BARS_ARG;
-    -1 "Bar limit reached (",(string bar),")"; say `t`v!(`stop;.wire.VERSION); neg[world][]; finish 0];
+    -1 "Bar limit reached (",(string bar),")"; :finish 0];
   bar+:1i;
   .watch.look bar;
   barT0: .z.p;
@@ -51,7 +61,7 @@ onMessage:{[x]
   t: `$.wire.parse0[x]`t;
   if[t=`hello; if[not null world; '"a second hello"]; :onHello x];
   if[not .z.w=world; '"the first message must be hello"];
-  if[t=`stop; -1 "The world stopped the run after ",(string bar)," bars"; finish 0];
+  if[t=`stop; -1 "The world stopped the run after ",(string bar)," bars"; :finish 0];
   m: .wire.decode x;
   / not senses and not events: these never reach the brain
   if[t=`watch; .watch.on: m`on; .watch.every: m`every; .watch.lessons: (); if[.watch.on; sayRoutes[]]; :()];
@@ -59,6 +69,7 @@ onMessage:{[x]
   $[t=`senses; onSenses m; hear m]}
 
 .z.ws:{[x]
+  if[leaving; :()];
   if[(not null world) & not .z.w=world; -2 "A second world tried to connect; refused"; hclose .z.w; :()];
   .Q.trp[onMessage;x;{[e;bt]
     -2 "The run ended on an error: ",e,"\n",.Q.sbt bt;

@@ -13,7 +13,7 @@ KNOWN_FLAGS: ("--seed";"--bars";"--output-dir";"--load-weights";
               "--catch-reward";"--hunt-memory";"--move-reward";"--credit";
               "--punish-calls";"--wall-punish";"--wall-pain";"--relief";"--pull-away";"--lacking";"--pull-cost";"--pull-gain";"--let-go-gain";"--steer-lesson";"--strategic-gate";"--floor";"--decay-mult";"--steps-per-bar";"--speed-brain";"--speed-gain";"--separation-margin";"--hebb-margin";"--catch-ref";
               "--depth-scaling";"--depth-gamma";"--depth-update";"--depth-sweeps";"--lesson-steps";"--timing-log";
-              "--record-senses";"--senses-from";"--external-world";"--port";"--connect-timeout-s";"--time-stretch";
+              "--record-senses";"--senses-from";"--external-world";"--port";"--connect-timeout-s";"--goodbye-s";"--time-stretch";
               "--card";"--card-from";"--move-directions")
 / Removed on 2026-12-26 with the input in which the world named one mouse and one dog for the brain, and tagged the dog
 GONE_FLAGS: ("--single-brain";"--efference";"--lesion";"--steer";"--random-tie";"--dog-lesson")
@@ -37,6 +37,8 @@ PORT: $[count flagVal "--port"; "I"$flagVal "--port"; 5100i]
 if[(null PORT)|not PORT within 0 65535i; -2 "--port must be a port number (1-65535), or 0 for any free one"; exit 1]
 / a brain nobody connects to leaves, so a world that dies while starting doesn't leave one behind
 CONNECT_TIMEOUT_S: $[count flagVal "--connect-timeout-s"; "I"$flagVal "--connect-timeout-s"; 120i]
+GOODBYE_S: $[count flagVal "--goodbye-s"; "I"$flagVal "--goodbye-s"; 10i]
+if[(null GOODBYE_S)|GOODBYE_S<0i; -2 "--goodbye-s must be a number of seconds, 0 or more"; exit 1]
 if[(null CONNECT_TIMEOUT_S)|CONNECT_TIMEOUT_S<0i; -2 "--connect-timeout-s must be 0 (wait for ever) or a number of seconds"; exit 1]
 / --time-stretch F: the world asks for F times as many moves in the same time as the brain's constants were found with
 / (10 a second). Every window counted in moves grows by F, so it spans the same time; nothing else changes (viewer plan §10.3)

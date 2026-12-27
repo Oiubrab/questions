@@ -147,6 +147,7 @@
 /                         Works with --record-senses. Writes the brain's files only
 /   --port N              the port it connects to, on this machine only (default 5100; 0: any free one, which it prints)
 /   --connect-timeout-s N leave if no world has connected after N seconds (default 120; 0 waits for ever)
+/   --goodbye-s N         at the end, with its files saved, wait up to N seconds for the world to read the last messages and hang up (default 10)
 /   --time-stretch F      the world outside asks for F times as many moves a second as the brain's constants were found
 /                         with (10): windows counted in moves (rate, history, lookback, catch boost) grow by F, so they
 /                         span the same time. The Godot game sets it from its tick rate (default 1; viewer plan §10.3)
