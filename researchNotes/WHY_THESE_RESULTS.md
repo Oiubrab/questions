@@ -52,11 +52,11 @@ Chance that a unit is let go, by the cone it came in by:
 
 With 3 mice and a dog the walls are hardly let go at all (0.17 and 0.44), and 23 and 52 units of wall light push the cat every move, against 4 and 6 of the mouse. A pull is judged by the mouse it points to best. With one mouse a pull in a random direction is worth 0 on average, which is below the cost of a pull (0.25), so it fades. With 2 mice it is worth 0.41, **with 3 mice 0.61, and 80% of all random pulls are praised.**
 
-### 2.4 The pace has nothing to do with what the cat sees
+### 2.4 The pace has nothing to do with what the cat sees, and in the open that costs nothing
 
-- Pace is 1.8 with the mouse at any distance, 40 units or 5. A move of 9 units flies past a mouse 5 away: **about half of the moves made within 8 units of it miss** (0.53 small, 0.48 big), and aim falls from 0.92 to 0.73 there.
-- The speed brain gets one unit a move in the open, from the stomach. Of the eyes' light 1 in 1,000 (small) or 1 in 6,000 (big) reaches it: what goes to the pace pays the cost of a pull every time and never earns anything (brain-sizes plan S.6c).
-- Nor would it be taught to slow down: a move that flies past the mouse was in the right direction, and faster in the right direction is always praised.
+- Pace is 1.8 with the mouse at any distance, 40 units or 5. The speed brain gets one unit a move in the open, from the stomach. Of the eyes' light 1 in 1,000 (small) or 1 in 6,000 (big) reaches it: what goes to the pace pays the cost of a pull every time and never earns anything (brain-sizes plan S.6c).
+- A move of 9 units flies past a mouse 5 away: about half of the moves made within 8 units of it miss (0.53 small, 0.48 big), and aim falls from 0.92 to 0.73 there. I took that for a loss. **It isn't one** (§3.4): a scripted cat that slows down near the mouse catches less.
+- **Among walls the cat is slow**, about 1.0 in place of 1.8, because the speed brain hears whiskers and stomach only and walls taught it that fast is bad. That is a loss: scripted cats catch nearly twice as many there at 1.8 as at 1.
 
 ### 2.5 What the energy can't reach can't be learned
 
@@ -74,6 +74,58 @@ Chance that a unit of mouse light leaves by a given direction, newborns:
 
 The 1,036-wide brain sends 0.85 of the mouse's light straight to it, hardly less than the others. It aims about as well from afar (0.92) and loses the difference close by: aim 0.68, two moves in three miss, 2.8 moves near the mouse for each catch against 1.6.
 
-## 3. Tests
+## 3. Tests: what happens when each suspect is changed
 
-(Stage F of the plan; results come here.)
+Catches per 1,000 moves, moves 4,000 to 8,000, against cats of the same seeds without the change (667–682; 667–674 where 8 cats are named), 95% intervals. The predictions, written first, are F-P1 to F-P9 in the plan. Small brain unless said otherwise.
+
+### 3.1 The walls' light: confirmed
+
+| 6 walls | Catches | Aim, mouse in sight and no wall in reach |
+|---|---|---|
+| Today | 15.8 | 0.40 |
+| Walls the eyes can't see (they still stop, hide and are felt) | **46.3** (+30.5 [18.0, 42.7]) | **0.83** |
+
+The same walls, stopping and hiding as before, cost the cat two thirds of these catches only by being seen. (Making them invisible is a test, not a cure: the cat has to see its world.)
+
+### 3.2 Several mice, wrong pulls praised: confirmed, and the largest gain found
+
+`--pull-baseline on`: a pull is judged by how much better it points than a pull in any direction would on average.
+
+| | Today | Against the average pull | Moves into walls |
+|---|---|---|---|
+| 6 walls, 3 mice | 5.4 | **26.7** (+21.3 [13.1, 32.1]) | 0.56 → 0.13 |
+| 6 walls, 3 mice, a dog | 5.5 | **15.2** (+9.7 [7.0, 13.1]) | 0.56 → 0.25 |
+
+So the rule that more mice make hunting *harder* was the lesson's fault: with one mouse the same cats catch 15.8, with three they caught 5.4 and now catch 26.7. With one mouse the average pull is worth 0 and nothing changes. Walls are let go of again (0.91 of their wide light with 3 mice, 0.82 with a dog too, against 0.17 before; 8 cats' pull maps). The mouse's light still goes with them (0.60 to 0.73), so aim stays low (0.22, 0.15).
+
+### 3.3 Eyes with less mixing by being shallower: no
+
+Eyes of 2 rows instead of 3: −2.0 [−5.8, 2.1] among walls, −3.6 [−9.9, 2.3] in the open. They lose as much of the mouse's light (0.43), so this doesn't speak against the cause; it is no way to remove it.
+
+### 3.4 Slowing down near the mouse: no
+
+Scripted cats that go straight at the mouse, open field: 85 at pace 1, 160 at 1.8, 170 at 2. Slowing down near it costs 12 to 40%. **So in the open the brains (161 and 174) hunt as well as a perfect reflex at their pace; there is nothing left to win there by aiming better.** Among walls: 51 at pace 1, 94 at 1.8 (the planner, which knows the way round: 98 and 170). Our cats go at about 1 there, and catch 16 and 25.
+
+### 3.5 Rows or receptors: both, together
+
+| (8 cats in the middle rows, 16 in the others) | Open | 6 walls |
+|---|---|---|
+| 5 rows, 16 receptors (small) | 160.6 | 15.8 |
+| 5 rows, 48 receptors | 137.4 (−24.0 [−31.9, −17.2]) | 15.0 (−0.2 [−9.7, 10.1]) |
+| 100 rows, 16 receptors | 158.5 (−2.9 [−16.0, 9.5]) | 8.4 (−6.8 [−10.1, −3.4]) |
+| 100 rows, 48 receptors (big) | **173.9** | **25.1** |
+
+I expected the receptors to do it. Neither does it alone, and each alone is worse somewhere: finer eyes need a brain deep enough to bring their directions together, and depth without finer eyes only gives the walls' light more room to mix.
+
+### 3.6 Reach: needed, and not enough
+
+Legs reversed after 4,000 moves, catches in each 1,000 after that (16 cats for the small and the big brain, 8 for the others):
+
+| Central brain | Opposite side reached by chance | Before | After: 1st, 2nd, 3rd, 4th thousand |
+|---|---|---|---|
+| 44 × 5 (small) | 4 in a million | 161 | 0, 0, 1, 2 |
+| 108 × 100 (big) | 1 in 4,000 | 174 | 0, 0, 0, 0 |
+| **44 × 32** | 1 in 140 | 165 | **1, 6, 11, 19** (all 8 cats, still rising) |
+| 44 × 100 | 1 in 17 | 153 | 1, 3, 3, 3 |
+
+The brain with a moderate reach is the first of today's kind that relearns reversed legs at all. The one with the most reach stops at 3, so more rows aren't simply better; why is open. Legs a **quarter** turned are no trouble for it: 111, 136, 138, 139.
