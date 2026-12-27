@@ -20,6 +20,25 @@
 
 **With two whole eyes** (`--eyes 2`, off by default; vision plan V.B1) each eye has a sight brain of its own, 3×100 (16 receptors × 6 cells, and 2 columns at each side) with 16 outputs, and the central brain is 5×44: five entry columns a direction, two of each eye and one of touch. The stack is 14 rows of 100 columns. (Since 2026-12-27 all neurons move at once, in q or on the graphics card: [together.q](../q/modules/brain/together.q).) Derived: 26 steps, 1 punish call, hebb 79.
 
+**Each output has a brain of its own (2026-12-27; brain-sizes plan S.6c).** The user: "we have intermediate brains between raw inputs and the general brain. We should have intermediate output brains as well", because "the decision to do a thing can be smaller than figuring out how to execute that thing". So the bottom edge is laid out like the top one: in each direction's place there are cells for each thing the cat decides.
+
+```
+                 ┌──────────────────────────────┐
+                 │      CENTRAL BRAIN 5×44      │
+                 └──────────────────────────────┘
+          ↓ 32 cells for the way           ↓ 8 cells for the pace (the middle one of each direction's five)
+   ┌──────────────────────┐        ┌───────────────────┐
+   │ DIRECTION BRAIN 3×36 │        │ SPEED BRAIN 3×25  │  ←  whiskers and stomach, beside them in the top row
+   └──────────────────────┘        └───────────────────┘
+          ↓ 32 outputs, four a direction   ↓ 25 outputs, 8 paces over and over
+        which way                        how fast
+```
+
+- **Layout:** `--pace-cells`, `--direction-rows`, `--direction-outputs`, `--direction-cols`. `--output-brains series` is the arrangement of before: the central brain's outputs say which way, and all of them then enter the speed brain.
+- **Another output brain** is one more entry in the lists of `.mod.shape` and `.sync.shape`: its block, its outputs, and which of the central brain's outputs enter it where. All output brains think side by side, one round behind the central brain.
+- **Where the cells are matters.** Energy leaves by the nearest exit. Pace cells at the end of each direction's place stood next to the reward brain's entrance, and took most of a blind cat's energy.
+- **Energy can hide.** An exit that no lesson reaches collects the energy that lessons drive away from the others. Energy that says how fast therefore costs what a pull at right angles to the mouse costs (`--pull-cost`).
+
 **Each sense enters by its own cells (2026-12-26).** The user: "touch and sight need to enter the central brain in two distinct vectors. The whole point of building out the central brain is so that many different subbrains can input into the central brain at different sites." Until then both entered at columns 2–9, so "mouse in the east" and "wall in the east" were the same cell. The incoming label that was meant to tell them apart (7 for sight, 6 for touch) lasted one move: the next cell's label is the direction the unit came from, whichever sense it began in. The two meanings then shared every synapse below, a reward for one trained the other, and touch lost its units whenever sight had filled the cell.
 
 - **Layout** (`q/programs/cat_mouse/params.q`): `SENSES` brains feed the central brain, each direction gets a place `SENSES` columns wide with one entry cell a sense on top and as many outputs below. A third sense is one more: the brain grows 8 columns.

@@ -18,8 +18,9 @@ empty: {[]
   metaBr[`br]: 0i*metaBr`br; sideMetaInp:: 0i*sideMetaInp;}
 bar:{[b;s] empty[]; brainBar[b;s]; (prim`out;.trace.within0[TRACE_SHAPE;0;SPEED_TOP;.syn.usageIndices hist first boostSlots b])}
 
+pullsOf: {[idx] p: .trace.pulls[TRACE_SHAPE;idx]; k!p k: (key p) where (key p)<.trace.GONE}      / (without what was let go or went aside, to the speed brain)
 / ---- one unit alone: all of its routes belong to the slot it left by ----
-one: {[b] r: bar[b;@[blank;`left;:;.t.lit[b mod 8;0]]]; (where 0<r 0;r 1;.trace.pulls[TRACE_SHAPE;r 1])} each `int$1+til 300;
+one: {[b] r: bar[b;@[blank;`left;:;.t.lit[b mod 8;0]]]; (where 0<r 0;r 1;pullsOf r 1)} each `int$1+til 300;
 left: one where 1=count each one[;0];
 / (about one in five leaves by a cell for the pace: it says how fast, and pulls nothing)
 .t.ok["many single units leave as a pull within their bar (",(string count left)," of 300)";90<count left];
@@ -29,7 +30,7 @@ left: one where 1=count each one[;0];
 .t.ok["a unit still inside pulls nothing";all 0={count x 2} each one where 0=count each one[;0]];
 
 / ---- several units: the pulls are the slots energy left by, and each is a set of routes that lead there ----
-busy: {[b] r: bar[b;@[blank;`left`right`whiskers;:;(.t.lit[b mod 8;0];.t.lit[(b+3) mod 8;1];`int$8#b mod 2)]]; (where 0<r 0;r 1;.trace.pulls[TRACE_SHAPE;r 1])} each `int$301+til 200;
+busy: {[b] r: bar[b;@[blank;`left`right`whiskers;:;(.t.lit[b mod 8;0];.t.lit[(b+3) mod 8;1];`int$8#b mod 2)]]; (where 0<r 0;r 1;pullsOf r 1)} each `int$301+til 200;
 .t.ok["several units: a pull for each slot they left by";all {(x 0)~`long$key x 2} each busy];
 .t.ok["every route of a pull was used in the bar";all {all (raze value x 2) in x 1} each busy];
 / followed forwards, one route at a time, every route of a pull reaches its slot, and no other route does
@@ -85,6 +86,12 @@ jOn: (0 1 2;0 1 2;(101b;011b;111b)); jTraced: enlist ()!(); recPulls[i]: MOVE_DI
 .t.near["a route's lean: -1 only into the wall, 1 only away, between them by the units of each";lean[i;-1 1 0f];-1 1 -0.5;1e-9];
 recPulls[i;0 1 2]: 2 2 9i; .t.near["as many each way: no lesson";last lean[i;-1 1 0f];0f;1e-9];
 .t.near["... whatever the angle, a pull half off the wall counts half";last lean[i;-1 0.5 0f];-1%3;1e-9];
+/ ---- energy that went to say how fast costs as much as a pull at right angles to the mouse (brain-sizes plan S.6c) ----
+/ by hand: route 0 led straight at the mouse, 1 sideways, 2 aside, 3 was let go
+v: `long$4#r 1; jOn: (v;0 2,.trace.GONE,.trace.ASIDE;(1000b;0100b;0001b;0010b)); jTraced: enlist (0 2f)!v 0 1; recPulls[i]: MOVE_DIRS#1i; recAside[i]: 5i; prim[`syns]: s0; bJudged: bn;
+gain:{[how] PULL_CREDIT:: how; PULL_COST:: 0.25; prim[`syns]: s0; system "S 3"; brainOwn[(enlist `mice)!enlist enlist 0f;i]; g: (.syn.flat[prim`syns]%.syn.flat s0) v; prim[`syns]: s0; PULL_CREDIT:: `sum; PULL_COST:: 0n; g};
+{[how] g: gain how; .t.ok["--pull-credit ",(string how),": straight at the mouse gains, sideways and aside lose, what was let go is left alone";(g[0]>1)&(1f=g 3)&all g[1 2]<1];
+  .t.near["... sideways and aside about as much";log g 1;log g 2;0.25]} each `sum`lean;
 / and in a whole lesson, with what pulls away rewarded too: a route that led mostly into the wall ends weaker
 u: `long$2#r 1; both: {[w;a] jOn:: (u;0 1;(11b;01b)); recPulls[i;0 1]:: (w;a); prim[`syns]: s0; c: lean[i;-1 1f]; teach[u;c*?[c<0f;WALL_PUNISH;4i];0b]; g: (.syn.flat[prim`syns]%.syn.flat s0) u; prim[`syns]: s0; g};
 .t.ok["a route used by three units into the wall and one away from it ends weaker";1f>last both[3i;1i]];

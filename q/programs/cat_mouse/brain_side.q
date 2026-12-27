@@ -90,7 +90,7 @@ brainThink:{[bar]
   r: (enlist (::)),.home.think[raze each prim`br`inc0`inc1;STEPS_PER_BAR;$[.watch.showing;.watch.at;0b];goal]; r[1 2 3]: (0N;`long$COLS)#/:r 1 2 3; r[5]: COLS cut r 5;
   prim[`br`inc0`inc1]: r 1 2 3; prim[`su]: (1b;r 4); prim[`out]: .mod.fold[MOVE_LEN div 8i;MOVE_LEN#r[5] WAY_BRAIN]; moveOut:: .mod.fold[MOVE_SHARE;MOVE_LEN#r[5] WAY_BRAIN];
   speedOut:: `int$sum each (r[5] PACE_BRAIN) @/:SPEED_LEVELS;
-  unitsLost+: r 6; unitsGone+: barGone:: r 8;
+  unitsLost+: r 6; unitsGone+: barGone:: r 8; barAside:: $[OWN_OUTPUTS; `int$sum neg[PACE_LEN]#CENTRAL_LEN#r[5] SENSE_BRAINS; 0i];
   / what left the reward brain is summed up from picture to picture too
   if[.watch.showing; metaFrames: (metaFrames .watch.at)[;0 1],'enlist each sum each (0,1+-1_.watch.at) cut metaFrames[;2]; {[f;m] o: COLS cut f 2; .watch.lost: f 3;
     .watch.step[f 0;f 1;m 0;m 1;(raze EYE_OUTPUTS#/:EYES#o;OUT_LEN#o EYES;byDirection o SENSE_BRAINS;m 2;SPEED_COLS#o PACE_BRAIN;neg[PACE_LEN]#CENTRAL_LEN#o SENSE_BRAINS;$[OWN_OUTPUTS; WAY_LEN#o SENSE_BRAINS; `int$()];$[OWN_OUTPUTS; .mod.fold[MOVE_LEN div 8i;MOVE_LEN#o WAY_BRAIN]; `int$()])]}'[r 7;metaFrames]];
@@ -189,7 +189,7 @@ brainAct:{[bar]
   outEnergy::   `int$sum prim`out;
   if[logState; stBr,: enlist raze prim`br; stInc,: enlist raze prim`inc0; stVis,: bVisible];    / I.2
   / what this bar did and saw, kept beside its routes in the history buffer: the world may judge the move bars later
-  recAction[i: .syn.histSlot[histIdx;bar+1i;bar;HISTORY_SIZE]]: outAction; recHeading[i]: heading; recForce[i]: .trinary.HIGH & max prim`out; recGone[i]: barGone; recPulls[i]: moveOut; recSteer[i]: bSteer;
+  recAction[i: .syn.histSlot[histIdx;bar+1i;bar;HISTORY_SIZE]]: outAction; recHeading[i]: heading; recForce[i]: .trinary.HIGH & max prim`out; recGone[i]: barGone; recAside[i]: barAside; recPulls[i]: moveOut; recSteer[i]: bSteer;
   recVisible[i]: bVisible; recGoal[i]: bGoal;
   / dir is in angle order, after the output wiring (the identity for --wiring angle)
   / steer: whose move it is, so that the world never takes a person's move for the brain's or the reverse
@@ -334,13 +334,15 @@ brainOnJudged:{[j]
 cosTurn:{[x] cos x*0.25*acos -1}
 / (worked out once for each judged move, however many lessons ask)
 / The judged bar's pulls: direction (in slots, after the wiring) -> the routes whose energy pulled that way
-jPulls:{[] if[count jTraced; :jTraced 0]; us: `long$.trace.within0[TRACE_SHAPE;0;SPEED_TOP;.syn.usageIndices jSu]; jOn:: (enlist us),.trace.split[TRACE_SHAPE;us]; p: (jOn 1)!us where each jOn 2; jGone:: p .trace.GONE; p: (enlist .trace.GONE) _ p; p: (moveAngle key p)!value p; jTraced:: enlist p; p}
+jPulls:{[] if[count jTraced; :jTraced 0]; us: `long$.trace.within0[TRACE_SHAPE;0;SPEED_TOP;.syn.usageIndices jSu]; jOn:: (enlist us),.trace.split[TRACE_SHAPE;us]; p: (jOn 1)!us where each jOn 2; jGone:: p .trace.GONE; p: (.trace.GONE,.trace.ASIDE) _ p; p: (moveAngle key p)!value p; jTraced:: enlist p; p}
 / The directions of the judged bar's pulls, in slots, in the order of jOn 1 (without what was let go)
-pullWays:{[] jPulls[]; moveAngle (jOn 1) except .trace.GONE}
+pullWays:{[] jPulls[]; moveAngle (jOn 1) except .trace.GONE,.trace.ASIDE}
 / Where each route's energy (jOn 0) went, on balance. says: a number for each pull; for each route: their sum over the pulls it led to, each
 / counted by the units that left there, over the sum of their sizes: from -1 (only to pulls below 0) to 1 (only to pulls above 0)
-lean:{[i;says] k: where (jOn 1)<>.trace.GONE; if[0=count k; :count[jOn 0]#0f];
+lean:{[i;says] k: where (jOn 1)<.trace.GONE; if[0=count k; :count[jOn 0]#0f];
   w: ((jOn 2) k)*`float$1i|recPulls[i] (jOn 1) k; (sum w*says)%1e-9|sum w*abs says}
+/ The units that left by exits ks of the judged bar (slot i of the history): the ways, or aside
+unitsBy:{[i;ks] (recPulls[i],recAside i) ks&MOVE_DIRS}
 / Lessons of any size at once: routes idx get calls c, above 0 to strengthen and below 0 to weaken, each with the random part that many calls
 / would have. rows: less where a row's choices don't matter yet (Phase D)
 teach:{[idx;c;rows]
@@ -352,8 +354,9 @@ teach:{[idx;c;rows]
 / All pulls of the judged move learn in one lesson : ns: how many calls each pull's routes get, in the order of jPulls, below 0
 / to weaken them. A route that served several pulls gets the sum of what they say (in logs, as the calls themselves add up), and one random
 / part as wide as that many calls' would be. With more than 8 ways (--move-directions) the outputs of one eighth speak as one. Pull after pull, a deep brain's 20,000 routes were gone through once for each direction
+/ (ns: ... and last that of the energy that went aside, if any did)
 pullLessons:{[ns]
-  if[PULL_CREDIT=`lean; k: where (jOn 1)<>.trace.GONE; w: ((jOn 2) k)*`float$1i|recPulls[first boostSlots bJudged] (jOn 1) k; :teach[jOn 0;(sum w*ns)%1e-9|sum w;1b]];
+  if[PULL_CREDIT=`lean; k: where (jOn 1)<>.trace.GONE; w: ((jOn 2) k)*`float$1i|unitsBy[first boostSlots bJudged;(jOn 1) k]; :teach[jOn 0;(sum w*ns)%1e-9|sum w;1b]];
   k: where (jOn 1)<>.trace.GONE; on: (jOn 2) k; up: log .syn.REINF_MULT%.syn.STEP_MULT xexp LESSON_STEPS; down: neg log .syn.PUNISH_MULT*.syn.STEP_MULT xexp LESSON_STEPS;
   if[MOVE_DIRS>8i; e: ((jOn 1) k) div MOVE_DIRS div 8i; on: on%1|(sum each on group e) e];     / outputs of one eighth: their mean, or a route above them all would learn five times as fast as with 8 ways
   calls: sum abs[ns]*on; i: where calls>0; if[0=count i; :()];
@@ -378,11 +381,13 @@ best:{[ways;x] max each cosTurn x-\:ways}
 / --credit own: each pull learns from its own direction, to whichever mouse in sight it points to best
 brainOwn:{[j;i]
   ways: waysTo[j;i]; if[0=count ways; :()];
-  ps: jPulls[]; if[0=count ps; :()];
+  ps: jPulls[]; if[(0=count ps)&not .trace.ASIDE in jOn 1; :()];
   g: jGoal*best[ways;key ps];
   g-: LACKING*cosTurn (key ps)-recHeading i;
   if[not null PULL_COST;
-    n: `int$PULL_GAIN*g-PULL_COST;
+    / Energy that left the central brain to say how fast (--output-brains own) said nothing about the way, just as a pull at right angles to the mouse does, and
+    / costs as much. Free of cost it took in all that lessons drove away from the other exits: among walls 20 units a move left there, and the cat stood still
+    n: `int$PULL_GAIN*(g,(`int$.trace.ASIDE in jOn 1)#0f)-PULL_COST;
     {[n] $[n>0i; .watch.lesson[`reinforce;n]; n<0i; .watch.lesson[`punish;neg n]; 0]} each n; :pullLessons n];
   {[su;g] su: .syn.sparseUsage su;
     if[(LACKING>0f)&LACK_MIN>abs g; :()];
@@ -498,5 +503,5 @@ BRAIN_NAMES: `TIME_STRETCH`bGoal`fleeNow`bVisible`bestDist`epochCatches`epochTow
   `stBr`stInc`stVis`wiringAngle`bAte`catchHead`MAX_CATCHES_IN_WINDOW`CATCH_MULT`CATCH_WINDOW,
   `watching`neverLearns`bNow`recAction`recVisible`recGoal`eventLate`eventsLost`jSu`jAction`jVisible`jGoal,
   `barsSinceProgress`cosReward`totalMoves`movesTowards`movesAway`movesPerp`PROGRESS_INTERVAL`adaptThresh,
-  `THRESH_MAX`THRESH_MIN`lastRewDir`momStreak`numEpochs`HIDDEN_REWARD`pgUpdate`rpe`rBar`PG_ETA`RPE_RATE`PUNISH_CALLS`WALL_PUNISH`WALL_PAIN`WALL_CREDIT`PULL_CREDIT`recPulls`bJudged`RELIEF`PULL_AWAY`LACKING`LACK_MIN`PULL_COST`PULL_GAIN`unitsGone`LET_GO`LET_GO_GAIN`recGone`barGone`jGone`hurtBar`hurtWall,
+  `THRESH_MAX`THRESH_MIN`lastRewDir`momStreak`numEpochs`HIDDEN_REWARD`pgUpdate`rpe`rBar`PG_ETA`RPE_RATE`PUNISH_CALLS`WALL_PUNISH`WALL_PAIN`WALL_CREDIT`PULL_CREDIT`recPulls`bJudged`RELIEF`PULL_AWAY`LACKING`LACK_MIN`PULL_COST`PULL_GAIN`unitsGone`LET_GO`LET_GO_GAIN`recGone`barGone`recAside`barAside`jGone`hurtBar`hurtWall,
   `SPEED_COLS`SPEED_TOP`ROWS`SPEED_LEVELS`speedOut`pace`PACES`SPEED_ON`SPEED_GAIN`SPEED_STEPS`SPEED_TRACE`NET_SIZES`recForce`bSteer`bPace`recSteer`jTaught`STEER_LESSON`jTraced`jOn`moveOut`moveAngle`MOVE_SHARE`MOVE_DIRS

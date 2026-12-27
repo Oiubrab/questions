@@ -9,6 +9,7 @@
 
 FAST: ()                 / the walk back through the routes in Fortran, once .card has built it (.card.reach); without it q does it
 GONE: 1000000            / the slot of energy that a sense let go (an output beyond those that enter the last brain): more than any brain has outputs
+ASIDE: 1+GONE           / ... and of energy that went into a brain that is no part of this (entry -1): it says something else
 
 / A brain's shape. nC: the stack's width; blocks: (first row; rows) of each brain, the one that moves the cat last;
 / outs: the columns above each brain's outputs, or for all of them the first column (8 outputs; 8 x per in the last); per: output cells a slot; entry: for each sense its columns in the last brain's top row, a
@@ -39,7 +40,7 @@ work:{[g;idx]
   goes: ?[ok&final;-1-slot;goes];
   goes: ?[ok&(not final)&slot>=0^(count each g`entry) k;-1-GONE;goes];      / let go: an output that enters nowhere
   up: where ok&(not final)&slot<0^(count each g`entry) k;                              / a brain's output goes on into the next one's top row
-  if[count up; c: (g`entry) ./: flip (k up;slot up); goes[up]: ?[c<0; 0N; (8*(nC*g[`top] k up)+c)+-1+(g`label) k up]];      / (entry -1: into a brain that is no part of this)
+  if[count up; c: (g`entry) ./: flip (k up;slot up); goes[up]: ?[c<0; -1-ASIDE; (8*(nC*g[`top] k up)+c)+-1+(g`label) k up]];      / (entry -1: into a brain that is no part of this)
   `long$goes}
 
 / The routes in idx that are in rows from (first) to to (one past the last)

@@ -369,3 +369,18 @@ BS2 and BS4 are guesses from the old brain's fading. I'm least sure of BS4.
   - *Fixed:* a route is judged by where its energy went on balance, unit by unit (`--wall-credit lean`, the default). All into the wall: the whole pain. As many units each way: no lesson. The relief after a hit follows the same rule. `--wall-credit union` is the old rule and gives every old digest; `test_trace.q` has the case by hand.
   - `--pull-credit lean` (off) does the same for the lessons with a mouse in sight, where a route's pulls are added up.
   - Every result of a deep brain among walls before this (S.8 to S.10, the confirmation's walls) had the bug and is measured again.
+  - *Measured* on ten of the confirmation's seeds (601–609 and 612, so with all three that had been stuck), 6 walls, moves 4,000 to 8,000 of a 108 × 100 brain's life, against today's brain on the same seeds:
+
+    | | Catches per 1,000 moves, less today's | Aim | Moves a wall stopped | Stuck |
+    |---|---|---|---|---|
+    | Old rule (all 16 seeds) | −3.5 [−11.8, 4.4] | 0.29 | 33% | 4 |
+    | Fixed (`lean`) | +8.1 [−0.6, 17.9] | 0.47 | 11% | 0 |
+    | ... and `--pull-credit lean` | +12.9 [3.6, 23.3] | 0.51 | 9% | 0 |
+
+    `lean` alone against the old rule on the ten: +16.1 [4.8, 30.4]. In the open `--pull-credit lean` changes nothing (−2.0 [−6.2, 1.8] against the old rule). Not fresh seeds: S.16 confirms it.
+- **2026-12-27, S.6c built: a direction brain beside the speed brain** (decision 6 (a), the default; `--output-brains series` is the arrangement before and gives all nine old digests). Of each direction's output cells along the central brain's bottom edge the middle one enters the speed brain (`--pace-cells 1`), the others the direction brain (`--direction-rows`, `--direction-outputs`), whose outputs move the cat. Same brain in q and on the card; no extra time at 108 × 100. A third output brain is one more entry in the lists of `.sync.shape` (`test_together.q`). What had to be thought of on the way:
+  - *Where the pace cells are.* At the end of each direction the last one was the nearest exit for the reward brain's energy, and a cat that sees nothing stood still in 6 of 10 moves. In the middle: 3 of 10 (a blind cat has one unit a move, and it says either where or how fast).
+  - *Steering.* The pace is the nearer exit from most places, so all of a steered brain's energy left there. Steered energy in the central brain now goes for the way only.
+  - **A loophole.** Among walls most lessons about the way are punishments, and energy that left for the pace never got any. So the brain learned to send its energy there: units for the way fell from 12 a move to 0.1, and cats with two pace cells a direction stood still 84% of the time. Counting that energy as let go (`--let-go-gain`) wasn't enough: 20 units a move still left that way, and 8 cats caught 1.7 per 1,000 moves among walls, against 24 in series. What works: energy that says how fast says nothing about the way, just as a pull at right angles to the mouse does, so it pays the same price (`--pull-cost`; no new number). Then 4 units a move go for the pace and cats stand still 2% of the time (5 cats, 3,000 moves).
+  - *In general:* an exit that no lesson reaches collects the energy that lessons drive away from the others. Think of this for every new output brain.
+- **2026-12-27, the two versions of the wall fix compared** (the ten seeds above, moves 4,000 to 8,000): with `--pull-credit lean` too, +4.8 catches [1.4, 8.4] and +0.04 aim [0.01, 0.06] among 6 walls; in the open −2.0 [−6.2, 1.8].
