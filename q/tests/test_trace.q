@@ -21,7 +21,8 @@ bar:{[b;s] empty[]; brainBar[b;s]; (prim`out;.trace.within0[TRACE_SHAPE;0;SPEED_
 / ---- one unit alone: all of its routes belong to the slot it left by ----
 one: {[b] r: bar[b;@[blank;`left;:;.t.lit[b mod 8;0]]]; (where 0<r 0;r 1;.trace.pulls[TRACE_SHAPE;r 1])} each `int$1+til 300;
 left: one where 1=count each one[;0];
-.t.ok["most single units leave within their bar (",(string count left)," of 300)";150<count left];
+/ (about one in five leaves by a cell for the pace: it says how fast, and pulls nothing)
+.t.ok["many single units leave as a pull within their bar (",(string count left)," of 300)";90<count left];
 .t.ok["one unit alone: one pull, by the slot it left by";all {(x 0)~`long$key x 2} each left];
 .t.ok["... and every route it used belongs to it";all {(asc `long$x 1)~asc first value x 2} each left];
 .t.eq["a bar in which nothing moved has no pulls";count .trace.pulls[TRACE_SHAPE;`int$()];0];
@@ -53,13 +54,15 @@ recHeading[i]: `float$first wiringAngle key r 2;
 g: judge[`blocked`wall!(1b;first wiringAngle key r 2)]; ps: jPulls[];
 off: cosTurn (key ps)-first key ps;
 into: distinct raze value ((key ps) where off>0.001)#ps; away: (distinct raze value ps) except into;
-.t.ok["a wall hurts the pulls that went into it";all 1f>g into];
+/ (a route that led both into the wall and away from it is judged by the balance: below)
+only: into except raze value ((key ps) where off<-0.001)#ps;
+.t.ok["a wall hurts the pulls that went into it";(0<count only)&all 1f>g only];
 .t.ok["... and nothing else, whatever pulled off it included";all 1f=g (til count g) except into];
 / along it or off it: a wall two or more slots (90 degrees) from every pull hurts none
 flatWall: first where {all 0.001>cosTurn (key ps)-x} each `float$til 8;
 if[not null flatWall; .t.ok["a wall that every pull went along or off hurts nothing";all 1f=judge[`blocked`wall!(1b;`float$flatWall)]]];
 recHeading[i]: `float$first key ps;
-.t.eq["a world that doesn't say where the wall is: it lies the way the cat was sent";where 1f>judge[(enlist `blocked)!enlist 1b];asc into];
+.t.eq["a world that doesn't say where the wall is: it lies the way the cat was sent";{(all only in x;all x in into)} where 1f>judge[(enlist `blocked)!enlist 1b];11b];
 .t.ok["there was something to spare in this bar";0<count (`long$r 1) except into];
 / own: straight at the mouse, the pull that lies along the move is rewarded and one that lies away from it is punished
 recHeading[i]: `float$first key ps; g: judge[`cos`sin!1 0f];

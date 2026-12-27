@@ -38,9 +38,8 @@ work:{[g;idx]
   goes: ?[inside;(8*(nC*tr)+tc)+7-out;0N];
   goes: ?[ok&final;-1-slot;goes];
   goes: ?[ok&(not final)&slot>=0^(count each g`entry) k;-1-GONE;goes];      / let go: an output that enters nowhere
-
   up: where ok&(not final)&slot<0^(count each g`entry) k;                              / a brain's output goes on into the next one's top row
-  if[count up; goes[up]: (8*(nC*g[`top] k up)+(g`entry) ./: flip (k up;slot up))+-1+(g`label) k up];
+  if[count up; c: (g`entry) ./: flip (k up;slot up); goes[up]: ?[c<0; 0N; (8*(nC*g[`top] k up)+c)+-1+(g`label) k up]];      / (entry -1: into a brain that is no part of this)
   `long$goes}
 
 / The routes in idx that are in rows from (first) to to (one past the last)

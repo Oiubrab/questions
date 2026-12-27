@@ -60,8 +60,9 @@ shape:{[nC;blocks;outs;entry;mid]
   G2: raze nC#/:G nC*blocks[;0]; C: raze to;
   / for steering: the outputs somebody can ask for. In one line, those of the central brain (the way) and of the one after it (the pace); else only
   / those by which energy leaves the animal, and a steered unit can cross into every brain on its way there
+  / shut: outputs a steered unit doesn't leave by, though they lead on into a brain (none, unless whoever steers says so)
   line: 0>type mid;
-  `nC`n`nb`T`C`L`Y`G`G2`groups`ends`crossings`bias!(nC;n;nb;T;C;raze nC#/:blocks[;3];salt til n;G;G2;groups;$[line;0<G2;C=-2];$[line;1;max G];percent .dirs.vBias)}
+  `nC`n`nb`T`C`L`Y`G`G2`groups`ends`shut`crossings`bias!(nC;n;nb;T;C;raze nC#/:blocks[;3];salt til n;G;G2;groups;$[line;0<G2;C=-2];C<-2;$[line;1;max G];percent .dirs.vBias)}
 / (the bias in hundredths, so that a route's weight is a whole number)
 percent:{[bias] `long$100*bias}
 
@@ -102,7 +103,7 @@ cost:{[w] ?[w>0; `int$neg FINE*2 xlog w|0.0000000001; FAR]}
 / sense's output, the state in the central brain's entry; an output (8n + its number); or nowhere, the last. from: where each of a state's 8 weights is; S: how many places there are
 exits:{[g] cells: asc raze g`groups; n: count cells; at: @[(1+g`n)#n;cells;:;til n]; m: 8*n; T: g[`T] raze (til 8)+\:8*cells; N: g`n;
   o: 0|T-N+1; C: g[`C] o; none: m+g[`nb]*g`nC;
-  `n`cells`at`go`ok`from`lag`crossings`S!(n;cells;at;?[T<N; at[N&T]+n*7-raze n#/:til 8; ?[T=N; none; ?[g[`ends] o; m+o; ?[C>=0; at[C|0]+n*g[`L][o]-1; none]]]];
+  `n`cells`at`go`ok`from`lag`crossings`S!(n;cells;at;?[T<N; at[N&T]+n*7-raze n#/:til 8; ?[T=N; none; ?[g[`ends] o; m+o; ?[(C>=0)&not g[`shut] o; at[C|0]+n*g[`L][o]-1; none]]]];
     n cut T<>N;{[c;j] j+raze (8*til 8)+\:c}[64*cells] each til 8;g[`crossings]&g`G;g`crossings;1+none)}
 / x: .sync.exits; goal: a flag for each output of each brain
 lead:{[x;bias;w;goal;steps]

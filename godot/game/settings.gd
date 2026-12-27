@@ -106,6 +106,10 @@ const DEFAULTS := {
 	"touch-cols": 0,
 	"speed-rows": 0,
 	"speed-cols": 0,
+	"direction-rows": 0,
+	"direction-cols": 0,
+	"direction-outputs": 0,  # its ways out: a multiple of 8
+	"pace-cells": 0,         # of each direction's output cells of the central brain, those that enter the speed brain
 	"reward-rows": 0,
 	"reward-cols": 0,        # the levels between starving and full
 	"brain-flags": "",       # extra flags for cat_mouse.q, in one string: "--central-rows 6 --timing-log"
@@ -142,7 +146,7 @@ const CHOICES := {
 	"takeover": ["steering", "watching", "paused"],
 	"teacher": ["none", "random", "greedy", "reactive", "persist", "planner"],
 	"brain-map": ["activity", "learned", "changed"],
-	"brain-show": ["all", "left", "right", "eye", "sight", "touch", "central", "speed", "reward"],
+	"brain-show": ["all", "left", "right", "eye", "sight", "touch", "central", "direction", "speed", "reward"],
 }
 
 
@@ -198,7 +202,7 @@ static func parse_span(text: String) -> Array:
 
 
 ## the sizes the game hands on to the brain, where they aren't 0
-const BRAIN_SIZES := ["central-rows", "central-cols", "sight-rows", "eye-outputs", "touch-rows", "touch-cols", "speed-rows", "speed-cols", "reward-rows", "reward-cols"]
+const BRAIN_SIZES := ["central-rows", "central-cols", "sight-rows", "eye-outputs", "touch-rows", "touch-cols", "speed-rows", "speed-cols", "direction-rows", "direction-cols", "direction-outputs", "pace-cells", "reward-rows", "reward-cols"]
 
 
 static func check(c: Dictionary) -> String:

@@ -72,23 +72,26 @@
 -1 "test_golden";
 dir: "results/_test_golden/";
 / digest of the final state of a brain given `flags` on the recording `tape`; every run in a folder of its own
-digestOf:{[name;tape;flags]
-  d: dir,ssr[name;"[ ,]";"_"],"/"; .t.run "--senses-from ",.t.FIX,tape,".tape ",flags," --output-dir ",d;
+/ (what it is; its tape; its flags; the digest)
+cases: (
+  ("the default brain";"golden_seed42";"";"3de20ad273fdcada5ee1120a9ff121a9");
+  ("walls, three mice, a dog";"walls_seed7";"";"6f9fc808df8993e0f8dfb5b7a09e0b08");
+  ("rooms, touch, a hidden mouse, a dog";"rooms_seed34";"";"72a169b37f82c8d0f8f10b8ffe9ffeea");
+  ("worlds that switch, two mice that flee";"relearn_seed5";"";"361415f1dd497fa3e60b62bbd122ab05");
+  ("a speed brain that is never taught";"rooms_seed34";"--speed-gain 0";"d59e663ff4b28a4b83e8a7fc30d84786");
+  ("a taller central brain";"rooms_seed34";"--central-rows 6";"c9a334cecd62f89689cfd275ca1745ea");
+  ("stretched time";"rooms_seed34";"--time-stretch 5";"b314af108d57ec645f03ef557c943e6e");
+  ("older rules of learning";"rooms_seed34";"--meta-when always --catch-reward legacy --credit shared --relief 0";"70755625c32a6704af5bebe2241b5a96");
+  ("older rules, without Phase D";"golden_seed42";"--depth-scaling off --punish-calls legacy --floor 25 --decay-mult 1 --catch-reward legacy";"31e29b130b307e8848030d5ac8052780"));
+/ all lives at once, each in a directory of its own
+MORE: getenv `MORE_FLAGS       / flags for every life, to look for the digests of before: MORE_FLAGS="--output-brains series" q q/tests/test_golden.q
+system raze[{[k;c] "env q q/programs/cat_mouse.q --senses-from ",.t.FIX,c[1],".tape ",c[2]," ",MORE," --output-dir ",dir,(string k)," > /dev/null 2>&1 < /dev/null & "}'[til count cases;cases]],"wait";
+digestOf:{[k]
+  d: dir,(string k),"/";
   f: string first k where (k: key hsym `$d) like "weights_seed*.bin";
   w: get hsym `$d,f; nR: count w 0; nC: count first w 0;
   w[8]: .syn.sparseHistToDense[.syn.sparseUsage each w 8;nR;nC];      / as the file held it until 2026-12-27: the digests are of that
   raze string md5 "c"$-8!w}
-check:{[name;tape;flags;want] .t.eq[name,": ",tape," ",flags;digestOf[name;tape;flags];want]}
-
-check["the default brain";"golden_seed42";"";"3de20ad273fdcada5ee1120a9ff121a9"];
-check["walls, three mice, a dog";"walls_seed7";"";"6f9fc808df8993e0f8dfb5b7a09e0b08"];
-check["rooms, touch, a hidden mouse, a dog";"rooms_seed34";"";"72a169b37f82c8d0f8f10b8ffe9ffeea"];
-check["worlds that switch, two mice that flee";"relearn_seed5";"";"361415f1dd497fa3e60b62bbd122ab05"];
-check["a speed brain that is never taught";"rooms_seed34";"--speed-gain 0";"d59e663ff4b28a4b83e8a7fc30d84786"];
-check["a taller central brain";"rooms_seed34";"--central-rows 6";"c9a334cecd62f89689cfd275ca1745ea"];
-check["stretched time";"rooms_seed34";"--time-stretch 5";"b314af108d57ec645f03ef557c943e6e"];
-/ the rules of before the credit-trace and vision plans, as far as flags still give them
-check["older rules of learning";"rooms_seed34";"--meta-when always --catch-reward legacy --credit shared --relief 0";"70755625c32a6704af5bebe2241b5a96"];
-check["older rules, without Phase D";"golden_seed42";"--depth-scaling off --punish-calls legacy --floor 25 --decay-mult 1 --catch-reward legacy";"31e29b130b307e8848030d5ac8052780"];
+{[k;c] .t.eq[c[0],": ",c[1]," ",c 2;digestOf k;c 3]}'[til count cases;cases];
 system "rm -rf ",dir;
 .t.done[];

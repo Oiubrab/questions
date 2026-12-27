@@ -86,6 +86,23 @@ bars:{[seed;full] system "S ",string seed; w: .syn.flat .syn.init[12;nC]; s: sta
 r: bars .' (1+til 12) cross 2 3;
 {[r;i;what] .t.ok["four brains, 25 steps, 24 lives: ",what;all r[;i]]}[r]'[til 9;("every unit is inside, came out of the last brain, was let go or is counted as lost";"nobody above 2";"watching changes nothing";
   "all in the same round is the same, bit for bit, as one brain after another";"the last picture is how it ended";"the pictures' outputs add up";"... and their lost units";"(some were let go, some came out)";"no energy beside a narrow brain")];
+/ ---- a brain for every output (brain-sizes plan S.6c): the central brain feeds as many brains as are listed, side by side, each by output cells of its own ----
+/ of each: rows; columns; which of the central brain's 10 outputs enter it; the columns they enter by; the columns of its outputs
+three: ((2;7;0 1 2;1 3 5;0 2 4 6);(3;6;3 4 5 6;1 2 3 4;til 6);(2;5;7 8 9;1 2 3;1 3));
+fans:{[brains]
+  tops: 9+-1_0,sums brains[;0]; order: raze brains[;2]; e: raze brains[;3]; to: raze (count each brains[;2])#'3+til count brains;
+  b3: (blocks 0 1 2),{[t;b] (t;b 0;b 1;0)}'[tops;brains];
+  .sync.shape[nC;b3;(outs 0 1),(enlist `int$1+til 10),`int$brains[;4];(entry 0 1),enlist (`int$e) iasc order;(enlist each 2 2),(enlist `long$to iasc order),(count brains)#enlist `long$()]}
+life:{[net;goal;seed] system "S ",string seed; R: (net`n) div nC; w: .syn.flat .syn.init[R;nC]; live: @[(R*nC)#0b;raze net`groups;:;1b];
+  br: live*(R*nC)?3; s: (br;(br>0)*1+(R*nC)?8;(br=2)*(R*nC)?9); l: 40?P;
+  if[count goal; .sync.lead[.sync.exits net;net`bias;w;goal;40]]; a: .sync.think[net;w;s;40;0b;l]; .sync.LED: `int$();
+  o: 3_nC cut a 5; ((sum s 0)=(sum a 1)+(sum raze o)+(a 6)+a 8;all a[1] within 0 2;all 0<sum each o;sum each o)}
+{[n] net: fans n#three; r: life[net;()] each 1+til 12;
+  .t.ok[(string n)," brains for the outputs: they think side by side, in the round after the central brain's";3=count net`groups];
+  .t.ok["... every unit is inside, came out of one of them, was let go or is counted as lost, and nobody holds more than 2 (12 lives)";all raze r[;0 1]];
+  .t.ok["... and each of them gets energy";all 0<sum r[;3]]} each 2 3;
+net3: fans three; asked: @[(nC*6)#0b;(nC*5)+0 1;:;1b]; r: life[net3;asked] each 1+til 12;
+.t.ok["steered to the third one's first output, energy leaves there and by no other";(all raze r[;0 1])&(all 0=2#sum r[;3])&0<last sum r[;3]];
 / weights: a route gains what it is used, up to the cap, and learning can be off
 system "S 5"; w: .syn.flat .syn.init[12;nC]; s: state 2; .brain.hebbEnabled: 0b; a: .sync.think[net;w;s;25;0b;l: 25?P]; .brain.hebbEnabled: 1b;
 .t.ok["without learning the weights stay, and routes are still noted";(w~a 0)&0<count a 4];

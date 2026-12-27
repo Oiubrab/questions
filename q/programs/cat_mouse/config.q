@@ -8,7 +8,7 @@
 args: .z.x
 KNOWN_FLAGS: ("--seed";"--bars";"--output-dir";"--load-weights";
               "--meta-only";"--no-direct-rewards";"--no-meta-rewards";"--ablate-meta";"--no-learning";"--cos-reward";"--reward-scale";"--pg-update";"--pg-eta";"--rpe";"--rpe-rate";"--hebb";"--weight-ratio";"--wiring";"--hidden-reward";
-              "--raw-dot-reward";"--sat-edges";"--log-state";"--log-use";"--wall-credit";"--pull-credit";"--watch-cells";"--watch-pictures";"--central-rows";"--central-cols";"--sight-rows";"--touch-rows";"--touch-cols";"--speed-rows";"--speed-cols";"--reward-rows";"--reward-cols";"--no-touch";"--meta-entry";"--meta-when";"--eyes";"--receptors";"--eye-outputs";"--let-go";"--drain";
+              "--raw-dot-reward";"--sat-edges";"--log-state";"--log-use";"--wall-credit";"--pull-credit";"--watch-cells";"--watch-pictures";"--central-rows";"--central-cols";"--sight-rows";"--touch-rows";"--touch-cols";"--speed-rows";"--speed-cols";"--output-brains";"--pace-cells";"--direction-rows";"--direction-cols";"--direction-outputs";"--reward-rows";"--reward-cols";"--no-touch";"--meta-entry";"--meta-when";"--eyes";"--receptors";"--eye-outputs";"--let-go";"--drain";
               "--two-timescale";"--tau-fast";"--tau-slow";
               "--catch-reward";"--hunt-memory";"--move-reward";"--credit";
               "--punish-calls";"--wall-punish";"--wall-pain";"--relief";"--pull-away";"--lacking";"--pull-cost";"--pull-gain";"--let-go-gain";"--steer-lesson";"--strategic-gate";"--floor";"--decay-mult";"--steps-per-bar";"--speed-brain";"--speed-gain";"--separation-margin";"--hebb-margin";"--catch-ref";
@@ -105,6 +105,16 @@ sizeOf:{[flag;default;least;why] v: $[count s: flagVal flag; "I"$s; default];
 TWO: "energy comes in by the first row and leaves by the last"
 SIGHT_ROWS: sizeOf["--sight-rows";3i;2i;TWO]; TOUCH_ROWS: sizeOf["--touch-rows";3i;2i;TWO]; SPEED_ROWS: sizeOf["--speed-rows";3i;2i;TWO]
 META_ROWS: sizeOf["--reward-rows";3i;2i;TWO]
+/ A brain for every output (brain-sizes plan S.6c; user, 2026-12-27: "They should get brains of their own", because "the decision to do a thing can be
+/ smaller than figuring out how to execute that thing"). --output-brains own (default) | series. own: the central brain has output cells for each
+/ thing the cat decides, side by side in each of its 8 directions: --pace-cells N of them (default 1) enter the speed brain, the others a direction brain,
+/ whose outputs say which way. series: the central brain's outputs say which way themselves, and all of them then enter the speed brain (as until 2026-12-27)
+if[not any flagVal["--output-brains"]~/:("";"own";"series"); -2 "--output-brains must be own or series"; exit 1]
+OWN_OUTPUTS: not "series"~flagVal "--output-brains"
+if[(not OWN_OUTPUTS)&any hasFlag each ("--pace-cells";"--direction-rows";"--direction-cols";"--direction-outputs");
+  -2 "--pace-cells and the direction brain's sizes need --output-brains own"; exit 1]
+PACE_CELLS: sizeOf["--pace-cells";1i;1i;"something has to say how fast"]
+DIR_ROWS: $[OWN_OUTPUTS; sizeOf["--direction-rows";3i;2i;TWO]; 0i]
 META_COLS: sizeOf["--reward-cols";5i;3i;"a level for starving, one for full and one between, and its first two outputs say how far back and how strongly a meal teaches"]
 / O.4: satiety scale edges between the reward brain's input cells (starving .. full), one level a column. For other than 5 columns
 / they are read off the same curve (.brain.edgesFor)

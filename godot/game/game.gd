@@ -362,6 +362,8 @@ func _build_panel() -> void:
 	_field(sizes, "central-cols", "columns (0: as needed)")
 	_field(sizes, "eye-receptors", "Eyes: directions told apart")
 	_field(sizes, "eye-outputs", "ways out of each (0: 16)")
+	_field(sizes, "direction-rows", "Direction brain: rows (0: 3)")
+	_field(sizes, "direction-outputs", "ways out of it (0: as many as in)")
 	_field(sizes, "speed-rows", "Speed brain: rows (0: 3)")
 	_field(sizes, "speed-cols", "columns (0: as needed)")
 	_field(sizes, "touch-rows", "Touch brain: rows (0: 3)")

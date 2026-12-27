@@ -46,7 +46,7 @@ ag: ("IIIIIIIF";enlist ",") 0: hsym `$dir,"grid/brain_log.csv";
 .t.ok["watching changes nothing the brain does or learns";all same["sock";"watched"] each ("weights_seed5.bin";"weights_seed5.bin#";"brain_log.csv";"depth_log.csv")];
 st: .j.k each read0 hsym `$dir,"watched/states";
 / a brain too large to show every step of every bar gets fewer pictures: here 2 a bar, every other bar
-play["thin";"--seed 5 --watch-cells 1700 --watch-pictures 2";"--tape ",.t.ROOMS," --states ",dir,"thin/states"];
+play["thin";"--seed 5 --watch-cells 2000 --watch-pictures 2";"--tape ",.t.ROOMS," --states ",dir,"thin/states"];
 .t.ok["a brain shown in part is the same brain, too";all same["sock";"thin"] each ("weights_seed5.bin";"weights_seed5.bin#";"brain_log.csv";"depth_log.csv")];
 th: .j.k each read0 hsym `$dir,"thin/states"; th: th where (th@\:`t)~\:"state";
 isRoutes: (st@\:`t)~\:"routes"; ro: st where isRoutes; st: st where not isRoutes;
@@ -63,19 +63,19 @@ sh: 8 cut 1e-4*(last ro)`share;
 .t.eq["one state message per bar, naming its bar";`int$st@\:`bar;al`bar];
 .t.eq["it names the slot nearest to the move";`int$st@\:`slot;al`outAction];
 en: {sum each "J"$/:'x`energy} each st;
-.t.eq["15 steps, 17x100 cells each";distinct {(count x`energy;count first x`energy;count first x`reward)} each st;enlist 15 1700 15];
+.t.eq["18 steps, 20x100 cells each";distinct {(count x`energy;count first x`energy;count first x`reward)} each st;enlist 18 2000 15];
 .t.eq["what left the speed brain, by pace, comes to what the pace was made of";{t: sum "J"$/:/:x`speedLeft; sum each t (til count t) value group (til count t) mod 8} each st;"J"$" " vs/:(("IIIIIIIFFF**";enlist ",") 0: hsym `$dir,"sock/brain_log.csv")`paces];
 .t.eq["the last step's energy is the energy the brain logged";last each en;`long$al`brainEnergy];
 at: `long$th@\:`at;
 .t.ok["shown in part: every other bar, two pictures, the last step's among them, each as in the whole picture";
-  (14=min last each at)&(1<count distinct at)&((th@\:`energy)~(st where 0=(`long$st@\:`bar) mod 2)[;`energy]@'at)];
-/ from step to step the primary side only loses what left the speed brain (all that leaves the central brain enters it) and units
+  (17=min last each at)&(1<count distinct at)&((th@\:`energy)~(st where 0=(`long$st@\:`bar) mod 2)[;`energy]@'at)];
+/ from step to step the primary side only loses what left the speed brain and the direction brain (all that leaves the central brain enters one of them) and units
 / with nowhere to land; without the units a sight brain lets go, which the message doesn't count
 play["kept";"--seed 5 --let-go off --bars 200";"--tape ",.t.ROOMS," --states ",dir,"kept/states"];
 sk: .j.k each read0 hsym `$dir,"kept/states"; sk: sk where (sk@\:`t)~\:"state"; ek: {sum each "J"$/:'x`energy} each sk;
 .t.ok["energy is conserved from step to step on screen, too";all {[s;e]
-  o: sum each "J"$/:'s`speedLeft; l: `long$s`lost; (1_deltas e)~neg (1_o)+1_deltas l}'[sk;ek]];
-.t.ok["the routes used are the brain's (inside 17x100 cells x 64 routes)";all {all (x`used) within 0 108799} each st];
+  o: (sum each "J"$/:'s`speedLeft)+sum each "J"$/:'s`directionLeft; l: `long$s`lost; (1_deltas e)~neg (1_o)+1_deltas l}'[sk;ek]];
+.t.ok["the routes used are the brain's (inside 20x100 cells x 64 routes)";all {all (x`used) within 0 127999} each st];
 .t.ok["lessons are reported";all ("reinforce";"punish") in raze {first each x`lessons} each st];
 
 .t.eq["--bars 100: the brain stops the run, cleanly";play["limit";"--seed 5 --bars 100";"--tape ",.t.ROOMS];0 0i];

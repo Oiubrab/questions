@@ -21,6 +21,7 @@ const Hud := preload("res://game/hud.gd")
 const GLOW_S := 1.5            # seconds of world time a cell's colour remembers
 const SPARK_S := 0.12          # how fast a spark fades, in real seconds
 const SLOW_STEP_S := 0.22      # one step in slow motion
+const INNER := ["central", "direction", "speed"]      # the brains no sense has to itself
 const MANY_CELLS := 1000       # a brain with more cells than this is painted as one image, without its routes
 const LESSON_S := 0.6          # how long a lesson stays lit
 const HISTORY_S := 120.0       # world seconds in the charts
@@ -210,26 +211,49 @@ func _build_eyes(g: Dictionary, central_rows: int, central_cols: int) -> void:
 	c["in_len"] = entries.size()
 	c["whose"] = whose
 	c["touch_len"] = senses[eyes]["entry"].size()
-	c["per"] = int(g["moveLen"]) / int(g["outLen"])
 	for k in ["in", "in_now"]:
 		c[k] = PackedFloat32Array()
 		c[k].resize(entries.size())
-	for i in int(g["moveLen"]):
-		c["slot"][c["out_off"] + i] = i / c["per"]
-	for i in c["out_len"]:
-		c["out_at"][i] = c["out_off"] + (i + 0.5) * c["per"] - 0.5
+	var per := int(g["moveLen"]) / int(g["outLen"])
+	var outs: Array = g.get("centralOuts", range(c["out_off"], c["out_off"] + int(g["moveLen"])))      # (recordings from before 2026-12-27)
+	_ways_below(c, outs, g.get("centralOutWays", range(outs.size()).map(func(i: int) -> int: return i / per)))
 	if not g.has("speedRows"):
 		return
-	# the speed brain: everything that leaves the central brain, then the whiskers and the stomach. Every column is an output, and
-	# going along them the paces run from slow to fast over and over
-	var into := int(g["moveLen"]) + int(g["inLen"]) + int(g["rewardCols"])
+	var pace_len := int(g.get("paceLen", g["moveLen"]))
+	# the direction brain: what left the central brain by the cells for the way; its outputs move the cat
+	if int(g.get("directionRows", 0)) > 0:
+		var way_len: int = g["directionEntry"].size()
+		_add("direction", "DIRECTION BRAIN", Hud.CENTRAL, int(g["directionRows"]), int(g["directionCols"]), int(g["directionTop"]), "energy", "directionLeft",
+			{"inLen": way_len, "outLen": g["outLen"], "inOff": 0, "outOff": 0})
+		var d := _own_columns()
+		d["in_at"] = PackedInt32Array(g["directionEntry"])
+		d["whose"] = range(way_len).map(func(_i: int) -> Color: return Hud.CENTRAL)
+		d["from_central"] = way_len
+		_ways_below(d, g["directionOuts"], range(int(g["moveLen"])).map(func(i: int) -> int: return i / per))
+	# the speed brain: what left the central brain by the cells for the pace, then the whiskers and the stomach. Every column is an output,
+	# and going along them the paces run from slow to fast over and over
+	var into := pace_len + int(g["inLen"]) + int(g["rewardCols"])
 	_add("speed", "SPEED BRAIN", Hud.CAT, int(g["speedRows"]), int(g["speedCols"]), int(g["speedTop"]), "energy", "speedLeft",
 		{"inLen": into, "outLen": int(g["speedCols"]), "inOff": int(g["speedEntry"][0]), "outOff": 0})
 	var s: Dictionary = mods.back()
 	s["paces"] = g["paces"]
+	s["from_central"] = pace_len
 	s["whose"] = []
 	for i in into:
-		s["whose"].append(Hud.CENTRAL if i < int(g["moveLen"]) else Hud.TOUCH if i < int(g["moveLen"]) + int(g["inLen"]) else Hud.REWARD)
+		s["whose"].append(Hud.CENTRAL if i < pace_len else Hud.TOUCH if i < pace_len + int(g["inLen"]) else Hud.REWARD)
+
+
+## Which direction the outputs of brain m (cols: their columns; ways: the direction of each) belong to. A direction's outputs are drawn as one.
+func _ways_below(m: Dictionary, cols: Array, ways: Array) -> void:
+	var n := PackedInt32Array()
+	n.resize(m["out_len"])
+	for i in cols.size():
+		m["slot"][int(cols[i])] = int(ways[i])
+		m["out_at"][int(ways[i])] += float(cols[i])
+		n[int(ways[i])] += 1
+	for i in m["out_len"]:
+		m["out_at"][i] /= maxi(n[i], 1)
+	m["per"] = cols.size() / int(m["out_len"])
 
 
 ## The brain added last, ready to be told which of its columns have an output below them.
@@ -383,6 +407,8 @@ func _entered(m: Dictionary, s: Dictionary) -> PackedFloat32Array:
 	if m["key"] == "speed":
 		var left := _sum(s["speedInto"], m["in_len"] - s["touch"].size() - s["satiety"].size())
 		return left + PackedFloat32Array(s["touch"]) + PackedFloat32Array(s["satiety"])
+	if m["key"] == "direction":
+		return _sum(s["directionInto"], m["in_len"])
 	if m.has("whose"):
 		return _sum(s["sightLeft"], m["in_len"] - m["touch_len"]) + _sum(s["touchLeft"], m["touch_len"])      # the eyes' entry cells, then touch's
 	match m["key"]:
@@ -473,7 +499,7 @@ func _draw_all() -> void:
 	var senses := mods.size() > 2
 	var cols := 0
 	for m in mods:
-		if not m["key"] in ["central", "speed"]:
+		if not m["key"] in INNER:
 			cols += m["cols"]
 	var p := minf((size.x - 48 - gap * 2) / maxi(cols, 24), 40.0)
 	var widths := {}
@@ -482,7 +508,7 @@ func _draw_all() -> void:
 		var eyes := mods.filter(func(m: Dictionary) -> bool: return m["eye"])
 		var small := 0.0
 		for m in mods:
-			if not m["key"] in ["central", "speed"] and not m["eye"]:
+			if not m["key"] in INNER and not m["eye"]:
 				# wide enough for its name, too
 				widths[m["key"]] = maxf(9.0, 88.0 / m["cols"]) if m["key"] == "touch" else maxf(13.0, 118.0 / m["cols"])
 				small += widths[m["key"]] * m["cols"]
@@ -490,10 +516,10 @@ func _draw_all() -> void:
 			widths[m["key"]] = (size.x - 32 - gap * (eyes.size() + 1) - small) / (eyes.size() * m["cols"])
 	var x := 16.0 if not widths.is_empty() else (size.x - cols * p - gap * 2) / 2 if senses else size.x - cols * p - 24
 	var central: Dictionary
-	var speed := {}
+	var fed := []                                     # the brains that say which way and how fast, where they are brains of their own
 	for m in mods:
-		if m["key"] == "speed":
-			speed = m
+		if m["key"] in ["direction", "speed"]:
+			fed.append(m)
 			continue
 		if m["key"] == "central":
 			central = m
@@ -504,21 +530,27 @@ func _draw_all() -> void:
 	var top: float = mods[0]["out_y"] + 24 + 74 if senses else mods[1]["out_y"] + 24 + 74
 	var room := size.y - 244 - top - 148
 	var q := Vector2(minf(52.0, (size.x - 48) / central["cols"]), minf(52.0, room / central["rows"]))
-	if not speed.is_empty():
-		# side by side: the speed brain is as wide as the central one, and below it there is no room
-		var pitch: float = (size.x - 32 - gap * 2) / (central["cols"] + speed["cols"])
+	if not fed.is_empty():
+		# side by side: together they are wider than the central one, and below it there is no room
+		var wide: int = central["cols"]
+		for m: Dictionary in fed:
+			wide += m["cols"]
+		var pitch: float = (size.x - 32 - gap * 2 * fed.size()) / wide
 		q.x = pitch
 		_place(central, Vector2(16, top), q, true)
-		_place(speed, Vector2(16 + gap * 2 + pitch * central["cols"], top + 6), Vector2(pitch, q.y), false)
-		for i in central["out_len"]:
-			var each: int = central["per"]
-			_wire(_out_at(central, i) + Vector2(0, 12), _in_at(speed, i * each + each / 2) - Vector2(0, 12), central, i)
+		var at: float = 16 + gap * 2 + pitch * central["cols"]
+		for m: Dictionary in fed:
+			_place(m, Vector2(at, top + 6), Vector2(pitch, q.y), false)
+			at += gap * 2 + pitch * m["cols"]
+			var each: int = m["from_central"] / central["out_len"]
+			for i in central["out_len"]:
+				_wire(_out_at(central, i) + Vector2(0, 12), _in_at(m, i * each + each / 2) - Vector2(0, 12), central, i, 0.4)
 	# the single brain stands to the left, so the reward brain's wires reach its right side
 	else:
 		_place(central, Vector2((size.x - q.x * central["cols"]) / (2.0 if senses else 6.0), top), q, true)
 	var entry := 0
 	for m in mods:
-		if central.has("whose") and m["src"] == "energy" and not m["key"] in ["central", "speed"]:
+		if central.has("whose") and m["src"] == "energy" and not m["key"] in INNER:
 			for i in m["out_len"]:
 				_wire(_out_at(m, i) + Vector2(0, 12), _in_at(central, entry) - Vector2(0, 28), m, i)
 				entry += 1
@@ -719,11 +751,16 @@ func _vector_names(m: Dictionary, big: bool) -> void:
 				Vector2(0, m["out_y"] + 56), 13, Hud.MUTED, HORIZONTAL_ALIGNMENT_CENTER, size.x)
 		return
 	if m["key"] == "speed":
-		_text(_pace(), Vector2(m["grid_at"].x, m["out_y"] + 30), 14, Hud.TEXT, HORIZONTAL_ALIGNMENT_LEFT, p.x * m["cols"])
+		_text(_pace(), Vector2(size.x - 316, m["out_y"] + 30), 14, Hud.TEXT, HORIZONTAL_ALIGNMENT_RIGHT, 300)        # (it can be wider than its brain)
 		if big:
 			_text("from the central brain, then whiskers and stomach", Vector2(m["grid_at"].x, m["in_y"] - 15), 12, Hud.MUTED)
 			for i in m["out_len"]:
 				_text("%.1f" % m["paces"][i % m["paces"].size()], Vector2(_out_at(m, i).x - p.x / 2, m["out_y"] + 54), 9, Hud.MUTED, HORIZONTAL_ALIGNMENT_CENTER, p.x)
+		return
+	if m["key"] == "direction":
+		_way_names(m)
+		if big:
+			_text("from the central brain", Vector2(m["grid_at"].x, m["in_y"] - 15), 12, Hud.MUTED)
 		return
 	if not big and m["eye"]:
 		return                    # its cells begin at the edge: no room, and the title says it
@@ -738,10 +775,7 @@ func _vector_names(m: Dictionary, big: bool) -> void:
 			continue                  # two entry cells a direction: the wires' colours say which sense; the outputs name the ways
 		_text(n, Vector2(_in_at(m, i).x - p.x / 2, m["in_y"] - 15), 12, Hud.MUTED, HORIZONTAL_ALIGNMENT_CENTER, p.x)
 	if m["key"] == "central":
-		for i in m["out_len"]:
-			var made: Array = _bar().get("made", [_bar()["slot"]])      # the slots whose energy made the move
-			var won: bool = made.has(float(i)) and m["out_now"][i] > 0
-			_text(WAYS[i], Vector2(_out_at(m, i).x - 20, m["out_y"] + 28), 15 if won else 13, Hud.TEXT if won else Hud.MUTED, HORIZONTAL_ALIGNMENT_CENTER, 40)
+		_way_names(m, not mods.any(func(d: Dictionary) -> bool: return d["key"] == "direction"))
 		if _out_at(m, 0).x - m["grid_at"].x > 50:      # if there is room beside the first of them
 			_text("moves", Vector2(m["grid_at"].x, m["out_y"] + 4), 12, Hud.MUTED)
 		if _in_at(m, 0).x - m["grid_at"].x > 50:
@@ -750,16 +784,24 @@ func _vector_names(m: Dictionary, big: bool) -> void:
 		_text("to the central brain", Vector2(0, m["out_y"] + 30), 12, Hud.MUTED, HORIZONTAL_ALIGNMENT_CENTER, size.x)
 
 
+## The directions below a brain's outputs; where they move the cat, those whose energy made this move stand out.
+func _way_names(m: Dictionary, moves := true) -> void:
+	var made: Array = _bar().get("made", [_bar()["slot"]]) if moves else []
+	for i in m["out_len"]:
+		var won: bool = made.has(float(i)) and m["out_now"][i] > 0
+		_text(WAYS[i], Vector2(_out_at(m, i).x - 20, m["out_y"] + 28), 15 if won else 13, Hud.TEXT if won else Hud.MUTED, HORIZONTAL_ALIGNMENT_CENTER, 40)
+
+
 ## How fast the cat goes, in words: the pace of the bar on screen.
 func _pace() -> String:
 	var pace := float(_bar().get("dist", 0.0))
 	return "stands still" if pace == 0.0 else "goes at %.2f of its usual speed" % pace
 
 
-func _wire(a: Vector2, b: Vector2, m: Dictionary, slot: int) -> void:
+func _wire(a: Vector2, b: Vector2, m: Dictionary, slot: int, bold := 1.0) -> void:
 	var pts := _curve(a, b)
 	var k := clampf(sqrt(m["out"][slot]), 0.0, 1.0)
-	draw_polyline(pts, Color(m["col"], 0.14 + 0.7 * k), 1.0 + 4.0 * k, true)
+	draw_polyline(pts, Color(m["col"], (0.14 + 0.7 * k) * bold), 1.0 + 4.0 * k * bold, true)
 	if slow and not _shown.is_empty():
 		var s := int(_at)
 		var left: Array = _shown[m["left"]]

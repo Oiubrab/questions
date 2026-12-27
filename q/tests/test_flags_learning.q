@@ -33,17 +33,17 @@ bad:("--punish-calls 0";"--punish-calls x";"--catch-reward legacy --strategic-ga
 {[b] .t.ok[b," exits non-zero";`failed~@[run;"--seed 5 --bars 1 ",b," --output-dir ",dir,"crbad";{`failed}]]} each bad;
 
 / Phase R: constants derived from the brain's configuration (q/tests/test_scaling.q checks the rules themselves)
-.t.eq["today's brain: 15 steps, 1 call, decay x0.5 derived, hebb 600 set";sumOf["a"] each `stepsPerBar`punishCalls`hebb`decayMult;(15i;1i;600i;0.5)];
+.t.eq["today's brain: 18 steps, 1 call, decay x0.5 derived, hebb 600 set";sumOf["a"] each `stepsPerBar`punishCalls`hebb`decayMult;(18i;1i;600i;0.5)];
 run "--seed 5 --bars 1 --hebb derived --output-dir ",dir,"hd";
 .t.eq["--hebb derived: 111 for today's brain";sumOf["hd";`hebb];111i];
 run "--seed 5 --bars 50 --central-rows 6 --hebb derived --output-dir ",dir,"c6";
-.t.eq["central rows 6 derives 16 steps, 1 call, hebb 111";sumOf["c6"] each `stepsPerBar`punishCalls`hebb;(16i;1i;111i)];
+.t.eq["central rows 6 derives 19 steps, 1 call, hebb 111";sumOf["c6"] each `stepsPerBar`punishCalls`hebb;(19i;1i;111i)];
 run "--seed 5 --bars 50 --central-rows 6 --steps-per-bar 12 --punish-calls 4 --hebb 250 --output-dir ",dir,"c6f";
 / a lesson is as large at every depth (brain-sizes plan S.9)
-run "--seed 5 --bars 60 --central-rows 12 --output-dir ",dir,"ls12"; run "--seed 5 --bars 60 --central-rows 12 --lesson-steps bar --output-dir ",dir,"lsb"; run "--seed 5 --bars 200 --lesson-steps bar --output-dir ",dir,"ls5";
+run "--seed 5 --bars 60 --central-rows 12 --output-dir ",dir,"ls12"; run "--seed 5 --bars 60 --central-rows 12 --lesson-steps bar --output-dir ",dir,"lsb"; {run "--seed 5 --bars 200 --output-brains series ",x," --output-dir ",dir,y}'[("--lesson-steps bar";"");("ls5";"ls5s")];
 .t.eq["a brain of 12 rows takes more steps a bar, but its lessons are as large as today's";sumOf["ls12";`lessonSteps];sumOf["a";`lessonSteps]];
 .t.ok["... with --lesson-steps bar they grow with its steps";(sumOf["lsb";`lessonSteps]=sumOf["lsb";`stepsPerBar])&15i<sumOf["lsb";`stepsPerBar]];
-.t.ok["today's brain is the same with either";(get hsym `$dir,"ls5/weights_seed5.bin")~wa];
+.t.ok["a brain of 15 steps is the same with either";(~/)get each hsym `$dir,/:("ls5";"ls5s"),\:"/weights_seed5.bin"];
 .t.eq["explicit flags override every derived constant";sumOf["c6f"] each `stepsPerBar`punishCalls`hebb;(12i;4i;250i)];
 run "--seed 5 --bars 1 --punish-calls legacy --hebb derived --output-dir ",dir,"lh";
 .t.eq["legacy punishment with hebb derived: 250";sumOf["lh";`hebb];250i];

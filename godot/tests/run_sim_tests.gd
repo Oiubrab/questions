@@ -242,9 +242,9 @@ func watching_the_brain() -> void:
 	view.size = Vector2(900, 834)
 	view.v = v
 	view._build(v["brain"])
-	ok("the menu has every brain, and all of them together", view.menu.item_count == 7 and view.mods.size() == 6)
+	ok("the menu has every brain, and all of them together", view.menu.item_count == 8 and view.mods.size() == 7)
 	var centre: Dictionary = view.mods[3]
-	ok("both eyes, touch, the brain they enter, the speed brain, and the reward brain", view.mods.map(func(m: Dictionary) -> String: return m["key"]) == ["left", "right", "touch", "central", "speed", "reward"])
+	ok("both eyes, touch, the brain they enter, the direction and the speed brain, and the reward brain", view.mods.map(func(m: Dictionary) -> String: return m["key"]) == ["left", "right", "touch", "central", "direction", "speed", "reward"])
 	for b: Dictionary in v["states"]:
 		var before: Array = view.mods.map(func(m: Dictionary) -> float: return _total(m["heat"]))
 		view._absorb(b)
@@ -261,7 +261,7 @@ func watching_the_brain() -> void:
 			ok("bar %d: the energy drawn in the brains is the energy sent (%f, %f)" % [b["bar"], drawn, sent], false)
 	ok("the energy drawn in the brains is the energy sent, bar by bar", true)
 	var newest: Dictionary = v["states"].back()
-	ok("every output whose energy made the move is lit", newest["made"].all(func(i: float) -> bool: return centre["out_now"][int(i)] > 0.0))
+	ok("every output whose energy made the move is lit", newest["made"].all(func(i: float) -> bool: return view.mods[4]["out_now"][int(i)] > 0.0))
 	var by := [0, 0, 0, 0, 0, 0, 0, 0]
 	for step: String in newest["speedLeft"]:
 		for i in step.length():

@@ -103,7 +103,12 @@
 / brains feed a central brain, whose output moves the cat (q/modules/brain/modular.q).
 /   Every brain's size (brain-sizes plan S.13). Rows and columns are at least what enters and leaves the brain needs, or the run says why not:
 /   --sight-rows N --touch-rows N --speed-rows N --reward-rows N   (default 3 each, least 2). A sight brain is as wide as its receptors need (--receptors)
-/   --touch-cols N          (default and least 12)   --speed-cols N   (default and least: what leaves the central brain, 8 whiskers, the stomach, 4 more)
+/   --touch-cols N          (default and least 12)   --speed-cols N   (default and least: what enters it from the central brain, 8 whiskers, the stomach, 4 more)
+/   --output-brains own|series   own (default): a direction brain says which way and a speed brain how fast, each fed by output cells of its own along the
+/                         central brain's bottom edge. series: the central brain says which way itself, and all of it then enters the speed brain (until 2026-12-27)
+/   --pace-cells N        of each direction's output cells, how many enter the speed brain (default 1); the others enter the direction brain
+/   --direction-rows N    (default 3, least 2)   --direction-outputs N   (default: as many as enter it; a multiple of 8)   --direction-cols N   (default and least:
+/                         the more of the two, and 4)
 /   --central-cols N        (default and least: a column for each output of the senses, and 4 more); the spare ones are shared out to both sides
 /   --reward-cols N         levels between starving and full (default 5, least 3), each with an output of its own, so the central brain needs as many rows
 /   --central-rows N      rows of the central brain (default 5, which is also the least: one for each output of the reward brain,
