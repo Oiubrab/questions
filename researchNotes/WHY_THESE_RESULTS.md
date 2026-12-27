@@ -175,3 +175,27 @@ The user (2026-12-28): "are the site brains doing some pre-processing there?" Pi
 - **It doesn't combine.** Of the whole picture it hands on the sum of what it hands on of the parts, output by output, within the noise. Units hardly ever meet, so each is judged by its own colour, width and direction and never by what is around it. "Red with no blue beside it" (§3.7) can't be learned in such a brain, however large.
 - **It doesn't condense.** 95 to 100% of what it hands on of the mouse leaves within one receptor of where it came in.
 
+### 3.10 A sight brain that forgets slowly: no difference
+
+The user (2026-12-28) expected sight brains to want a slower decay, for "a long-term understanding of patterns", and the general brain a faster one, "to be more creative". `--sight-decay-mult 0.125` (half gone in 2,200 moves in place of 550), alone and with the other brains at twice their decay; small brain, 16 pairs:
+
+| | Open | 6 walls | Walls that come halfway |
+|---|---|---|---|
+| Sight slower | −6.1 [−13.1, 0.5] | −1.9 [−7.0, 3.4] | −1.2 [−3.7, 1.5] |
+| ... and the others faster | +5.4 [−1.5, 12.6] | −2.1 [−6.2, 2.7] | −1.5 [−4.8, 1.8] |
+
+As foretold (F-P10): a sight brain has little to remember as long as it can only weigh each cone by itself (§3.9). It may matter once there are patterns to learn, and is worth asking again then.
+
+### 3.11 What holds together, on fresh cats
+
+100 central rows, 16 receptors an eye, colours apart (`--cone-columns 4 --eye-outputs 96`) and judged against the average pull (`--pull-baseline on`), against today's default (108 × 100). 16 pairs on seeds that no test had used (683–698), moves 4,000 to 8,000:
+
+| | Today | Both changes | Difference |
+|---|---|---|---|
+| Open | **173.8** | 163.0 | −10.8 [−17.6, −3.7] |
+| 6 walls | 24.3 | **45.5** | +21.2 [15.1, 26.4], ×1.9 |
+| 6 walls, 3 mice, a dog | 6.0 | **43.7** | +37.7 [34.4, 41.0], ×7.2 |
+| Walls that come halfway, the 4,000 moves after | 14.1 | **30.7** | +16.6 [12.5, 20.5], ×2.2 |
+
+All as foretold (F-P13). After the walls come it gets over it sooner: 13, 28, 38, 45 catches in each 1,000 moves, against 7, 14, 17, 19. In the live game among 6 walls it makes 1,494 moves in 1,500 ticks, thinking 9.1 ms a move (11.1 ms for 99 in 100) of the 20 it has.
+
