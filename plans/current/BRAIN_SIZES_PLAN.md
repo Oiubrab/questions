@@ -385,3 +385,15 @@ BS2 and BS4 are guesses from the old brain's fading. I'm least sure of BS4.
   - *In general:* an exit that no lesson reaches collects the energy that lessons drive away from the others. Think of this for every new output brain.
 - **2026-12-27, the two versions of the wall fix compared** (the ten seeds above, moves 4,000 to 8,000): with `--pull-credit lean` too, +4.8 catches [1.4, 8.4] and +0.04 aim [0.01, 0.06] among 6 walls; in the open −2.0 [−6.2, 1.8].
 - **2026-12-27, the start panel's brain page rearranged** (the user found it hard to tell which number belonged to which brain). Two tabs; a table with a row for each brain in the order the energy goes, one column each for rows, columns and ways out, the brain's own number in grey in an empty box, and beside each row the size it comes to, or the least it needs. `Settings.brain_sizes` works that out, and `run_sim_tests.gd` checks it against the brain that then starts.
+- **2026-12-27, S.15, first half: other sizes around today's central brain** (seeds 501–508, lives of 16,000 moves, the last 4,000; catches per 1,000 moves less today's; `results/fe_sizes_q`; code of before the wall fix and the direction brain):
+
+  | | Open field (today 148.0) | 6 walls (today 27.9) |
+  |---|---|---|
+  | Sight, 6 rows | +4.8 [−0.3, 9.8] | **−24.1 [−35.0, −12.9]** |
+  | Sight, 9 rows | +3.3 [−3.5, 11.2] | **−25.3 [−36.0, −14.3]** |
+  | Touch, 6 rows | +1.9 [−1.0, 5.3] | +0.3 [−5.9, 6.8] |
+  | Touch, 9 rows | −3.2 [−9.1, 2.0] | +4.4 [−4.5, 14.2] |
+  | Reward, 6 × 5 | −0.1 [−5.4, 5.8] | −1.0 [−6.8, 5.4] |
+  | Reward, 3 × 9 (and a central brain of 9 rows, one for each of its outputs) | +7.8 [2.7, 13.2] | +2.6 [−11.4, 13.8] |
+
+  **Sight brains must stay shallow:** with 6 rows or more the cat hardly hunts among walls (aim 0.49 → 0.18). Why is open. Perhaps units of the wall and of the mouse mix on a longer way through the eye's brain, so that letting the wall go lets the mouse go too. The 3 × 9 reward brain is one of twelve comparisons and comes with a taller central brain: to be confirmed on fresh seeds. The big brain's half is still to do.
