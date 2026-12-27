@@ -258,7 +258,7 @@ brainOnBitten:{[m]
 brainOnJudged:{[j]
   / the judged bar: its routes, action, and what it saw (the current bar's when the world answers before the next bar)
   i: first boostSlots j`bar;
-  jSu:: hist i; jAction:: recAction i; jVisible:: recVisible i; jGoal:: recGoal i;
+  jSu:: hist i; jTraced:: (); jAction:: recAction i; jVisible:: recVisible i; jGoal:: recGoal i;
   / A person chose this move: with --steer-lesson person nobody marks its direction, its pace or what was let go. Walls, meals and
   / use teach as ever (the user, 2026-12-26: the player is the teacher)
   jTaught:: (STEER_LESSON=`person)&0i<=recSteer i;
@@ -296,8 +296,9 @@ brainOnJudged:{[j]
 
 / The cosine of a turn of x slots (45 degrees each)
 cosTurn:{[x] cos x*0.25*acos -1}
+/ (worked out once for each judged move, however many lessons ask)
 / The judged bar's pulls: direction (in slots, after the wiring) -> the routes whose energy pulled that way
-jPulls:{[] p: .trace.pulls[TRACE_SHAPE;.trace.within0[TRACE_SHAPE;0;SPEED_TOP;.syn.usageIndices jSu]]; jGone:: p .trace.GONE; p: (enlist .trace.GONE) _ p; (wiringAngle key p)!value p}
+jPulls:{[] if[count jTraced; :jTraced 0]; p: .trace.pulls[TRACE_SHAPE;.trace.within0[TRACE_SHAPE;0;SPEED_TOP;.syn.usageIndices jSu]]; jGone:: p .trace.GONE; p: (enlist .trace.GONE) _ p; p: (wiringAngle key p)!value p; jTraced:: enlist p; p}
 punishRoutes:{[su;n] prim[`syns]: $[DEPTH_ACTIVE; .syn.applySparsePunishNR[prim`syns;su;STEPS_PER_BAR;n;depthLamR];
   .syn.applySparsePunishNL[prim`syns;su;STEPS_PER_BAR;n;REWARD_SCALE]];}
 / What a wall does to the routes that went into it (--wall-pain)
@@ -438,4 +439,4 @@ BRAIN_NAMES: `TIME_STRETCH`bGoal`fleeNow`bVisible`bestDist`epochCatches`epochTow
   `watching`neverLearns`bNow`recAction`recVisible`recGoal`eventLate`eventsLost`jSu`jAction`jVisible`jGoal,
   `barsSinceProgress`cosReward`totalMoves`movesTowards`movesAway`movesPerp`PROGRESS_INTERVAL`adaptThresh,
   `THRESH_MAX`THRESH_MIN`lastRewDir`momStreak`numEpochs`HIDDEN_REWARD`pgUpdate`rpe`rBar`PG_ETA`RPE_RATE`PUNISH_CALLS`WALL_PUNISH`WALL_PAIN`RELIEF`PULL_AWAY`LACKING`LACK_MIN`PULL_COST`PULL_GAIN`unitsGone`LET_GO`LET_GO_GAIN`recGone`barGone`jGone`hurtBar`hurtWall,
-  `SPEED_ROWS`SPEED_COLS`SPEED_TOP`ROWS`SPEED_LEVELS`speedOut`pace`PACES`SPEED_ON`SPEED_GAIN`SPEED_STEPS`SPEED_TRACE`NET_SIZES`recForce`bSteer`bPace`recSteer`jTaught`STEER_LESSON`RULE
+  `SPEED_ROWS`SPEED_COLS`SPEED_TOP`ROWS`SPEED_LEVELS`speedOut`pace`PACES`SPEED_ON`SPEED_GAIN`SPEED_STEPS`SPEED_TRACE`NET_SIZES`recForce`bSteer`bPace`recSteer`jTaught`STEER_LESSON`RULE`jTraced

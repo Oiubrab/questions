@@ -40,12 +40,24 @@ leads:{[g;idx]
 within0:{[g;from;to;idx] r: idx div 64*g`nC; idx where (r>=from)&r<to}
 
 / The routes of each pull among those used in a bar: slot -> routes that led there
+/ All pulls go back from their exits together, a step at a time: on: which routes each has reached (one pull's after another's), new: those it
+/ reached in the last step. Each route is followed once for each pull. Until 2026-12-27 every route was looked at again in every step, for
+/ every pull: in a brain 100 rows deep that took a hundred times as long as thinking
 pulls:{[g;idx]
   if[0=count idx; :(`long$())!()];
-  idx: `long$idx; to: leads[g;idx]; state: idx div 8;
-  back: {[to;state;on] on|to in state where on}[to;state];
-  ks: asc distinct neg 1+to where to<0;
-  ks: ks where not null ks;
-  ks!{[back;to;idx;k] idx where back/[to=-1-k]}[back;to;idx] each ks}
+  idx: `long$idx; m: count idx; to: leads[g;idx];
+  ks: asc distinct neg 1+to where to<0; ks: ks where not null ks;
+  if[0=count ks; :(`long$())!()];
+  states: distinct idx div 8; from: states?idx div 8; into: states?to;           / a state's place in the list; one that no route leaves: the last
+  o: iasc into; begins: (into o) binr til 1+count states; many: 1_deltas begins; / the routes that lead into state x: o from begins x on, many x of them
+  begins: -1_begins;
+  on: (m*count ks)#0b;
+  out: where to<0; new: out+m*ks?-1-to out; new@: where (new<count on)&not null to out;
+  while[count new;
+    on[new]: 1b;
+    x: from new mod m; n: many x; j: where n; if[0=count j; new: j; :ks!idx where each m cut on];
+    r: o (til count j)+(begins x j)-(-1_0,sums n) j;                              / the routes into those states ...
+    new: distinct r+m*(new div m) j; new@: where not on new];                    / ... for the same pull, if it hasn't been there
+  ks!idx where each m cut on}
 
 \d .

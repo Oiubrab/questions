@@ -121,4 +121,5 @@ depthLog: ()
 / The brain's own per-bar log (brain_log.csv). heading: where it sent the cat, in slots; outs: the units in each output slot; moveDist: the pace; paces: the units the speed brain sent to each pace, slow to fast
 brainLog: flip `bar`tick`satCell`rateCounter`brainEnergy`outEnergy`outAction`moveDist`pressure`heading`outs`paces!
   (`int$();`int$();`int$();`int$();`int$();`int$();`int$();`float$();`float$();`float$();();())
+jTraced: ()                     / the judged move's pulls, once they have been traced
 hurtBar: 0Wi; hurtWall: 0n      / the last move that a wall stopped, and which way the wall lay (--relief)
