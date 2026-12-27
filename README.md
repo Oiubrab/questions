@@ -2,9 +2,9 @@
 
 **Can a mind grow out of nothing but energy finding its way?**
 
-This is an attempt to find out. It starts with a cat, a mouse, and a brain of 187 cells. Nobody programs the hunt into it. Energy enters the brain from its senses and wanders from cell to cell until some of it falls out as movement. Routes that get used grow stronger. Routes that lead to food grow stronger still. Everything else fades.
+This is an attempt to find out. It starts with a cat, a mouse, and a brain of about a thousand cells. Nobody programs the hunt into it. Energy enters the brain from its senses and wanders from cell to cell until some of it falls out as movement. Routes that get used grow stronger. Routes that lead to food grow stronger still. Everything else fades.
 
-There is no backpropagation, no training data and no neural-network library. About a thousand decisions after birth, the cat can hunt.
+There is no backpropagation, no training data and no neural-network library. A few hundred decisions after birth, the cat can hunt in an open field. Walls and dogs still defeat it, and that is where the work is now.
 
 ```mermaid
 flowchart LR
@@ -55,41 +55,49 @@ P(o \mid d) = \frac{b_o \, W(d,o)}{\sum_{o'} b_{o'} \, W(d,o')}
 
 where $W$ is the learned weight and $b$ is a gentle downward pull, summed over the neighbours that have room. That makes the whole brain a probability machine that rewires itself as it runs, and much of its behaviour [can be worked out on paper](researchNotes/THEORY.md).
 
-### Four small brains, one creature
+### Six small brains, one creature
 
-All four are grids of the same cells under the same rule. They differ only in what feeds them and where their energy goes.
+All six are grids of the same cells under the same rule. They differ only in what feeds them and where their energy goes.
 
 ```mermaid
 flowchart TD
-    eye(["👁️ Where is the mouse?<br/>8 directions"]) --> S["<b>Sight brain</b><br/>3 × 12 cells"]
+    left(["👁️ Left eye<br/>colour and width, all round"]) --> SL["<b>Sight brain</b><br/>3 × 100 cells"]
+    right(["👁️ Right eye<br/>colour and width, all round"]) --> SR["<b>Sight brain</b><br/>3 × 100 cells"]
     whisk(["〰️ Whiskers<br/>is there a wall in reach?"]) --> T["<b>Touch brain</b><br/>3 × 12 cells"]
     belly(["🍽️ Stomach<br/>starving … full"]) --> R["<b>Reward brain</b><br/>3 × 5 cells"]
 
-    S --> C["<b>Central brain</b><br/>5 × 20 cells"]
+    SL --> C["<b>Central brain</b><br/>5 × 44 cells"]
+    SR --> C
     T --> C
-    R -- "moves the cat when it senses nothing,<br/>decides how much a meal teaches" --> C
-    C --> M(["🐾 Movement<br/>the average of everything<br/>that came out"])
+    R -- "stirs the cat when it got nowhere,<br/>decides how much a meal teaches" --> C
+    C --> M(["🐾 Which way<br/>the average of everything<br/>that came out"])
+    C --> V["<b>Speed brain</b><br/>3 × 57 cells"]
+    whisk --> V
+    belly --> V
+    V --> P(["💨 How fast<br/>a crawl … a sprint"])
 
     classDef sense fill:#1f6f54,stroke:#4cc79a,color:#ffffff
     classDef brain fill:#5b3a8c,stroke:#b48cf2,color:#ffffff
     classDef reward fill:#8a2f4b,stroke:#f08cab,color:#ffffff
     classDef move fill:#b3541e,stroke:#ffb27a,color:#ffffff
-    class eye,whisk,belly sense
-    class S,T,C brain
+    class left,right,whisk,belly sense
+    class SL,SR,T,C,V brain
     class R reward
-    class M move
+    class M,P move
 ```
 
-The **reward brain** is the unusual one. When the cat eats, it decides how much of the hunt gets the credit, and how strongly, in all three of the others. It is a brain that shapes how other brains learn, and it has a simpler want of its own: *be full*. That is the seed of a hierarchy, with systems setting the goals of other systems of the same kind.
+**Nobody tells the cat what it is looking at.** Its eyes report colour and width for everything in view, and nothing says "mouse", "dog" or "wall". If those come to mean something, the brain has worked it out. It can also let go of what it sees: some of the sight brains' outputs lead nowhere, so energy can leave without pushing the cat.
+
+The **reward brain** is the unusual one. When the cat eats, it decides how much of the hunt gets the credit, and how strongly, in the other brains. It is a brain that shapes how other brains learn, and it has a simpler want of its own: *be full*. That is the seed of a hierarchy, with systems setting the goals of other systems of the same kind.
 
 ### What shapes the routes
 
 | | When | What it does |
 |---|---|---|
 | **Use** | every time energy takes a route | Strengthens it a little, whatever came of it. This keeps the brain able to explore and to retool. |
-| **Direction** | every move, while the mouse is in sight | Each output's own routes are strengthened if it pointed at the mouse and weakened if it didn't. |
+| **Direction** | every move, while the mouse is in sight | Each output's own routes are strengthened if it pointed at the mouse and weakened if it didn't. Going faster towards a mouse is strengthened too, and so is slowing down when heading the wrong way. |
 | **Food** | a catch | Strengthens the routes used in the hunt that led there, detours included. The reward brain decides how far back to reach. |
-| **Pain** | a wall or a dog | A wall weakens only the routes that pushed into it. A bite weakens those of the last two seconds. |
+| **Pain** | a wall or a dog | A wall weakens only the routes that pushed into it, and the first free move after it strengthens what led off. A bite weakens those of the last two seconds. |
 | **Time** | always | Everything slowly fades, so old habits can come apart and make room. |
 
 ### The world doesn't wait
@@ -102,7 +110,7 @@ sequenceDiagram
     participant B as 🧠 Brain (q)
     loop up to 50 times a second
         W->>B: what the cat sees, feels and how full it is
-        Note over B: energy moves for 17 steps,<br/>some of it reaches the outputs
+        Note over B: energy moves for 15 steps,<br/>some of it reaches the outputs
         B->>W: which way, how far
         Note over W: the cat moves, the mouse runs
         W-->>B: how it went: closer, blocked, bitten, fed
@@ -114,49 +122,51 @@ sequenceDiagram
 
 ## What it can do today
 
-### It learns to hunt, every time
+### In an open field it learns to hunt, every time
 
-Sixteen cats, each born with its own random brain, in an open field. All sixteen learned.
+Twelve cats, each born with its own random brain. All twelve learned, most of it within their first 400 decisions.
 
 ```mermaid
 %%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#e07b39"}}}}%%
 xychart-beta
-    title "A newborn learns to aim (average of 16 cats)"
+    title "A newborn learns to aim (average of 12 cats)"
     x-axis "Decisions since birth" [100, 200, 300, 400, 500, 600, 700, 800, 900, 1000]
     y-axis "Aim: 0 is random, 1 is straight at the mouse" 0 --> 1
-    line [0.32, 0.38, 0.47, 0.53, 0.65, 0.69, 0.77, 0.82, 0.84, 0.87]
+    line [0.54, 0.67, 0.76, 0.80, 0.80, 0.83, 0.83, 0.82, 0.83, 0.83]
 ```
 
-### It copes when its world changes
+### Walls are too much for it
 
-Here walls appear halfway through a life. The brain isn't told. Its catches fall, and it carries on hunting **as well as a cat that grew up among walls** (47 catches per 1,000 decisions for each). The same holds when a dog arrives.
+Here walls appear halfway through a life. The brain isn't told. Its catches all but stop, then creep back a little.
 
 ```mermaid
 %%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#e07b39"}}}}%%
 xychart-beta
-    title "Walls appear after 8,000 decisions (average of 16 cats)"
-    x-axis "Thousands of decisions since birth" [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
-    y-axis "Mice caught per 1,000 decisions" 0 --> 90
-    bar [45, 76, 79, 79, 76, 77, 77, 76, 46, 40, 42, 49, 43, 45, 46, 49]
+    title "Walls appear after 3,000 decisions (average of 12 cats)"
+    x-axis "Decisions since birth" [500, 1000, 1500, 2000, 2500, 3000, 3500, 4000, 4500, 5000, 5500, 6000]
+    y-axis "Mice caught per 1,000 decisions" 0 --> 160
+    bar [105, 143, 144, 145, 145, 146, 3, 7, 13, 10, 15, 12]
 ```
-
-### It still has a lot to learn
 
 We measure it against scripted cats that never learn. The *reflex* cat runs straight at any mouse it can see and wanders when it can't. The *planner* knows the whole map and always takes the shortest path. Mice caught per 1,000 decisions:
 
 | World | Random cat | **Our cat** | Reflex cat | Planner |
 |---|--:|--:|--:|--:|
-| Open field | 1 | **77** | 85 | 107 |
-| 6 walls | 1 | **47** | 57 | 100 |
-| 6 walls, 3 mice | 3 | **79** | 101 | 132 |
-| 6 walls, 3 mice, a dog | 3 | **39** | 101 | 136 |
+| Open field | 1 | **146** | 85 | 108 |
+| 6 walls | 1 | **13** | 53 | 97 |
+| 6 walls, 3 mice | 2 | **12** | 92 | 136 |
+| 6 walls, 3 mice, a dog | 3 | **6** | 96 | 134 |
+
+In the open field our cat beats even the planner because it can choose its speed and sprint. The scripted cats always move at the same middling pace.
+
+**This is a step back that we took on purpose.** An earlier brain was handed the direction of the mouse by a sense made for it, and caught about 50 with 6 walls. Today's cat has two eyes that report everything in view, walls included, and has to find out for itself what matters. It hasn't yet.
 
 These are the walls it is up against now:
 
-- **It has no memory.** When the mouse slips behind a wall, it is forgotten within a move.
-- **It copes with change, but doesn't invent.** After its world changes it hunts well with its old habits. It doesn't find a new strategy.
-- **It is poor at telling a dog from a mouse.** One dog halves its catches, and it goes on getting bitten.
-- **It gets stuck on walls,** often pushing into the same one again.
+- **Too much in sight.** With one wall in view it can no longer tell what to follow. It spends a fifth to a half of its moves pushing into walls.
+- **It can't unlearn.** Turn its legs round, so that every move goes the opposite way, and it catches next to nothing for the next 3,000 decisions.
+- **It has no memory.** When the mouse slips behind a wall, it is forgotten within a few moves.
+- **It hasn't learned to keep away from the dog.**
 
 The plans below take these on.
 
@@ -165,10 +175,10 @@ The plans below take these on.
 
 <br/>
 
-- Sixteen cats per world (seeds 65–80), with the world waiting for each decision, ten to a second, so that every run can be repeated exactly. The catches in the table are from decisions 4,001 to 8,000 of each life. The scripted cats lived in the same worlds, for 6,000 decisions.
-- Aim is the cosine of the angle between the move and the direction to the mouse, over moves with a mouse in sight. A newborn starts a little above 0 because its outputs are laid out in the same order as its sight, which gives it a slight lean the right way.
-- Results vary a great deal between brains, so nothing here rests on a single run. Conditions are compared over 16 cats or more, paired by seed, with confidence intervals. For the two experiments below, the predictions were written down first.
-- The sources are the [credit-trace results](plans/completed/CREDIT_TRACE_PLAN.md#6-results) and [the two fundamental experiments](researchNotes/FUNDAMENTAL_EXPERIMENTS.md). The two charts were drawn from the logs of the same runs.
+- Twelve cats per world (seeds 65–76), with the world waiting for each decision, ten to a second, so that every run can be repeated exactly. The catches in the table are from decisions 3,001 to 6,000 of each life. The scripted cats lived in the same worlds, for 3,000 decisions. Longer lives help among walls: the cats there were still improving at the end.
+- Aim is the cosine of the angle between the move and the direction to the mouse, over moves with a mouse in sight.
+- Results vary a great deal between brains, so nothing here rests on a single run. For the two experiments below, the predictions were written down first.
+- The source is [the two fundamental experiments](researchNotes/FUNDAMENTAL_EXPERIMENTS.md), section 8. The charts were drawn from the logs of the same runs. The earlier brain's figure is from section 7, on eight other cats.
 
 </details>
 
@@ -181,10 +191,10 @@ Two experiments judge every change to the brain. **Rising complexity:** more wal
 ```mermaid
 flowchart LR
     N["🐈 <b>Today</b><br/>learns to hunt<br/>what it can see"]
-    N --> SEE["👁️ <b>See</b><br/>two eyes, real shapes,<br/>dog from mouse"]
+    N --> REL["🔁 <b>Relearn</b><br/>drop what is wrong,<br/>find its way past walls"]
     N --> REM["💭 <b>Remember</b><br/>energy that stays,<br/>an inner clock"]
-    N --> ACT["🐾 <b>Act</b><br/>choose its speed,<br/>learn from a person"]
-    SEE --> GROW["🧬 <b>Grow</b><br/>bigger brains, evolution,<br/>brains of brains, 3D"]
+    N --> ACT["🐾 <b>Act</b><br/>back out of corners,<br/>learn from a person"]
+    REL --> GROW["🧬 <b>Grow</b><br/>bigger brains, evolution,<br/>brains of brains, 3D"]
     REM --> GROW
     ACT --> GROW
     GROW --> G(["✨ <b>A general system<br/>that learns</b><br/>structure, strategy,<br/>creativity"])
@@ -194,7 +204,7 @@ flowchart LR
     classDef grow fill:#5b3a8c,stroke:#b48cf2,color:#ffffff
     classDef goal fill:#b3541e,stroke:#ffb27a,color:#ffffff
     class N now
-    class SEE,REM,ACT next
+    class REL,REM,ACT next
     class GROW grow
     class G goal
 ```
@@ -204,11 +214,13 @@ Every step has a written plan on a branch of its own:
 | | The question | Plan |
 |---|---|---|
 | **See** | Can it tell a mouse from a dog by nothing but the pattern each makes in its two eyes? *(done: the difference reaches its output, but it hasn't learned to keep away from the dog)* | [vision](plans/completed/VISION_PLAN.md) |
+| **Relearn** | Can it unlearn what has become wrong, and stay alive inside when its senses go quiet? | [relearn](https://github.com/Oiubrab/questions/blob/relearn/plans/current/RELEARN_PLAN.md) |
+| | Can a newborn be taught with training wheels, and then live on being fed alone? | [training-wheels](https://github.com/Oiubrab/questions/blob/training-wheels/plans/current/TRAINING_WHEELS_PLAN.md) |
 | **Remember** | Can the brain write to a memory and read it back, as energy? | [memory](https://github.com/Oiubrab/questions/blob/memory/plans/current/MEMORY_PLAN.md) |
 | | Does a quiet inner clock keep it alive when nothing happens? | [metronome](https://github.com/Oiubrab/questions/blob/metronome/plans/current/METRONOME_PLAN.md) |
-| **Act** | Can it choose how fast to move as well as where? | [cat-speed](https://github.com/Oiubrab/questions/blob/cat-speed/plans/current/CAT_SPEED_PLAN.md) |
+| **Act** | Can it choose how fast to move as well as where? *(done: it does)* | [cat-speed](plans/completed/CAT_SPEED_PLAN.md) |
 | | Can it back away from a wall instead of having to turn? *(next)* | [reverse](https://github.com/Oiubrab/questions/blob/reverse/plans/current/REVERSE_PLAN.md) |
-| | When a person takes the controls, can the brain learn from them? | [mind-control](https://github.com/Oiubrab/questions/blob/mind-control/plans/current/MIND_CONTROL_PLAN.md), [imitation](https://github.com/Oiubrab/questions/blob/imitation/plans/current/IMITATION_PLAN.md) |
+| | When a person takes the controls, can the brain learn from them? *(in progress: it can in the open field, and not yet among walls)* | [mind-control](plans/current/MIND_CONTROL_PLAN.md), [imitation](https://github.com/Oiubrab/questions/blob/imitation/plans/current/IMITATION_PLAN.md) |
 | **Grow** | What if a whole grid is only *one cell*, and the brain is a hundred of them, with links that learn? | [cell-network](https://github.com/Oiubrab/questions/blob/cell-network/plans/current/CELL_NETWORK_PLAN.md) |
 | | What does each brain's size do, and what do more energy levels add? | [brain-sizes](https://github.com/Oiubrab/questions/blob/brain-sizes/plans/current/BRAIN_SIZES_PLAN.md), [levels](https://github.com/Oiubrab/questions/blob/levels/plans/current/LEVELS_PLAN.md) |
 | | Could evolution design a better brain than we can? | [evolution](https://github.com/Oiubrab/questions/blob/evolution/plans/current/EVOLUTION_PLAN.md) |
@@ -227,9 +239,9 @@ cd questions
 godot --path godot
 ```
 
-Press **Start**. A newborn cat stumbles about, and within a few minutes it is hunting.
+Press **Start**. A newborn cat stumbles about, and within a minute it is hunting.
 
-- **Open its head.** Press `B` to watch the energy move through all four brains, live. `M` plays a single thought in slow motion. `R` switches to what the brain has learned, and a click on a cell shows its 64 weights.
+- **Open its head.** Press `B` to watch the energy move through its brains, live. `M` plays a single thought in slow motion. `R` switches to what the brain has learned, and a click on a cell shows its 64 weights.
 - **Teach it.** Press `K` to take the cat. Your key doesn't move its body: it steers the energy in its brain, and the brain learns from the routes that energy takes. Keys `1` to `9` set the pace. Press `K` again to let go, and see what it has learned.
 - **Make its life harder.** Add walls, more mice, mice that flee, mice that vanish, or a dog that hunts the cat.
 
@@ -266,7 +278,7 @@ q q/programs/cat_mouse.q --seed 42 --bars 20000 --lockstep --tick-rate 10 \
 # A life that changes: an open field first, then 6 walls, 3 mice and a dog
 q q/programs/cat_mouse.q --seed 42 --conditions "b0m1d0:8000,b6m3d1:8000" < /dev/null
 
-# Both fundamental experiments on the default brain: 16 cats, about 30 minutes
+# Both fundamental experiments on the default brain: 16 cats, an hour or more
 scripts/experiments/fundamental.sh mytest
 
 # Your own idea against the default, on the same 16 cats
@@ -290,7 +302,6 @@ Every option is described at the top of [cat_mouse.q](q/programs/cat_mouse.q) (t
 | `simulation_log.csv` | Every decision: positions, what the cat saw, what it did |
 | `world_ticks.csv`, `moves.csv`, `run.json` | The world at every tick, every move, every setting: enough to replay the run |
 | `timing.csv` | How quickly the brain answered |
-| `brain_state.csv`, `meta_brain_state.csv`, `synapse_state.csv` | The brain as it was at the end |
 | `weights_seed<N>.bin` and `.bin#` | The whole brain, to carry on with (`--load-weights`) |
 | `brain_frames.jsonl` | Every step of every brain, if you ask for it (`--record-brain`) |
 

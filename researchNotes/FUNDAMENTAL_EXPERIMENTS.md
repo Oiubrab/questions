@@ -72,10 +72,11 @@ Halfway through a life in the open field the cat's legs are turned, so that ever
 ## 4. How to run them
 
 ```bash
-scripts/experiments/fundamental.sh TAG                                    # the default brain, 16 cats: about 30 minutes
+scripts/experiments/fundamental.sh TAG                                    # the default brain, 16 cats: about an hour since the two eyes
 ARMS="today=;noMeta=--ablate-meta" scripts/experiments/fundamental.sh TAG  # any arms, as name=brain flags; the first is the reference
 ```
 
+- **Short form, for a small change** (§8; about 7 minutes): `IDS="$(print {65..76})" HALF=3000 BACK=0 SETTLED=1500 SCRIPT_BARS=3000 STAGES="levels change body scripts" LEVELS="b0m1d0 b6m1d0 b6m3d0 b6m3d1" CHANGES="walls_come:b0m1d0:b6m1d0 dog_comes:b6m3d0:b6m3d1" BODIES="legs_reversed:L180"`. Run only the worlds a fix can reach.
 - **Stages:** `STAGES="body dark"` and so on runs some of them only; the report shows the sections there are lives for. `STAGES=body` is the quick test of relearning. `dark` needs the lives of `levels`.
 - **Output:** `results/fe_TAG/report.txt`, with `levels.csv`, `climb.csv`, `changes.csv` and `bodies.csv` for further work. Finished lives aren't run again, so an interrupted experiment goes on, and an arm can be added later.
 - **Lengths** (0.1 s bars): raised cats live 20,000 bars and are scored on the second half; a climber spends 4,000 at each level; a change comes after 8,000, and the first world returns after 8,000 more, for 4,000. With walls the default brain goes on improving for about 8,000. All are settings at the top of the script.
@@ -180,3 +181,19 @@ A short form of both experiments (the user: an hour is too long for this fix): 1
 | B1 | Without a dog the two are byte-identical | any weights file differs |
 | B2 | With a dog no clear difference in catches or bites | a 95% interval of the paired difference leaves out 0 |
 | B3 | Today's brain is as measured before: about 145 catches per 1,000 bars in the open, 10 to 20 with 6 walls, under 10 with a dog, and none once its legs are reversed | well outside these |
+
+**Results** (`results/fe_cleanup/report.txt`, 10 minutes for everything; 95% intervals in brackets).
+
+| Level | Catches per 1,000 bars | Score | Reactive | Planner | Bites per 1,000 | Moves into walls | Aim |
+|---|---|---|---|---|---|---|---|
+| Open field | 145.9 [143.1, 148.8] | 1.36 | 84.6 | 107.7 | 0 | 0 | 0.83 |
+| 6 walls | 13.0 [8.9, 17.8] | 0.13 | 53.3 | 96.8 | 0 | 0.21 | 0.24 |
+| + 3 mice | 11.5 [8.1, 14.8] | 0.07 | 92.3 | 135.6 | 0 | 0.41 | 0.13 |
+| + a dog | 6.2 [4.4, 8.3] | 0.03 | 95.8 | 134.1 | 11.1 | 0.53 | 0.11 |
+| + a dog, before the fix | 4.9 [3.4, 6.4] | 0.02 | | | 9.6 | 0.55 | 0.09 |
+
+A score above 1 is possible since the brain sets its own speed: the scripted cats always go at pace 1.
+
+- **B1 held:** the weights are byte-identical without a dog (seed 65, in the open field and with 6 walls and 3 mice).
+- **B2 held, narrowly:** score +0.01 [−0.01, 0.02], bites +1.6 [−0.0, 3.3] per 1,000 bars. A bite teaches less now, so slightly more bites are possible; 12 short lives can't settle it. Whether bites should teach more strongly is a question for a plan, to be answered with a setting and not by breaking the floor.
+- **B3 held.** When walls come the score goes from 1.35 to 0.04, then 0.12 once settled. With its legs reversed: 145 catches, then 0.4, and aim −0.19.
