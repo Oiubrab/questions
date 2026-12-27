@@ -157,10 +157,10 @@ rowSignal:{[g;syns;bias;lab]
     rowMean[cellSens[Hc;D;Cc`T;Cc`X;bias];vC;cW];
   1f&a%last a}
 
-/ ---- the same two measures for a network of any brains (.kernel.shape; vision plan V.B1), worked out by letting the energy run ----
+/ ---- the same two measures for a network of any brains (.mod.shape; vision plan V.B1), worked out by letting the energy run ----
 / A sight brain 100 columns wide is too big for the matrix solutions above, and each state has only 8 ways on.
 
-/ g: .kernel.shape's network; per: output cells a direction; ins: each sense's input columns. For each brain: where each of the
+/ g: .mod.shape's network; per: output cells a direction; ins: each sense's input columns. For each brain: where each of the
 / 8 routes of each directed state leads: a state of the same brain, ns + an output, or ns + nC for nowhere
 net:{[g;per;ins]
   nC: g`nC; b: 4 cut g`b; o: nC cut g`o;

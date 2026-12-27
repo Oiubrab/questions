@@ -39,7 +39,7 @@ around:{[nR;nC;wrap;slots;from;W;full;out0]
   side: (c>=0)&c<nC; o: -1^slots c;
   ?[side&(r>=0)&r<nR; from+c+r*W; ?[side&(r=nR)&o>=0; out0+o; full]]}
 
-/ A network of brains, stacked. nC, blocks, outs, entry, mid: as for .kernel.shape. Its cells are numbered row after row through the
+/ A network of brains, stacked. nC, blocks, outs, entry, mid: as for .mod.shape. Its cells are numbered row after row through the
 / stack; behind them comes the place that is always full, and then nC outputs for each brain
 /   T: the 8 places around each cell; C: the cell each output's units enter next (-1: let go, -2: they leave the network); L: with
 /   what label; Y: each cell's salt; G: which group its brain is in,
@@ -85,26 +85,26 @@ enter:{[ts;ls]
 
 / ---- steering: somebody else says by which outputs this move's energy should leave (.steer) ----
 / Every unit then takes the likeliest route, by the brain's own weights, that gets it there before the move ends, as if every cell had room; one
-/ that can't get there goes by chance, but by no other output. As think.c's routes, with costs in place of chances: the cost of a way is -log2 of its
+/ that can't get there goes by chance, but by no other output. Costs stand for chances: the cost of a way is -log2 of its
 / share, in whole parts of FINE, so that the costs of a long route can be added up without becoming too small to tell apart
-/ LED: a cost for each state (8 for each cell), output and nowhere, for each step, one after another: that of the best route from there, for a unit that acts
-/ in that step; GO: the state each way out of each cell leads to; empty: nobody steers. NOW: the step each group of brains is at
-FINE: 4096; FAR: 1073741824                / (FAR: no way there)
-LED: GO: NOW: `long$()
-cost:{[w] ?[w>0; `long$neg FINE*2 xlog w|0.0000000001; FAR]}
-/ where each way leads: a state of the same brain; from a sense's output, the state in the central brain's entry; an output; or nowhere
-exits:{[g] N: g`n; T: g`T; o: 0|T-N+1; C: g[`C] o; none: (8*N)+m: g[`nb]*g`nC;
-  ?[T<N; (8*T)+7-(8*N)#til 8; ?[T=N; none; ?[0<g[`G2] o; (8*N)+o; ?[C>=0; ((8*C)+g[`L][o]-1); none]]]]}
-/ goal: a flag for each output of each brain. A sense's units enter the central brain in the step in which they leave, so that one is worked out first
-lead:{[g;w;goal;steps]
-  N: g`n; Z: 8*N; GO:: exits g; who: raze 8#/:g`G; ok: g[`T]<>N; S: 1+Z+count goal; ends: (FAR*not goal),FAR;
-  each8: (til 8)+\:raze 8#/:8*til N; go: GO each8; ok@: each8;
-  v: ok*g[`bias]*w (til 8)+\:8*til Z; c: ?'[ok;cost each v%\:1|sum v;FAR];
-  crosses: (who=0)&/:(go<Z)&0<who go&Z-1;                                               / from a sense's output into the central brain
-  best: {[c;go;x] FAR&min c+x go}[c;go];
-  a: {[c;go;crosses;who;ends;Z;later;t]                                                     / one step earlier
-    y: ?[who>0; FAR&min c+later go; FAR],ends; ?[who>0; Z#y; FAR&min c+?'[crosses;y go;later go]],ends}[c;go;crosses;who;ends;Z]\[(Z#FAR),ends;til steps];
-  LED:: raze reverse[a],enlist (Z#FAR),ends;}
+/ LED: round after round, a cost for each state (cell i, way in d: number i + n x d, cells counted without the padding), output and nowhere: that of
+/ the best route from there. A state's cost in a round follows from the round after it. As in `move` the senses run one round behind the brain they
+/ feed, so that a unit's crossing takes no time of its own. WAYS: what .sync.exits says; LED empty: nobody steers. NOW: the step each group is at
+FINE: 4096; FAR: 1073741823i               / (FAR: no way there; twice as much is still a number)
+LED: `int$(); NOW: `long$(); WAYS: ()!()
+cost:{[w] ?[w>0; `int$neg FINE*2 xlog w|0.0000000001; FAR]}
+/ where the ways of a network's cells lead. cells: their numbers; at: the place of each number among them; go: for each way out, then each cell: a state of the same brain; from a
+/ sense's output, the state in the central brain's entry; an output (8n + its number); or nowhere, the last. from: where each of a state's 8 weights is; S: how many places there are
+exits:{[g] cells: asc raze g`groups; n: count cells; at: @[(1+g`n)#n;cells;:;til n]; m: 8*n; T: g[`T] raze (til 8)+\:8*cells; N: g`n;
+  o: 0|T-N+1; C: g[`C] o; none: m+g[`nb]*g`nC;
+  `n`cells`at`go`ok`from`lag`S!(n;cells;at;?[T<N; at[N&T]+n*7-raze n#/:til 8; ?[T=N; none; ?[0<g[`G2] o; m+o; ?[C>=0; at[C|0]+n*g[`L][o]-1; none]]]];
+    n cut T<>N;{[c;j] j+raze (8*til 8)+\:c}[64*cells] each til 8;0=g`G;1+none)}
+/ x: .sync.exits; goal: a flag for each output of each brain
+lead:{[x;bias;w;goal;steps]
+  m: 8*x`n; ends: (FAR*`int$not goal),FAR; go: (x`n) cut x`go;
+  v: bias*'{[w;ok;i] (count[i]#ok)*w i}[w]'[x`ok;x`from]; price: cost each v%\:1|sum v;
+  LED:: raze reverse {[price;go;m;ends;r;k] (FAR&(&/){[m;r;p;g] p+m#r g}[m;r]'[price;go]),ends}[price;go;m;ends]\[(m#FAR),ends;til 1+steps];     / (the first of them, before any step, is the senses' round 0)
+  LED,: (m#FAR),ends; WAYS:: x;}
 
 / One step of all brains that are at work. T, bias, Y: of the network; s: the step's random number, for each group (G) of brains; act: the cells that hold energy, in order; h: how much a used route gains; sharp: a change to the weights of the 8 routes before
 / choosing (:: none; for the lab). Gives (routes used; places that took a unit)
@@ -114,9 +114,9 @@ step:{[T;bias;Y;G;h;sharp;s;act]
   w: `long$W each8 a; w: $[pair; w+W each8 b: ?[two;(64*act)+8*b-1;a]; 2*w];    / both ways in count; with one, it counts twice
   w: sharp bias*w*2>E T each8 8*act;
   if[count LED;
-    to: GO each8 8*act; m: 8*n: count Y; S: 1+m+count[E]-n+1; now: NOW mine: G act;
-    on: LED to+S*now+/:not (mine=0)&/:(to<m)&0<(G,0) n&to div 8;                 / (into the next brain in this same step: a sense's output)
-    w*: not (mine>0)&/:(to>=m)&on>=FAR;
+    x0: WAYS; i: x0[`at] act; n: x0`n; to: x0[`go] (n*til 8)+\:i; mine: G act; S: x0`S;
+    on: LED to+\:S*2+NOW[mine]-x0[`lag] act;                                     / the round after this one: the senses' is one behind
+    w*: not (mine>0)&/:(to>=8*n)&on>=FAR;
     score: ?'[(on>=FAR)|w=0;FAR;on+cost each w]; near: min score; led: near<FAR; best: sum not sums score=\:near];
   upto: sums w; total: last upto;
   x: total*draw[Y act;s G act]; pick: x div P; way: sum upto<=\:pick; if[count LED; way: ?[led;best;way]];              / the first route that takes the sum beyond the pick
@@ -164,14 +164,14 @@ tell:{[g;parts;by;lag;steps;keep]
     left: raze {[g;o;i] o where i=g[`G2] o}[g]'[parts[;1] ./: flip (by;t+lag);is]; (pick 0;pick 1;tally left;`int$sum lost<=t)}[g;parts;by;lag;tally;lost];
   (asc raze `int$/:parts[;0];tally gone;`int$count lost;$[keep;at each til steps;()];`int$sum -1=g[`C] gone)}
 
-/ One move of a whole network, all of it here. Takes and gives what .kernel.bar does (keep: every step, for the brain view);
+/ One move of a whole network, all of it here. keep: every step, for the brain view;
 / w: flat weights; s: (energy;first;second way in), flat. luck: a random number below P for each step
 think:{[g;w;s;steps;keep;luck]
   lay[g;w;s]; n: g`n; gs: til count g`groups;
   t: tell[g;enlist move[g;gs;steps;luck;keep;()];count[gs]#0;gs;steps;keep];
   (W;`int$n#E;`int$n#A;`int$n#B),t}
 
-/ As .kernel.bar, with grids and nested weights
+/ The same with grids and nested weights: (weights;energy;first;second way in;routes used;units out, brain by brain;lost;every step;let go)
 bar:{[g;syns;s;steps;keep]
   r: think[g;.syn.flat syns;raze each s;steps;keep;steps?P];
   r[0]: .syn.asWas[syns;r 0]; r[1 2 3]: (0N;g`nC)#/:r 1 2 3; r[5]: (g`nC) cut r 5; r}

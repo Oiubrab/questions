@@ -4,7 +4,7 @@
 \l q/tests/harness.q
 / ---- the whole brain with a way for each output: this file runs itself again as that brain ----
 if[count .z.x;
-  {system "l q/modules/brain/",x,".q"} each ("trinary";"directions";"synapses";"modular";"scaling";"brain";"brain_engine";"wire";"watch";"kernel";"together";"signal";"card";"trace";"home";"steer");
+  {system "l q/modules/brain/",x,".q"} each ("trinary";"directions";"synapses";"modular";"scaling";"brain";"brain_engine";"wire";"watch";"together";"signal";"card";"trace";"home";"steer");
   {system "l q/programs/cat_mouse/",x,".q"} each ("config";"params";"state";"brain_side";"common");
   -1 "@angles ",.j.j moveAngle;
   / energy that leaves by one cell alone
@@ -33,6 +33,6 @@ f: "--senses-from ",.t.WALLS," --bars 150 ";
   .t.ok[n,"the middle of each eighth is where it was";all 1e-6>abs (til 8)-avg each 5 cut a];
   .t.eq[n,"energy that leaves by one cell alone moves the cat that cell's way";ans`one;enlist "1"];
   .t.ok[n,"the trace keeps the outputs' pulls apart, each with its own way";(8<"J"$ans`pulls)&"1"~first ans`ways];
-  .t.eq[n,"a person's way is taken exactly";"F"$ans`steer;3f]} each ("--rule turns";"--rule together --card none");
+  .t.eq[n,"a person's way is taken exactly";"F"$ans`steer;3f]} each ("--card none";"--card all");
 system "rm -rf ",dir;
 .t.done[];

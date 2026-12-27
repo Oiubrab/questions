@@ -8,7 +8,7 @@
 if[0=count .z.x;
   said: system "env q q/tests/test_reward_energy.q --senses-from ",.t.OPEN," --output-dir results/_test_reward/ --credit shared --meta-when idle --pull-away 0 --let-go-gain 0 --speed-gain 0 --relief 0 < /dev/null 2>&1; echo $?";
   -1 (-1_said); exit "I"$last said];
-{system "l q/modules/brain/",x,".q"} each ("trinary";"directions";"synapses";"modular";"scaling";"brain";"brain_engine";"wire";"watch";"trace";"kernel");
+{system "l q/modules/brain/",x,".q"} each ("trinary";"directions";"synapses";"modular";"scaling";"brain";"brain_engine";"wire";"watch";"together";"signal";"card";"trace";"home");
 {system "l q/programs/cat_mouse/",x,".q"} each ("config";"params";"state";"brain_side");
 
 -1 "test_reward_energy";
@@ -34,7 +34,7 @@ moves: {[b] m: brainBar[b;blank]; (m`dist;sum metaBr`out;sum raze metaBr`br)} ea
 
 / ---- a wall hurts ---- (with the whole bar sharing the lesson; which routes it reaches by default: test_trace.q)
 flat:{x}; used: prim`su;
-b0: 500i; w0: flat prim`syns; s0: prim`syns;
+b0: 500i; w0: .syn.flat prim`syns; s0: .syn.flat prim`syns;
 judge:{[c;bl] system "S 9"; prim[`syns]: s0; recVisible:: HISTORY_SIZE#1b; brainOnJudged .t.judged[b0;`cos`dot`sin`blocked!(c;c;0f;bl)]; r: flat prim`syns; prim[`syns]: s0; (r;w0)}
 up:{sum x[0]>x 1}; down:{sum x[0]<x 1};
 .t.ok["a free move straight at the mouse is rewarded";(0<up judge[1f;0b])&0=down judge[1f;0b]];

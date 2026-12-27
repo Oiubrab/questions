@@ -6,13 +6,13 @@
 if[0=count .z.x;
   said: system "env q q/tests/test_catch_reward.q --senses-from ",.t.OPEN," --output-dir results/_test_catch/ --depth-scaling off --reward-scale 0.25 < /dev/null 2>&1; echo $?";
   -1 (-1_said); exit "I"$last said];
-{system "l q/modules/brain/",x,".q"} each ("trinary";"directions";"synapses";"modular";"scaling";"brain";"brain_engine";"wire";"watch";"trace";"kernel");
+{system "l q/modules/brain/",x,".q"} each ("trinary";"directions";"synapses";"modular";"scaling";"brain";"brain_engine";"wire";"watch";"together";"signal";"card";"trace";"home");
 {system "l q/programs/cat_mouse/",x,".q"} each ("config";"params";"state";"brain_side");
 -1 "test_catch_reward";
 
 / a hunt made by hand: bar k used the routes R k; the meal comes at bar b with the reward brain's outputs (reach; strength)
 flat:{x}
-s0: (count prim`syns)#1000i;
+s0: (count .syn.flat prim`syns)#1000i;
 gain:{[R;b;reach;strength]
   prim[`syns]: s0; hunt:: `int$R; huntAt:: bNow:: `int$count R; histIdx:: `int$(count R) mod HISTORY_SIZE;
   i: first boostSlots `int$b; recReach[i]: `int$reach; recMag[i]: `int$strength;
@@ -57,8 +57,8 @@ brainBar[;blank] each `int$1+til 12;
 .watch.lessons: ();
 brainHear `t`v`bar!(`ate;1i;12i);
 .t.eq["a catch is one lesson";first each .watch.lessons;enlist `catch];
-hunt: enlist 1 2i; huntAt: bNow; noLearning: 1b; before: prim`syns; brainFeast bNow;
-.t.ok["without learning nothing changes";before~prim`syns];
+hunt: enlist 1 2i; huntAt: bNow; noLearning: 1b; before: .syn.flat prim`syns; brainFeast bNow;
+.t.ok["without learning nothing changes";before~.syn.flat prim`syns];
 / counting in blocks: over a long hunt that also loses its oldest bars, and meals of any reach heard on time or late, as counting one by one
 noLearning: 0b; hunt: (); huntSums: (`long$())!(); max0: HUNT_MAX; HUNT_MAX: 500; most: 0;
 ok: {[b] hunt,: enlist `int$neg[rand 40]?300; huntAt:: b; if[HUNT_MAX<count hunt; hunt:: 1_hunt]; huntSum b; most:: most|count huntSums;

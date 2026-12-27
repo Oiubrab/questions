@@ -53,4 +53,12 @@ transferIn:{[br;inc0;inc1;c0;v;d]
        s[0;0;c]: x+1i; $[x=0i; s[1;0;c]: d; s[2;0;c]: d]; s}[d]/[(br;inc0;inc1;0i); cs];
   r}
 
+/ A network: nC the stack's width; blocks: (first row; rows; columns; label) of each brain, senses first, then the central one,
+/ and at most one it feeds (the speed brain); outs: the columns above each brain's outputs; entry: for each brain but the last, the
+/ column of the next brain each of its outputs enters by (outputs beyond those let their energy go); mid: which one is central
+shape:{[nC;blocks;outs;entry;mid]
+  slots: {[nC;cs] @[nC#-1i;cs;:;`int$til count cs]}[nC] each outs;
+  enter: {[nC;cs] nC#(`int$cs),nC#-1i}[nC] each entry,enlist `int$();
+  `nC`b`o`e`mid!(`long$nC;`long$raze blocks;raze slots;raze enter;`long$mid)}
+
 \d .

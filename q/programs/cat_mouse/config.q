@@ -14,7 +14,7 @@ KNOWN_FLAGS: ("--seed";"--bars";"--output-dir";"--load-weights";
               "--punish-calls";"--wall-punish";"--wall-pain";"--relief";"--pull-away";"--lacking";"--pull-cost";"--pull-gain";"--let-go-gain";"--steer-lesson";"--strategic-gate";"--floor";"--decay-mult";"--steps-per-bar";"--speed-brain";"--speed-gain";"--separation-margin";"--hebb-margin";"--catch-ref";
               "--depth-scaling";"--depth-gamma";"--depth-update";"--depth-sweeps";"--timing-log";
               "--record-senses";"--senses-from";"--external-world";"--port";"--connect-timeout-s";"--time-stretch";
-              "--rule";"--card";"--card-from";"--move-directions")
+              "--card";"--card-from";"--move-directions")
 / Removed on 2026-12-26 with the input in which the world named one mouse and one dog for the brain, and tagged the dog
 GONE_FLAGS: ("--single-brain";"--efference";"--lesion";"--steer";"--random-tie";"--dog-lesson")
 if[count g: args inter GONE_FLAGS; -2 "Removed on 2026-12-26 with the named input (--eyes 0): ",", " sv g; exit 1]
@@ -122,16 +122,12 @@ if[(null RECEPTORS)|(RECEPTORS<EYE_OUTPUTS)|0<>RECEPTORS mod EYE_OUTPUTS; -2 "--
 / Modular brain (obstacles plan W.4, user 2026-11-02): sight, touch and reward brains feed a central brain
 SENSE_ROWS: 3i
 / Null unless given: params.q then makes it as tall as what enters at its side needs
-/ --rule (brain-sizes plan S.1): turns: neurons act one after another, row by row (the C kernel); together: all at once, by the state at the start of
-/ the step (.sync). --card auto|none|central|all: which brains live on the graphics card (.card) with --rule together; the others live in q; auto: all or none, by size
-RULE: $[count flagVal "--rule"; `$flagVal "--rule"; `turns]
-if[not RULE in `turns`together; -2 "--rule must be turns or together"; exit 1]
+/ --card auto|none|central|all: which brains live on the graphics card (.card); the others live in q (.home); auto: all or none, by size
 ON_CARD: $[count flagVal "--card"; `$flagVal "--card"; `auto]
 if[not ON_CARD in `auto`none`central`all; -2 "--card must be auto, none, central or all"; exit 1]
 / --card auto: brains of this many cells or more think on the card. Below, q is about as fast, and many small brains can run side by side
 CARD_FROM: $[count flagVal "--card-from"; "J"$flagVal "--card-from"; 2000]
 if[(null CARD_FROM)|CARD_FROM<0; -2 "--card-from must be a whole number of cells"; exit 1]
-if[(ON_CARD in `central`all)&RULE=`turns; -2 "--card needs --rule together"; exit 1]
 / --move-directions N|all (brain-sizes plan S.6b; user, 2026-12-27: "we can add more than 8 directional output cells"): how many ways the central brain's
 / output cells pull the cat, evenly round the circle. 8: the cells of one eighth all pull the same way; all: each cell has a way of its own
 MOVE_DIRS: $[count flagVal "--move-directions"; $["all"~flagVal "--move-directions"; 0i; "I"$flagVal "--move-directions"]; 8i]
@@ -294,7 +290,7 @@ if[(null DEPTH_GAMMA)|DEPTH_GAMMA<0f; -2 "--depth-gamma must be a non-negative n
 / 100 bars: weights change little in 100 bars; a measurement costs about 0.03 s at 9 central rows (6% of the run)
 DEPTH_UPDATE: $[count flagVal "--depth-update"; "I"$flagVal "--depth-update"; 100i*TIME_STRETCH]
 if[(null DEPTH_UPDATE)|DEPTH_UPDATE<1i; -2 "--depth-update must be a positive integer (bars)"; exit 1]
-/ --depth-sweeps: the most steps of the energy that a measurement follows (.signal, with --rule together). 0: 1,200, or 20 moves' worth of steps when that is more
+/ --depth-sweeps: the most steps of the energy that a measurement follows (.signal). 0: 1,200, or 20 moves' worth of steps when that is more
 DEPTH_SWEEPS: $[count flagVal "--depth-sweeps"; "J"$flagVal "--depth-sweeps"; 0]
 if[(null DEPTH_SWEEPS)|DEPTH_SWEEPS<0; -2 "--depth-sweeps must be a positive whole number"; exit 1]
 .brain.hebbEnabled: not noLearning

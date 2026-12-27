@@ -51,7 +51,7 @@ ENTRY: ({[e] j: til EYE_OUTPUTS; q: EYE_OUTPUTS div 8; `int$IN_OFF+(SENSES*j div
 SIGHT_COLS: first ENTRY; TOUCH_COLS: last ENTRY
 SPEED_ENTRY: `int$IN_OFF+til MOVE_LEN
 / The columns above each brain's outputs (a sight brain has one below the middle of its share of the receptors), and the
-/ whole primary side as the C kernel wants it (.kernel, .scale)
+/ whole primary side as .steer and .scale want it (.mod.shape)
 EYE_SHARE: SIGHT_LEN div EYE_OUTPUTS
 SENSE_WIDTHS: (EYES#SIGHT_WIDTH),SENSE_COLS
 OUTS: (EYES#enlist `int$IN_OFF+((EYE_SHARE div 2)+EYE_SHARE*til EYE_OUTPUTS),$[LET_GO; EYE_SHARE*til EYE_OUTPUTS; ()]),(`int$OUT_OFF+til OUT_LEN;`int$OUT_OFF+til MOVE_LEN)
@@ -62,9 +62,9 @@ LABELS: (EYES#SIGHT_LABEL),TOUCH_LABEL
 BLOCKS: flip (SENSE_TOPS,SENSE_BRAINS*SENSE_ROWS;(SENSE_BRAINS#SENSE_ROWS),CENTRAL_ROWS;SENSE_WIDTHS,CENTRAL_COLS;LABELS,SPEED_LABEL)
 SPEED_BLOCK: (SPEED_TOP;SPEED_ROWS;SPEED_COLS;0i)
 / MOVE_NET: the brains that decide which way, whose clock and learning scales are worked out from it. NET: those and the speed brain
-MOVE_NET: .kernel.shape[COLS;BLOCKS;OUTS;ENTRY;SENSE_BRAINS]
-NET: .kernel.shape[COLS;BLOCKS,enlist SPEED_BLOCK;OUTS,enlist SPEED_OUTS;ENTRY,enlist SPEED_ENTRY;SENSE_BRAINS]
-$[RULE=`turns; .kernel.start[]; SYNC_NET: .sync.shape[COLS;BLOCKS,enlist SPEED_BLOCK;OUTS,enlist SPEED_OUTS;ENTRY,enlist SPEED_ENTRY;SENSE_BRAINS]]
+MOVE_NET: .mod.shape[COLS;BLOCKS;OUTS;ENTRY;SENSE_BRAINS]
+NET: .mod.shape[COLS;BLOCKS,enlist SPEED_BLOCK;OUTS,enlist SPEED_OUTS;ENTRY,enlist SPEED_ENTRY;SENSE_BRAINS]
+SYNC_NET: .sync.shape[COLS;BLOCKS,enlist SPEED_BLOCK;OUTS,enlist SPEED_OUTS;ENTRY,enlist SPEED_ENTRY;SENSE_BRAINS]     / ... and as the brains think with it (.sync)
 NET_SIZES: BLOCKS[;1 2],enlist SPEED_BLOCK 1 2
 TRACE_SHAPE: .trace.shape[COLS;BLOCKS[;0 1];OUTS;MOVE_SHARE;ENTRY;LABELS]
 SPEED_TRACE: .trace.shape[COLS;enlist SPEED_BLOCK 0 1;enlist SPEED_OUTS;1;enlist `int$();enlist 0i]

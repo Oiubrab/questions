@@ -19,7 +19,7 @@
 │   │   │   ├── card.q           # .card — brains on the graphics card; builds and calls q/card/card.cuf (CUDA Fortran)
 │   │   │   ├── home.q           # .home — where each brain lives, q or the card; lessons, decay and thinking go through it
 │   │   │   ├── signal.q         # .signal — how much a choice in each row matters, in q and on the card alike
-│   │   │   ├── steer.q          # .steer — which outputs a person's key asks for (the routes to them: q/kernel/think.c)
+│   │   │   ├── steer.q          # .steer — which outputs a person's key asks for (the routes to them: .sync.lead)
 │   │   │   ├── wire.q           # .wire — the messages between world and brain as JSON (sense tape, WebSocket)
 │   │   │   ├── watch.q          # .watch — copies what the brain holds at every step, for the game's brain view
 │   │   │   └── modular.q        # .mod — modular brain: split/stack the sight, touch and central brains, transfers

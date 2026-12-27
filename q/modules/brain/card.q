@@ -25,7 +25,7 @@ start:{[]
     fc: FC[]; if[0=count fc; '"card: nvfortran isn't installed (NVIDIA HPC SDK); CARD_FC can name it"];
     tmp: LIB,".",(string .z.i),".build";
     @[system;"mkdir -p ",tmp," && ",fc," ",FLAGS," -module ",tmp," -o ",tmp,"/card.so ",SRC," && mv ",tmp,"/card.so ",LIB,".so && rm -r ",tmp;
-      {'"card: cannot build ",.card.SRC,": ",x}]];
+      {[tmp;e] system "rm -r ",tmp; '"card: cannot build ",.card.SRC,": ",e}[tmp]]];
   lib: `$":",(first system "pwd"),"/",LIB;
   f:: (key FUNCS)!{[lib;f;n] lib 2: (f;n)}[lib]'[key FUNCS;value FUNCS];
   if[0=first f[`card_count] 0i; '"card: there is no graphics card here that CUDA can use"];
@@ -71,8 +71,7 @@ move:{[b;gs;steps;luck;keep;came]
 SAID: `long$()                             / the brains that know where their ways lead
 lead:{[b;goal;steps]
   g: NET b; p: PART b; e: `int$();
-  if[count[goal]&not b in SAID; Z: 8*g`n; m: 8*n: count p`cells; x: .sync.exits[g] raze (til 8)+\:8*p`cells; SAID,: b;
-    e: `int$1+?[x<Z; p[`at][x div 8]+n*x mod 8; m+(count p`outs)^p[`slot] 0|x-Z]];
+  if[count[goal]&not b in SAID; x: .sync.exits g; m: 8*x`n; SAID,: b; e: `int$1+?[m>x`go; x`go; m+(count p`outs)^p[`slot] 0|x[`go]-m]];
   f[`card_lead][`int$(b;$[count goal;steps;0]);e;$[count goal; `int$.sync.FAR*not goal p`outs; `int$()];g`bias];}
 / which routes lead to which exit (.trace.pulls): for each exit, a flag for each route
 reach:{[exits;states;from;into;out] (0N;count from)#0x00<f[`card_reach][`int$(exits;states);`int$from;`int$into;`int$out]}

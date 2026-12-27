@@ -6,7 +6,6 @@
 \l q/tests/harness.q
 -1 "test_together";
 system "S 11";
-.kernel.start[];
 P: .sync.P;
 
 / ---- the random numbers ----
@@ -71,7 +70,7 @@ r: hammer .' (1 1;1 7;7 1;2 2;3 3;5 44;16 16;12 100) cross (0.1 1;0.5 2;0.9 3;0.
 
 / ---- brains that feed each other: two senses, one with outputs that lead nowhere, a central brain, and one it feeds ----
 nC: 14; blocks: (0 3 14 7;3 2 8 6;5 4 12 7;9 3 14 0); outs: (`int$3 6 9 12 2 5 8 11;`int$2+til 4;`int$2+til 8;`int$til 14); entry: (`int$2 4 6 8;`int$3 5 7 9;`int$3+til 8);
-net: .sync.shape[nC;blocks;outs;entry;2]; old: .kernel.shape[nC;blocks;outs;entry;2];
+net: .sync.shape[nC;blocks;outs;entry;2];
 state:{[full] live: raze {[b] (b[1]*nC)#((b 2)#1b),(nC-b 2)#0b} each blocks; br: live*(12*nC)?full; (br;(br>0)*1+(12*nC)?8;(br=2)*(12*nC)?9)}
 bars:{[seed;full] system "S ",string seed; w: .syn.flat .syn.init[12;nC]; s: state full; l: 25?P;
   a: .sync.think[net;w;s;25;1b;l]; z: .sync.think[net;w;s;25;0b;l];
@@ -93,13 +92,18 @@ b: .sync.think[net;w;s;1;0b;1#l]; d: b[0]-w;
 .t.ok["a route used once gains the reinforcement, nothing else changes";(asc distinct d)~0 51i]; .t.ok["... and it is the routes noted";(where d>0)~`long$b 4];
 .t.ok["no weight goes beyond the cap";.syn.MAX_STRENGTH=max first .sync.think[net;(count w)#.syn.MAX_STRENGTH-10i;s;25;0b;l]];
 
-/ ---- the same brain as when neurons took turns, while there is little energy: one unit at a time leaves by the same outputs as often ----
-.brain.hebbEnabled: 0b; system "S 9"; w: .syn.flat .syn.init[12;nC]; N: 6000;
-s: 3#enlist 168#0; s[0;5]: 1; s[1;5]: 7;
+/ ---- one unit at a time: where it leaves, against the exact chances of its walk (which are those of the brain whose neurons took turns, .brain.stepNeuron) ----
+.brain.hebbEnabled: 0b; system "S 9"; w: .syn.flat .syn.init[12;nC]; N: 6000; n: net`n;
+s: 3#enlist n#0; s[0;5]: 1; s[1;5]: 7;
 a: sum {[w;s;x] (.sync.think[net;w;s;40;0b;40?P]) 5}[w;s] each til N;
-b: sum {[w;s;x] raze (.kernel.bar[old;w;0N 14#/:`int$s;40;0]) 5}[w;s] each til N;
-k: where 20<a+b; z: (a[k]-b k)%sqrt a[k]+b k;
-.t.ok["one unit alone goes where it went when neurons took turns (chi-square)";4>((sum z*z)-count k)%sqrt 2*count k];
+T8: {[j] raze 8#/:net[`T] j+8*til n} each til 8; p: ((T8<>n)*net[`bias]*w (til 8)+\:8*til 8*n)%\:1|sum (T8<>n)*net[`bias]*w (til 8)+\:8*til 8*n;
+/ one step for the brains of group k: (chances of the states; of having left by each output). What leaves a brain is in the next one before that one steps
+walk:{[k;xy] x: xy 0; f: raze p*\:x*k=raze 8#/:net`G; t: raze T8; j: raze (8*n)#/:til 8; i: where t<n; o: where t>n;
+  y: @[(8*n)#0f;(7-j i)+8*t i;+;f i]; left: @[(4*nC)#0f;t[o]-n+1;+;f o]; on: where net[`C]>=0;
+  (@[y+x*not k=raze 8#/:net`G;(net[`L][on]-1)+8*net[`C] on;+;left on];xy[1]+left)};
+e: N*last 40 {[xy] walk[2] walk[1] walk[0] xy}/(@[(8*n)#0f;46;:;1f];(4*nC)#0f);
+k: where e>5; z: (a[k]-e k)%sqrt e k;
+.t.ok["one unit alone leaves by each output as often as its walk says (chi-square)";(4>((sum z*z)-count k)%sqrt 2*count k)&10<count k];
 .brain.hebbEnabled: 1b;
 .t.ok["weights that would overflow the sums are refused";10h=type @[{.syn.MAX_STRENGTH:: 0Wi; .sync.lay[net;w;s]};0;{x}]];
 .t.done[];

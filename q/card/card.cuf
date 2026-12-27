@@ -9,7 +9,7 @@ module sheets
   integer(8), parameter :: P = 2147483647_8              ! .sync.P: 2^31 - 1
   integer, parameter :: BLOCK = 256                      ! threads in a block; more or fewer changes the speed only
   integer, parameter :: MOST = 16                        ! brains at the same time
-  integer, parameter :: FINE = 4096, FAR = 1073741824    ! .sync's: parts of a cost; no way there
+  integer, parameter :: FINE = 4096, FAR = 1073741823    ! .sync's: parts of a cost; no way there
   type brain
     logical :: alive = .false.
     integer :: n = 0, whole = 0, places = 0, outs = 0, columns = 0  ! cells here, and in the whole animal; places; outputs; columns of `given` there is room for
@@ -55,13 +55,6 @@ contains
     real(8), value :: x
     cost = FAR; if (x > 0) cost = floor(0.5_8 - FINE*(log(x)/log(2._8)))
   end function
-  ! does way j of cell i lead into the next brain, which acts on it in this same step?
-  attributes(device) logical function crosses(n, state, group, i)
-    integer, value :: n, state, i
-    integer, device :: group(*)
-    crosses = .false.; if (group(i) == 0 .and. state <= 8*n) crosses = group(mod(state - 1, n) + 1) > 0
-  end function
-
   ! 1. choose: a way for one unit of each neuron, among places with room as the step begins. led: somebody steers
   attributes(global) subroutine choose(n, w, e, a, b, to, salt, group, way, rest, let, luck, bias, first, groups, steps, k, led, states, exits, best)
     integer, value :: n, first, groups, steps, k, states
@@ -84,8 +77,7 @@ contains
       v(j) = 0
       if (e(to(j,i)) < 2) v(j) = bias(j)*(int(w(j,d1,i), 8) + w(j,d2,i))
       if (led) then
-        on = now + 1; if (crosses(n, exits(i,j), group, i)) on = now
-        on = best(exits(i,j), on)
+        on = best(exits(i,j), now + merge(1, 2, group(i) == 0))             ! the round after this one
         if (on >= FAR) then
           if (group(i) > 0 .and. to(j,i) > n + 1) v(j) = 0           ! by no other output
         else if (v(j) > 0) then
@@ -204,38 +196,34 @@ contains
       do j = 1, 8; price(i,j,d) = cost(real(v(j), 8)/real(max(total, 1_8), 8)); end do
     end do
   end subroutine
-  ! ... and the best route from each state, for a unit that acts in step t, from those a step later. The senses are done one step behind the brain that
-  ! they feed, because they need its costs of the same step
-  attributes(global) subroutine nearest(n, states, steps, group, exits, price, best, k)
-    integer, value :: n, states, steps, k
-    integer, device :: group(*), exits(n,8), price(n,8,8), best(states,0:*)
-    integer :: i, j, d, t, on(8), least
+  ! ... and the best route from each state in round k, from those of the round after it. The senses run one round behind the brain that they feed, as in
+  ! `think`, so that all states follow one rule (.sync.lead)
+  attributes(global) subroutine nearest(n, states, exits, price, best, k)
+    integer, value :: n, states, k
+    integer, device :: exits(n,8), price(n,8,8), best(states,0:*)
+    integer :: i, j, d, on(8), least
     i = (blockidx%x - 1)*blockdim%x + threadidx%x
     if (i > n) return
-    t = k; if (group(i) == 0) t = k + 1
-    if (t < 0 .or. t >= steps) return
-    do j = 1, 8
-      if (crosses(n, exits(i,j), group, i)) then; on(j) = best(exits(i,j), t); else; on(j) = best(exits(i,j), t + 1); end if
-    end do
+    do j = 1, 8; on(j) = best(exits(i,j), k + 1); end do
     do d = 1, 8
       least = FAR
       do j = 1, 8
         if (price(i,j,d) < FAR .and. on(j) < FAR) least = min(least, price(i,j,d) + on(j))
       end do
-      best(i + n*(d - 1), t) = least
+      best(i + n*(d - 1), k) = least
     end do
   end subroutine
-  ! what doesn't change on the way: beyond the last step nobody gets anywhere; an output costs nothing or can't be had
-  attributes(global) subroutine edges(n, states, steps, open, best)
-    integer, value :: n, states, steps
+  ! what doesn't change on the way: beyond the last round (0, that of the senses' first step, to `last`) nobody gets anywhere; an output costs nothing or can't be had
+  attributes(global) subroutine edges(n, states, last, open, best)
+    integer, value :: n, states, last
     integer, device :: open(*), best(states,0:*)
     integer :: i, t
     i = (blockidx%x - 1)*blockdim%x + threadidx%x
     if (i > states) return
     if (i <= 8*n) then
-      best(i, steps) = FAR
+      best(i, last) = FAR
     else
-      do t = 0, steps
+      do t = 0, last
         if (i == states) then; best(i,t) = FAR; else; best(i,t) = open(i - 8*n); end if
       end do
     end if
@@ -813,14 +801,14 @@ contains
       end if
       if (.not. allocated(g%price)) allocate(g%price(n,8,8), stat=ierr)
       if (g%room < h(2)) then
-        deallocate(g%best); allocate(g%best(g%states,0:h(2)), stat=ierr); g%room = h(2)
+        deallocate(g%best); allocate(g%best(g%states,0:h(2)+1), stat=ierr); g%room = h(2)
         if (ierr /= 0) then; g%room = 0; g%led = .false.; allocate(g%best(1,0:0)); r = sorry("card: no room to steer a brain of this size"); return; end if
       end if
       allocate(gate(g%outs)); gate = v
-      call edges<<<blocks(g%states),BLOCK>>>(n, g%states, h(2), gate, g%best)
+      call edges<<<blocks(g%states),BLOCK>>>(n, g%states, h(2) + 1, gate, g%best)
       call prices<<<nb,BLOCK>>>(n, g%w, g%to, bias, g%price)
-      do k = h(2) - 1, -1, -1
-        call nearest<<<nb,BLOCK>>>(n, g%states, h(2), g%group, g%exits, g%price, g%best, k)
+      do k = h(2), 0, -1
+        call nearest<<<nb,BLOCK>>>(n, g%states, g%exits, g%price, g%best, k)
       end do
       deallocate(gate)
     end associate

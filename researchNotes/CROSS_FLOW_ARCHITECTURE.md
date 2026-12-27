@@ -18,7 +18,7 @@
                 outputter: 8 move directions
 ```
 
-**With two whole eyes** (`--eyes 2`, off by default; vision plan V.B1) each eye has a sight brain of its own, 3×100 (16 receptors × 6 cells, and 2 columns at each side) with 16 outputs, and the central brain is 5×44: five entry columns a direction, two of each eye and one of touch. The stack is 14 rows of 100 columns, and one C routine runs a whole bar of it ([think.c](../q/kernel/think.c), bit-identical to `.brain.stepNeuron`, `test_kernel.q`). Derived: 26 steps, 1 punish call, hebb 79.
+**With two whole eyes** (`--eyes 2`, off by default; vision plan V.B1) each eye has a sight brain of its own, 3×100 (16 receptors × 6 cells, and 2 columns at each side) with 16 outputs, and the central brain is 5×44: five entry columns a direction, two of each eye and one of touch. The stack is 14 rows of 100 columns. (Since 2026-12-27 all neurons move at once, in q or on the graphics card: [together.q](../q/modules/brain/together.q).) Derived: 26 steps, 1 punish call, hebb 79.
 
 **Each sense enters by its own cells (2026-12-26).** The user: "touch and sight need to enter the central brain in two distinct vectors. The whole point of building out the central brain is so that many different subbrains can input into the central brain at different sites." Until then both entered at columns 2–9, so "mouse in the east" and "wall in the east" were the same cell. The incoming label that was meant to tell them apart (7 for sight, 6 for touch) lasted one move: the next cell's label is the direction the unit came from, whichever sense it began in. The two meanings then shared every synapse below, a reward for one trained the other, and touch lost its units whenever sight had filled the cell.
 

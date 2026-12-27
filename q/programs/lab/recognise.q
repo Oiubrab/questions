@@ -1,5 +1,5 @@
 / What a brain does with one thing alone in view (vision plan L.3; usage in scripts/probes/recognise.py). Every bar starts empty
-{system "l q/modules/brain/",x,".q"} each ("trinary";"directions";"synapses";"modular";"scaling";"brain";"brain_engine";"wire";"watch";"trace";"kernel");
+{system "l q/modules/brain/",x,".q"} each ("trinary";"directions";"synapses";"modular";"scaling";"brain";"brain_engine";"wire";"watch";"together";"signal";"card";"trace";"home");
 {system "l q/programs/cat_mouse/",x,".q"} each ("config";"params";"state";"brain_side");
 at: {[l] "F"$last ": " vs -1_l} each 1_read0 hsym `$flagVal "--senses-from";
 -1 "t,at,came,gone,outs";

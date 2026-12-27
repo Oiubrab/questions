@@ -210,18 +210,18 @@ applyDecayBy:{[syns;lo;span]
 applyDecay:{[syns] applyDecayBy[syns;DECAY_LO;DECAY_SPAN]}
 
 / G.R5 two-timescale weights (REVIVAL_PLAN.md; Benna & Fusi 2016). M is the slow memory in log-weights,
-/ a flat float vector in the order of raze raze raze syns.
+/ a flat float vector in the order of .syn.flat.
 / relaxDecay: instead of W <- W*u (decay towards the floor), relax towards e^M: W <- e^M + (W-e^M)*d,
 / where d = 1-(1-u)*80/tauF uses today's decay noise u (0.98-0.995, mean loss 1.25% per period, a
 / time constant of ~80 periods), rescaled to tauF periods. Same RNG use as applyDecay.
 relaxDecay:{[syns;M;tauF]
-  flat: `float$raze raze raze syns;
+  flat: `float$.syn.flat syns;
   u: 0.98 + 0.015*(count flat)?1.0;
   d: 1f-(1f-u)*80f%tauF;
   target: exp M;
   updated: MIN_STRENGTH | MAX_STRENGTH & `int$target+(flat-target)*d;
   asWas[syns;updated]}
 / consolidate: M moves 1/tauS of the way towards ln W (one decay period)
-consolidate:{[syns;M;tauS] M+((log `float$raze raze raze syns)-M)%tauS}
+consolidate:{[syns;M;tauS] M+((log `float$.syn.flat syns)-M)%tauS}
 
 \d .

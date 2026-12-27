@@ -63,12 +63,11 @@ if[loadWeights;
 if[twoTS; slowM: $[loadWeights; $[11=count w; w 10; log `float$raze raze raze prim`syns]; log `float$raze raze raze prim`syns]]
 / The weights are kept flat from here on (.syn.flat); the files and the brain view get them nested
 .syn.COLS: COLS; prim[`syns]: .syn.flat prim`syns
-/ ... and with --rule together they move to where each brain lives (.home); prim`syns only stands for them
-if[RULE=`together;
-  if[ON_CARD=`auto; ON_CARD: $[CARD_FROM<=count raze SYNC_NET`groups; `all; `none]];
-  if[not ON_CARD=`none; why: @[{.card.start[]; ""};0;{x}]; if[count why; -1 "The brain thinks in q, on the processor (slow for a big one): ",why; ON_CARD: `none]];
-  prim[`syns]: @[.home.start[SYNC_NET;;(`none`central`all!(`long$();enlist 1;0 1 2)) ON_CARD];prim`syns;{-2 x; exit 1}];
-  -1 "The brain's home: ",(`none`central`all!("q, on the processor";"the central brain on the graphics card, the others in q";"the graphics card")) ON_CARD]
+/ ... and they move to where each brain lives (.home); prim`syns only stands for them
+if[ON_CARD=`auto; ON_CARD: $[CARD_FROM<=count raze SYNC_NET`groups; `all; `none]];
+if[not ON_CARD=`none; why: @[{.card.start[]; ""};0;{x}]; if[count why; -1 "The brain thinks in q, on the processor (slow for a big one): ",why; ON_CARD: `none]];
+prim[`syns]: @[.home.start[SYNC_NET;;(`none`central`all!(`long$();enlist 1;0 1 2)) ON_CARD];prim`syns;{-2 x; exit 1}];
+-1 "The brain's home: ",(`none`central`all!("q, on the processor";"the central brain on the graphics card, the others in q";"the graphics card")) ON_CARD;
 / ================================================================
 / ANTI-OSCILLATION STATE
 / ================================================================
@@ -124,7 +123,7 @@ brainPressure: 0.0
 DEPTH_ACTIVE: DEPTH_ON & not noLearning
 depthA: ROWS#1f; depthLamR: ROWS#REWARD_SCALE; depthER: ROWS#1f
 depthLog: ()
-if[DEPTH_ACTIVE&RULE=`together;
+if[DEPTH_ACTIVE;
   .home.measure[.signal.plan[SYNC_NET;BLOCKS;SCALE_NET`per;SCALE_NET`ins];$[DEPTH_SWEEPS=0; 1200|20*STEPS_PER_BAR; DEPTH_SWEEPS];DEPTH_UPDATE]]
 
 / The brain's own per-bar log (brain_log.csv). heading: where it sent the cat, in slots; outs: the units in each output slot; moveDist: the pace; paces: the units the speed brain sent to each pace, slow to fast

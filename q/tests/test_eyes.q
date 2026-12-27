@@ -14,7 +14,7 @@ if[0=count .z.x;
   (hsym `$"results/_test_eyes/two.tape") 0: (enlist .j.j `t`v`seed`flags!("tape";1;5;"")),{.wire.encode senses `int$x} each 1+til 3;
   said: system "env q q/tests/test_eyes.q --senses-from results/_test_eyes/two.tape --seed 4 --output-dir results/_test_eyes/ --let-go on --pull-cost 0.25 --pull-away 4 --let-go-gain 4 < /dev/null 2>&1; echo $?";
   -1 (-1_said); exit "I"$last said];
-{system "l q/modules/brain/",x,".q"} each ("directions";"synapses";"modular";"scaling";"brain";"brain_engine";"watch";"trace";"kernel");
+{system "l q/modules/brain/",x,".q"} each ("directions";"synapses";"modular";"scaling";"brain";"brain_engine";"watch";"together";"signal";"card";"trace";"home");
 {system "l q/programs/cat_mouse/",x,".q"} each ("config";"params";"state";"brain_side");
 -1 "test_eyes";
 
@@ -26,7 +26,7 @@ b: 1i; do[60; b+:1i; brainBar[b;senses b]];
 
 / bars with energy that pulled two ways, and some that was let go. Weights all alike, so that what a lesson did can be read off
 i: first boostSlots b; jSu:: hist i;
-s0: (count prim`syns)#1000i;
+s0: (count .syn.flat prim`syns)#1000i;
 judge:{[j] prim[`syns]: s0; brainOnJudged .t.judged[b;j]; prim[`syns]%s0};
 ps: jPulls[]; gone: jGone;
 .t.ok["there are pulls, and routes that led to letting go";(2<=count ps)&0<count gone];

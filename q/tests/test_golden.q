@@ -57,6 +57,8 @@
 / the recordings were made again with the two-eyed cat, and the digests of older brains went with it (last in commit 2d69ca2).
 / Updated 2026-12-27 (bug fix): a bite's punishment stops at the weight floor. Only the recordings with a dog changed. Verified
 / first: with the floor taken out of applySparseScale and applySparseScaleR again, every digest is the one of before.
+/ Updated 2026-12-27 (brain-sizes plan S.6): all neurons act at once (.sync) in place of one after another in C; every digest changed by design. Verified
+/ first: on three recordings the new default is byte-identical to the brain that 16 fresh pairs compared with the old one (no clear difference: plan §9).
 / Run from repo root: q q/tests/test_golden.q
 
 \l q/tests/harness.q
@@ -70,15 +72,15 @@ digestOf:{[name;tape;flags]
   raze string md5 "c"$-8! get hsym `$d,f}
 check:{[name;tape;flags;want] .t.eq[name,": ",tape," ",flags;digestOf[name;tape;flags];want]}
 
-check["the default brain";"golden_seed42";"";"319e68cb7bd630dc71004537d400b0a2"];
-check["walls, three mice, a dog";"walls_seed7";"";"98f4f6f092993fba96398763c6217ed9"];
-check["rooms, touch, a hidden mouse, a dog";"rooms_seed34";"";"a806ed09e178c0fa5d7e57e988e40c11"];
-check["worlds that switch, two mice that flee";"relearn_seed5";"";"da041e401a4c4465460859a527017c0b"];
-check["a speed brain that is never taught";"rooms_seed34";"--speed-gain 0";"fce1cc9861187f43eba2269d7297cd6f"];
-check["a taller central brain";"rooms_seed34";"--central-rows 6";"3fd845856dca750d104f2f87784931cb"];
-check["stretched time";"rooms_seed34";"--time-stretch 5";"57059467be127549983fb030f2db1a65"];
+check["the default brain";"golden_seed42";"";"3de20ad273fdcada5ee1120a9ff121a9"];
+check["walls, three mice, a dog";"walls_seed7";"";"8cd1c481874e474f47578dd2f1e3ea48"];
+check["rooms, touch, a hidden mouse, a dog";"rooms_seed34";"";"658221d8fcc8cf5edc4023792246634b"];
+check["worlds that switch, two mice that flee";"relearn_seed5";"";"361415f1dd497fa3e60b62bbd122ab05"];
+check["a speed brain that is never taught";"rooms_seed34";"--speed-gain 0";"acbcaf781552ad190d621a1da16353b7"];
+check["a taller central brain";"rooms_seed34";"--central-rows 6";"8f01a8c49f013e2b8e33853c4ea33795"];
+check["stretched time";"rooms_seed34";"--time-stretch 5";"ef00944fdcd469f556453cf65f434ada"];
 / the rules of before the credit-trace and vision plans, as far as flags still give them
-check["older rules of learning";"rooms_seed34";"--meta-when always --catch-reward legacy --credit shared --relief 0";"021d7826ad2c156ad78850209da878a0"];
-check["older rules, without Phase D";"golden_seed42";"--depth-scaling off --punish-calls legacy --floor 25 --decay-mult 1 --catch-reward legacy";"a5ae80542b47dd920492d7550fe36333"];
+check["older rules of learning";"rooms_seed34";"--meta-when always --catch-reward legacy --credit shared --relief 0";"900349d1e16d0f6ef85ec2ecad10cee6"];
+check["older rules, without Phase D";"golden_seed42";"--depth-scaling off --punish-calls legacy --floor 25 --decay-mult 1 --catch-reward legacy";"31e29b130b307e8848030d5ac8052780"];
 system "rm -rf ",dir;
 .t.done[];

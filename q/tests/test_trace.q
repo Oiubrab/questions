@@ -7,7 +7,7 @@ if[0=count .z.x;
   go: {[f] said: system "env q q/tests/test_trace.q --senses-from ",.t.OPEN," --output-dir results/_test_trace/ --depth-scaling off --credit own --pull-cost off --pull-away 0 --let-go off --let-go-gain 0 --reward-scale 0.25 --hebb 51 --relief 0 ",f," < /dev/null 2>&1; echo $?";
     -1 (-1_said); "I"$last said};
   exit max go each enlist ""];
-{system "l q/modules/brain/",x,".q"} each ("trinary";"directions";"synapses";"modular";"scaling";"brain";"brain_engine";"wire";"watch";"trace";"kernel");
+{system "l q/modules/brain/",x,".q"} each ("trinary";"directions";"synapses";"modular";"scaling";"brain";"brain_engine";"wire";"watch";"together";"signal";"card";"trace";"home");
 {system "l q/programs/cat_mouse/",x,".q"} each ("config";"params";"state";"brain_side");
 -1 "test_trace";
 
@@ -42,10 +42,12 @@ flat:{x}
 / a bar with a pull more than 90 degrees off the first one, and the cat sent the first one's way (a late bar: the history
 / holds the last 100)
 apart: {any -0.001>cosTurn (key x)-first key x: (wiringAngle key x)!value x};
-b0: last where {$[2<=count x 2; apart x 2; 0b]} each busy; r: busy b0; bn: `int$301+b0; i: first boostSlots bn; 
-s0: (count prim`syns)#1000i;
+/ ... and in which the speed brain sent out slow units and fast ones
+paces: {[b] lv: (key .trace.pulls[SPEED_TRACE;`long$.trace.within0[SPEED_TRACE;SPEED_TOP;ROWS;.syn.usageIndices hist first boostSlots b]]) mod SPEED_STEPS; $[count lv; ((min lv)<3)&(max lv)>4; 0b]};
+b0: last where ({$[2<=count x 2; apart x 2; 0b]} each busy)&@[count[busy]#0b;j;:;paces each `int$301+j: count[busy]-reverse 1+til 90]; r: busy b0; bn: `int$301+b0; i: first boostSlots bn; 
+s0: (count .syn.flat prim`syns)#1000i;
 / (what the speed brain learns is its own lesson, below)
-speedOnly: 64*COLS*SPEED_TOP; speedOnly: speedOnly+til (count prim`syns)-speedOnly;
+speedOnly: 64*COLS*SPEED_TOP; speedOnly: speedOnly+til (count .syn.flat prim`syns)-speedOnly;
 judge:{[j] prim[`syns]: s0; recVisible:: HISTORY_SIZE#1b; brainOnJudged .t.judged[bn;`cos`dot`sin!1 1 0f],j; g: @[flat[prim`syns]%flat s0;speedOnly;:;1f]; prim[`syns]: s0; g}
 recHeading[i]: `float$first wiringAngle key r 2;
 g: judge[`blocked`wall!(1b;first wiringAngle key r 2)]; ps: jPulls[];

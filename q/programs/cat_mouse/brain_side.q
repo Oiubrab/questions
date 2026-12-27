@@ -34,9 +34,8 @@ brainBar:{[bar;s]
   / in proportion: directed rewards x a^gamma, strategic and catch boost x a^(1+gamma); Hebb unchanged. As the rows
   / below a row become decisive its a rises, so learning climbs from the output upwards.
   if[DEPTH_ACTIVE & 0i=(bar-1i) mod DEPTH_UPDATE;
-    / (all neurons at once: the brain as it was at the last update, measured since then a little after every move. Only a newborn's first one is waited for)
-    a: $[RULE=`turns; .scale.netSignal[SCALE_NET;prim`syns;.dirs.vBias]; [if[bar=1i; .home.weigh[]]; .home.weighed[]]];
-    if[RULE=`together; .home.weigh[]];
+    / (the brain as it was at the last update, measured since then a little after every move. Only a newborn's first one is waited for)
+    if[bar=1i; .home.weigh[]]; a: .home.weighed[]; .home.weigh[];
     depthA:: a,SPEED_ROWS#1f;      / (the speed brain is no part of which way: it learns at the full rate)
     depthLamR:: REWARD_SCALE*depthA xexp DEPTH_GAMMA;
     depthER:: depthA xexp 1f+DEPTH_GAMMA;
@@ -51,7 +50,7 @@ brainBar:{[bar;s]
   brainThink bar;
   brainLearn bar;
   move: brainAct bar;
-  if[RULE=`together; .home.sweep[]];
+  if[DEPTH_ACTIVE; .home.sweep[]];
   move}
 
 / ---- what every sense reports enters the top row of its own brain in the stack ----
@@ -75,7 +74,7 @@ brainSense:{[s]
     prim[`br;rs]: .mod.pad[COLS;0i;r0 0]; prim[`inc0;rs]: .mod.pad[COLS;0i;r0 1]];
   if[.watch.on; .watch.start (raze -1_inps;tin;metaBr`inp)]}
 
-/ ---- propagation: STEPS_PER_BAR steps of every brain, in C (.kernel), then pressure and drain ----
+/ ---- propagation: STEPS_PER_BAR steps of every brain, all neurons at once (.sync; .home knows where), then pressure and drain ----
 / The reward brain runs beside it, in q: what it says is heard in the next bar anyway. It keeps its own clock, META_STEPS_PER_BAR
 / cycles a bar spread over the primary steps, and its outputs are merged after each cycle (researchNotes/CREDIT_ASSIGNMENT.md §2)
 brainThink:{[bar]
@@ -88,9 +87,7 @@ brainThink:{[bar]
     step+:1i];
   / a person steers: every unit that can still leave in this bar goes to the output of their direction, and on to that of their pace
   goal: $[bSteer<0i; `long$(); .steer.goals[NET;(SENSE_BRAINS+0 1)!((SENSES*wiringAngle?bSteer)+til SENSES;SPEED_LEVELS .steer.nearest[PACES;bPace])]];
-  $[RULE=`turns;
-    [r: .kernel.steered[NET;prim`syns;prim`br`inc0`inc1;STEPS_PER_BAR;.watch.on;goal]; prim[`syns]: r 0];
-    [r: (enlist (::)),.home.think[raze each prim`br`inc0`inc1;STEPS_PER_BAR;.watch.on;goal]; r[1 2 3]: (0N;`long$COLS)#/:r 1 2 3; r[5]: COLS cut r 5]];
+  r: (enlist (::)),.home.think[raze each prim`br`inc0`inc1;STEPS_PER_BAR;.watch.on;goal]; r[1 2 3]: (0N;`long$COLS)#/:r 1 2 3; r[5]: COLS cut r 5;
   prim[`br`inc0`inc1]: r 1 2 3; prim[`su]: (1b;r 4); prim[`out]: .mod.fold[SENSES;MOVE_LEN#r[5] SENSE_BRAINS]; moveOut:: .mod.fold[MOVE_SHARE;MOVE_LEN#r[5] SENSE_BRAINS];
   speedOut:: `int$sum each (r[5] SENSE_BRAINS+1) @/:SPEED_LEVELS;
   unitsLost+: r 6; unitsGone+: barGone:: r 8;
@@ -318,7 +315,7 @@ cosTurn:{[x] cos x*0.25*acos -1}
 / (worked out once for each judged move, however many lessons ask)
 / The judged bar's pulls: direction (in slots, after the wiring) -> the routes whose energy pulled that way
 jPulls:{[] if[count jTraced; :jTraced 0]; us: `long$.trace.within0[TRACE_SHAPE;0;SPEED_TOP;.syn.usageIndices jSu]; jOn:: (enlist us),.trace.split[TRACE_SHAPE;us]; p: (jOn 1)!us where each jOn 2; jGone:: p .trace.GONE; p: (enlist .trace.GONE) _ p; p: (moveAngle key p)!value p; jTraced:: enlist p; p}
-/ All pulls of the judged move learn in one lesson (--rule together): ns: how many calls each pull's routes get, in the order of jPulls, below 0
+/ All pulls of the judged move learn in one lesson : ns: how many calls each pull's routes get, in the order of jPulls, below 0
 / to weaken them. A route that served several pulls gets the sum of what they say (in logs, as the calls themselves add up), and one random
 / part as wide as that many calls' would be. Pull after pull, a deep brain's 20,000 routes were gone through once for each direction
 pullLessons:{[ns]
@@ -350,8 +347,7 @@ brainOwn:{[j;i]
   g-: LACKING*cosTurn (key ps)-recHeading i;
   if[not null PULL_COST;
     n: `int$PULL_GAIN*g-PULL_COST;
-    if[RULE=`together; {[n] $[n>0i; .watch.lesson[`reinforce;n]; n<0i; .watch.lesson[`punish;neg n]; 0]} each n; :pullLessons n];
-    :{[su;n] su: .syn.sparseUsage su; $[n>0i; [.watch.lesson[`reinforce;n]; reinforceRoutes[su;n]]; n<0i; [.watch.lesson[`punish;neg n]; punishRoutes[su;neg n]]; 0]}'[value ps;n]];
+    {[n] $[n>0i; .watch.lesson[`reinforce;n]; n<0i; .watch.lesson[`punish;neg n]; 0]} each n; :pullLessons n];
   {[su;g] su: .syn.sparseUsage su;
     if[(LACKING>0f)&LACK_MIN>abs g; :()];
     $[g>$[LACKING>0f; 0f; adaptThresh]; [n: `int$1+3*1f&g; .watch.lesson[`reinforce;n]; reinforceRoutes[su;n]];
@@ -455,7 +451,7 @@ brainDirect:{[j;hurts]
 
 / Every name the brain side owns (state and settings; test_split.q)
 BRAIN_NAMES: `TIME_STRETCH`bGoal`fleeNow`bVisible`bestDist`epochCatches`epochTowards`epochAway`epochPerp`currentEpoch,
-  `EYES`EYE_OUTPUTS`SIGHT_LEN`SENSE_BRAINS`SENSE_TOPS`CENTRAL_COLS`NET`SCALE_NET`unitsLost`DRAIN`catchesThisEpoch`towardsEpoch`awayEpoch`perpEpoch`rateCounter`catchTs`catchCount`RATE_WINDOW`satCell`satCells,
+  `EYES`EYE_OUTPUTS`SIGHT_LEN`SENSE_BRAINS`SENSE_TOPS`CENTRAL_COLS`NET`unitsLost`DRAIN`catchesThisEpoch`towardsEpoch`awayEpoch`perpEpoch`rateCounter`catchTs`catchCount`RATE_WINDOW`satCell`satCells,
   `metaBr`META_IN_LEN`DEPTH_ACTIVE`DEPTH_UPDATE`depthA`prim`depthLamR`REWARD_SCALE`DEPTH_GAMMA,
   `depthER`depthLog`SENSE_ROWS`COLS`SENSES`MOVE_LEN`IN_OFF`OUT_LEN`CENTRAL_ROWS`noTouch,
   `META_ENTRY`META_WHEN`sideMetaInp`META_INPUT_OFFSET`brainPressure`STEPS_PER_BAR,
@@ -467,4 +463,4 @@ BRAIN_NAMES: `TIME_STRETCH`bGoal`fleeNow`bVisible`bestDist`epochCatches`epochTow
   `watching`neverLearns`bNow`recAction`recVisible`recGoal`eventLate`eventsLost`jSu`jAction`jVisible`jGoal,
   `barsSinceProgress`cosReward`totalMoves`movesTowards`movesAway`movesPerp`PROGRESS_INTERVAL`adaptThresh,
   `THRESH_MAX`THRESH_MIN`lastRewDir`momStreak`numEpochs`HIDDEN_REWARD`pgUpdate`rpe`rBar`PG_ETA`RPE_RATE`PUNISH_CALLS`WALL_PUNISH`WALL_PAIN`RELIEF`PULL_AWAY`LACKING`LACK_MIN`PULL_COST`PULL_GAIN`unitsGone`LET_GO`LET_GO_GAIN`recGone`barGone`jGone`hurtBar`hurtWall,
-  `SPEED_ROWS`SPEED_COLS`SPEED_TOP`ROWS`SPEED_LEVELS`speedOut`pace`PACES`SPEED_ON`SPEED_GAIN`SPEED_STEPS`SPEED_TRACE`NET_SIZES`recForce`bSteer`bPace`recSteer`jTaught`STEER_LESSON`RULE`jTraced`jOn`moveOut`moveAngle`MOVE_SHARE`MOVE_DIRS
+  `SPEED_ROWS`SPEED_COLS`SPEED_TOP`ROWS`SPEED_LEVELS`speedOut`pace`PACES`SPEED_ON`SPEED_GAIN`SPEED_STEPS`SPEED_TRACE`NET_SIZES`recForce`bSteer`bPace`recSteer`jTaught`STEER_LESSON`jTraced`jOn`moveOut`moveAngle`MOVE_SHARE`MOVE_DIRS

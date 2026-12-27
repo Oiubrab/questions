@@ -6,14 +6,14 @@
 \d .home
 
 AT: `home                    / what stands for the weights: prim`syns
-g: ()!()                     / the network
+g: ways: ()!()               / the network, and where its ways lead (.sync.exits, for steering)
 up: `long$(); b: 0Ni         / the groups of brains that live on the card (0 senses, 1 central, 2 speed), and their number there
 cells: far: `long$()         / their cells; and for each cell of the stack, is it there?
 mine: grain: `long$()        / the routes whose home is q, and their salts (.sync.grain): what decay goes through
 
 / net: .sync.shape's network; w: weights, flat; groups: those that go to the card (neighbours, in order; none: all stay in q)
 start:{[net;w;groups]
-  g:: net; up:: groups; .sync.W: `int$w; far:: (net`n)#0b; cells:: `long$();
+  g:: net; ways:: .sync.exits net; up:: groups; .sync.W: `int$w; far:: (net`n)#0b; cells:: `long$();
   if[count up; cells:: asc raze net[`groups] up; b:: .card.put[net;w;up]; far[cells]:: 1b];
   real: asc raze net`groups; mine:: raze (64*real where not far real)+\:til 64; grain:: .sync.grain[net`n] mine;
   AT}
@@ -42,7 +42,7 @@ think:{[s;steps;keep;goal]
   if[0=count goal; :think1[s;steps;keep]];
   if[(count up)=count g`groups; .card.lead[b;goal;steps]; r: @[think1[s;steps];keep;{.card.lead[b;();0]; 'x}]; .card.lead[b;();0]; :r];
   if[count up; '"a person can't steer with --card central: --card all or none"];
-  .sync.lead[g;.sync.W;goal;steps]; r: think1[s;steps;keep]; .sync.LED: `long$(); r}
+  .sync.lead[ways;g`bias;.sync.W;goal;steps]; r: @[think1[s;steps];keep;{.sync.LED: `int$(); 'x}]; .sync.LED: `int$(); r}
 think1:{[s;steps;keep]
   luck: steps?.sync.P; n: g`n; gs: til count g`groups;
   if[not (count up)=count gs; .sync.lay[g;();s]];

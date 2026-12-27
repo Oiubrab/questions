@@ -6,7 +6,7 @@
 -1 "test_signal";
 nC: 14; blocks: (0 3 14 7;3 2 8 6;5 4 12 7;9 3 14 0); outs: (`int$3 6 9 12 2 5 8 11;`int$2+til 4;`int$2+til 8;`int$til 14); entry: (`int$2 4 6 8;`int$3 5 7 9;`int$3+til 8);
 net: .sync.shape[nC;blocks;outs;entry;2]; ins: (2 5 8 11;3 4 5);
-pl: .signal.plan[net;3#blocks;1;ins]; old: .scale.net[.kernel.shape[nC;3#blocks;3#outs;2#entry;2];1;ins];
+pl: .signal.plan[net;3#blocks;1;ins]; old: .scale.net[.mod.shape[nC;3#blocks;3#outs;2#entry;2];1;ins];
 brains: {system "S ",string x; `int$25+exp (64*12*nC)?$[x mod 2;14f;3f]} each 1+til 8;       / from nearly even weights to very decided ones
 
 / ---- against the old measure, both followed to the end ----
