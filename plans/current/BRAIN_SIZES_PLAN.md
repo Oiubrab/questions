@@ -226,6 +226,31 @@ BS2 and BS4 are guesses from the old brain's fading. I'm least sure of BS4.
 - [x] **S.17 `researchNotes/BRAIN_SIZES.md`:** (2026-12-27) what each size does, how large a brain can be and what stops the next one, what the card gives. Then CONSTANT_SCALING.md, README and CLAUDE.md. *Accept:* every number traces to a run.
 - [x] **S.18 The default.** (2026-12-28) *(user)* Decision 5: 108 × 100 is the default brain.
 
+### Stage F: why these results (the user, 2026-12-28)
+
+"Get surgical there and start to analyze, maybe do some more tests and figure that out … why our goals for this project are or are not being met, and what are the key factors there." The analysis of the runs there were is [WHY_THESE_RESULTS.md](../../researchNotes/WHY_THESE_RESULTS.md) §2. It names five suspects. Each is now changed by itself, everything else as it is. A change here is a test, behind a flag that is off; which of them becomes the brain is the user's decision.
+
+- [ ] **F.1 The pull map** (`q/programs/analysis/pull_map.q`). *Accept:* a test that it agrees with thousands of single units sent through the real brain.
+- [ ] **F.2 Is it the walls' light?** Walls the eyes can't see (black; they still stop, hide and are felt). 6 walls, small brain, then the big one.
+- [ ] **F.3 Is it the mixing of colours?** (a) Eyes 2 rows deep, where light mixes less. (b) `--eye-outputs 96`: an output, and a way to let go, for every cone, so that colours stay apart and reach the central brain. 6 walls and open.
+- [ ] **F.4 Is it the judging, when there are several mice?** `--pull-baseline on`: a pull is judged by how much better it points than a pull in any direction would on average (0 with one mouse, 0.61 with three). 6 walls + 3 mice, with and without the dog.
+- [ ] **F.5 What is the pace worth?** Scripted cats first: one pace against slowing down near the mouse. Only if that is worth much, a test in the brain.
+- [ ] **F.6 Rows or receptors?** 5 or 100 rows with 16 or 48 receptors, open and 6 walls.
+- [ ] **F.7 How far can it relearn?** The big brain with its legs a quarter turned: right-angle outputs are in reach there, so it should.
+- [ ] **F.8 What holds together** is tried in the big brain, alone and combined, on fresh seeds, and goes into the note. *Accept:* the user sees which causes were confirmed, which weren't, and what each is worth.
+
+Tests: 16 pairs, seeds 683–698 (never used), lives of 8,000 moves, second half, catches per 1,000 moves, 95% intervals. Predictions, written before any of it ran (F.3 b and F.4 before their code was):
+
+| | Prediction | Wrong if |
+|---|---|---|
+| F-P1 | Walls it can't see: aim with the mouse in sight and no wall in reach at least 0.8, catches among 6 walls at least twice as many | under 1.5 times |
+| F-P2 | Eyes of 2 rows: less mouse light let go, +5 to +15 catches among walls, no change in the open | the interval includes 0 |
+| F-P3 | An output for every cone: mouse light let go under 0.1 with wall light over 0.9; catches among walls at least doubled; the open within 10 | under 1.5 times |
+| F-P4 | Judged against the average pull: with 3 mice wall light is let go again (over 0.8), and catches at least double, with the dog too | under 1.5 times |
+| F-P5 | Scripted cats that slow down near the mouse catch over 20% more than at one pace of 1.8 | under 10% |
+| F-P6 | In the open the receptors do it: 5 rows with 48 receptors is within 5 catches of the big brain, 100 rows with 16 within 5 of the small one | the rows bring more than the receptors |
+| F-P7 | Legs a quarter turned: the big brain wins back over half | under a quarter |
+
 ## 7. Decisions for the user
 
 1. **How wide?** (a) 108, with 48 directions for each eye, so every column has an input. (b) Exactly 100, with some columns that nothing enters. *Suggested:* (a). It gives you finer eyes as well.
