@@ -30,8 +30,9 @@ var _last := -1               # the last direction chosen with the mouse in sigh
 var _mapped: RefCounted = null    # the walls the planner's map was made for
 
 
-func _init(cfg: Dictionary) -> void:
-	kind = cfg["controller"]
+## `who`: which script; by default the one that has the cat (--controller), otherwise the one that teaches (--teacher).
+func _init(cfg: Dictionary, who := "") -> void:
+	kind = who if who != "" else str(cfg["controller"])
 	rng.seed = hash([cfg["seed"], "policy"])
 	hold = maxi(1, roundi(cfg["policy-hold-s"] * cfg["tick-rate"]))
 	look = cfg["plan-look"]

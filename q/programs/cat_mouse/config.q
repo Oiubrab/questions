@@ -11,7 +11,7 @@ KNOWN_FLAGS: ("--seed";"--bars";"--output-dir";"--load-weights";
               "--raw-dot-reward";"--sat-edges";"--log-state";"--central-rows";"--no-touch";"--meta-entry";"--meta-when";"--eyes";"--receptors";"--eye-outputs";"--let-go";"--drain";
               "--two-timescale";"--tau-fast";"--tau-slow";
               "--catch-reward";"--hunt-memory";"--move-reward";"--credit";
-              "--punish-calls";"--wall-punish";"--wall-pain";"--relief";"--pull-away";"--lacking";"--pull-cost";"--pull-gain";"--let-go-gain";"--strategic-gate";"--floor";"--decay-mult";"--steps-per-bar";"--speed-brain";"--speed-gain";"--separation-margin";"--hebb-margin";"--catch-ref";
+              "--punish-calls";"--wall-punish";"--wall-pain";"--relief";"--pull-away";"--lacking";"--pull-cost";"--pull-gain";"--let-go-gain";"--steer-lesson";"--strategic-gate";"--floor";"--decay-mult";"--steps-per-bar";"--speed-brain";"--speed-gain";"--separation-margin";"--hebb-margin";"--catch-ref";
               "--depth-scaling";"--depth-gamma";"--depth-update";"--timing-log";
               "--record-senses";"--senses-from";"--external-world";"--port";"--connect-timeout-s";"--time-stretch")
 / Removed on 2026-12-26 with the input in which the world named one mouse and one dog for the brain, and tagged the dog
@@ -208,6 +208,9 @@ if[(null PULL_GAIN)|PULL_GAIN<=0f; -2 "--pull-gain must be a positive number"; e
 / it cats that had learned to let walls go kept letting the mouse go too when the walls were gone, and crept (vision plan)
 LET_GO_GAIN: $[count flagVal "--let-go-gain"; "F"$flagVal "--let-go-gain"; 8f]
 if[(null LET_GO_GAIN)|LET_GO_GAIN<0f; -2 "--let-go-gain must be 0 or a positive number"; exit 1]
+/ --steer-lesson: who marks a move that a person steered (mind-control plan, decision 2)
+STEER_LESSON: $[count flagVal "--steer-lesson"; `$flagVal "--steer-lesson"; `person]
+if[not STEER_LESSON in `person`rules; -2 "--steer-lesson must be person or rules"; exit 1]
 / --strategic-gate N: strategic reinforcement needs at least N catches in the last RATE_WINDOW (200) bars (default 3)
 STRAT_GATE: $[count flagVal "--strategic-gate"; "I"$flagVal "--strategic-gate"; 3i]
 if[(null STRAT_GATE)|STRAT_GATE<1i; -2 "--strategic-gate must be a positive integer"; exit 1]

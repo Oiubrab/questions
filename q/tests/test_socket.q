@@ -3,6 +3,8 @@
 / Run from repo root: q q/tests/test_socket.q
 
 \l q/tests/harness.q
+\l q/modules/brain/trinary.q
+\l q/modules/brain/wire.q
 \l q/modules/brain/directions.q
 
 -1 "test_socket";
@@ -24,7 +26,7 @@ run "--seed 5 --senses-from ",.t.ROOMS," --output-dir ",dir,"replay";
 .t.eq["a whole run over the socket: both sides end cleanly";play["sock";"--seed 5 --record-senses ",dir,"b.tape";"--tape ",.t.ROOMS," --moves ",dir,"sock/client.moves"];0 0i];
 .t.ok["over the socket and from the tape: weights and brain log are the same bytes";all same["replay";"sock"] each ("weights_seed5.bin";"weights_seed5.bin#";"brain_log.csv";"depth_log.csv")];
 .t.eq["another, in today's world";play["today";"--seed 7 --record-senses ",dir,"b.tape";"--tape ",.t.WALLS];0 0i];
-.t.eq["a tape recorded over the socket holds the same messages";1_read0 hsym `$dir,"b.tape";1_read0 hsym `$.t.WALLS];
+.t.eq["a tape recorded over the socket holds the same messages";.wire.decode each 1_read0 hsym `$dir,"b.tape";.wire.decode each 1_read0 hsym `$.t.WALLS];
 
 / the move's direction is in angle order (0 E .. 7 NE; with the default wiring, the output slot itself): a world in
 / another process has only the schema to go by. Until 2026-12-24 q sent its internal numbering, and only q understood it

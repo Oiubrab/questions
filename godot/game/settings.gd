@@ -88,7 +88,12 @@ const DEFAULTS := {
 	"record-brain": false,   # keep the brain's every step in brain_frames.jsonl, so that a replay shows it thinking (about 4 KB a move)
 	"record-span": "",       # ... only from second A to second B of the world, as A:B
 	"record-every": 1,       # ... and only every so many moves
-	"takeover": "watching",  # the brain while a person has the cat: watching (senses and thinks) or paused
+	"takeover": "steering",  # the brain while a person has the cat: steering (the key sends its energy to that move, and it learns), watching (senses and thinks) or paused
+	"teacher": "none",       # a script that takes the cat and presses the keys as a person would, for tests that need the same lesson many times
+	"teach-from-s": 0.0,     # ... from this second of the world on
+	"teach-for-s": 200.0,    # ... for this long; then it lets go
+	"steer-slowest": 0.25,   # the pace of key 1 while steering ...
+	"steer-fastest": 2.0,    # ... and of key 9; the keys between are evenly spaced. Until one is pressed the pace is 1
 	# --- the brain process ---
 	"launch-brain": true,    # start the q brain; false connects to one already running on --port
 	"brain-command": "q",    # looked up in PATH, then in ~/.kx/bin
@@ -123,7 +128,8 @@ const CHOICES := {
 	"mouse-moves": ["organic", "jumps"],
 	"world": ["none", "pillars", "wall", "rooms", "random"],
 	"controller": ["brain", "keys", "random", "greedy", "reactive", "persist", "planner"],
-	"takeover": ["watching", "paused"],
+	"takeover": ["steering", "watching", "paused"],
+	"teacher": ["none", "random", "greedy", "reactive", "persist", "planner"],
 	"brain-map": ["activity", "learned", "changed"],
 	"brain-show": ["all", "left", "right", "eye", "sight", "touch", "central", "speed", "reward"],
 }
@@ -187,7 +193,7 @@ static func check(c: Dictionary) -> String:
 	for key: String in ["field-size", "mouse-every-s", "mouse-fps", "brain-rate", "mouse-turn-frames", "mouse-sway-frames", "cat-speed", "satiety-tau-s", "vision-slices", "tick-rate", "mice", "blocks", "block-min", "whisker", "policy-hold-s", "policy-pace", "plan-look", "plan-cell", "brain-routes-s", "brain-change-s", "record-every"]:
 		if c[key] <= 0:
 			return "--%s must be above 0" % key
-	for key: String in ["speed", "run-for", "run-for-s", "time-stretch", "mouse-step", "mouse-nerve", "mouse-max-speed", "catch-radius", "cat-size", "mouse-size", "dog-size", "eye-apart", "eye-narrow-deg", "sight", "colour-vary", "port", "loop-sleep-us", "layout-every-s", "dogs", "spawn-clear", "evade-radius", "evade-speed", "dog-speed", "dog-sees", "dog-chase-speed", "dog-rest-s", "plan-clear"]:
+	for key: String in ["speed", "run-for", "run-for-s", "teach-from-s", "teach-for-s", "time-stretch", "mouse-step", "mouse-nerve", "mouse-max-speed", "catch-radius", "cat-size", "mouse-size", "dog-size", "eye-apart", "eye-narrow-deg", "sight", "colour-vary", "port", "loop-sleep-us", "layout-every-s", "dogs", "spawn-clear", "evade-radius", "evade-speed", "dog-speed", "dog-sees", "dog-chase-speed", "dog-rest-s", "plan-clear"]:
 		if c[key] < 0:
 			return "--%s must not be negative" % key
 	if not c["eyes"] in [1, 2]:
@@ -224,6 +230,8 @@ static func check(c: Dictionary) -> String:
 		return "--zoom must be at least 1 (the whole field)"
 	if c["speed"] == 0.0 and c["controller"] == "brain" and not c["lockstep"] and c["replay"] == "":
 		return "--speed 0 (as fast as possible) needs --lockstep when a brain plays: a real-time world has a rate"
+	if c["teacher"] != "none" and c["replay"] == "" and c["controller"] != "brain":
+		return "--teacher needs a brain to teach: --controller brain"
 	if not c["launch-brain"] and c["port"] == 0:
 		return "--launch-brain false needs the --port of the running brain"
 	return ""

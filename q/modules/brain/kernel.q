@@ -25,9 +25,11 @@ shape:{[nC;blocks;outs;entry;mid]
 
 / One bar: steps of every brain. s: (energy; first way in; second), as grids; syns nested, as everywhere
 / Returns (syns;br;inc0;inc1;routes used;units out, for each brain by output;units lost;frames;units let go)
-bar:{[g;syns;s;steps;keep]
+/ goal: a flag for each brain and output (.steer.goals), when somebody steers this bar's energy to those; an empty list: nobody does
+bar:{[g;syns;s;steps;keep] steered[g;syns;s;steps;keep;`long$()]}
+steered:{[g;syns;s;steps;keep;goal]
   n: count raze s 0;
-  r: think[`long$(g`nC;steps;$[.brain.hebbEnabled; .brain.HEBB; 0];.syn.MAX_STRENGTH;keep;g`mid);.dirs.vBias;g`b;g`o;g`e;.syn.flat syns;raze each s;(steps*n)?1f];
+  r: think[`long$(g`nC;steps;$[.brain.hebbEnabled; .brain.HEBB; 0];.syn.MAX_STRENGTH;keep;g`mid),goal;.dirs.vBias;g`b;g`o;g`e;.syn.flat syns;raze each s;(steps*n)?1f];
   r[0]: .syn.asWas[syns;r 0];
   r[1 2 3]: (0N;g`nC)#/:r 1 2 3; r[5]: (g`nC) cut r 5;
   r}

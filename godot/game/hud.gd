@@ -181,7 +181,7 @@ func _strip(r: Rect2, name := "") -> void:
 	if v["person"]:
 		who = "you have the cat"
 		if v["controller"] == "brain":
-			who += ", and the brain is %s" % ("watching, not learning" if v["takeover"] == "watching" else "paused")
+			who += ", and the brain is %s" % ({"steering": "learning from you", "watching": "watching, not learning", "paused": "paused"}[v["takeover"]])
 	_text(who, r.position + Vector2(30, 42), 16, TEXT)
 	var tiles := [["catches", str(v["catches"]), _this_run()], ["catch rate", str(v["rate"]), "in the last %d s" % int(v["rateS"])],
 		["alignment", _num2(v["align"]), "last %d s" % int(v["alignS"])], ["thinking time", _num2(v["brainMs"]) + " ms", "per move"], ["stood still", "%d%%" % roundi(100 * v["idle"]), "of the time"]]
@@ -214,7 +214,7 @@ func _cat_card(o: Vector2) -> void:
 	_text(who, Vector2(x + 12, y + 68), 16, col)
 	var sub := "K: take the cat" if v["controller"] != "tape" else "a finished run, played again"
 	if v["person"]:
-		sub = "no brain in this run" if v["controller"] != "brain" else "the brain is watching, not learning · K: give it back" if v["takeover"] == "watching" else "the brain is paused · K: give it back"
+		sub = "no brain in this run" if v["controller"] != "brain" else {"steering": "it learns from you · 1-9: speed %.2f · K: let go" % v["heldPace"], "watching": "the brain is watching, not learning · K: give it back", "paused": "the brain is paused · K: give it back"}[v["takeover"]]
 	_text(sub, Vector2(x + 12, y + 87), 12, MUTED)
 	var tiles := [
 		["catches", str(v["catches"]), _this_run()],

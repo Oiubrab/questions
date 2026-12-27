@@ -60,6 +60,7 @@ JSON over WebSocket (D2). q serves; Godot connects. Every message has `t` (type)
 - `whiskers`: 1 where a wall is within reach; `blocked`: the direction the last applied move was blocked in, or −1.
 - `satiety`: the body's food store (D9).
 - `goal`: +1 chase, −1 flee (re-learning worlds; +1 otherwise).
+- `steer`, `pace` (mind-control plan, 2026-12-26): the direction a person holds, 0 to 7 in the order of the cat's own legs, and how fast they want to go; `steer` −1 when nobody holds a key, which is also what a message without it means, so older tapes play as they did.
 - `dist`: the true distance to the mouse now (today's `prevDist`; the brain's adaptive threshold starts from the first one).
 
 **With whole eyes** (`--eyes 1` or `2`; vision plan, 2026-12-26; off by default) `senses` also carries `left` and `right`: what each cell of each eye reports, 0 to 2 units, 6 cells a receptor in angle order (red, green and blue cone for a thing that looks narrow, then the same three for a wide one). `vision` and `dogVision` are then −1: the world names nothing. Without eyes both are empty lists, which is also what a message without them means, so older tapes play as they did. The brain's `hello` adds, in `grid`, `eyes` and `senses`: for each sense brain its rows, columns, first row in the stack, inputs, the columns above its outputs (`outs`) and the central columns they enter by (`entry`; outputs beyond those lead nowhere, `--let-go`). In `state`, both eyes' cells travel in one list, and so do their outputs.
@@ -79,6 +80,8 @@ JSON over WebSocket (D2). q serves; Godot connects. Every message has `t` (type)
 The brain never receives positions. The world-truth values are there because today's rules read them; replacing them with sensed ones is CREDIT_TRACE_PLAN §2a.
 
 **Brain → world, at the end of every bar** (`move`): `{"t":"move","v":1,"bar":1229,"fromTick":1226,"dir":2,"dist":1,"brainUs":912.4}`. `dir` in angle order, after the brain's output wiring; `dist` = the winning slot's output count (0 = no move); `brainUs` = how long the brain took over the bar, in microseconds (plan §4.1). The world applies legs, the 5-units-per-count scale and walls.
+
+**When a person steers** (`--takeover steering`, the default since 2026-12-26; [mind-control plan](../plans/current/MIND_CONTROL_PLAN.md)). Each `senses` carries the held direction, and the brain sends its own energy along the likeliest routes to that direction's outputs. The `move` that answers it carries the same `steer`. It is the brain's move: the world applies it and sends `ate`, `bitten` and `judged` for it. If no energy arrived in time (`dist` 0), the world makes the move itself and sends none of them, so nothing is learned. `learning` goes off while the person has the cat but holds no key.
 
 **World → brain, when a person takes the cat or hands it back** (`--takeover watching`, plan D11): `{"t":"learning","v":1,"on":false}`. With learning off the brain still senses, thinks and sends moves (the world draws them and doesn't apply them), its weights stand still, and those bars leave no routes in the history buffer. While a person drives, the world sends no `ate` or `judged`: the moves weren't the brain's. The food still counts in the body's `satiety`.
 
