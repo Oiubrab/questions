@@ -59,5 +59,10 @@ brainHear `t`v`bar!(`ate;1i;12i);
 .t.eq["a catch is one lesson";first each .watch.lessons;enlist `catch];
 hunt: enlist 1 2i; huntAt: bNow; noLearning: 1b; before: prim`syns; brainFeast bNow;
 .t.ok["without learning nothing changes";before~prim`syns];
+/ counting in blocks: over a long hunt that also loses its oldest bars, and meals of any reach heard on time or late, as counting one by one
+noLearning: 0b; hunt: (); huntSums: (`long$())!(); max0: HUNT_MAX; HUNT_MAX: 500; most: 0;
+ok: {[b] hunt,: enlist `int$neg[rand 40]?300; huntAt:: b; if[HUNT_MAX<count hunt; hunt:: 1_hunt]; huntSum b; most:: most|count huntSums;
+  $[0<b mod 7; 1b; [late: rand 5&count hunt; led: neg[late]_hunt; far: 1+rand count led; u: count each group raze neg[far]#led; c: huntUses[led;b-late;far]; (sum[u]=sum c)&all u=c key u]]} each `int$1+til 1500;
+.t.ok["a hunt's routes counted in blocks are the same as one by one (1,500 bars, 214 meals)";all ok]; .t.ok["(blocks were used, and old ones let go)";most within 5 9]; HUNT_MAX: max0;
 system "rm -rf results/_test_catch";
 .t.done[];

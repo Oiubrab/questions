@@ -65,11 +65,10 @@ move:{[b;gs;steps;luck;keep;came]
   if[count came; came: steps#came; k: where count each came; o: p[`slot] raze came; i: where not null o; c: "x"$@[(steps*m)#0;o[i]+m*k i;+;1]];
   r: f[`card_think][`int$(b;steps;h;.syn.MAX_STRENGTH;first gs;count gs;keep);g`bias;`int$luck;c];
   / which outputs let a unit go, round by round: r 1 has a byte for each output and round (what came from above is in there too)
-  u: `int$r 1; i: where 0<u; i: i where u i; k: i div m; o: p[`outs] i mod m; i: where g[`G2][o] in gs; rounds: steps+(count gs)-1;
-  used: `long$r 0;
-  ((used mod 64)+64*p[`cells] used div 64;$[count i;@[rounds#enlist `long$();key j;:;value j: o[i] group k i];rounds#enlist `long$()];where r 2;$[keep;2 cut (count p`cells) cut r 3;()])}
-/ which routes lead to which exit (.trace.pulls): for each exit, the places in the list of routes
-reach:{[exits;states;from;into;out] where each (0N;count from)#0<`int$f[`card_reach][`int$(exits;states);`int$from;`int$into;`int$out]}
+  i: where 0x00<r 1; i: i where `int$r[1] i; k: i div m; o: p[`outs] i-m*k; i: where g[`G2][o] in gs; rounds: steps+(count gs)-1;
+  (r 0;$[count i;@[rounds#enlist `long$();key j;:;value j: o[i] group k i];rounds#enlist `long$()];where r 2;$[keep;2 cut (count p`cells) cut r 3;()])}
+/ which routes lead to which exit (.trace.pulls): for each exit, a flag for each route
+reach:{[exits;states;from;into;out] (0N;count from)#0x00<f[`card_reach][`int$(exits;states);`int$from;`int$into;`int$out]}
 local:{[b;routes] (routes mod 64)+64*PART[b;`at] routes div 64}
 replace:{[b;w] f[`card_set][enlist `int$b;`int$w raze (64*PART[b;`cells])+\:til 64];}
 fade:{[b;s;lo;span] f[`card_fade][`int$(b;.syn.MIN_STRENGTH);.sync.SALTS,s,`long$.sync.ONE*lo,span];}

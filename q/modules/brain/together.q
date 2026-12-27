@@ -123,7 +123,7 @@ move:{[g;gs;steps;luck;keep;came]
       if[count ts; i: ts>n; o: asc ts[where i]-first0; if[count o; E[first0+o]: 0]; live: asc distinct live,ts where not i; live@: where 0<E live]];
     gone,: enlist o; if[keep; seen,: enlist (E;A)];
     k+:1];
-  (`long$raze used;gone;lost;seen)}
+  (distinct `long$raze used;gone;lost;seen)}
 
 / What the moves came to, for the rest of the animal. parts: results of `move`, together all the groups; by, lag: for each group, which of
 / them it was in and how many rounds behind. Gives (routes used, in order; units out, brain by brain; units lost; every step, if keep; units let go)
@@ -133,7 +133,7 @@ tell:{[g;parts;by;lag;steps;keep]
   at: {[g;parts;by;lag;tally;lost;t] is: til count by; f: parts[;3] ./: flip (by;t+lag);
     pick: {[g;f;k] `int$@[g[`n]#0;raze g`groups;:;raze f[;k]@'g`groups]}[g;f];
     left: raze {[g;o;i] o where i=g[`G2] o}[g]'[parts[;1] ./: flip (by;t+lag);is]; (pick 0;pick 1;tally left;`int$sum lost<=t)}[g;parts;by;lag;tally;lost];
-  (`int$asc distinct raze parts[;0];tally gone;`int$count lost;$[keep;at each til steps;()];`int$sum -1=g[`C] gone)}
+  (asc raze `int$/:parts[;0];tally gone;`int$count lost;$[keep;at each til steps;()];`int$sum -1=g[`C] gone)}
 
 / One move of a whole network, all of it here. Takes and gives what .kernel.bar does (keep: every step, for the brain view);
 / w: flat weights; s: (energy;first;second way in), flat. luck: a random number below P for each step

@@ -15,7 +15,7 @@ both:{[g;w;s;gs;steps;luck;came]
   / and once more, from where they are: the card must be ready for the next move
   a2: .sync.move[g;gs;steps;reverse luck;0b;came]; c2: .card.move[b;gs;steps;reverse luck;0b;came];
   r: `weights`energy`first`second`routes`gone`lost`again where not ((.sync.W raze (64*cs)+\:til 64)~.card.weights b;.sync.E[cs]~`long$.card.state[b] 0;.sync.A[cs]~`long$.card.state[b] 1;.sync.B[cs]~`long$.card.state[b] 2;
-    (asc distinct a 0)~asc c 0;(a 1)~c 1;(asc a 2)~asc c 2;((asc distinct a2 0)~asc c2 0)&((a2 1)~c2 1)&(count a2 2)=count c2 2);
+    (asc distinct a 0)~asc `long$c 0;(a 1)~c 1;(asc a 2)~asc c 2;((asc distinct a2 0)~asc `long$c2 0)&((a2 1)~c2 1)&(count a2 2)=count c2 2);
   .card.drop b; r}
 
 / ---- one sheet, with an output below every column, of many shapes, from nearly empty to nearly full ----
@@ -36,7 +36,7 @@ split:{[seed;full] system "S ",string seed; w: .syn.flat .syn.init[12;nC]; s: st
   up: .sync.move[net;enlist 0;25;l;0b;()]; mid: .card.move[b;enlist 1;25;l;0b;up 1]; down: .sync.move[net;enlist 2;25;l;0b;mid 1];
   pick: {[c;x;y] @[x;c;:;`long$y]}[c]; st: .card.state b; cw: raze (64*c)+\:til 64;
   r: ((@[.sync.W;cw;:;.card.weights b];pick[168#.sync.E;st 0];pick[168#.sync.A;st 1];pick[168#.sync.B;st 2])~whole;
-    (asc distinct a 0)~asc distinct (up 0),(mid 0),down 0; ((count a 2)=sum count each (up 2;mid 2;down 2))&(asc raze a 1)~asc raze raze (up 1;mid 1;down 1));
+    (asc distinct a 0)~asc distinct (up 0),(`long$mid 0),down 0; ((count a 2)=sum count each (up 2;mid 2;down 2))&(asc raze a 1)~asc raze raze (up 1;mid 1;down 1));
   .card.drop b; r}
 r: split .' (11+til 8) cross 2 3;
 .t.ok["the central brain there and the others here is the same as all in one place (weights and energy)";all r[;0]];

@@ -33,7 +33,8 @@ if[recording;
 / Everything the world says reaches the brain through these two: senses (a bar follows) and events
 takeSenses:{[bar;s]
   if[recording; tapeH .wire.encode s];
-  m: brainBar[bar;s];
+  hearMicros,: 0f; m: brainBar[bar;s];
   brainLog,: (bar;s`tick;satCell;rateCounter;brainEnergy;outEnergy;outAction;moveDist;`float$brainPressure;heading;" " sv string prim`out;" " sv string speedOut);
   m}
-hear:{[m] if[recording; tapeH .wire.encode m]; brainHear m}
+/ (--timing-log: what it learns from an event counts towards the bar it was heard in)
+hear:{[m] t0: .z.p; if[recording; tapeH .wire.encode m]; brainHear m; if[timingLog&0<count hearMicros; hearMicros[-1+count hearMicros]+: 1e-3*`long$.z.p-t0];}

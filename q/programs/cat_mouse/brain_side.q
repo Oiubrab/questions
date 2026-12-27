@@ -159,7 +159,7 @@ brainLearn:{[bar]
 
   / ---- STORE SYNAPSE USAGE IN HISTORY BUFFER ----
   hist[histIdx]: $[watching; .syn.emptySparseUsage[]; prim`su];
-  if[CATCH_REWARD=`one; hunt,: enlist .syn.usageIndices hist histIdx; huntAt:: bar; if[HUNT_MAX<count hunt; hunt:: 1_hunt]];
+  if[CATCH_REWARD=`one; hunt,: enlist .syn.usageIndices hist histIdx; huntAt:: bar; if[HUNT_MAX<count hunt; hunt:: 1_hunt]; huntSum bar];
   histIdx+:1i;
   if[histIdx>=HISTORY_SIZE; histIdx:: 0i];
   }
@@ -235,12 +235,26 @@ brainFeast:{[b]
   i: first boostSlots b;
   far: `long$ceiling n*HUNT_SHARE recReach i;
   .watch.lesson[`catch;far];
-  uses: HUNT_USES&count each group raze neg[far]#led;
-  if[0=count uses; :()];
-  idx: key uses;
-  scale: CATCH_MULT xexp (value uses)*(recMag i)*$[DEPTH_ACTIVE; depthER .syn.rowOf[prim`syns;idx]; 1f];
+  uses: HUNT_USES&huntUses[led;b;far];
+  if[0=count idx: where uses>0; :()];
+  uses@: idx;
+  scale: CATCH_MULT xexp uses*(recMag i)*$[DEPTH_ACTIVE; depthER .syn.rowOf[prim`syns;idx]; 1f];
   prim[`syns]: .syn.times[prim`syns;idx;scale;.syn.NO_LOW;.syn.MAX_STRENGTH];
   }
+
+/ How often each route was used in the last `far` bars of a hunt that ended with bar b (led: its bars' routes). A deep brain uses 20,000
+/ routes a move, and a hunt can last thousands of moves, so whole blocks of HUNT_BLOCK bars are counted once, when they are complete (huntSum),
+/ and only added up here. sums: block (bar div HUNT_BLOCK) -> (routes; how often)
+huntCount:{[us] @[(64*ROWS*COLS)#0i;raze us;+;1i]}
+huntSum:{[bar]
+  if[(0<>(bar+1) mod HUNT_BLOCK)|HUNT_BLOCK>count hunt; :()];
+  c: huntCount neg[HUNT_BLOCK]#hunt; huntSums[bar div HUNT_BLOCK]:: (i;c i: where c>0);
+  k: key huntSums; huntSums:: (k where k<ceiling (1+bar-count hunt)%HUNT_BLOCK) _ huntSums;}      / (blocks that have left the hunt)
+huntUses:{[led;b;far]
+  bars: (1+b-far)+til far; k: bars div HUNT_BLOCK; n: count each group k;
+  whole: (where n=HUNT_BLOCK) inter key huntSums;
+  c: huntCount (neg[far]#led) where not k in whole;
+  {[c;s] @[c;s 0;+;s 1]}/[c;huntSums whole]}
 
 / history slots of bar b and the bars before it, TIME_STRETCH*CATCH_WINDOW in all (fewer when b is so old that they are overwritten).
 / j is slots back from the write head (1 = current bar); q's mod is floored
@@ -298,7 +312,15 @@ brainOnJudged:{[j]
 cosTurn:{[x] cos x*0.25*acos -1}
 / (worked out once for each judged move, however many lessons ask)
 / The judged bar's pulls: direction (in slots, after the wiring) -> the routes whose energy pulled that way
-jPulls:{[] if[count jTraced; :jTraced 0]; p: .trace.pulls[TRACE_SHAPE;.trace.within0[TRACE_SHAPE;0;SPEED_TOP;.syn.usageIndices jSu]]; jGone:: p .trace.GONE; p: (enlist .trace.GONE) _ p; p: (wiringAngle key p)!value p; jTraced:: enlist p; p}
+jPulls:{[] if[count jTraced; :jTraced 0]; us: `long$.trace.within0[TRACE_SHAPE;0;SPEED_TOP;.syn.usageIndices jSu]; jOn:: (enlist us),.trace.split[TRACE_SHAPE;us]; p: (jOn 1)!us where each jOn 2; jGone:: p .trace.GONE; p: (enlist .trace.GONE) _ p; p: (wiringAngle key p)!value p; jTraced:: enlist p; p}
+/ All pulls of the judged move learn in one lesson (--rule together): ns: how many calls each pull's routes get, in the order of jPulls, below 0
+/ to weaken them. A route that served several pulls gets the sum of what they say (in logs, as the calls themselves add up), and one random
+/ part as wide as that many calls' would be. Pull after pull, a deep brain's 20,000 routes were gone through once for each direction
+pullLessons:{[ns]
+  k: where (jOn 1)<>.trace.GONE; on: (jOn 2) k; up: log .syn.REINF_MULT%.syn.STEP_MULT xexp STEPS_PER_BAR; down: neg log .syn.PUNISH_MULT*.syn.STEP_MULT xexp STEPS_PER_BAR;
+  calls: sum abs[ns]*on; i: where calls>0; if[0=count i; :()];
+  idx: (jOn 0) i; says: (sum (ns*?[ns>0;up;down])*on) i; wobble: (sqrt calls i)*log 0.9+0.2*(count i)?1f;
+  prim[`syns]: .syn.times[prim`syns;idx;exp (says+wobble)*$[DEPTH_ACTIVE; depthLamR .syn.rowOf[prim`syns;idx]; REWARD_SCALE];.syn.MIN_STRENGTH;.syn.MAX_STRENGTH];}
 punishRoutes:{[su;n] prim[`syns]: $[DEPTH_ACTIVE; .syn.applySparsePunishNR[prim`syns;su;STEPS_PER_BAR;n;depthLamR];
   .syn.applySparsePunishNL[prim`syns;su;STEPS_PER_BAR;n;REWARD_SCALE]];}
 / What a wall does to the routes that went into it (--wall-pain)
@@ -323,6 +345,7 @@ brainOwn:{[j;i]
   g-: LACKING*cosTurn (key ps)-recHeading i;
   if[not null PULL_COST;
     n: `int$PULL_GAIN*g-PULL_COST;
+    if[RULE=`together; {[n] $[n>0i; .watch.lesson[`reinforce;n]; n<0i; .watch.lesson[`punish;neg n]; 0]} each n; :pullLessons n];
     :{[su;n] su: .syn.sparseUsage su; $[n>0i; [.watch.lesson[`reinforce;n]; reinforceRoutes[su;n]]; n<0i; [.watch.lesson[`punish;neg n]; punishRoutes[su;neg n]]; 0]}'[value ps;n]];
   {[su;g] su: .syn.sparseUsage su;
     if[(LACKING>0f)&LACK_MIN>abs g; :()];
@@ -432,11 +455,11 @@ BRAIN_NAMES: `TIME_STRETCH`bGoal`fleeNow`bVisible`bestDist`epochCatches`epochTow
   `depthER`depthLog`SENSE_ROWS`COLS`SENSES`MOVE_LEN`IN_OFF`OUT_LEN`CENTRAL_ROWS`noTouch,
   `META_ENTRY`META_WHEN`sideMetaInp`META_INPUT_OFFSET`brainPressure`STEPS_PER_BAR,
   `META_OUT_LEN`META_SCHED`ablateMeta`META_INPUT_MAP_LEN,
-  `temporalScope`magnitude`CATCH_REWARD`HUNT_SHARE`HUNT_USES`HUNT_MAX`hunt`huntAt`recReach`recMag`recHeading`CREDIT`TRACE_SHAPE`MOVE_REWARD`STRAT_SCOPE_MIN`STRAT_SCOPE_MAX`STRAT_SCOPE_PER_OUT`STRAT_MAG_MIN,
+  `temporalScope`magnitude`CATCH_REWARD`HUNT_SHARE`HUNT_USES`HUNT_MAX`hunt`huntAt`huntSums`HUNT_BLOCK`recReach`recMag`recHeading`CREDIT`TRACE_SHAPE`MOVE_REWARD`STRAT_SCOPE_MIN`STRAT_SCOPE_MAX`STRAT_SCOPE_PER_OUT`STRAT_MAG_MIN,
   `noLearning`noDirectRewards`STRAT_GATE`noMetaRewards`HISTORY_SIZE`STRAT_MULT`histIdx`hist`META_REWARD_STEPS,
   `twoTS`slowM`TAU_FAST`TAU_SLOW`PRIM_DECAY`outAction`heading`NO_DIR`moveDist`brainEnergy`outEnergy`logState,
   `stBr`stInc`stVis`wiringAngle`bAte`catchHead`MAX_CATCHES_IN_WINDOW`CATCH_MULT`CATCH_WINDOW,
   `watching`neverLearns`bNow`recAction`recVisible`recGoal`eventLate`eventsLost`jSu`jAction`jVisible`jGoal,
   `barsSinceProgress`cosReward`totalMoves`movesTowards`movesAway`movesPerp`PROGRESS_INTERVAL`adaptThresh,
   `THRESH_MAX`THRESH_MIN`lastRewDir`momStreak`numEpochs`HIDDEN_REWARD`pgUpdate`rpe`rBar`PG_ETA`RPE_RATE`PUNISH_CALLS`WALL_PUNISH`WALL_PAIN`RELIEF`PULL_AWAY`LACKING`LACK_MIN`PULL_COST`PULL_GAIN`unitsGone`LET_GO`LET_GO_GAIN`recGone`barGone`jGone`hurtBar`hurtWall,
-  `SPEED_ROWS`SPEED_COLS`SPEED_TOP`ROWS`SPEED_LEVELS`speedOut`pace`PACES`SPEED_ON`SPEED_GAIN`SPEED_STEPS`SPEED_TRACE`NET_SIZES`recForce`bSteer`bPace`recSteer`jTaught`STEER_LESSON`RULE`jTraced
+  `SPEED_ROWS`SPEED_COLS`SPEED_TOP`ROWS`SPEED_LEVELS`speedOut`pace`PACES`SPEED_ON`SPEED_GAIN`SPEED_STEPS`SPEED_TRACE`NET_SIZES`recForce`bSteer`bPace`recSteer`jTaught`STEER_LESSON`RULE`jTraced`jOn

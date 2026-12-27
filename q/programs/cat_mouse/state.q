@@ -79,7 +79,7 @@ barsSinceProgress: 0i; PROGRESS_INTERVAL: 50i*TIME_STRETCH
 / TRACKING COUNTERS
 / ================================================================
 / Per-bar records are appended to, not sized from the run's length: with an external world the run may have no set length
-barMicros: `float$()   / --timing-log: each bar's wall-clock time
+barMicros: hearMicros: `float$()   / --timing-log: each bar's wall-clock time, from the senses to the move; and what it learned from the events after it
 / The brain's copy of what this bar's senses said (brain_side.q), and whether a catch is waiting for the judged move
 moveDist: 0f                                  / the pace of the last move; 0: it went nowhere
 speedOut: `int$SPEED_STEPS#0i                   / the units that left the speed brain by each pace in this bar
@@ -107,6 +107,8 @@ recReach: HISTORY_SIZE#0i; recMag: HISTORY_SIZE#0i   / the reward brain's first 
 / The hunt: the routes used in every bar since the last meal (synapse indices, a list a bar), the latest huntAt last.
 / Not saved with the weights: a cat that is loaded starts a new hunt
 hunt: (); huntAt: 0i
+HUNT_BLOCK: 64                          / bars counted together (brain_side.q, huntSum): any size gives the same; this one costs about the least
+huntSums: (`long$())!()
 eventLate: 0i; eventsLost: 0i   / the longest delay (bars) of any event, and events too old to credit
 
 brainPressure: 0.0
@@ -121,5 +123,6 @@ depthLog: ()
 / The brain's own per-bar log (brain_log.csv). heading: where it sent the cat, in slots; outs: the units in each output slot; moveDist: the pace; paces: the units the speed brain sent to each pace, slow to fast
 brainLog: flip `bar`tick`satCell`rateCounter`brainEnergy`outEnergy`outAction`moveDist`pressure`heading`outs`paces!
   (`int$();`int$();`int$();`int$();`int$();`int$();`int$();`float$();`float$();`float$();();())
+jOn: ()                         / ... as (routes; slots; for each slot, a flag for each route)
 jTraced: ()                     / the judged move's pulls, once they have been traced
 hurtBar: 0Wi; hurtWall: 0n      / the last move that a wall stopped, and which way the wall lay (--relief)

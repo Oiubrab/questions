@@ -17,11 +17,15 @@ shape:{[nC;blocks;outs;per;entry;label]
   if[0>type outs; outs: outs+til each ((-1+count blocks)#8),8*per];
   slot: {[nC;cs] @[nC#-1;cs;:;til count cs]}[nC] each `long$outs;     / for each brain and column of the stack, the output below it
   slot: (-1_slot),enlist ?[0>last slot;-1;(last slot) div per];
-  `nC`blocks`slot`entry`label!(`long$nC;`long$blocks;slot;`long$entry;`long$label)}
+  g: `nC`blocks`slot`entry`label!(`long$nC;`long$blocks;slot;`long$entry;`long$label);
+  / the answers of `leads`, worked out once: they depend only on the cell and the way out
+  nC: `long$nC; n: 8*nC*sum last g`blocks; k: (8*nC*first first g`blocks)_til n;       / (null above its first brain: that is somebody else's)
+  g,`states`on!(`long$n;@[n#0N;k;:;work[g;(64*k div 8)+k mod 8]])}
 
 / Where each route in idx leads: the state (8 x cell + way in) its energy is in next, -1-k when it leaves by slot k, null
 / when nowhere
-leads:{[g;idx]
+leads:{[g;idx] g[`on] (8*idx div 64)+idx mod 8}
+work:{[g;idx]
   nC: g`nC; b: g`blocks; last0: first last b;
   cell: idx div 64; out: idx mod 8; r: cell div nC; c: cell mod nC;
   tr: r+.dirs.dr out; tc: c+.dirs.dc out;
@@ -44,22 +48,24 @@ within0:{[g;from;to;idx] r: idx div 64*g`nC; idx where (r>=from)&r<to}
 / All pulls go back from their exits together, a step at a time: on: which routes each has reached (one pull's after another's), new: those it
 / reached in the last step. Each route is followed once for each pull. Until 2026-12-27 every route was looked at again in every step, for
 / every pull: in a brain 100 rows deep that took a hundred times as long as thinking
-pulls:{[g;idx]
-  if[0=count idx; :(`long$())!()];
+pulls:{[g;idx] r: split[g;idx]; (r 0)!(`long$idx) where each r 1}
+/ ... or for each slot (r 0) a flag for each route in idx (r 1): did it lead there?
+split:{[g;idx]
+  if[0=count idx; :(`long$();())];
   idx: `long$idx; m: count idx; to: leads[g;idx];
   ks: asc distinct neg 1+to where to<0; ks: ks where not null ks;
-  if[0=count ks; :(`long$())!()];
+  if[0=count ks; :(ks;())];
+  if[count FAST; :(ks;(first FAST)[count ks;g`states;idx div 8;-1|to;@[m#-1;i;:;ks?-1-to i: where (to<0)&not null to]])];     / (Fortran, on the processor: the same, faster)
   states: distinct idx div 8; from: states?idx div 8; into: states?to;           / a state's place in the list; one that no route leaves: the last
-  if[count FAST; :ks!idx (first FAST)[count ks;count states;from;?[to<0;-1;into];?[to<0;ks?-1-to;-1]]];     / (Fortran, on the processor: the same, faster)
   o: iasc into; begins: (into o) binr til 1+count states; many: 1_deltas begins; / the routes that lead into state x: o from begins x on, many x of them
   begins: -1_begins;
   on: (m*count ks)#0b;
   out: where to<0; new: out+m*ks?-1-to out; new@: where (new<count on)&not null to out;
   while[count new;
     on[new]: 1b;
-    x: from new mod m; n: many x; j: where n; if[0=count j; new: j; :ks!idx where each m cut on];
+    x: from new mod m; n: many x; j: where n; if[0=count j; :(ks;m cut on)];
     r: o (til count j)+(begins x j)-(-1_0,sums n) j;                              / the routes into those states ...
     new: distinct r+m*(new div m) j; new@: where not on new];                    / ... for the same pull, if it hasn't been there
-  ks!idx where each m cut on}
+  (ks;m cut on)}
 
 \d .

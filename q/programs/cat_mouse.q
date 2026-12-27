@@ -100,7 +100,8 @@
 /                         column, a row for each output; default) or none (it only sets how a catch is rewarded)
 / Structure probe (obstacles plan I.2):
 /   --log-state           save each bar's brain state, and whether a mouse was in sight (state_log.bin; I.2)
-/   --timing-log          write each bar's wall-clock compute time in microseconds to timing_log.csv (viewer plan §4.1);
+/   --timing-log          write each bar's wall-clock compute time in microseconds to timing_log.csv (viewer plan §4.1): from the senses to the
+/                         move (micros), and learning from the events that followed, the judged move above all (hearMicros);
 /                         reads the clock only, so the run is unchanged
 / World and brain (viewer plan; researchNotes/BRAIN_WORLD_INTERFACE.md):
 /   --record-senses FILE  write every message the brain takes from the world to FILE (the sense tape: JSON, one a line),

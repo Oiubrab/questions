@@ -41,7 +41,7 @@ if[DEPTH_ACTIVE & count depthLog;
   saveCsv[outputDir;"depth_log.csv";depthT]]
 
 / Viewer plan §4.1: per-bar compute time (the brain's thinking and learning)
-if[timingLog; saveCsv[outputDir;"timing_log.csv";([] bar:1i+til barsRun; micros:barMicros)]]
+if[timingLog; saveCsv[outputDir;"timing_log.csv";([] bar:1i+til barsRun; micros:barMicros;hearMicros:barsRun#hearMicros)]]
 
 / I.2: the state log (bars since the mouse was last seen follow from the visible flags)
 if[logState;
