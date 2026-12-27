@@ -14,6 +14,10 @@ if[count .z.x;
   sen: tapeMsgs where `senses=tapeMsgs@\:`t; bar: 0i; r: ();
   do[60; bar+:1i; takeSenses[bar;sen bar]; jSu:: hist (histIdx-1) mod HISTORY_SIZE; jTraced:: (); ps: jPulls[]; r,: count ps; if[count ps; k: key ps]];
   -1 "@pulls ",string max r; -1 "@ways ",string all k in `float$moveAngle;
+  / a route that leads to all five outputs of an eighth learns as much as one that leads to one of them, when all are to learn the same
+  jOn:: (64 65 66;til 6;(100b;100b;101b;100b;100b;010b)); prim[`syns]: (count .syn.flat prim`syns)#1000i; DEPTH_ACTIVE:: 0b;
+  g: avg {[x] prim[`syns]: (count prim`syns)#1000i; pullLessons 6#4i; log 0.001*prim[`syns] 64 65 66} each til 400;
+  -1 "@share ",string all 0.03>abs -1+g%avg g; prim[`syns]: `home;
   bSteer:: 3i; -1 "@steer ",string {moveOut:: `int$0b,1b,(MOVE_DIRS-2)#0b; brainAct[1i]`dir}[];
   exit 0];
 -1 "test_directions_out";
@@ -33,6 +37,7 @@ f: "--senses-from ",.t.WALLS," --bars 150 ";
   .t.ok[n,"the middle of each eighth is where it was";all 1e-6>abs (til 8)-avg each 5 cut a];
   .t.eq[n,"energy that leaves by one cell alone moves the cat that cell's way";ans`one;enlist "1"];
   .t.ok[n,"the trace keeps the outputs' pulls apart, each with its own way";(8<"J"$ans`pulls)&"1"~first ans`ways];
+  .t.eq[n,"a route above several outputs of one eighth learns no faster than one above a single output";ans`share;enlist "1"];
   .t.eq[n,"a person's way is taken exactly";"F"$ans`steer;3f]} each ("--card none";"--card all");
 system "rm -rf ",dir;
 .t.done[];

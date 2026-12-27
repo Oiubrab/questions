@@ -317,9 +317,10 @@ cosTurn:{[x] cos x*0.25*acos -1}
 jPulls:{[] if[count jTraced; :jTraced 0]; us: `long$.trace.within0[TRACE_SHAPE;0;SPEED_TOP;.syn.usageIndices jSu]; jOn:: (enlist us),.trace.split[TRACE_SHAPE;us]; p: (jOn 1)!us where each jOn 2; jGone:: p .trace.GONE; p: (enlist .trace.GONE) _ p; p: (moveAngle key p)!value p; jTraced:: enlist p; p}
 / All pulls of the judged move learn in one lesson : ns: how many calls each pull's routes get, in the order of jPulls, below 0
 / to weaken them. A route that served several pulls gets the sum of what they say (in logs, as the calls themselves add up), and one random
-/ part as wide as that many calls' would be. Pull after pull, a deep brain's 20,000 routes were gone through once for each direction
+/ part as wide as that many calls' would be. With more than 8 ways (--move-directions) the outputs of one eighth speak as one. Pull after pull, a deep brain's 20,000 routes were gone through once for each direction
 pullLessons:{[ns]
   k: where (jOn 1)<>.trace.GONE; on: (jOn 2) k; up: log .syn.REINF_MULT%.syn.STEP_MULT xexp STEPS_PER_BAR; down: neg log .syn.PUNISH_MULT*.syn.STEP_MULT xexp STEPS_PER_BAR;
+  if[MOVE_DIRS>8i; e: ((jOn 1) k) div MOVE_DIRS div 8i; on: on%1|(sum each on group e) e];     / outputs of one eighth: their mean, or a route above them all would learn five times as fast as with 8 ways
   calls: sum abs[ns]*on; i: where calls>0; if[0=count i; :()];
   idx: (jOn 0) i; says: (sum (ns*?[ns>0;up;down])*on) i; wobble: (sqrt calls i)*log 0.9+0.2*(count i)?1f;
   prim[`syns]: .syn.times[prim`syns;idx;exp (says+wobble)*$[DEPTH_ACTIVE; depthLamR .syn.rowOf[prim`syns;idx]; REWARD_SCALE];.syn.MIN_STRENGTH;.syn.MAX_STRENGTH];}
