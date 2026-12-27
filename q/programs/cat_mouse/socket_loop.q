@@ -25,9 +25,9 @@ onHello:{[m]
   -1 "The world connected";
   say `t`v`brain!(`hello;.wire.VERSION;`seed`architecture`senseRows`senseCols`centralRows`centralCols`cols`stepsPerBar`wiring`learning`bars`satEdges`grid!
     (userSeed;`modular;TOUCH_ROWS;SENSE_COLS;CENTRAL_ROWS;CENTRAL_COLS;COLS;STEPS_PER_BAR;wiringAngle;not noLearning;MAX_BARS_ARG;.brain.SAT_EDGES;
-     `inOff`inLen`outOff`outLen`moveLen`sightCols`touchCols`rewardRows`rewardCols`rewardEntry`rewardInto`eyes`speedRows`speedCols`speedTop`speedEntry`paces`centralOuts`centralOutWays`paceLen`directionRows`directionCols`directionTop`directionEntry`directionOuts`senses!(IN_OFF;IN_LEN;CENTRAL_OFF;OUT_LEN;MOVE_LEN;SIGHT_COLS;TOUCH_COLS;META_ROWS;META_COLS;META_ENTRY;.brain.metaRows[CENTRAL_ROWS;META_INPUT_OFFSET;META_COLS];EYES;SPEED_ROWS;SPEED_COLS;SPEED_TOP;SPEED_ENTRY;PACES;CENTRAL_OUTS;`int$CENTRAL_EIGHTH;PACE_LEN;DIR_ROWS;DIR_COLS;DIR_TOP;$[OWN_OUTPUTS;DIR_ENTRY;`int$()];$[OWN_OUTPUTS;DIR_COLUMNS;`int$()];
+     `inOff`inLen`outOff`outLen`moveLen`sightCols`touchCols`rewardRows`rewardCols`rewardIns`rewardOuts`speedOuts`rewardEntry`rewardInto`eyes`speedRows`speedCols`speedTop`speedEntry`paces`centralOuts`centralOutWays`paceLen`directionRows`directionCols`directionTop`directionEntry`directionOuts`senses!(IN_OFF;IN_LEN;CENTRAL_OFF;OUT_LEN;MOVE_LEN;SIGHT_COLS;TOUCH_COLS;META_ROWS;META_COLS;META_IN_OFF+til META_IN_LEN;META_OUT_OFF+til META_OUT_LEN;SPEED_OUTS;META_ENTRY;.brain.metaRows[CENTRAL_ROWS;META_INPUT_OFFSET;META_OUT_LEN];EYES;SPEED_ROWS;SPEED_COLS;SPEED_TOP;SPEED_ENTRY;PACES;CENTRAL_OUTS;`int$CENTRAL_EIGHTH;PACE_LEN;DIR_ROWS;DIR_COLS;DIR_TOP;$[OWN_OUTPUTS;DIR_ENTRY;`int$()];$[OWN_OUTPUTS;DIR_COLUMNS;`int$()];
      / each sense brain, where it is in the stack, and which columns its cells enter and leave by
-     {[k] `rows`cols`top`inOff`inLen`outs`entry!(SENSE_ROWS k;SENSE_WIDTHS k;SENSE_TOPS k;IN_OFFS k;$[k<EYES;SIGHT_LEN;8i];OUTS k;ENTRY k)} each til SENSE_BRAINS)));
+     {[k] `rows`cols`top`ins`inLen`outs`entry!(SENSE_ROWS k;SENSE_WIDTHS k;SENSE_TOPS k;IN_COLS k;count IN_COLS k;OUTS k;ENTRY k)} each til SENSE_BRAINS)));
   say `t`v!(`ready;.wire.VERSION)}
 
 onSenses:{[s]

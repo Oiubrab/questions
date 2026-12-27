@@ -8,7 +8,7 @@ if[count .z.x;
   {system "l q/programs/cat_mouse/",x,".q"} each ("config";"params";"state";"brain_side";"common");
   -1 "@angles ",.j.j moveAngle;
   / energy that leaves by one cell alone
-  one: {[k] moveOut:: `int$k=til MOVE_DIRS; prim[`out]: .mod.fold[SENSES;moveOut]; bSteer:: -1i; brainAct[1i]`dir} each til MOVE_DIRS;
+  one: {[k] moveOut:: `int$k=til MOVE_DIRS; prim[`out]: .mod.fold[MOVE_LEN div 8i;moveOut]; bSteer:: -1i; brainAct[1i]`dir} each til MOVE_DIRS;
   -1 "@one ",string all 1e-6>abs one-moveAngle mod 8;
   / a judged move: each output's routes learn by its own way. The mouse lies between two outputs of one eighth
   sen: tapeMsgs where `senses=tapeMsgs@\:`t; bar: 0i; r: ();
@@ -25,12 +25,12 @@ if[count .z.x;
 \l q/modules/brain/directions.q
 dir: "results/_test_directions/";
 run:{[name;flags] d: dir,name,"/"; .t.run flags," --output-dir ",d; (get hsym `$d,"weights_seed7.bin";read1 hsym `$d,"brain_log.csv")};
-f: "--senses-from ",.t.WALLS," --bars 150 ";
+f: "--senses-from ",.t.WALLS," --bars 150 --direction-outputs 40 ";
 .t.ok["8 ways: the brain it was, byte for byte";run["none";f]~run["eight";f,"--move-directions 8"]];
 .t.ok["40 ways: another life";not run["none";f]~a: run["all";f,"--move-directions all"]];
 .t.ok["... and the same one under --move-directions 40";a~run["forty";f,"--move-directions 40"]];
 .t.ok["a number that doesn't share out is refused";any (system "env sh -c 'q q/programs/cat_mouse.q ",f,"--move-directions 12 --output-dir ",dir,"no/ < /dev/null 2>&1 || true'") like "*must be 8 times*"];
-{[rule] said: system "env q q/tests/test_directions_out.q --move-directions all ",rule," --senses-from ",.t.WALLS," --seed 5 --output-dir ",dir,"in/ < /dev/null 2>&1";
+{[rule] said: system "env q q/tests/test_directions_out.q --direction-outputs 40 --move-directions all ",rule," --senses-from ",.t.WALLS," --seed 5 --output-dir ",dir,"in/ < /dev/null 2>&1";
   if[0=count said where said like "@steer*"; -1 -20 sublist said]; ans: (`$1_'first each " " vs/: s)!(1+count each first each " " vs/: s)_'s: said where said like "@*";
   a: .j.k ans`angles; n: rule,": ";
   .t.ok[n,"40 ways, evenly round the circle";(40=count a)&all 1e-6>abs 0.2-1_deltas asc a mod 8];

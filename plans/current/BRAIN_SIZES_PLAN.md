@@ -397,3 +397,15 @@ BS2 and BS4 are guesses from the old brain's fading. I'm least sure of BS4.
   | Reward, 3 × 9 (and a central brain of 9 rows, one for each of its outputs) | +7.8 [2.7, 13.2] | +2.6 [−11.4, 13.8] |
 
   **Sight brains must stay shallow:** with 6 rows or more the cat hardly hunts among walls (aim 0.49 → 0.18). Why is open. Perhaps units of the wall and of the mouse mix on a longer way through the eye's brain, so that letting the wall go lets the mouse go too. The 3 × 9 reward brain is one of twelve comparisons and comes with a taller central brain: to be confirmed on fresh seeds. The big brain's half is still to do.
+- **2026-12-27, how many cells enter and leave each brain can be chosen** (the user: "I want to be able to choose how big your input vector is and your output vector is for each of the brains"). New: `--whiskers`, `--touch-outputs`, `--reward-inputs`, `--reward-outputs`, `--central-outputs`, `--speed-outputs`, beside `--receptors`, `--eye-outputs`, `--pace-cells` and `--direction-outputs`. A brain is as wide as its longer edge needs, and the cells of the shorter one are spread out evenly. On the panel every brain has a box for its ways in and one for its ways out. What leaves one brain enters the next, so those boxes change together, and a number that can't be is said in red. With today's sizes the brain is the same byte for byte in eleven set-ups. Tests: `test_sizes.q` (122), `sizes_shown`. `test_eyes.q` and `test_directions_out.q` hadn't followed the direction brain, and do now. How other numbers hunt hasn't been measured.
+- **2026-12-27, the direction brain screened** (8 cats, seeds 641–648, `--pull-credit lean` in all; catches per 1,000 moves and aim, less those of the arrangement in series; second half of the life; `results/fe_outs3_q`, `fe_outsbig_card`):
+
+  | | Open field | 6 walls | Aim, 6 walls |
+  |---|---|---|---|
+  | Today's size, 32 outputs | +11.5 [4.5, 18.7] | −5.3 [−12.4, 0.1] | **−0.07 [−0.12, −0.02]** |
+  | ... 64 outputs | +16.3 [10.3, 21.8] | −8.5 [−20.0, 1.9] | −0.15 [−0.35, −0.02] |
+  | ... 16 outputs | +12.8 [5.3, 20.2] | −7.1 [−13.1, −2.0] | −0.10 [−0.16, −0.05] |
+  | 108 × 100 | +2.8 [−2.5, 8.1] | −1.2 [−10.1, 7.1] | −0.00 [−0.05, 0.05] |
+
+  So the small brain hunts better with it in the open and aims worse among walls, whatever the number of outputs; in the big one it makes no clear difference.
+- **2026-12-27, prediction for the direction brain's test on fresh seeds** (written before it runs; today's size, seeds 651–666, lives of 16,000 moves, open field and 6 walls, `--pull-credit lean` in both arms, last 4,000 moves). Among walls it learned more slowly and was still rising at the end of the screens (108 × 100: 8.6, 22.7, 31.7, 36.8 by quarter, against 10.1, 27.7, 35.3, 35.6). So: in the open at least 5 catches per 1,000 moves more than in series; among walls behind in the first half and no clear difference at the end. If it is still behind there, the way the central brain learns to share out its energy has to change.

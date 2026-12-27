@@ -110,8 +110,8 @@ var vision := -1          # the slice it is seen in; -1 when it can't be
 var since_seen := 0       # ticks
 var seen_at := Vector2.ZERO    # where it was last seen (for the screen; the brain is never told)
 var dog_vision := -1
-var touch: Array[int] = [0, 0, 0, 0, 0, 0, 0, 0]
-var blocked_dir := -1     # the direction the last move was stopped in
+var touch: Array[int] = []      # what each whisker feels: 1 where a wall is
+var blocked_dir := -1     # the whisker that points where the last move was stopped
 var relearn := "A"        # the re-learning world it is now
 var legs := 0
 var eyes := 0
@@ -164,6 +164,7 @@ func _init(cfg: Dictionary) -> void:
 	_paint.seed = hash([cfg["seed"], "colours"])
 	see_through = cfg["see-through"]
 	whisker = cfg["whisker"]
+	touch.resize(cfg["whiskers"])
 	var blink := parse_blink(cfg["blink"])
 	if blink.size() == 2:
 		blink_on = maxi(1, roundi(blink[0] * tick_rate))
@@ -294,7 +295,7 @@ func advance() -> void:
 	else:
 		dog_vision = -1
 	if not walls.rects.is_empty():
-		touch = walls.whiskers(cat_x, cat_y, whisker)
+		touch = walls.whiskers(cat_x, cat_y, whisker, touch.size())
 	_look()
 
 
@@ -354,7 +355,7 @@ func _colour_walls() -> void:
 func _change(to: Dictionary) -> void:
 	if to["blocks"] != condition["blocks"] or to["layout"] != condition["layout"]:
 		walls = _layout(to["blocks"], to["layout"])
-		touch = [0, 0, 0, 0, 0, 0, 0, 0]      # (with no walls left, nothing would clear it)
+		touch.fill(0)      # (with no walls left, nothing would clear it)
 		_out_of_the_walls()
 	condition = to
 	_so_many(to["mice"], to["dogs"])
@@ -508,7 +509,7 @@ func apply(dir: float, pace: float, own_legs := true) -> Dictionary:
 		dir = fposmod(dir + legs, 8.0)
 	if pace > 0.0:
 		facing = dir * TAU / 8
-	var near_dir := posmod(roundi(dir), 8)     # the whisker that feels a wall this way
+	var near_dir := posmod(roundi(dir), 8)
 	var dx: float
 	var dy: float
 	if dir == near_dir:
@@ -537,7 +538,7 @@ func apply(dir: float, pace: float, own_legs := true) -> Dictionary:
 		# which side of the mouse the move went: positive when it turned on from the mouse in angle order
 		judged["sin"] = (to_x * dy - to_y * dx) / (to_len * sqrt(dx * dx + dy * dy))
 		judged["dot"] = (dx * to_x + dy * to_y) / to_len
-	blocked_dir = near_dir if blocked else -1
+	blocked_dir = posmod(roundi(dir * touch.size() / 8.0), touch.size()) if blocked else -1
 	dx *= free
 	dy *= free
 	var made := sqrt(dx * dx + dy * dy)

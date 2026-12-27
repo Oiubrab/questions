@@ -26,7 +26,7 @@ const STATS_EVERY_US := 100000   # how often the averages on screen are worked o
 const OF_THE_WORLD: Array[String] = ["seed", "field-size", "mouse-moves", "mouse-fps", "mouse-turn-deg", "mouse-turn-frames",
 	"mouse-sway-deg", "mouse-sway-frames", "mouse-nerve", "mouse-max-speed", "mouse-step", "mouse-every-s", "cat-speed",
 	"even-steps", "catch-radius", "cat-size", "mouse-size", "dog-size", "spawn-min", "spawn-max", "satiety-tau-s", "vision-slices", "eyes", "sight", "eye-receptors", "eye-apart", "eye-narrow-deg", "mouse-colour", "dog-colour", "wall-colour", "colour-vary", "world", "see-through", "blocks",
-	"block-min", "block-max", "layout-every-s", "spawn-clear", "whisker", "blink", "mice", "evasive", "evade-radius",
+	"block-min", "block-max", "layout-every-s", "spawn-clear", "whisker", "whiskers", "blink", "mice", "evasive", "evade-radius",
 	"evade-speed", "dogs", "distractor", "conditions", "dog-speed", "dog-sees", "dog-chase-speed", "dog-rest-s", "relearn", "tick-rate", "brain-rate", "time-stretch"]
 const BEFORE := {"dog-sees": 0.0, "cat-size": 0.0, "mouse-size": 0.0, "dog-size": 0.0, "sight": 0.0}      # settings younger than some finished runs: how the world was before them
 const INBOX := 1 << 22                  # bytes a message from the brain may have: whole eyes make its picture some 200 KB (Godot's own limit is 64 KB)
@@ -736,7 +736,7 @@ func _start_brain() -> bool:
 		if FileAccess.file_exists(_brain_log()):
 			DirAccess.remove_absolute(_brain_log())      # an earlier run's would tell an earlier port
 		var args: Array[String] = ["q/programs/cat_mouse.q", "--external-world", "--port", str(_port),
-			"--seed", str(cfg["seed"]), "--output-dir", out_dir, "--time-stretch", str(stretch), "--eyes", str(cfg["eyes"]), "--receptors", str(cfg["eye-receptors"])]
+			"--seed", str(cfg["seed"]), "--output-dir", out_dir, "--time-stretch", str(stretch), "--eyes", str(cfg["eyes"]), "--receptors", str(cfg["eye-receptors"]), "--whiskers", str(cfg["whiskers"])]
 		for key: String in Settings.BRAIN_SIZES:
 			if cfg[key] > 0:
 				args.append_array(["--" + key, str(cfg[key])])

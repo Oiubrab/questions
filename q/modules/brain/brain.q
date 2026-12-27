@@ -152,7 +152,7 @@ propagate:{[shape;br;syns;su;inc0;inc1;out]
 / from inside: labels are 1 + the way back, and 7 is south. One that came from above would be 2.)
 / -------------------------------------------------------------------
 copyInputToTopRow:{[inp;inOff;br;inc0]
-  bc: `int$inOff+til count inp;          / brain columns
+  bc: `int$$[0>type inOff; inOff+til count inp; inOff];          / brain columns: side by side from inOff on, or the ones it lists
   active: where (bc>=0i) & inp>0i;       / active input positions
   if[0=count active; :(br;inc0)];
   activeCols: bc[active];

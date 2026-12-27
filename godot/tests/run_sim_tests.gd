@@ -225,19 +225,26 @@ func pause_and_step() -> void:
 
 ## The sizes the start panel says a brain will have (Settings.brain_sizes) are those of the brain that then starts.
 func sizes_shown() -> void:
-	for more: Dictionary in [{}, {"central-rows": 9, "eye-receptors": 24, "eye-outputs": 24, "touch-cols": 15, "reward-cols": 7, "direction-outputs": 64, "speed-rows": 4, "pace-cells": 2}]:
+	for more: Dictionary in [{}, {"central-rows": 9, "eye-receptors": 24, "eye-outputs": 24, "touch-cols": 15, "reward-cols": 7, "direction-outputs": 64, "speed-rows": 4, "pace-cells": 2},
+			{"whiskers": 16, "touch-outputs": 24, "reward-inputs": 9, "reward-outputs": 6, "central-outputs": 72, "speed-outputs": 24, "world": "pillars"}]:
 		var s := start("sizes", {"brain-flags": "--bars 5"}.merged(more))
 		var v := await end(s)
 		var said := Settings.brain_sizes(s.cfg)
 		var g: Dictionary = v["brain"]["grid"]
 		var eye: Dictionary = g["senses"][0]
 		var touch: Dictionary = g["senses"].back()
-		var is_so := {"sight": [eye["rows"], eye["cols"], eye["entry"].size()], "touch": [touch["rows"], touch["cols"], touch["entry"].size()], "reward": [g["rewardRows"], g["rewardCols"], g["rewardCols"]],
-			"central": [v["brain"]["centralRows"], v["brain"]["centralCols"], g["centralOuts"].size()], "direction": [g["directionRows"], g["directionCols"], g["directionOuts"].size()],
-			"speed": [g["speedRows"], g["speedCols"], g["speedCols"]]}
+		var is_so := {"sight": [eye["rows"], eye["cols"], eye["ins"].size(), eye["entry"].size()], "touch": [touch["rows"], touch["cols"], touch["ins"].size(), touch["entry"].size()],
+			"reward": [g["rewardRows"], g["rewardCols"], g["rewardIns"].size(), g["rewardOuts"].size()],
+			"central": [v["brain"]["centralRows"], v["brain"]["centralCols"], g["senses"].reduce(func(n: int, b: Dictionary) -> int: return n + b["entry"].size(), 0), g["centralOuts"].size()],
+			"direction": [g["directionRows"], g["directionCols"], g["directionEntry"].size(), g["directionOuts"].size()],
+			"speed": [g["speedRows"], g["speedCols"], int(g["paceLen"]) + int(g["inLen"]) + g["rewardIns"].size(), g["speedOuts"].size()]}
 		for name: String in is_so:
 			var want: Array = is_so[name].map(func(x: float) -> int: return int(x))
-			ok("the panel's size of the %s brain is the brain's (%s, %s)" % [name, [said[name]["rows"], said[name]["cols"], said[name]["outs"]], want], [said[name]["rows"], said[name]["cols"], said[name]["outs"]] == want)
+			var b: Dictionary = said[name]
+			var says := [b["rows"], b["cols"], b["ins"], b["outs"]]
+			ok("the panel's size of the %s brain is the brain's (%s, %s)" % [name, says, want], says == want and b["wrong"] == "")
+	for wrong: Array in [["touch-outputs", 12, "touch"], ["eye-outputs", 24, "sight"], ["central-outputs", 8, "direction"], ["reward-inputs", 2, "reward"], ["speed-outputs", 4, "speed"], ["central-rows", 4, "central"]]:
+		ok("%s %d: the panel says what is wrong" % [wrong[0], wrong[1]], Settings.brain_sizes(Settings.DEFAULTS.merged({wrong[0]: wrong[1]}, true))[wrong[2]]["wrong"] != "")
 
 
 func brain_limit() -> void:

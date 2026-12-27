@@ -56,12 +56,12 @@ brainBar:{[bar;s]
 / ---- what every sense reports enters the top row of its own brain in the stack ----
 / Each cell of an eye reports how strongly one kind of cone sees whatever is in front of it. Nothing says what the thing is
 brainSense:{[s]
-  tin: `int$8#0i;
+  tin: IN_LEN#0i;
   if[not noTouch; tin: s`whiskers; if[s[`blocked]>=0i; tin[s`blocked]: .trinary.HIGH]];
   inps: (EYES#s`left`right),enlist tin;
-  if[not (`int$count each inps)~(EYES#SIGHT_LEN),8i; '"brainSense: this brain has ",(string EYES)," eyes of ",(string SIGHT_LEN)," cells; the world sent ",", " sv string count each inps];
+  if[not (`int$count each inps)~(EYES#SIGHT_LEN),IN_LEN; '"brainSense: this brain has ",(string EYES)," eyes of ",(string SIGHT_LEN)," cells and ",(string IN_LEN)," whiskers; the world sent ",", " sv string count each inps];
   k: 0; while[k<SENSE_BRAINS;
-    r: SENSE_TOPS k; r0: .brain.copyInputToTopRow[inps k;IN_OFFS k;enlist prim[`br] r;enlist prim[`inc0] r];
+    r: SENSE_TOPS k; r0: .brain.copyInputToTopRow[inps k;IN_COLS k;enlist prim[`br] r;enlist prim[`inc0] r];
     prim[`br;r]: first r0 0; prim[`inc0;r]: first r0 1; k+:1];
   / whiskers and stomach enter the speed brain too, beside what will leave the central brain in this bar
   r0: .brain.copyInputToTopRow[tin,metaBr`inp;IN_OFF+PACE_LEN;enlist prim[`br] SPEED_TOP;enlist prim[`inc0] SPEED_TOP];
@@ -93,7 +93,7 @@ brainThink:{[bar]
   unitsLost+: r 6; unitsGone+: barGone:: r 8; barAside:: $[OWN_OUTPUTS; `int$sum neg[PACE_LEN]#CENTRAL_LEN#r[5] SENSE_BRAINS; 0i];
   / what left the reward brain is summed up from picture to picture too
   if[.watch.showing; metaFrames: (metaFrames .watch.at)[;0 1],'enlist each sum each (0,1+-1_.watch.at) cut metaFrames[;2]; {[f;m] o: COLS cut f 2; .watch.lost: f 3;
-    .watch.step[f 0;f 1;m 0;m 1;(raze EYE_OUTPUTS#/:EYES#o;OUT_LEN#o EYES;byDirection o SENSE_BRAINS;m 2;SPEED_COLS#o PACE_BRAIN;neg[PACE_LEN]#CENTRAL_LEN#o SENSE_BRAINS;$[OWN_OUTPUTS; WAY_LEN#o SENSE_BRAINS; `int$()];$[OWN_OUTPUTS; .mod.fold[MOVE_LEN div 8i;MOVE_LEN#o WAY_BRAIN]; `int$()])]}'[r 7;metaFrames]];
+    .watch.step[f 0;f 1;m 0;m 1;(raze EYE_OUTPUTS#/:EYES#o;TOUCH_OUTS#o EYES;byDirection o SENSE_BRAINS;m 2;SPEED_LEN#o PACE_BRAIN;neg[PACE_LEN]#CENTRAL_LEN#o SENSE_BRAINS;$[OWN_OUTPUTS; WAY_LEN#o SENSE_BRAINS; `int$()];$[OWN_OUTPUTS; .mod.fold[MOVE_LEN div 8i;MOVE_LEN#o WAY_BRAIN]; `int$()])]}'[r 7;metaFrames]];
   metaBr[`out]: accMetaOut;
   sideMetaInp:: $[ablateMeta; `int$META_INPUT_MAP_LEN#0i; accMetaOut];
   / pressure: energy in what the brains can hold (the padding beside the narrower ones holds nothing)
@@ -147,7 +147,7 @@ brainLearn:{[bar]
   / cat eat are the ones that survive. This is the meta-brain's only reward.
   if[not noLearning;
     / full (1): 2, starving (-1): -2, half way: 1 and -1, the middle: nothing, however many levels there are between
-    full: -1+2*satCell%META_COLS-1; calls: `int$(signum full)*floor 0.5+2*abs full;
+    full: -1+2*satCell%META_IN_LEN-1; calls: `int$(signum full)*floor 0.5+2*abs full;
     $[calls=2i; [metaBr[`syns]: .syn.applySparseReinforceN[metaBr`syns;metaBr`su;META_REWARD_STEPS;2i]];
       calls=1i; [metaBr[`syns]: .syn.applySparseReinforce[metaBr`syns;metaBr`su;META_REWARD_STEPS]];
       calls=-1i; [metaBr[`syns]: .syn.applySparsePunish[metaBr`syns;metaBr`su;META_REWARD_STEPS]];
@@ -494,7 +494,7 @@ brainDirect:{[j;hurts]
 BRAIN_NAMES: `TIME_STRETCH`bGoal`fleeNow`bVisible`bestDist`epochCatches`epochTowards`epochAway`epochPerp`currentEpoch,
   `EYES`EYE_OUTPUTS`SIGHT_LEN`SENSE_BRAINS`SENSE_TOPS`CENTRAL_COLS`NET`unitsLost`DRAIN`catchesThisEpoch`towardsEpoch`awayEpoch`perpEpoch`rateCounter`catchTs`catchCount`RATE_WINDOW`satCell`satCells,
   `metaBr`META_IN_LEN`DEPTH_ACTIVE`DEPTH_UPDATE`depthA`prim`depthLamR`REWARD_SCALE`DEPTH_GAMMA,
-  `depthER`depthLog`CENTRAL_TOP`DIR_TOP`IN_OFFS`META_COLS`COLS`ROWS`MOVE_LEN`PACE_LEN`WAY_LEN`CENTRAL_LEN`CENTRAL_EIGHTH`OWN_OUTPUTS`WAY_BRAIN`PACE_BRAIN`IN_OFF`OUT_LEN`CENTRAL_ROWS`noTouch,
+  `depthER`depthLog`CENTRAL_TOP`DIR_TOP`IN_COLS`IN_LEN`TOUCH_OUTS`COLS`ROWS`MOVE_LEN`PACE_LEN`WAY_LEN`CENTRAL_LEN`CENTRAL_EIGHTH`OWN_OUTPUTS`WAY_BRAIN`PACE_BRAIN`IN_OFF`CENTRAL_ROWS`noTouch,
   `META_ENTRY`META_WHEN`sideMetaInp`META_INPUT_OFFSET`brainPressure`STEPS_PER_BAR`LESSON_STEPS,
   `META_OUT_LEN`META_SCHED`ablateMeta`META_INPUT_MAP_LEN,
   `temporalScope`magnitude`CATCH_REWARD`HUNT_SHARE`HUNT_USES`HUNT_MAX`hunt`huntAt`huntSums`huntNow`huntNew`HUNT_BLOCK`recReach`recMag`recHeading`CREDIT`TRACE_SHAPE`MOVE_REWARD`STRAT_SCOPE_MIN`STRAT_SCOPE_MAX`STRAT_SCOPE_PER_OUT`STRAT_MAG_MIN,
@@ -504,4 +504,4 @@ BRAIN_NAMES: `TIME_STRETCH`bGoal`fleeNow`bVisible`bestDist`epochCatches`epochTow
   `watching`neverLearns`bNow`recAction`recVisible`recGoal`eventLate`eventsLost`jSu`jAction`jVisible`jGoal,
   `barsSinceProgress`cosReward`totalMoves`movesTowards`movesAway`movesPerp`PROGRESS_INTERVAL`adaptThresh,
   `THRESH_MAX`THRESH_MIN`lastRewDir`momStreak`numEpochs`HIDDEN_REWARD`pgUpdate`rpe`rBar`PG_ETA`RPE_RATE`PUNISH_CALLS`WALL_PUNISH`WALL_PAIN`WALL_CREDIT`PULL_CREDIT`recPulls`bJudged`RELIEF`PULL_AWAY`LACKING`LACK_MIN`PULL_COST`PULL_GAIN`unitsGone`LET_GO`LET_GO_GAIN`recGone`barGone`recAside`barAside`jGone`hurtBar`hurtWall,
-  `SPEED_COLS`SPEED_TOP`ROWS`SPEED_LEVELS`speedOut`pace`PACES`SPEED_ON`SPEED_GAIN`SPEED_STEPS`SPEED_TRACE`NET_SIZES`recForce`bSteer`bPace`recSteer`jTaught`STEER_LESSON`jTraced`jOn`moveOut`moveAngle`MOVE_SHARE`MOVE_DIRS
+  `SPEED_LEN`SPEED_TOP`ROWS`SPEED_LEVELS`speedOut`pace`PACES`SPEED_ON`SPEED_GAIN`SPEED_STEPS`SPEED_TRACE`NET_SIZES`recForce`bSteer`bPace`recSteer`jTaught`STEER_LESSON`jTraced`jOn`moveOut`moveAngle`MOVE_SHARE`MOVE_DIRS

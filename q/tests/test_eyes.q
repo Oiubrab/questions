@@ -20,7 +20,7 @@ if[0=count .z.x;
 
 .t.eq["the brain takes its eyes from what they send";(EYES;RECEPTORS;SIGHT_LEN);2 16 96i];
 s: senses 1i; brainBar[1i;s];
-.t.ok["every unit, the stomach's one included, is inside, came out, was let go or found no room";(1+sum raze[s`left],raze s`right)=(sum raze prim`br)+(sum speedOut)+unitsLost+unitsGone];
+.t.ok["every unit, the stomach's one included, is inside, came out, was let go or found no room";(1+sum raze[s`left],raze s`right)=(sum raze prim`br)+(sum speedOut)+($[OWN_OUTPUTS; sum prim`out; 0])+unitsLost+unitsGone];
 .t.eq["what was let go is kept for the bar's lesson";recGone first boostSlots 1i;unitsGone];
 b: 1i; do[60; b+:1i; brainBar[b;senses b]];
 

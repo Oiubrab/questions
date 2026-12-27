@@ -109,8 +109,14 @@
 /   --pace-cells N        of each direction's output cells, how many enter the speed brain (default 1); the others enter the direction brain
 /   --direction-rows N    (default 3, least 2)   --direction-outputs N   (default: as many as enter it; a multiple of 8)   --direction-cols N   (default and least:
 /                         the more of the two, and 4)
-/   --central-cols N        (default and least: a column for each output of the senses, and 4 more); the spare ones are shared out to both sides
-/   --reward-cols N         levels between starving and full (default 5, least 3), each with an output of its own, so the central brain needs as many rows
+/   --central-cols N        (default and least: a column for each output of the senses or for each of its own, whichever are more, and 4 more); the spare ones are
+/                         shared out to both sides
+/   How many cells enter a brain and how many leave it (each a multiple of 8, but for the reward and the speed brain's). What leaves one brain enters the next:
+/   --receptors N (6 cells each) and --eye-outputs N   of each sight brain        --whiskers N (default 8) and --touch-outputs N (default 8)   of touch
+/   --central-outputs N     of the central brain (default: as many as enter it from the senses, eye and touch outputs together); all but the pace cells enter the direction brain
+/   --reward-inputs N (levels of hunger, default 5, least 3) and --reward-outputs N (default 5, least 2; the central brain needs a row for each)
+/   --speed-outputs N       of the speed brain (default and most: its columns; least 8)
+/   --reward-cols N         (default and least: the more of --reward-inputs and --reward-outputs). Given alone, it has so many levels of hunger and outputs too
 /   --central-rows N      rows of the central brain (default 5, which is also the least: one for each output of the reward brain,
 /                         or 2 with --meta-entry none). It is as wide as all that enters it: a cell for each output of each sense
 /   --eyes N              2 (default) or 1: each reports all it sees, by receptors all round, and has a sight brain of its own. From a tape: its own

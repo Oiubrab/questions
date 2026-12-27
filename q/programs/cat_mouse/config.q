@@ -8,7 +8,7 @@
 args: .z.x
 KNOWN_FLAGS: ("--seed";"--bars";"--output-dir";"--load-weights";
               "--meta-only";"--no-direct-rewards";"--no-meta-rewards";"--ablate-meta";"--no-learning";"--cos-reward";"--reward-scale";"--pg-update";"--pg-eta";"--rpe";"--rpe-rate";"--hebb";"--weight-ratio";"--wiring";"--hidden-reward";
-              "--raw-dot-reward";"--sat-edges";"--log-state";"--log-use";"--wall-credit";"--pull-credit";"--watch-cells";"--watch-pictures";"--central-rows";"--central-cols";"--sight-rows";"--touch-rows";"--touch-cols";"--speed-rows";"--speed-cols";"--output-brains";"--pace-cells";"--direction-rows";"--direction-cols";"--direction-outputs";"--reward-rows";"--reward-cols";"--no-touch";"--meta-entry";"--meta-when";"--eyes";"--receptors";"--eye-outputs";"--let-go";"--drain";
+              "--raw-dot-reward";"--sat-edges";"--log-state";"--log-use";"--wall-credit";"--pull-credit";"--watch-cells";"--watch-pictures";"--central-rows";"--central-cols";"--sight-rows";"--touch-rows";"--touch-cols";"--speed-rows";"--speed-cols";"--output-brains";"--pace-cells";"--direction-rows";"--direction-cols";"--direction-outputs";"--whiskers";"--touch-outputs";"--reward-inputs";"--reward-outputs";"--central-outputs";"--speed-outputs";"--reward-rows";"--reward-cols";"--no-touch";"--meta-entry";"--meta-when";"--eyes";"--receptors";"--eye-outputs";"--let-go";"--drain";
               "--two-timescale";"--tau-fast";"--tau-slow";
               "--catch-reward";"--hunt-memory";"--move-reward";"--credit";
               "--punish-calls";"--wall-punish";"--wall-pain";"--relief";"--pull-away";"--lacking";"--pull-cost";"--pull-gain";"--let-go-gain";"--steer-lesson";"--strategic-gate";"--floor";"--decay-mult";"--steps-per-bar";"--speed-brain";"--speed-gain";"--separation-margin";"--hebb-margin";"--catch-ref";
@@ -115,14 +115,22 @@ if[(not OWN_OUTPUTS)&any hasFlag each ("--pace-cells";"--direction-rows";"--dire
   -2 "--pace-cells and the direction brain's sizes need --output-brains own"; exit 1]
 PACE_CELLS: sizeOf["--pace-cells";1i;1i;"something has to say how fast"]
 DIR_ROWS: $[OWN_OUTPUTS; sizeOf["--direction-rows";3i;2i;TWO]; 0i]
-META_COLS: sizeOf["--reward-cols";5i;3i;"a level for starving, one for full and one between, and its first two outputs say how far back and how strongly a meal teaches"]
-/ O.4: satiety scale edges between the reward brain's input cells (starving .. full), one level a column. For other than 5 columns
+/ How many cells enter a brain and how many leave it can be chosen too (user, 2026-12-27: "I want to be able to choose how big your input vector is and your
+/ output vector is for each of the brains"). What leaves one brain enters the next, so those are one number: --eye-outputs, --touch-outputs and --reward-outputs
+/ make up what enters the central brain, --central-outputs what enters the direction brain and, with --pace-cells, the speed brain. What comes from
+/ outside: --receptors, --whiskers, --reward-inputs. A brain has a column for each cell on its longer edge; the shorter edge's are spread out evenly among them
+META_COLS: sizeOf["--reward-cols";5i;3i;"a level for starving, one for full and one between"]
+META_IN_LEN: sizeOf["--reward-inputs";META_COLS;3i;"a level for starving, one for full and one between"]
+META_OUT_LEN: sizeOf["--reward-outputs";META_COLS;2i;"the first says how far back a meal teaches, the second how strongly"]
+if[(hasFlag "--reward-cols")&META_COLS<META_IN_LEN|META_OUT_LEN; -2 "--reward-cols must be at least ",(string META_IN_LEN|META_OUT_LEN),": a column for each level of hunger or for each output, whichever are more"; exit 1]
+if[not hasFlag "--reward-cols"; META_COLS: META_IN_LEN|META_OUT_LEN]
+/ O.4: satiety scale edges between the reward brain's input cells (starving .. full), one level a cell. For other than 5 levels
 / they are read off the same curve (.brain.edgesFor)
-if[not META_COLS=5i; .brain.SAT_EDGES: .brain.edgesFor META_COLS]
+if[not META_IN_LEN=5i; .brain.SAT_EDGES: .brain.edgesFor META_IN_LEN]
 if[count flagVal "--sat-edges";
   .brain.SAT_EDGES: "F"$"," vs flagVal "--sat-edges";
-  if[((META_COLS-1)<>count .brain.SAT_EDGES)|(any null .brain.SAT_EDGES)|(any .brain.SAT_EDGES<=0f)|any 0>=1_deltas .brain.SAT_EDGES;
-    -2 "--sat-edges must be ",(string META_COLS-1)," increasing positive numbers, one fewer than the reward brain has columns"; exit 1]]
+  if[((META_IN_LEN-1)<>count .brain.SAT_EDGES)|(any null .brain.SAT_EDGES)|(any .brain.SAT_EDGES<=0f)|any 0>=1_deltas .brain.SAT_EDGES;
+    -2 "--sat-edges must be ",(string META_IN_LEN-1)," increasing positive numbers, one fewer than the levels of hunger that enter the reward brain"; exit 1]]
 / Eyes (vision plan E.2, V.B1; the user, 2026-12-26: "it should have 2 vision inputs and outputs and brains that then come into the
 / central brain", and they "report what they're seeing"). --eyes N: 2 (default) or 1, each with a sight brain of its own. They
 / report everything in view by one rule. Nothing names a mouse or a dog, tags it or picks one out: "categorization of objects
@@ -147,6 +155,13 @@ RECEPTORS: $[count flagVal "--receptors"; "I"$flagVal "--receptors"; fromTape; `
 EYE_OUTPUTS: $[count flagVal "--eye-outputs"; "I"$flagVal "--eye-outputs"; 16i]
 if[(null EYE_OUTPUTS)|(EYE_OUTPUTS<8i)|0<>EYE_OUTPUTS mod 8i; -2 "--eye-outputs must be 8 or a multiple of it"; exit 1]
 if[(null RECEPTORS)|(RECEPTORS<EYE_OUTPUTS)|0<>RECEPTORS mod EYE_OUTPUTS; -2 "--receptors must be --eye-outputs or a multiple of it"; exit 1]
+/ --whiskers N: ways the cat feels for walls, evenly all round (the game says how many it has; a tape's are its own). --touch-outputs N: of the touch brain
+IN_LEN: $[count flagVal "--whiskers"; "I"$flagVal "--whiskers"; fromTape; `int$count seen0`whiskers; 8i]
+if[(null IN_LEN)|(IN_LEN<8i)|0<>IN_LEN mod 8i; -2 "--whiskers must be 8 or a multiple of it"; exit 1]
+if[fromTape; if[not IN_LEN=count seen0`whiskers; -2 "--whiskers ",(string IN_LEN),": the tape was recorded with ",string count seen0`whiskers; exit 1]]
+/ outputs: so many for each of the 8 directions
+eightsOf:{[flag;default;least;why] v: sizeOf[flag;default;least;why]; if[0<>v mod 8i; -2 flag," must be 8 or a multiple of it: as many for each of the 8 directions"; exit 1]; v}
+TOUCH_OUTS: eightsOf["--touch-outputs";8i;8i;"one for each of 8 directions"]
 / Modular brain (obstacles plan W.4, user 2026-11-02): sight, touch and reward brains feed a central brain
 SENSE_ROWS: (EYES#SIGHT_ROWS),TOUCH_ROWS       / of each sense's brain: the eyes, then touch
 / Null unless given: params.q then makes it as tall as what enters at its side needs

@@ -35,8 +35,9 @@ oneRun:{[d]
   m: select dir:last `int$(floor 0.5+dir) mod 8 by tick:appliedTick from cols0[MT;hsym `$d,"/moves.csv"] where dist>0;
   t: update did:8^dir from t lj m;
   / what it felt at the start of a tick: the whiskers, and the way it was stopped last time (9: it wasn't)
-  t: update felt:2 sv/: "1"=touch, stopped:9^prev ?[blocked;did;0N], fed:SAT_EDGES bin 0f^prev satiety from t;
-  t: update sensed:(vision+1)+9*(dogVision+1)+9*felt+256*stopped+10*fed+1 from t;
+  t: update felt:touch?touch, stopped:9^prev ?[blocked;did;0N], fed:SAT_EDGES bin 0f^prev satiety from t;
+  / one number for all it sensed (only whether two are the same counts, so what the whiskers felt is the row that felt it first)
+  t: update sensed:(vision+1)+9*(dogVision+1)+9*stopped+10*(fed+1)+5*felt from t;
   f: .arm.stretch[first s;last s: {(("/" sv -1_x);last x)} "/" vs d];
   / a bar is `stretch` ticks: what happened in any of them, and the last move
   $[f=1; select see:vision+1, did, sensed, caught, bitten, blocked, alignment from t;

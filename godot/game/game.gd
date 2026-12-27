@@ -19,8 +19,10 @@ var second: Sim = null        # --compare: the other replay; it follows the firs
 var held_back := {}           # ... whose view waits here for it
 var hud: Hud = null
 var sizes_button: Button     # shows the brains' sizes in the start panel
-var size_shown := {}         # for each brain there: the label that says how large it becomes
+var size_shown := {}         # for each brain there: the labels of its rows, columns and ways out (null: a box), and how large it becomes
 var cells_shown: Label
+var into := {}               # for each brain there, the box of its ways in
+var into_wrong := {}         # ... and what is wrong with a number typed there that no setting can give
 var panel: PanelContainer
 var marks: Control             # what the marks and keys mean (H)
 var fields := {}              # start panel: setting -> its control
@@ -378,37 +380,31 @@ func _build_panel() -> void:
 	box.add_child(keys)
 
 
-## The page with every brain's size: a row for each brain, in the order the energy goes through them. A number that can't be chosen, because it
-## follows from the others, stands there without a box.
+## The page with every brain's size: a row for each brain, in the order the energy goes through them. What leaves one brain enters the next, so a
+## number can stand in two places: the boxes of what enters show and change the settings that it follows from (_into_typed).
 func _brains_page() -> Control:
 	var page := VBoxContainer.new()
 	page.add_theme_constant_override("separation", 10)
-	var eyes := HBoxContainer.new()
-	eyes.add_theme_constant_override("separation", 10)
-	page.add_child(eyes)
-	_words(eyes, "Each eye tells apart", Hud.TEXT)
-	_size_box(eyes, "eye-receptors")
-	_words(eyes, "directions all round: a multiple of 8. More of them make the sight brains wider.", Hud.MUTED)
 	var table := GridContainer.new()
-	table.columns = 5
-	table.add_theme_constant_override("h_separation", 16)
+	table.columns = 6
+	table.add_theme_constant_override("h_separation", 12)
 	table.add_theme_constant_override("v_separation", 8)
 	page.add_child(table)
-	for head: String in ["", "Rows", "Columns", "Ways out", "Becomes"]:
+	for head: String in ["", "Rows", "Columns", "Ways in", "Ways out", "Becomes"]:
 		_words(table, head, Hud.MUTED, true)
 	for part: Array in [
 			["WHAT COMES IN", []],
-			["sight", "Sight brains", "one for each eye", Hud.SIGHT, "sight-rows", "", "eye-outputs"],
-			["touch", "Touch brain", "the whiskers", Hud.TOUCH, "touch-rows", "touch-cols", ""],
-			["reward", "Reward brain", "hunger: a column for each level", Hud.REWARD, "reward-rows", "reward-cols", ""],
+			["sight", "Sight brains", "one for each eye: 6 ways in for each direction", Hud.SIGHT, "sight-rows", "", "eye-outputs"],
+			["touch", "Touch brain", "the whiskers", Hud.TOUCH, "touch-rows", "touch-cols", "touch-outputs"],
+			["reward", "Reward brain", "hunger, from starving to full", Hud.REWARD, "reward-rows", "reward-cols", "reward-outputs"],
 			["WHERE IT ALL MEETS", []],
-			["central", "Central brain", "all of them feed it", Hud.CENTRAL, "central-rows", "central-cols", ""],
+			["central", "Central brain", "all of them feed it", Hud.CENTRAL, "central-rows", "central-cols", "central-outputs"],
 			["WHAT GOES OUT", []],
 			["direction", "Direction brain", "which way the cat goes", Hud.CENTRAL, "direction-rows", "direction-cols", "direction-outputs"],
-			["speed", "Speed brain", "how fast it goes", Hud.CAT, "speed-rows", "speed-cols", ""]]:
+			["speed", "Speed brain", "how fast it goes", Hud.CAT, "speed-rows", "speed-cols", "speed-outputs"]]:
 		if part.size() == 2:
 			_words(table, part[0], Hud.MUTED).add_theme_font_size_override("font_size", 11)
-			for i in 4:
+			for i in 5:
 				table.add_child(Control.new())
 			continue
 		var named := HBoxContainer.new()
@@ -426,14 +422,22 @@ func _brains_page() -> Control:
 		table.add_child(named)
 		var derived := []
 		for i in 3:
+			if i == 2:
+				_into_box(table, part[0])
 			if part[4 + i] == "":
 				derived.append(_words(table, "", Hud.MUTED, true))
 			else:
 				_size_box(table, part[4 + i])
 				derived.append(null)
 		var becomes := _words(table, "", Hud.TEXT, true)
-		becomes.custom_minimum_size = Vector2(136, 0)
+		becomes.custom_minimum_size = Vector2(150, 0)
 		size_shown[part[0]] = derived + [becomes]
+	var links := _words(page, "What leaves one brain enters the next, so these move together: what leaves both sight brains and the touch brain enters the central brain; what leaves the central brain enters the direction brain, apart from 8 ways or more that enter the speed brain. The whiskers and the hunger enter the speed brain too. Each way out of the reward brain enters a row of the central brain.", Hud.MUTED)
+	links.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	links.custom_minimum_size = Vector2(PANEL_WIDTH, 0)
+	for key: String in ["eye-receptors", "whiskers", "reward-inputs", "pace-cells"]:      # set by the boxes of what enters
+		_size_box(page, key)
+		fields[key].visible = false
 	cells_shown = _words(page, "", Hud.MUTED)
 	cells_shown.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	cells_shown.custom_minimum_size = Vector2(PANEL_WIDTH, 0)
@@ -465,24 +469,81 @@ func _words(parent: Control, text: String, col: Color, centred := false) -> Labe
 ## A box for one number. Empty: the brain's own, which it shows in grey.
 func _size_box(parent: Control, key: String) -> void:
 	var t := LineEdit.new()
-	t.text = "" if key in Settings.BRAIN_SIZES and cfg[key] == 0 else str(cfg[key])
-	t.alignment = HORIZONTAL_ALIGNMENT_CENTER
-	t.custom_minimum_size = Vector2(84, 0)
-	t.add_theme_stylebox_override("normal", _edged(Hud.TILE, Hud.MUTED))
+	t.text = "" if cfg[key] == (0 if key in Settings.BRAIN_SIZES else Settings.DEFAULTS[key]) else str(cfg[key])
 	t.text_changed.connect(func(_s: String) -> void: _sizes_changed())
-	t.text_submitted.connect(func(_s: String) -> void: _from_panel())
-	parent.add_child(t)
+	_as_box(parent, t)
 	fields[key] = t
 
 
-## Work out again what the numbers in the boxes come to, and say so beside each brain.
-func _sizes_changed() -> void:
+func _as_box(parent: Control, t: LineEdit) -> void:
+	t.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	t.custom_minimum_size = Vector2(72, 0)
+	t.add_theme_stylebox_override("normal", _edged(Hud.TILE, Hud.MUTED))
+	t.text_submitted.connect(func(_s: String) -> void: _from_panel())
+	parent.add_child(t)
+
+
+## The box for what enters a brain.
+func _into_box(parent: Control, brain: String) -> void:
+	var t := LineEdit.new()
+	t.text_changed.connect(func(text: String) -> void: _into_typed(brain, text.strip_edges()))
+	_as_box(parent, t)
+	into[brain] = t
+
+
+## The setting that what enters a brain follows from.
+const INTO_KEY := {"sight": "eye-receptors", "touch": "whiskers", "reward": "reward-inputs", "central": "eye-outputs", "direction": "central-outputs", "speed": "pace-cells"}
+
+
+## A number typed as what enters a brain: work out the setting that gives it, or say what is wrong with it.
+func _into_typed(brain: String, text: String) -> void:
+	into_wrong.erase(brain)
+	var all := Settings.brain_sizes(_sizes_typed())
+	var n := text.to_int()
+	var by := 1             # the setting is (n - less) / by + more, of which the first part is a multiple of `step`
+	var less := 0
+	var step := 1
+	var more := 0
+	match brain:
+		"sight":
+			by = 6
+			step = 8
+		"touch":
+			step = 8
+		"central":
+			by = cfg["eyes"]
+			less = all["touch"]["outs"]
+			step = 8
+		"direction":
+			step = 8
+			more = all["central"]["outs"] - all["direction"]["ins"]      # those that enter the speed brain
+		"speed":
+			by = 8
+			less = all["touch"]["ins"] + all["reward"]["ins"]
+	var x := n - less
+	if text != "" and (x < by * step or x % (by * step) != 0):
+		var low := maxi(1, x / (by * step)) * by * step + less      # the nearest numbers that work
+		into_wrong[brain] = "in: %d or %d" % [low, low + by * step]
+	else:
+		(fields[INTO_KEY[brain]] as LineEdit).text = "" if text == "" else str(x / by + more)
+	_sizes_changed(brain)
+
+
+## The settings as the boxes have them; an empty one is the default.
+func _sizes_typed() -> Dictionary:
+	var c := cfg.duplicate()
+	for key: String in Settings.BRAIN_SIZES + ["eye-receptors", "whiskers"]:
+		if fields.has(key):
+			var text: String = (fields[key] as LineEdit).text.strip_edges()
+			c[key] = Settings.DEFAULTS[key] if text == "" else text.to_int()
+	return c
+
+
+## Work out again what the numbers in the boxes come to, and say so beside each brain. typing: the brain whose ways in are being typed.
+func _sizes_changed(typing := "") -> void:
 	if cells_shown == null:
 		return
-	var c := cfg.duplicate()
-	for key: String in Settings.BRAIN_SIZES + ["eye-receptors"]:
-		if fields.has(key):
-			c[key] = (fields[key] as LineEdit).text.strip_edges().to_int()
+	var c := _sizes_typed()
 	var all := Settings.brain_sizes(c)
 	var cells := 0
 	for name: String in size_shown:
@@ -491,18 +552,20 @@ func _sizes_changed() -> void:
 		for i in 3:
 			if labels[i] != null:
 				(labels[i] as Label).text = str(b[["rows", "cols", "outs"][i]])
-		var short := ("at least %d rows" % b["min_rows"]) if b["rows"] < b["min_rows"] else ("at least %d columns" % b["min_cols"]) if b["cols"] < b["min_cols"] else ""
+		var t: LineEdit = into[name]
+		if name != typing:
+			into_wrong.erase(name)
+			t.text = "" if (fields[INTO_KEY[name]] as LineEdit).text.strip_edges() == "" else str(b["ins"])
+		t.placeholder_text = str(b["ins"])
+		var wrong: String = into_wrong.get(name, b["wrong"])
 		var becomes: Label = labels[3]
-		becomes.text = short if short != "" else "%d × %d%s" % [b["rows"], b["cols"], " each" if name == "sight" and c["eyes"] == 2 else ""]
-		becomes.add_theme_color_override("font_color", Hud.BAD if short != "" else Hud.TEXT)
+		becomes.text = wrong if wrong != "" else "%d × %d%s" % [b["rows"], b["cols"], " each" if name == "sight" and c["eyes"] == 2 else ""]
+		becomes.add_theme_color_override("font_color", Hud.BAD if wrong != "" else Hud.TEXT)
 		if name != "reward":
 			cells += b["rows"] * b["cols"] * (c["eyes"] if name == "sight" else 1)
-	for key: Array in [["sight-rows", "sight", "rows"], ["eye-outputs", "sight", "outs"], ["touch-rows", "touch", "rows"], ["touch-cols", "touch", "min_cols"], ["reward-rows", "reward", "rows"],
-			["reward-cols", "reward", "cols"], ["central-rows", "central", "min_rows"], ["central-cols", "central", "min_cols"], ["direction-rows", "direction", "rows"],
-			["direction-cols", "direction", "min_cols"], ["direction-outputs", "direction", "outs"], ["speed-rows", "speed", "rows"], ["speed-cols", "speed", "min_cols"]]:
-		var t: LineEdit = fields[key[0]]
-		if t.text.strip_edges() == "":
-			t.placeholder_text = str(all[key[1]][key[2]])
+		for key: Array in [[name + "-rows", "rows"], [name + "-cols", "min_cols"], ["eye-outputs" if name == "sight" else name + "-outputs", "outs"]]:
+			if fields.has(key[0]) and (fields[key[0]] as LineEdit).text.strip_edges() == "":
+				(fields[key[0]] as LineEdit).placeholder_text = str(b[key[1]])
 	cells_shown.text = "Leave a box empty for the number in grey. Together %s cells: they think %s." % [cells, "on the graphics card, if there is one" if cells >= Settings.CARD_FROM else "on the processor"]
 
 
@@ -547,6 +610,12 @@ func _play_again() -> void:
 func _from_panel() -> void:
 	if not panel.visible:
 		return
+	var sized := Settings.brain_sizes(_sizes_typed())
+	for name: String in size_shown:
+		if into_wrong.get(name, sized[name]["wrong"]) != "":
+			message.text = "The %s brain can't be that size: %s" % [name, into_wrong.get(name, sized[name]["wrong"])]
+			message.modulate = Hud.BAD
+			return
 	# the panel's fields are read as the command line would be
 	var args := PackedStringArray()
 	for key: String in cfg:
@@ -554,8 +623,8 @@ func _from_panel() -> void:
 			args.append_array(["--" + key, str(cfg[key])])
 	for key: String in fields:
 		var c: Control = fields[key]
-		if key in Settings.BRAIN_SIZES and (c as LineEdit).text.strip_edges() == "":
-			args.append_array(["--" + key, "0"])      # the brain's own
+		if key in Settings.BRAIN_SIZES + ["eye-receptors", "whiskers"] and (c as LineEdit).text.strip_edges() == "":
+			args.append_array(["--" + key, str(Settings.DEFAULTS[key])])      # for a brain's size 0: the brain's own
 			continue
 		args.append_array(["--" + key, str((c as OptionButton).selected == 1) if typeof(cfg[key]) == TYPE_BOOL else (c as OptionButton).get_item_text((c as OptionButton).selected) if c is OptionButton else (c as LineEdit).text.strip_edges()])
 	var parsed := Settings.parse(args)

@@ -52,6 +52,7 @@ const DEFAULTS := {
 	"layout-every-s": 0.0,   # random: seconds between new layouts (0: never)
 	"spawn-clear": 2.0,      # animals appear at least this far from a wall
 	"whisker": 3.0,          # how far the whiskers reach
+	"whiskers": 8,           # how many there are, evenly all round: a multiple of 8
 	"blink": "",             # "V:B": the mouse shows itself for V seconds, then hides for B, over and over
 	"mice": 1,               # the cat attends to the nearest it can see
 	"evasive": false,        # mice run from the cat when it is ...
@@ -100,18 +101,23 @@ const DEFAULTS := {
 	# every brain's size, in cells; 0: the brain's own default (cat_mouse.q). A size too small for what enters and leaves is refused by the brain
 	"central-rows": 0,
 	"central-cols": 0,
+	"central-outputs": 0,    # its ways out, into the direction and the speed brain: a multiple of 8
 	"sight-rows": 0,         # (a sight brain is as wide as its receptors need: eye-receptors)
 	"eye-outputs": 0,        # ways out of each sight brain into the central brain: 8 or a multiple, at most eye-receptors
 	"touch-rows": 0,
 	"touch-cols": 0,
+	"touch-outputs": 0,      # its ways out into the central brain: a multiple of 8
 	"speed-rows": 0,
 	"speed-cols": 0,
+	"speed-outputs": 0,      # its ways out, slow to fast over and over: at least 8, at most its columns
 	"direction-rows": 0,
 	"direction-cols": 0,
 	"direction-outputs": 0,  # its ways out: a multiple of 8
 	"pace-cells": 0,         # of each direction's output cells of the central brain, those that enter the speed brain
 	"reward-rows": 0,
-	"reward-cols": 0,        # the levels between starving and full
+	"reward-cols": 0,
+	"reward-inputs": 0,      # the levels between starving and full: at least 3
+	"reward-outputs": 0,     # its ways out into the central brain, a row each: at least 2
 	"brain-flags": "",       # extra flags for cat_mouse.q, in one string: "--central-rows 6 --timing-log"
 	"weights": "",           # a weights file to start from (cat_mouse.q --load-weights)
 	"port": 0,               # 0 picks a free one
@@ -202,28 +208,48 @@ static func parse_span(text: String) -> Array:
 
 
 ## the sizes the game hands on to the brain, where they aren't 0
-const BRAIN_SIZES := ["central-rows", "central-cols", "sight-rows", "eye-outputs", "touch-rows", "touch-cols", "speed-rows", "speed-cols", "direction-rows", "direction-cols", "direction-outputs", "pace-cells", "reward-rows", "reward-cols"]
+const BRAIN_SIZES := ["central-rows", "central-cols", "sight-rows", "eye-outputs", "touch-rows", "touch-cols", "touch-outputs", "speed-rows", "speed-cols", "speed-outputs", "central-outputs", "direction-rows", "direction-cols", "direction-outputs", "pace-cells", "reward-rows", "reward-cols", "reward-inputs", "reward-outputs"]
 
 const CARD_FROM := 2000      # cells from which the brain thinks on the graphics card (cat_mouse.q --card-from)
 
 
-## How large every brain becomes: its rows, columns and ways out, and the least it can have. The rules are the brain's (params.q); this says the
-## same before one is started, for the start panel. run_sim_tests.gd compares the two.
+## How large every brain becomes: its rows, columns, ways in and ways out, the least it can have, and what is wrong with it ("": nothing). The rules are
+## the brain's (config.q, params.q); this says the same before one is started, for the start panel. run_sim_tests.gd compares the two.
 static func brain_sizes(c: Dictionary) -> Dictionary:
 	var of := func(key: String, otherwise: int) -> int: return c[key] if c[key] != 0 else otherwise
 	var eye_outs: int = of.call("eye-outputs", 16)
-	var levels: int = of.call("reward-cols", 5)
-	var senses: int = 1 + c["eyes"] * eye_outs / 8                        # cells a direction has along the central brain's edges
+	var touch_outs: int = of.call("touch-outputs", 8)
+	var levels: int = of.call("reward-inputs", of.call("reward-cols", 5))
+	var says: int = of.call("reward-outputs", of.call("reward-cols", 5))
+	var into: int = c["eyes"] * eye_outs + touch_outs                     # what enters the central brain, and what leaves it
+	var out: int = of.call("central-outputs", into)
 	var pace: int = of.call("pace-cells", 1)
-	var ways: int = 8 * (senses - pace)
+	var ways := out - 8 * pace
 	var outs: int = of.call("direction-outputs", ways)
-	var need := {"sight": c["eye-receptors"] * 6 + 4, "touch": 12, "reward": 3, "central": 8 * senses + 4, "direction": maxi(ways, outs) + 4, "speed": 8 * pace + 8 + levels + 4}
+	var ins := {"sight": c["eye-receptors"] * 6, "touch": c["whiskers"], "reward": levels, "central": into, "direction": ways, "speed": 8 * pace + c["whiskers"] + levels}
+	var need := {"sight": ins["sight"] + 4, "touch": maxi(c["whiskers"], touch_outs) + 4, "reward": maxi(levels, says), "central": maxi(into, out) + 4, "direction": maxi(ways, outs) + 4, "speed": ins["speed"] + 4}
 	var all := {}
 	for name: String in need:
-		var least := maxi(2, levels) if name == "central" else 2
-		var cols: int = need["sight"] if name == "sight" else levels if name == "reward" else of.call(name + "-cols", need[name])
-		all[name] = {"rows": of.call(name + "-rows", least if name == "central" else 3), "cols": cols, "min_rows": least, "min_cols": need[name],
-			"outs": {"sight": eye_outs, "touch": 8, "reward": cols, "central": 8 * senses, "direction": outs, "speed": cols}[name]}
+		var least := maxi(2, says) if name == "central" else 2
+		var rows: int = of.call(name + "-rows", maxi(least, 2) if name == "central" else 3)
+		var cols: int = need["sight"] if name == "sight" else of.call(name + "-cols", need[name])
+		var leave: int = {"sight": eye_outs, "touch": touch_outs, "reward": says, "central": out, "direction": outs, "speed": of.call("speed-outputs", cols)}[name]
+		var wrong := ""
+		if name == "reward":
+			wrong = "at least 3 in" if levels < 3 else "at least 2 out" if says < 2 else ""
+		elif name == "speed":
+			wrong = "at least 8 out" if leave < 8 else "at most %d out" % cols if leave > cols else ""
+		elif ins[name] < 8:
+			wrong = "at least 8 in"
+		elif ins[name] % 8 != 0:
+			wrong = "in: a multiple of 8"
+		elif leave < 8 or leave % 8 != 0:
+			wrong = "out: a multiple of 8"
+		elif name == "sight" and c["eye-receptors"] % eye_outs != 0:
+			wrong = "out must divide %d" % c["eye-receptors"]
+		if wrong == "":
+			wrong = "at least %d rows" % least if rows < least else "at least %d columns" % need[name] if cols < need[name] else ""
+		all[name] = {"rows": rows, "cols": cols, "ins": ins[name], "outs": leave, "min_rows": least, "min_cols": need[name], "wrong": wrong}
 	return all
 
 
@@ -244,6 +270,8 @@ static func check(c: Dictionary) -> String:
 			return "--%s must not be negative (0: the brain's default)" % key
 	if c["eye-receptors"] < 8 or c["eye-receptors"] % 8 != 0:
 		return "--eye-receptors must be a multiple of 8"
+	if c["whiskers"] < 8 or c["whiskers"] % 8 != 0:
+		return "--whiskers must be a multiple of 8"
 	for key: String in ["mouse-colour", "dog-colour", "wall-colour"]:
 		if parse_colour(c[key]).is_empty():
 			return "--%s must be red,green,blue, each from 0 to 1" % key

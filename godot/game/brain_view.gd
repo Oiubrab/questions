@@ -191,10 +191,12 @@ func _build_eyes(g: Dictionary, central_rows: int, central_cols: int) -> void:
 	for k in senses.size():
 		var b: Dictionary = senses[k]
 		var touch := k == eyes
-		var at := {"inLen": b["inLen"], "outLen": b["entry"].size(), "inOff": b.get("inOff", g["inOff"]), "outOff": 0}
+		var at := {"inLen": b["inLen"], "outLen": b["entry"].size(), "inOff": b.get("inOff", g["inOff"]), "outOff": 0}      # (inOff: recordings from before 2026-12-27)
 		_add("touch" if touch else ("left" if k == 0 else "right") if eyes == 2 else "eye", "TOUCH BRAIN" if touch else "LEFT EYE'S BRAIN" if eyes == 2 and k == 0 else "RIGHT EYE'S BRAIN" if eyes == 2 else "SIGHT BRAIN",
 			Hud.TOUCH if touch else Hud.SIGHT, int(b["rows"]), int(b["cols"]), int(b["top"]), "energy", "touchLeft" if touch else "sightLeft", at)
 		var m := _own_columns()
+		if b.has("ins"):
+			m["in_at"] = PackedInt32Array(b["ins"])
 		m["eye"] = not touch
 		m["in_from"] = 0 if touch else k * int(b["inLen"])           # both eyes' cells travel in one list, and so do their outputs
 		m["out_from"] = 0 if touch else k * int(b["entry"].size())
@@ -232,10 +234,16 @@ func _build_eyes(g: Dictionary, central_rows: int, central_cols: int) -> void:
 		_ways_below(d, g["directionOuts"], range(int(g["moveLen"])).map(func(i: int) -> int: return i / per))
 	# the speed brain: what left the central brain by the cells for the pace, then the whiskers and the stomach. Every column is an output,
 	# and going along them the paces run from slow to fast over and over
-	var into := pace_len + int(g["inLen"]) + int(g["rewardCols"])
+	var levels: int = g.get("rewardIns", range(int(g["rewardCols"]))).size()
+	var into := pace_len + int(g["inLen"]) + levels
 	_add("speed", "SPEED BRAIN", Hud.CAT, int(g["speedRows"]), int(g["speedCols"]), int(g["speedTop"]), "energy", "speedLeft",
-		{"inLen": into, "outLen": int(g["speedCols"]), "inOff": int(g["speedEntry"][0]), "outOff": 0})
+		{"inLen": into, "outLen": g.get("speedOuts", range(int(g["speedCols"]))).size(), "inOff": int(g["speedEntry"][0]), "outOff": 0})
 	var s: Dictionary = mods.back()
+	if s["out_len"] < s["cols"]:
+		_own_columns()
+		for i in s["out_len"]:
+			s["slot"][int(g["speedOuts"][i])] = i
+			s["out_at"][i] = float(g["speedOuts"][i])
 	s["paces"] = g["paces"]
 	s["from_central"] = pace_len
 	s["whose"] = []
@@ -274,11 +282,13 @@ func pick(which: String) -> void:
 
 
 func _add(key: String, title: String, col: Color, rows: int, cols: int, r0: int, src: String, left: String, g: Dictionary) -> void:
-	var whole := src == "reward"          # the reward brain's vectors span its whole width
-	var n_in := cols if whole else int(g["inLen"])
-	var n_out := cols if whole else int(g["outLen"])
+	var whole := src == "reward"          # the reward brain's vectors span its whole width, unless it says otherwise
+	var ins: Array = g.get("rewardIns", range(cols)) if whole else []
+	var outs: Array = g.get("rewardOuts", range(cols)) if whole else []
+	var n_in := ins.size() if whole else int(g["inLen"])
+	var n_out := outs.size() if whole else int(g["outLen"])
 	var m := {"key": key, "title": title, "col": col, "rows": rows, "cols": cols, "r0": r0, "src": src, "left": left,
-		"in_off": 0 if whole else int(g["inOff"]), "in_len": n_in, "out_off": 0 if whole else int(g["outOff"]), "out_len": n_out, "per": 1,
+		"in_off": int(ins[0]) if whole else int(g["inOff"]), "in_len": n_in, "out_off": int(outs[0]) if whole else int(g["outOff"]), "out_len": n_out, "per": 1,
 		"in_from": 0, "out_from": 0, "eye": false, "many": rows * cols > MANY_CELLS}
 	m["in_at"] = PackedInt32Array(range(m["in_off"], m["in_off"] + n_in))      # the column each input enters at
 	m["slot"] = []                                                             # for each column, the output below it (empty: they lie side by side)
@@ -743,11 +753,11 @@ func _vector_names(m: Dictionary, big: bool) -> void:
 	if m["key"] == "reward":
 		var y: float = m["in_y"] - 14
 		_text("starving", Vector2(_in_at(m, 0).x - p.x / 2 + 3, y), 11, Hud.MUTED)
-		_text("full", Vector2(_in_at(m, m["in_len"] - 1).x - p.x / 2, y), 11, Hud.MUTED, HORIZONTAL_ALIGNMENT_RIGHT, p.x - 3)
+		_text("full", Vector2(_in_at(m, m["in_len"] - 1).x + p.x / 2 - 63, y), 11, Hud.MUTED, HORIZONTAL_ALIGNMENT_RIGHT, 60)
 		if show_which == "reward":
 			for i in 2:
 				_text(["how far back", "how strongly"][i], Vector2(_out_at(m, i).x - p.x / 2, m["out_y"] + 28), 12, Hud.MUTED, HORIZONTAL_ALIGNMENT_CENTER, p.x)
-			_text("All five also feed the central brain's right column. A meal now would strengthen the last %d moves, strength %d." % [int(_bar()["scope"]) * int(v["stretch"]), int(_bar()["magnitude"])],
+			_text("All %d also feed the central brain's right column. A meal now would strengthen the last %d moves, strength %d." % [m["out_len"], int(_bar()["scope"]) * int(v["stretch"]), int(_bar()["magnitude"])],
 				Vector2(0, m["out_y"] + 56), 13, Hud.MUTED, HORIZONTAL_ALIGNMENT_CENTER, size.x)
 		return
 	if m["key"] == "speed":

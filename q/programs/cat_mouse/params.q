@@ -7,11 +7,13 @@
 / ================================================================
 / ROWS is the stacked primary state: each eye's sight brain, touch, the central brain, the speed brain, one below the other
 / (as wide as the widest; .mod)
-IN_OFF: 2i; IN_LEN: 8i      / inputter offset (0-indexed) and length
-OUT_OFF: 2i; OUT_LEN: 8i    / outputter offset and length
-/ Touch: its 8 inputs and outputs and two columns either side of them, or more (--touch-cols), as many either side
-SENSE_COLS: sizeOf["--touch-cols";IN_LEN+2i*IN_OFF;IN_LEN+2i*IN_OFF;"8 whiskers, and two columns either side of them"]
-TOUCH_OFF: (SENSE_COLS-IN_LEN) div 2i
+IN_OFF: 2i                  / inputter offset (0-indexed); how many enter: IN_LEN, the whiskers (config.q)
+OUT_OFF: 2i; OUT_LEN: 8i    / outputter offset, and the directions
+spread:{[n;W;off] `int$off+floor (0.5+til n)*W%n}              / n cells spread evenly over W columns, from column off on
+/ Touch: a column for each whisker or output, whichever are more, and two either side of them, or more (--touch-cols), as many either side
+TOUCH_LEN: IN_LEN|TOUCH_OUTS
+SENSE_COLS: sizeOf["--touch-cols";TOUCH_LEN+2i*IN_OFF;TOUCH_LEN+2i*IN_OFF;"a column for each of the ",(string IN_LEN)," whiskers or for each output, whichever are more, and two either side of them"]
+TOUCH_OFF: (SENSE_COLS-TOUCH_LEN) div 2i
 / A sight brain for each eye, as wide as its receptors need (left, right, then touch)
 SIGHT_LEN: RECEPTORS*RECEPTOR_CELLS
 / Every brain that feeds the central brain enters it by cells of its own (user, 2026-12-26: "touch and sight need to enter the
@@ -19,37 +21,38 @@ SIGHT_LEN: RECEPTORS*RECEPTOR_CELLS
 / Until then sight and touch entered the same 8 cells, so a mouse in the east and a wall in the east were the same input, but
 / for a label that lasted one move. Now each of the 8 directions has a place across the central brain, with one entry cell
 / for each sense, side by side, and as many outputs below it. Another sense is one more here: the brain grows 8 columns wider
-SENSES: 1i+EYES*EYE_OUTPUTS div 8i     / entry cells a direction has across the top of the central brain
+TOUCH_PER: TOUCH_OUTS div 8i; EYE_PER: EYE_OUTPUTS div 8i
+SENSES: TOUCH_PER+EYES*EYE_PER     / entry cells a direction has across the top of the central brain
+/ ... and outputs along its bottom edge: as many, or more or fewer (--central-outputs)
+CENTRAL_LEN: eightsOf["--central-outputs";OUT_LEN*SENSES;8i;"one for each of 8 directions"]; CENTRAL_PER: CENTRAL_LEN div 8i
 SENSE_BRAINS: 1i+EYES
-META_IN_LEN: META_COLS; META_OUT_LEN: META_COLS         / (--reward-rows, --reward-cols: config.q)
-META_IN_OFF: 0i; META_OUT_OFF: 0i
+META_IN_OFF: (META_COLS-META_IN_LEN) div 2i; META_OUT_OFF: (META_COLS-META_OUT_LEN) div 2i         / (how many enter and leave the reward brain: config.q)
 / A brain is at least as big as what feeds it: every output that enters it has a cell of its own on the edge it enters by, 1 to 1
 / (user, 2026-12-26: "for a downstream brain ... the surface can't be smaller than all inputs facing it. So if it has a reward
 / that's coming on the side that's 5 outputs, then it has to be at least 5 rows"). Top edge: the senses. Right edge: the reward brain (--meta-entry right). Two rows are the least a brain can have at all
-CENTRAL_COLS: sizeOf["--central-cols";(2i*IN_OFF)+OUT_LEN*SENSES;(2i*IN_OFF)+OUT_LEN*SENSES;"a column for each of the ",(string OUT_LEN*SENSES)," outputs of the senses that enter it, and two either side"]
-CENTRAL_OFF: (CENTRAL_COLS-OUT_LEN*SENSES) div 2i            / its first column with an entrance and an output: more columns are shared out to both sides
+CENTRAL_W: CENTRAL_LEN|OUT_LEN*SENSES                         / cells on its longer edge
+CENTRAL_COLS: sizeOf["--central-cols";CENTRAL_W+2i*IN_OFF;CENTRAL_W+2i*IN_OFF;$[CENTRAL_LEN>OUT_LEN*SENSES; "a column for each of its ",(string CENTRAL_LEN)," outputs, and two either side"; "a column for each of the ",(string OUT_LEN*SENSES)," outputs of the senses that enter it, and two either side"]]
+CENTRAL_OFF: (CENTRAL_COLS-CENTRAL_W) div 2i            / its first column with an entrance and an output: more columns are shared out to both sides
 SIGHT_WIDTH: SIGHT_LEN+2i*IN_OFF
 MIN_CENTRAL_ROWS: 2i|META_OUT_LEN*`int$META_ENTRY=`right
 if[null CENTRAL_ROWS; CENTRAL_ROWS: 2i|META_OUT_LEN];         / the same for every --meta-entry, so that they compare
 if[CENTRAL_ROWS<MIN_CENTRAL_ROWS;
   -2 "--central-rows must be at least ",(string MIN_CENTRAL_ROWS),$[META_ENTRY=`right; ": the reward brain's ",(string META_OUT_LEN)," outputs each enter a row of their own"; ""]; exit 1]
-CENTRAL_LEN: OUT_LEN*SENSES                                  / output cells of the central brain, from column CENTRAL_OFF
 / The brains it feeds (config.q, --output-brains). Its outputs are numbered direction after direction: first those that enter the direction brain (WAY_LEN),
 / then those that enter the speed brain (PACE_LEN). In a direction's place along the bottom edge the cells for the pace are in the middle: at an end, those of the
 / last direction would be the nearest way out for all that enters by the right side, the reward brain's energy, and a cat that sees nothing would stand still
-if[OWN_OUTPUTS&PACE_CELLS>=SENSES; -2 "--pace-cells must leave a direction at least one of its ",(string SENSES)," output cells for the way"; exit 1]
-WAY_CELLS: $[OWN_OUTPUTS; SENSES-PACE_CELLS; SENSES]; WAY_LEN: OUT_LEN*WAY_CELLS
+if[OWN_OUTPUTS&PACE_CELLS>=CENTRAL_PER; -2 "--pace-cells must leave a direction at least one of its ",(string CENTRAL_PER)," output cells of the central brain for the way (--central-outputs)"; exit 1]
+WAY_CELLS: $[OWN_OUTPUTS; CENTRAL_PER-PACE_CELLS; CENTRAL_PER]; WAY_LEN: OUT_LEN*WAY_CELLS
 PACE_LEN: $[OWN_OUTPUTS; OUT_LEN*PACE_CELLS; CENTRAL_LEN]
-PACE_AT: (WAY_CELLS div 2)+til PACE_LEN div OUT_LEN; cellsOf:{[at] raze (SENSES*til OUT_LEN)+\:at}
-CENTRAL_OUTS: `int$CENTRAL_OFF+$[OWN_OUTPUTS; cellsOf[(til SENSES) except PACE_AT],cellsOf PACE_AT; til CENTRAL_LEN]
-CENTRAL_EIGHTH: (CENTRAL_OUTS-CENTRAL_OFF) div SENSES         / the direction each of them belongs to
+PACE_AT: (WAY_CELLS div 2)+til PACE_LEN div OUT_LEN; cellsOf:{[at] raze (CENTRAL_PER*til OUT_LEN)+\:at}
+centralCells: $[OWN_OUTPUTS; cellsOf[(til CENTRAL_PER) except PACE_AT],cellsOf PACE_AT; til CENTRAL_LEN]
+CENTRAL_OUTS: spread[CENTRAL_LEN;CENTRAL_W;CENTRAL_OFF] centralCells
+CENTRAL_EIGHTH: `int$centralCells div CENTRAL_PER         / the direction each of them belongs to
 / The direction brain: an output for each cell that enters it, or more or fewer (--direction-outputs). The user, 2026-12-27: "you'd have a larger output vector
 / coming out than the input vector coming in ... or maybe not". The fewer of the two are spread out evenly among the more
-DIR_OUTS: $[OWN_OUTPUTS; sizeOf["--direction-outputs";WAY_LEN;8i;"one for each of 8 directions"]; 0i]
-if[0<>DIR_OUTS mod 8i; -2 "--direction-outputs must be a multiple of 8"; exit 1]
+DIR_OUTS: $[OWN_OUTPUTS; eightsOf["--direction-outputs";WAY_LEN;8i;"one for each of 8 directions"]; 0i]
 DIR_NEEDS: (2i*IN_OFF)+WAY_LEN|DIR_OUTS
 DIR_COLS: $[OWN_OUTPUTS; sizeOf["--direction-cols";DIR_NEEDS;DIR_NEEDS;"a column for each cell that enters it or for each output, whichever are more, and two either side"]; 0i]
-spread:{[n;W;off] `int$off+floor (0.5+til n)*W%n}              / n cells spread evenly over W columns, from column off on
 DIR_ENTRY: spread[WAY_LEN;WAY_LEN|DIR_OUTS;(DIR_COLS-WAY_LEN|DIR_OUTS) div 2i]
 DIR_COLUMNS: spread[DIR_OUTS;WAY_LEN|DIR_OUTS;(DIR_COLS-WAY_LEN|DIR_OUTS) div 2i]
 MOVE_LEN: $[OWN_OUTPUTS; DIR_OUTS; CENTRAL_LEN]               / the outputs that move the cat, those of each of the 8 directions side by side ...
@@ -59,7 +62,7 @@ if[(null MOVE_DIRS)|(MOVE_DIRS<8i)|(0<>MOVE_DIRS mod 8i)|0<>MOVE_LEN mod MOVE_DI
   -2 "--move-directions must be 8 times a number that goes into the ",(string MOVE_LEN div 8i)," output cells of an eighth, or all"; exit 1]
 MOVE_SHARE: MOVE_LEN div MOVE_DIRS
 / The speed brain (cat-speed plan §3): what leaves the central brain by the outputs for the pace enters its top row, an output a cell, in the same
-/ step; beside them the 8 whiskers and the 5 cells of the stomach. Below every column is an output, and going along them the paces run
+/ step; beside them the whiskers and the levels of the stomach. Below every column is an output (or fewer, --speed-outputs, spread out evenly), and going along them the paces run
 / from slow to fast over and over, so that energy from anywhere in it can come to any pace
 SPEED_STEPS: 8i                                              / paces told apart
 SPEED_NEEDS: (2i*IN_OFF)+PACE_LEN+IN_LEN+META_IN_LEN
@@ -71,20 +74,22 @@ DIR_TOP: CENTRAL_TOP+CENTRAL_ROWS              / the direction brain's, if there
 SPEED_TOP: DIR_TOP+DIR_ROWS                    / the speed brain's first row in the stack
 ROWS: SPEED_TOP+SPEED_ROWS
 SENSE_TOPS: `int$0,-1_sums SENSE_ROWS                        / each sense brain's first row in the stack
-/ each sense's columns of the central top row, an output each. An eye with 16 outputs has two cells a direction, one for each half
-ENTRY: ({[e] j: til EYE_OUTPUTS; q: EYE_OUTPUTS div 8; `int$CENTRAL_OFF+(SENSES*j div q)+(EYES*j mod q)+e} each til EYES),enlist .mod.entry[CENTRAL_OFF;OUT_LEN;SENSES;SENSES-1]
+/ each sense's columns of the central top row, an output each. An eye with 16 outputs has two cells a direction, one for each half; then come those of touch
+ENTRY: spread[OUT_LEN*SENSES;CENTRAL_W;CENTRAL_OFF] ({[e] j: til EYE_OUTPUTS; (SENSES*j div EYE_PER)+(EYES*j mod EYE_PER)+e} each til EYES),enlist {[j] (SENSES*j div TOUCH_PER)+(EYES*EYE_PER)+j mod TOUCH_PER} til TOUCH_OUTS
 SIGHT_COLS: first ENTRY; TOUCH_COLS: last ENTRY
 SPEED_ENTRY: `int$IN_OFF+til PACE_LEN
 / The columns above each brain's outputs (a sight brain has one below the middle of its share of the receptors), and the
 / whole primary side as .steer and .scale want it (.mod.shape)
 EYE_SHARE: SIGHT_LEN div EYE_OUTPUTS
 SENSE_WIDTHS: (EYES#SIGHT_WIDTH),SENSE_COLS
-OUTS: (EYES#enlist `int$IN_OFF+((EYE_SHARE div 2)+EYE_SHARE*til EYE_OUTPUTS),$[LET_GO; EYE_SHARE*til EYE_OUTPUTS; ()]),(`int$TOUCH_OFF+til OUT_LEN;CENTRAL_OUTS)
-SPEED_OUTS: `int$til SPEED_COLS
-SPEED_LEVELS: `int$(til SPEED_COLS) value group (til SPEED_COLS) mod SPEED_STEPS       / the outputs of each pace, slow to fast ...
+OUTS: (EYES#enlist `int$IN_OFF+((EYE_SHARE div 2)+EYE_SHARE*til EYE_OUTPUTS),$[LET_GO; EYE_SHARE*til EYE_OUTPUTS; ()]),(spread[TOUCH_OUTS;TOUCH_LEN;TOUCH_OFF];CENTRAL_OUTS)
+SPEED_LEN: sizeOf["--speed-outputs";SPEED_COLS;SPEED_STEPS;"one for each of ",(string SPEED_STEPS)," paces"]
+if[SPEED_LEN>SPEED_COLS; -2 "--speed-outputs must be at most ",(string SPEED_COLS),", its columns (--speed-cols)"; exit 1]
+SPEED_OUTS: spread[SPEED_LEN;SPEED_COLS;0i]
+SPEED_LEVELS: `int$(til SPEED_LEN) value group (til SPEED_LEN) mod SPEED_STEPS       / the outputs of each pace, slow to fast ...
 PACES: PACE_MIN+(PACE_MAX-PACE_MIN)*(til SPEED_STEPS)%SPEED_STEPS-1               / ... and that pace
 LABELS: (EYES#SIGHT_LABEL),TOUCH_LABEL
-IN_OFFS: (EYES#IN_OFF),TOUCH_OFF                              / where each sense's input begins
+IN_COLS: (EYES#enlist `int$IN_OFF+til SIGHT_LEN),enlist spread[IN_LEN;TOUCH_LEN;TOUCH_OFF]       / the columns each sense's input enters by
 BLOCKS: flip (SENSE_TOPS,CENTRAL_TOP;SENSE_ROWS,CENTRAL_ROWS;SENSE_WIDTHS,CENTRAL_COLS;LABELS,SPEED_LABEL)
 SPEED_BLOCK: (SPEED_TOP;SPEED_ROWS;SPEED_COLS;0i)
 DIR_BLOCK: (DIR_TOP;DIR_ROWS;DIR_COLS;0i)
@@ -139,7 +144,7 @@ HISTORY_SIZE: 100i*TIME_STRETCH   / synapse history circular buffer depth
 / Steps per bar: a bar passes the same share of an untrained vision unit's energy as the tested brain does in 12 steps
 SCALE_FREF: (.scale.exitCdf[.scale.REF;.dirs.vBias;.scale.REF_STEPS]) .scale.REF_STEPS-1
 / (how the central brain's outputs are shared out among the directions: so many each, or the direction of each, -1 for those that say how fast)
-SCALE_NET: .scale.net[MOVE_NET;$[OWN_OUTPUTS; ((WAY_LEN#CENTRAL_EIGHTH),PACE_LEN#-1),(COLS-CENTRAL_LEN)#-1; SENSES];(EYES#enlist `int$IN_OFF+til SIGHT_LEN),enlist `int$TOUCH_OFF+til IN_LEN]
+SCALE_NET: .scale.net[MOVE_NET;$[OWN_OUTPUTS; ((WAY_LEN#CENTRAL_EIGHTH),PACE_LEN#-1),(COLS-CENTRAL_LEN)#-1; CENTRAL_PER];IN_COLS]
 exitCdf: .scale.netUntil[SCALE_NET;.dirs.vBias;$[null STEPS_ARG; .scale.HORIZON; STEPS_ARG];$[null STEPS_ARG; SCALE_FREF; 0w]]
 STEPS_PER_BAR: $[null STEPS_ARG; .scale.steps[exitCdf;SCALE_FREF]; STEPS_ARG]
 SCALE_FBAR: last exitCdf   / share this brain passes per bar (recorded)
@@ -155,8 +160,8 @@ LACK_MIN: 0.1                    / --lacking: a pull that made less difference t
 if[null WALL_PUNISH; WALL_PUNISH: 1i^PUNISH_CALLS]
 / Hebb: lifts a punished route off the floor by HEBB_MARGIN x its punishment (re-learning limit); 250 with the legacy rule
 if[null .brain.HEBB; .brain.HEBB: $[PUNISH_RULE=`legacy; 250i; .scale.hebb[.syn.MIN_STRENGTH;PUNISH_CALLS*PUNISH_STEP;HEBB_MARGIN]]]
-/ Primary decay: 0.5 of the original loss per slice visit, so 0.5 x 8 / vision slices per bar
-if[null DECAY_MULT; DECAY_MULT: 0.5*8f%IN_LEN]
+/ Primary decay: 0.5 of the original loss
+if[null DECAY_MULT; DECAY_MULT: 0.5]
 PRIM_DECAY: $[DECAY_MULT=1f; (.syn.DECAY_LO;.syn.DECAY_SPAN); (1f-DECAY_MULT*1f-.syn.DECAY_LO;DECAY_MULT*.syn.DECAY_SPAN)]
 / Meta cycles in each primary step: 24 spread evenly over the steps (2 each at 12 steps)
 META_SCHED: `int$deltas floor (META_STEPS_PER_BAR*1+til STEPS_PER_BAR)%STEPS_PER_BAR

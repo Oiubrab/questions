@@ -57,7 +57,7 @@ JSON over WebSocket (D2). q serves; Godot connects. Every message has `t` (type)
 ```
 
 - `vision`, `dogVision`: the lit input column (after the world's eye permutation) or −1 when nothing is seen; `visible`: whether the mouse is in sight (the direct reward applies only then, by default).
-- `whiskers`: 1 where a wall is within reach; `blocked`: the direction the last applied move was blocked in, or −1.
+- `whiskers`: 1 where a wall is within reach, one for each whisker, evenly all round from the east on (`--whiskers`, 8 or a multiple); `blocked`: the whisker that points where the last applied move was blocked, or −1.
 - `satiety`: the body's food store (D9).
 - `goal`: +1 chase, −1 flee (re-learning worlds; +1 otherwise).
 - `steer`, `pace` (mind-control plan, 2026-12-26): the direction a person holds, 0 to 7 in the order of the cat's own legs, and how fast they want to go; `steer` −1 when nobody holds a key, which is also what a message without it means, so older tapes play as they did.
@@ -102,7 +102,7 @@ The brain never receives positions. The world-truth values are there because tod
 | `used`, `rewardUsed` | The synapses used in the bar, as indices: `cell × 64 + inDir × 8 + outDir`, directions in the brain's own order |
 | `lessons` | What learning did since the last message: `[kind, count]` pairs (`reinforce`, `punish`, `strategic`, `catch`) |
 
-The brain's `hello` describes the drawing it needs in `grid`: where the inputs and outputs sit (`inOff inLen outOff outLen`; each of `senses` has its own `inOff`), the reward brain's size (`rewardRows rewardCols`) and where its energy enters (`rewardEntry`, `rewardRow`).
+The brain's `hello` describes the drawing it needs in `grid`: where the inputs and outputs sit (`inOff inLen outOff outLen`; each of `senses` lists the columns its input enters by, `ins`; until 2026-12-27 it gave the first, `inOff`), the reward brain's size (`rewardRows rewardCols`), its columns with an input and with an output (`rewardIns rewardOuts`), those of the speed brain with an output (`speedOuts`) and where its energy enters (`rewardEntry`, `rewardRow`).
 
 **Brain → world, what it has learned** (`routes`, plan G5.1): when watching starts, every `every` bars, in answer to `look`, and once more when the run stops. `share` holds, for every primary cell, the share of its energy that its weights would send each of the 8 ways, whichever way it came in and before ways that lead nowhere are left out (whole ten-thousandths, cell after cell); `level` the mean log of each cell's 64 weights (whole thousandths); `rewardShare` and `rewardLevel` the same for the reward brain; `part`, `cell` and `synapses` the 64 weights of the cell last asked for (8 incoming × 8 outgoing directions).
 
