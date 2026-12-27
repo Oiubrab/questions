@@ -96,4 +96,7 @@ sN: .scale.netSignal[NW;ws;.dirs.vBias]; sO: .scale.rowSignal[GM;ws;.dirs.vBias;
 .t.ok["... of the central rows";all 0.01>abs (sN-sO) 6+til 5];
 .t.ok["... and roughly of touch's, weighted now by where its energy goes";all 0.1>abs (sN-sO) 3 4 5];
 
+/ the short way to the steps gives what the whole horizon gives
+.t.eq["stepsOf is steps, for brains that need 1, 24, 25, 26, 90, 201 and 400 steps";{[n] .scale.stepsOf[{[n;T] (1+til T)%n}[n];1f]} each 1 24 25 26 90 201 400;`int$1 24 25 26 90 201 400];
+.t.ok["a brain that needs more than the horizon is still refused";10h=type @[{.scale.stepsOf[{(1+til x)%401};1f]};0;{x}]];
 .t.done[];

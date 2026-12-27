@@ -44,6 +44,8 @@ HORIZON: 400                   / steps searched for S (a brain needing more is r
 
 / Steps per bar: the fewest steps that let a bar pass at least the reference share of the input's energy
 steps:{[F;Fref] i:first where F>=Fref; if[null i; '"steps: the brain passes too little energy within the horizon"]; `int$1+i}
+/ The same without working out the whole horizon for a brain that needs few steps (20 s at 1,036 columns): F over T steps is cdf T
+stepsOf:{[cdf;Fref] T: 25; while[(T<HORIZON)&Fref>last F: cdf T&HORIZON; T*:2]; steps[$[T<HORIZON;F;cdf HORIZON];Fref]}
 
 / How large a lesson is, in steps: REINF_MULT/STEP_MULT^N up, PUNISH_MULT*STEP_MULT^N down. The Fortran brain took N from the bar, which was
 / always 12 steps there; a brain 100 rows deep takes 231, and lessons that grew with them cost it half its aim (0.43 against 0.86 at 44 columns).

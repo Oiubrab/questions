@@ -245,3 +245,19 @@ For the sight and touch brains, a route that leaves the brain leads to the centr
 | Depth 9, derived | 0.47, 0.45, 0.47 | 0.16, 0.17, 0.26 | 0.55, 0.52, 0.52, 0.52, 0.55, 0.62, 0.65, 0.70, 1 |
 
 So with γ = 1 today's brain changes noticeably: about 20–30% smaller directed steps in its upper rows once trained (35–50% smaller undirected boosts), and 2–5× slower learning there at first. The touch rows stay low because in the open world they carry no input.
+
+## 11. The size of a lesson (2026-12-27, brain-sizes plan S.9)
+
+The Fortran brain gave a lesson a log-step that grew with the steps of a bar: $N\,|\ln \text{STEP\_MULT}|$ plus a constant, with $N$ always 12. The derived steps of §2 made $N$ grow with depth: at 100 rows a bar has 232 steps, and one lesson moved a weight by a log-step of 12, enough to take it from the floor to the cap at once. One move could undo whatever a route had learned.
+
+**Rule (Measured).** A lesson is as large at every depth as in a brain of 15 steps, which is today's (`.scale.LESSON_STEPS`; `--lesson-steps N`, or `bar` for the old rule).
+
+| Central brain | Steps a bar | Aim in the open, lessons that grow | Lessons of a fixed size |
+|---|---|---|---|
+| 44 × 5 (today) | 15 | 0.84 | the same |
+| 44 × 16 | 36 | 0.80 | 0.88 |
+| 44 × 32 | 72 | 0.71 | 0.88 |
+| 44 × 100 | 232 | 0.43 | 0.86 |
+| 108 × 100 | 231 | 0.66 | 0.90 |
+
+Eight cats a cell, last quarter of 16,000 moves; 108 × 100 confirmed on 16 fresh pairs (the plan's log). So much of what looked like depth breaking learning, in §9 too, may have been this; the depths of §9 haven't been measured again. Among walls narrow brains still learn less the deeper they are.
