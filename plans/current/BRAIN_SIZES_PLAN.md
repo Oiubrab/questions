@@ -44,7 +44,7 @@ One life of 250 moves for each size, two or three at once, `--lockstep --tick-ra
 | 44 × 16 | 36 | 0.9 ms | 2.4 ms | 0.1 to 0.2 s |
 | 44 × 32 | 72 | 1.6 ms | 3.9 ms | 0.5 to 0.9 s |
 | 44 × 100 | 232 | 7.8 ms | 15 ms | 3.7 to 4.0 s |
-| 108 × 5 | not noted | 1.2 ms | 5.2 ms | 0.2 s |
+| 108 × 5 | 15 | 1.2 ms | 5.2 ms | 0.2 s |
 | **108 × 100** | 231 | **21 ms** | 44 ms | switched off for this run |
 
 **So 100 × 100 is close to keeping up already, on the processor, and two things hold it back:**
