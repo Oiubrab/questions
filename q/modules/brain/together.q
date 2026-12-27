@@ -1,0 +1,128 @@
+/ All neurons at once (.sync), in whole-array q: the rule of the brain since the brain-sizes plan (S.1), and what the graphics
+/ card's version is checked against. As .brain.stepNeuron, each neuron with energy sends one unit a step along a random route,
+/ likelier the stronger it is, and strengthens it. The difference: nobody takes turns. In every step
+/   1. choose: each neuron looks at the brain as it was when the step began, and picks a route to a place with room;
+/   2. claim:  a place takes no more units than it had room for (2 less what it held), whoever comes first in a random order;
+/   3. settle: units that were let in move; the others stay where they are.
+/ So no neuron can hold more than 2: it held e, lets in at most 2-e, and its own unit leaving only makes it less. And no energy
+/ is lost or made: a unit leaves its cell only when another place has taken it. (User, 2026-12-27: all at once, "but only if you can guarantee
+/ that the brain code can handle that and not overload neurons".) test_together.q tries every case of one place.
+/ Everything is whole numbers, so that any machine gives the same brain, bit for bit.
+
+\d .sync
+
+/ ---- random numbers that q and the card can both work out ----
+/ Each cell has a number of its own that never changes (salt), each step of a move a new random one; together they give the cell's
+/ number for the step, from 0 to P-1. x^5 mod P scatters: it gives every number below P once, neighbours far apart
+P: 2147483647                              / a prime, 2^31-1
+fifth:{[x] y: (x*x) mod P; (x*(y*y) mod P) mod P}
+SALTS: 1299709 15485863                    / (any two numbers will do: these are primes)
+salt:{[cells] fifth (SALTS[1]+fifth SALTS[0]+cells) mod P}
+draw:{[y;s] fifth (y+s) mod P}
+
+/ ---- where a unit can go ----
+/ The 8 places around each cell of a sheet, cell after cell. slots: for each column the output below it (-1: none).
+/ from: the sheet's first cell in the stack; W: the stack's width; full: a place that never has room; out0: where the outputs begin
+around:{[nR;nC;wrap;slots;from;W;full;out0]
+  cell: raze 8#/:til nR*nC;
+  r: (cell div nC)+(8*nR*nC)#`long$.dirs.dr; c: (cell mod nC)+(8*nR*nC)#`long$.dirs.dc;
+  if[wrap; r: r mod nR; c: c mod nC];
+  side: (c>=0)&c<nC; o: -1^slots c;
+  ?[side&(r>=0)&r<nR; from+c+r*W; ?[side&(r=nR)&o>=0; out0+o; full]]}
+
+/ A network of brains, stacked. nC, blocks, outs, entry, mid: as for .kernel.shape. Its cells are numbered row after row through the
+/ stack; behind them comes the place that is always full, and then nC outputs for each brain
+/   T: the 8 places around each cell; C: the cell each output's units enter next (-1: let go, -2: they leave the network); L: with
+/   what label; Y: each cell's salt; G: which group its brain is in,
+/   in the order the energy goes: 0 the senses, 1 the central brain, 2 the speed brain; G2: the same for each output; groups: the cells of each
+shape:{[nC;blocks;outs;entry;mid]
+  nb: count blocks; blocks: `long$blocks; n: nC*sum last[blocks] 0 1; out0: n+1;
+  slots: {[nC;cs] @[nC#-1;cs;:;til count cs]}[nC] each outs;
+  T: (8*n)#n;
+  k: 0; while[k<nb;
+    b: blocks k; cells: raze (nC*b[0]+til b 1)+\:til b 2;
+    T[raze (8*cells)+\:til 8]: around[b 1;b 2;0b;slots k;nC*b 0;nC;n;out0+k*nC];
+    k+:1];
+  to: {[nC;blocks;entry;mid;nb;k] $[k=nb-1; nC#-2; nC#((nC*blocks[mid|k+1;0])+`long$entry k),nC#-1]}[nC;blocks;entry;mid;nb] each til nb;
+  parts: (enlist til mid),enlist each mid+til nb-mid;
+  groups: {[nC;blocks;ks] raze {[nC;b] raze (nC*b[0]+til b 1)+\:til b 2}[nC] each blocks ks}[nC;blocks] each parts where 0<count each parts;
+  G: @[n#0;raze groups;:;where count each groups];
+  `nC`n`nb`T`C`L`Y`G`G2`groups`bias!(nC;n;nb;T;raze to;raze nC#/:blocks[;3];salt til n;G;raze nC#/:G nC*blocks[;0];groups;percent .dirs.vBias)}
+/ (the bias in hundredths, so that a route's weight is a whole number)
+percent:{[bias] `long$100*bias}
+
+/ ---- the brain on the desk: what it is made of while it thinks ----
+/ E: units in each place (cells, the full one, outputs); A, B: by which way the first and the second came in (1-8, 0: none);
+/ W: every route's strength (.syn.flat). Kept here, not handed from step to step, so that q changes them where they are
+E: A: B: `long$(); W: `int$();
+HIGHEST: 9223372036854775807 div 2*P*830   / a cap on weights beyond this could overflow step 1 (830: the biases, in hundredths)
+
+lay:{[g;w;s]
+  if[.syn.MAX_STRENGTH>HIGHEST; '"weights above ",(string HIGHEST)," are too large for .sync (see --weight-ratio)"];
+  z: (1+g[`nb]*g`nC)#0;
+  E:: @[(`long$s 0),z;g`n;:;2]; A:: (`long$s 1),z; B:: (`long$s 2),z; W:: w;}
+
+/ Units arrive at places ts, in order of place, with the ways in ls; nth: how many came to the same place before this one
+nths:{[ts] i: til count ts; i-maxs i*differ ts}
+settle:{[ts;ls;nth]
+  new: (nth=0)&0=E ts; A[ts where new]: ls where new; B[ts where not new]: ls where not new;
+  E[ts]+:1;}
+
+/ Units from another brain come in at cells ts. Those that find no room are lost; gives the cells where that happened
+enter:{[ts;ls]
+  o: iasc ts; ts@:o; nth: nths ts; ok: nth<2-E ts; i: where ok;
+  settle[ts i;ls o i;nth i]; ts where not ok}
+
+/ One step of the brains whose cells are given (or a number: the first so many cells). T, bias, Y: of the network; s: the step's random number, for each group (G) of brains; h: how much a used route gains; sharp: a change to the weights of the 8 routes before
+/ choosing (:: none; for the lab). Gives the routes used
+step:{[T;bias;Y;G;h;sharp;s;cells]
+  act: $[-7h=type cells; where 0<cells#E; cells where 0<E cells]; act@: where 0<in1: A act; if[0=count act; :`long$()]; in1@: where 0<in1;
+  a: (64*act)+8*in1-1; two: (2=E act)&0<b: B act; pair: any two; each8: (til 8)+\:;
+  w: `long$W each8 a; w: $[pair; w+W each8 b: ?[two;(64*act)+8*b-1;a]; 2*w];    / both ways in count; with one, it counts twice
+  w: sharp bias*w*2>E T each8 8*act;
+  upto: sums w; total: last upto;
+  x: total*draw[Y act;s G act]; pick: x div P; way: sum upto<=\:pick;              / the first route that takes the sum beyond the pick
+  go: where total>0; act@:go; way@:go; ts: T way+8*act;
+  o: iasc x[go]+P*ts-pick go;                                                / by place, then by what the pick left over: that is a random order
+  ts@:o; nth: nths ts; ok: where nth<2-E ts; if[0=count ok; :`long$()];
+  o@:ok; ts@:ok; nth@:ok; act@:o; way@:o; go@:o;
+  used: way+a go; W[used]: `int$.syn.MAX_STRENGTH&h+W used;
+  also: `long$(); if[pair; i: where two go; also: way[i]+b go i; W[also]: `int$.syn.MAX_STRENGTH&h+W also];
+  E[act]-:1; B[act]: 0; A[act where 0=E act]: 0;
+  settle[ts;8-way;nth];
+  used,also}
+
+/ `steps` steps of the brains of groups gs (neighbours, in order), on the desk. Energy only goes one way, senses to central to speed, and what leaves a
+/ brain in a step enters the next one in that same step. So the brains needn't wait for each other: each group runs one step behind the one that
+/ feeds it, all in the same round, and the result is the same as one after the other.
+/ came: for each step the outputs of the group above that let a unit go, when that group is not one of these (or an empty list).
+/ Gives (routes used; for each round, the outputs that let a unit go, once for each unit; for each lost unit, the step; if keep, how each round ended)
+move:{[g;gs;steps;luck;keep;came]
+  h: $[.brain.hebbEnabled;`long$.brain.HEBB;0]; T: g`T; bias: g`bias; Y: g`Y; G: g`G; C: g`C; L: g`L; first0: 1+g`n; outs: (first0;g[`nb]*g`nC);
+  m: count gs; every: $[m=count g`groups; g`n; raze g[`groups] gs]; used: gone: seen: (); lost: `long$(); o: `long$();
+  k: 0; while[k<steps+m-1;
+    if[count came; if[k<steps; o,: came k]];
+    if[count o; o@: where (G C o) in gs; if[count o; lost,: k-G[enter[C o;L o]]-gs 0]];
+    now: k-til m; on: (now>=0)&now<steps;             / the step each group is at; one that hasn't begun, or is done, does nothing
+    used,: enlist step[T;bias;Y;G;h;::;@[count[g`groups]#0;gs;:;0^luck now];$[all on; every; raze g[`groups] gs where on]];
+    o: where outs sublist E; if[count o; E[first0+o]: 0];
+    gone,: enlist o; if[keep; seen,: enlist (E;A)];
+    k+:1];
+  (raze used;gone;lost;seen)}
+
+/ One move of a whole network, all of it here. Takes and gives what .kernel.bar does (keep: every step, for the brain view);
+/ w: flat weights; s: (energy;first;second way in), flat. luck: a random number below P for each step
+think:{[g;w;s;steps;keep;luck]
+  lay[g;w;s]; n: g`n; gs: til count g`groups; r: move[g;gs;steps;luck;keep;()];
+  tally: {[m;x] `int$@[m#0;x;+;1]}[g[`nb]*g`nC]; gone: raze r 1;
+  / the step t of group i was round t+i: a picture of step t takes each group's cells, and the units its brains let go, from that round
+  at: {[g;gs;r;tally;t] f: r[3] t+gs; pick: {[g;gs;f;k] `int$@[g[`n]#0;raze g`groups;:;raze f[;k]@'g`groups]}[g;gs;f];
+    left: raze {[g;o;i] o where i=g[`G2] o}[g]'[r[1] t+gs;gs]; (pick 0;pick 1;tally left;`int$sum r[2]<=t)}[g;gs;r;tally];
+  (W;`int$n#E;`int$n#A;`int$n#B;`int$asc distinct r 0;tally gone;`int$count r 2;$[keep;at each til steps;()];`int$sum -1=g[`C] gone)}
+
+/ As .kernel.bar, with grids and nested weights
+bar:{[g;syns;s;steps;keep]
+  r: think[g;.syn.flat syns;raze each s;steps;keep;steps?P];
+  r[0]: .syn.asWas[syns;r 0]; r[1 2 3]: (0N;g`nC)#/:r 1 2 3; r[5]: (g`nC) cut r 5; r}
+
+\d .

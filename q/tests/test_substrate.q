@@ -47,6 +47,11 @@ base: .sub.defaults,`nR`nC`wrap`sink`outLen!(10i;10i;1b;0b;0i);
 .t.ok["wrapped + sealed conserves energy, temp 0.3";cons[base,(enlist `temp)!enlist 0.3;100]];
 .t.ok["wrapped + sealed conserves energy, temp 0 (argmax)";cons[base,(enlist `temp)!enlist 0f;100]];
 .t.ok["wrapped + sealed conserves energy, random order, flat bias";cons[base,`order`bias!(`random;8#1f);100]];
+.t.ok["all at once conserves energy: wrapped, at temp 1, 0.3 and 0";all cons[;100] each {base,`order`temp!(`together;x)} each 1 0.3 0f];
+.t.ok["all at once conserves energy: walls, flat bias";cons[base,`order`wrap`bias!(`together;0b;8#1f);100]];
+/ with a sink: what is gone from the sheet is in the outputs
+accS: {[cfg] st: randState[6;12]; r: .sub.propagate[cfg;(st 0;.syn.init[6;12];.syn.initSU[6;12];st 1;st 2;8#0i)]; (sum raze st 0;sum raze r 0;sum r 5)} .sub.defaults,(enlist `order)!enlist `together;
+.t.ok["all at once, with a sink: what left the sheet is in the outputs";(accS[0]=sum 1_accS)&0<accS 2];
 .t.ok["walls + sealed conserves energy";cons[base,(enlist `wrap)!enlist 0b;100]];
 
 / Wrapping: energy at the right edge can move east onto the left edge
