@@ -32,21 +32,27 @@ plan:{[g;blocks;per;ins]
 / the sums, in q. w: all weights, flat; most: no more sweeps than this; from: (h;x) of the measurement before, or an empty list
 / Gives (how much the choice in each cell matters; how often it is passed; sweeps; h and x, for the next one), by .signal.plan's cells
 / The order of every sum is the card's, so that not even the last bit differs. Single precision (e): graphics cards for games are slow at double
-work:{[pl;w;most;from]
-  n: pl`n; m: 8*n; own: n*til 8; ways: (til 8)*\:n; go: n cut pl`go; ok: n cut pl`on; cells: 64*pl`cells;
+/ In three parts, so that it can be shared out over many moves: `begin` takes the weights of the moment, `carry` does so many sweeps more, `end` adds up
+work:{[pl;w;most;from] end[pl] carry[pl;begin[pl;w;from];most]}
+begin:{[pl;w;from]
+  n: pl`n; m: 8*n; ok: n cut pl`on; cells: 64*pl`cells;
   p: {[w;b;ok;cells;j] b*raze {[w;ok;c] ok*`long$w c}[w;ok] each cells+/:j+8*til 8}[w]'[pl`bias;ok;count[ok]#enlist cells;til 8]; p: `real$p%\:1|sum p;
-  h: {[m;k] @[(m+KINDS+1)#0e;m+k;:;1e]}[m] each til KINDS; x0: pl`x0; x: x0; if[count from; h: from 0; x: from 1];
-  i: 0; more: 1b;
+  $[count from; h: from 0; h: {[m;k] @[(m+KINDS+1)#0e;m+k;:;1e]}[m] each til KINDS];
+  `p`h`x`i`more!(p;h;$[count from; from 1; pl`x0];0;1b)}
+carry:{[pl;s;n0]
+  n: pl`n; m: 8*n; go: n cut pl`go; x0: pl`x0; p: s`p; h: s`h; x: s`x; i: s`i; more: s`more; most: i+n0;
   while[more&i<most; i+:1; look: 0=i mod LOOK;
     g: {[p;go;m;hk] sum[p*m#/:hk go],m _ hk}[p;go;m] each h;                              / (m#: the same places for all 8 ways in)
     lv: raze {[n;x;p] sum[n cut p*x],0e}[n;x] each p;                                     / what leaves by each way, from each cell
     y: lv pl`src; y: x0+@[y;pl`to;+;sum lv pl`gate];
     if[look; more: (any raze (`real$STILL)<=abs g-h)|any ((`real$STILL)*1e|y)<=abs y-x];
     h: g; x: y];
-  hx: h@\:go; b: pl`bias; pr: raze (til 8),/:'(1+til 8)_\:til 8;
+  `p`h`x`i`more!(p;h;x;i;more)}
+end:{[pl;s]
+  n: pl`n; h: s`h; x: s`x; ok: n cut pl`on; b: pl`bias; hx: h@\:n cut pl`go; pr: raze (til 8),/:'(1+til 8)_\:til 8;
   w: {[b;ok;q] b[q 0]*b[q 1]*ok[q 0]&ok q 1}[b;ok] each pr;
   d: {[hx;q] 0.5e*sum abs hx[;q 0]-hx[;q 1]}[hx] each pr;
-  (`real$sum[(`real$w)*d]%`real$1|sum w;sum n cut x;i;(h;x))}
+  (`real$sum[(`real$w)*d]%`real$1|sum w;sum n cut x;s`i;(h;x))}
 
 / what it comes to: each row's mean, every cell counting as often as it is passed, relative to the last row of the central brain, and no more than 1
 rows:{[pl;r] a: {[s;v;c] v@:c; s@:c; $[0f<sum v; (sum v*s)%sum v; avg s]}[`float$r 0;`float$r 1] each pl`rows; 1f&a%last a}

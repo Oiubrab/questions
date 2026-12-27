@@ -43,6 +43,7 @@ SAME: `seed`world`mice`evasive`distractor,`$("see-through";"mouse-step";"field-s
 toGame:{[f;v]
   s: string f;
   $[f=`$"output-dir"; ("--out-dir";v);
+    f=`receptors; ("--eye-receptors";v);                    / the brain is told by the game how many its eyes have
     f=`$"load-weights"; ("--weights";v);
     f=`bars; ("--run-for";ticks v);
     f=`policy; ("--controller";v);

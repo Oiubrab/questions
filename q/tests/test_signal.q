@@ -20,6 +20,7 @@ r: {.signal.work[pl;x;1200;()]} each brains;
 .t.ok["(it did stop, and not at once)";all r[;2] within 9 1199];
 a: .signal.rows[pl;r 0]; .t.eq["a number for each row of the senses and the central brain, the last one 1";(count a;last a);(9;1f)];
 .t.ok["the speed brain is no part of it";r[0]~.signal.work[pl;@[brains 0;(64*9*nC)+til 64*3*nC;:;2000000i];1200;()]];
+.t.eq["shared out over a hundred moves, q finds the same as at once";{.signal.end[pl] 100 .signal.carry[pl;;12]/.signal.begin[pl;x;()]} each brains;r];
 
 / ---- the card: the same, to the last bit ----
 why: @[{.card.start[]; ""};0;{x}];
