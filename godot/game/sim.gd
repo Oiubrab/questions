@@ -737,6 +737,9 @@ func _start_brain() -> bool:
 			DirAccess.remove_absolute(_brain_log())      # an earlier run's would tell an earlier port
 		var args: Array[String] = ["q/programs/cat_mouse.q", "--external-world", "--port", str(_port),
 			"--seed", str(cfg["seed"]), "--output-dir", out_dir, "--time-stretch", str(stretch), "--eyes", str(cfg["eyes"]), "--receptors", str(cfg["eye-receptors"])]
+		for key: String in Settings.BRAIN_SIZES:
+			if cfg[key] > 0:
+				args.append_array(["--" + key, str(cfg[key])])
 		if cfg["weights"] != "":
 			args.append_array(["--load-weights", cfg["weights"]])
 		args.append_array(Array(str(cfg["brain-flags"]).split(" ", false)))

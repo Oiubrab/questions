@@ -70,7 +70,7 @@
 /                         --two-timescale). The meta-brain's decay is unchanged
 / Phase R (since 2026-11-08; researchNotes/CONSTANT_SCALING.md): steps per bar, punish calls and the decay multiplier (and hebb,
 / with --hebb derived) are DERIVED from the brain's configuration at start-up (q/modules/brain/scaling.q) unless their own flag
-/ is given. Today's brain gives 15 / 1 / x0.5 (hebb 111); --central-rows 6 gives 16 / 1 (hebb 119). They're printed and recorded.
+/ is given. Today's brain gives 15 / 1 / x0.5 (hebb 111); --central-rows 6 gives 16 / 1 (hebb 111). They're printed and recorded.
 /   --steps-per-bar S     propagation steps per bar (derived: a bar passes the share of an untrained input's energy
 /                         that the tested brain passes in 12 steps)
 /   --separation-margin M punish calls: the fewest with n x P >= M x common mode (default 1.1)
@@ -98,6 +98,11 @@
 /                         or random (a fixed permutation per seed). REVIVAL_PLAN.md §7 decision 6
 / Brain architecture (default since 2026-11-02, the user's design): separate sight, touch and reward
 / brains feed a central brain, whose output moves the cat (q/modules/brain/modular.q).
+/   Every brain's size (brain-sizes plan S.13). Rows and columns are at least what enters and leaves the brain needs, or the run says why not:
+/   --sight-rows N --touch-rows N --speed-rows N --reward-rows N   (default 3 each, least 2). A sight brain is as wide as its receptors need (--receptors)
+/   --touch-cols N          (default and least 12)   --speed-cols N   (default and least: what leaves the central brain, 8 whiskers, the stomach, 4 more)
+/   --central-cols N        (default and least: a column for each output of the senses, and 4 more); the spare ones are shared out to both sides
+/   --reward-cols N         levels between starving and full (default 5, least 3), each with an output of its own, so the central brain needs as many rows
 /   --central-rows N      rows of the central brain (default 5, which is also the least: one for each output of the reward brain,
 /                         or 2 with --meta-entry none). It is as wide as all that enters it: a cell for each output of each sense
 /   --eyes N              2 (default) or 1: each reports all it sees, by receptors all round, and has a sight brain of its own. From a tape: its own

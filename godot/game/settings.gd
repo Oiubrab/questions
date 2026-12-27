@@ -97,6 +97,17 @@ const DEFAULTS := {
 	# --- the brain process ---
 	"launch-brain": true,    # start the q brain; false connects to one already running on --port
 	"brain-command": "q",    # looked up in PATH, then in ~/.kx/bin
+	# every brain's size, in cells; 0: the brain's own default (cat_mouse.q). A size too small for what enters and leaves is refused by the brain
+	"central-rows": 0,
+	"central-cols": 0,
+	"sight-rows": 0,         # (a sight brain is as wide as its receptors need: eye-receptors)
+	"eye-outputs": 0,        # ways out of each sight brain into the central brain: 8 or a multiple, at most eye-receptors
+	"touch-rows": 0,
+	"touch-cols": 0,
+	"speed-rows": 0,
+	"speed-cols": 0,
+	"reward-rows": 0,
+	"reward-cols": 0,        # the levels between starving and full
 	"brain-flags": "",       # extra flags for cat_mouse.q, in one string: "--central-rows 6 --timing-log"
 	"weights": "",           # a weights file to start from (cat_mouse.q --load-weights)
 	"port": 0,               # 0 picks a free one
@@ -186,6 +197,10 @@ static func parse_span(text: String) -> Array:
 	return [p[0].to_float(), p[1].to_float()] if p.size() == 2 and p[0].is_valid_float() and p[1].is_valid_float() and p[0].to_float() >= 0.0 and p[1].to_float() > p[0].to_float() else []
 
 
+## the sizes the game hands on to the brain, where they aren't 0
+const BRAIN_SIZES := ["central-rows", "central-cols", "sight-rows", "eye-outputs", "touch-rows", "touch-cols", "speed-rows", "speed-cols", "reward-rows", "reward-cols"]
+
+
 static func check(c: Dictionary) -> String:
 	for key: String in CHOICES:
 		if not c[key] in CHOICES[key]:
@@ -198,6 +213,9 @@ static func check(c: Dictionary) -> String:
 			return "--%s must not be negative" % key
 	if not c["eyes"] in [1, 2]:
 		return "--eyes must be 1 or 2 (0, where the world named a mouse and a dog for the brain, was removed on 2026-12-26)"
+	for key: String in BRAIN_SIZES:
+		if c[key] < 0:
+			return "--%s must not be negative (0: the brain's default)" % key
 	if c["eye-receptors"] < 8 or c["eye-receptors"] % 8 != 0:
 		return "--eye-receptors must be a multiple of 8"
 	for key: String in ["mouse-colour", "dog-colour", "wall-colour"]:

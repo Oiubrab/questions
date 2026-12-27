@@ -61,7 +61,7 @@ brainSense:{[s]
   inps: (EYES#s`left`right),enlist tin;
   if[not (`int$count each inps)~(EYES#SIGHT_LEN),8i; '"brainSense: this brain has ",(string EYES)," eyes of ",(string SIGHT_LEN)," cells; the world sent ",", " sv string count each inps];
   k: 0; while[k<SENSE_BRAINS;
-    r: SENSE_TOPS k; r0: .brain.copyInputToTopRow[inps k;IN_OFF;enlist prim[`br] r;enlist prim[`inc0] r];
+    r: SENSE_TOPS k; r0: .brain.copyInputToTopRow[inps k;IN_OFFS k;enlist prim[`br] r;enlist prim[`inc0] r];
     prim[`br;r]: first r0 0; prim[`inc0;r]: first r0 1; k+:1];
   / whiskers and stomach enter the speed brain too, beside what will leave the central brain in this bar
   r0: .brain.copyInputToTopRow[tin,metaBr`inp;IN_OFF+MOVE_LEN;enlist prim[`br] SPEED_TOP;enlist prim[`inc0] SPEED_TOP];
@@ -69,7 +69,7 @@ brainSense:{[s]
   / the reward brain pushes the cat when nothing else moved it (--meta-when)
   idle: not any 0<raze inps;
   if[(META_ENTRY=`right) & $[META_WHEN=`always; 1b; META_WHEN=`idle; idle; moveDist=0f];
-    rs: (SENSE_BRAINS*SENSE_ROWS)+til CENTRAL_ROWS;
+    rs: CENTRAL_TOP+til CENTRAL_ROWS;
     r0: .brain.applyThrottledMetaInput[sideMetaInp;META_INPUT_OFFSET;brainPressure;CENTRAL_COLS#/:prim[`br] rs;CENTRAL_COLS#/:prim[`inc0] rs];
     prim[`br;rs]: .mod.pad[COLS;0i;r0 0]; prim[`inc0;rs]: .mod.pad[COLS;0i;r0 1]];
   if[.watch.on; .watch.start (raze -1_inps;tin;metaBr`inp)]}
@@ -142,10 +142,12 @@ brainLearn:{[bar]
   / reaches the primary brain (cross-flow, strategic scope and magnitude), so routes that help the
   / cat eat are the ones that survive. This is the meta-brain's only reward.
   if[not noLearning;
-    $[satCell=4i; [metaBr[`syns]: .syn.applySparseReinforceN[metaBr`syns;metaBr`su;META_REWARD_STEPS;2i]];
-      satCell=3i; [metaBr[`syns]: .syn.applySparseReinforce[metaBr`syns;metaBr`su;META_REWARD_STEPS]];
-      satCell=1i; [metaBr[`syns]: .syn.applySparsePunish[metaBr`syns;metaBr`su;META_REWARD_STEPS]];
-      satCell=0i; [metaBr[`syns]: .syn.applySparsePunishN[metaBr`syns;metaBr`su;META_REWARD_STEPS;2i]];
+    / full (1): 2, starving (-1): -2, half way: 1 and -1, the middle: nothing, however many levels there are between
+    full: -1+2*satCell%META_COLS-1; calls: `int$(signum full)*floor 0.5+2*abs full;
+    $[calls=2i; [metaBr[`syns]: .syn.applySparseReinforceN[metaBr`syns;metaBr`su;META_REWARD_STEPS;2i]];
+      calls=1i; [metaBr[`syns]: .syn.applySparseReinforce[metaBr`syns;metaBr`su;META_REWARD_STEPS]];
+      calls=-1i; [metaBr[`syns]: .syn.applySparsePunish[metaBr`syns;metaBr`su;META_REWARD_STEPS]];
+      calls=-2i; [metaBr[`syns]: .syn.applySparsePunishN[metaBr`syns;metaBr`su;META_REWARD_STEPS;2i]];
       0]];
 
   / ---- DECAY (every 5 bars) ----
@@ -160,7 +162,7 @@ brainLearn:{[bar]
 
   / ---- STORE SYNAPSE USAGE IN HISTORY BUFFER ----
   hist[histIdx]: $[watching; .syn.emptySparseUsage[]; prim`su];
-  if[USE_BARS>0; useLog,: enlist .trace.within0[TRACE_SHAPE;SPEED_TOP-CENTRAL_ROWS;SPEED_TOP;.syn.usageIndices prim`su]; if[USE_BARS<count useLog; useLog:: 1_useLog]];
+  if[USE_BARS>0; useLog,: enlist .trace.within0[TRACE_SHAPE;CENTRAL_TOP;SPEED_TOP;.syn.usageIndices prim`su]; if[USE_BARS<count useLog; useLog:: 1_useLog]];
   if[CATCH_REWARD=`one; hunt,: enlist .syn.usageIndices hist histIdx; huntAt:: bar; if[HUNT_MAX<count hunt; hunt:: 1_hunt]; huntSum bar];
   histIdx+:1i;
   if[histIdx>=HISTORY_SIZE; histIdx:: 0i];
@@ -459,7 +461,7 @@ brainDirect:{[j;hurts]
 BRAIN_NAMES: `TIME_STRETCH`bGoal`fleeNow`bVisible`bestDist`epochCatches`epochTowards`epochAway`epochPerp`currentEpoch,
   `EYES`EYE_OUTPUTS`SIGHT_LEN`SENSE_BRAINS`SENSE_TOPS`CENTRAL_COLS`NET`unitsLost`DRAIN`catchesThisEpoch`towardsEpoch`awayEpoch`perpEpoch`rateCounter`catchTs`catchCount`RATE_WINDOW`satCell`satCells,
   `metaBr`META_IN_LEN`DEPTH_ACTIVE`DEPTH_UPDATE`depthA`prim`depthLamR`REWARD_SCALE`DEPTH_GAMMA,
-  `depthER`depthLog`SENSE_ROWS`COLS`SENSES`MOVE_LEN`IN_OFF`OUT_LEN`CENTRAL_ROWS`noTouch,
+  `depthER`depthLog`CENTRAL_TOP`IN_OFFS`META_COLS`COLS`SENSES`MOVE_LEN`IN_OFF`OUT_LEN`CENTRAL_ROWS`noTouch,
   `META_ENTRY`META_WHEN`sideMetaInp`META_INPUT_OFFSET`brainPressure`STEPS_PER_BAR`LESSON_STEPS,
   `META_OUT_LEN`META_SCHED`ablateMeta`META_INPUT_MAP_LEN,
   `temporalScope`magnitude`CATCH_REWARD`HUNT_SHARE`HUNT_USES`HUNT_MAX`hunt`huntAt`huntSums`huntNow`huntNew`HUNT_BLOCK`recReach`recMag`recHeading`CREDIT`TRACE_SHAPE`MOVE_REWARD`STRAT_SCOPE_MIN`STRAT_SCOPE_MAX`STRAT_SCOPE_PER_OUT`STRAT_MAG_MIN,

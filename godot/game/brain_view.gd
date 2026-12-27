@@ -184,7 +184,7 @@ func _build_eyes(g: Dictionary, central_rows: int, central_cols: int) -> void:
 	for k in senses.size():
 		var b: Dictionary = senses[k]
 		var touch := k == eyes
-		var at := {"inLen": b["inLen"], "outLen": b["entry"].size(), "inOff": g["inOff"], "outOff": 0}
+		var at := {"inLen": b["inLen"], "outLen": b["entry"].size(), "inOff": b.get("inOff", g["inOff"]), "outOff": 0}
 		_add("touch" if touch else ("left" if k == 0 else "right") if eyes == 2 else "eye", "TOUCH BRAIN" if touch else "LEFT EYE'S BRAIN" if eyes == 2 and k == 0 else "RIGHT EYE'S BRAIN" if eyes == 2 else "SIGHT BRAIN",
 			Hud.TOUCH if touch else Hud.SIGHT, int(b["rows"]), int(b["cols"]), int(b["top"]), "energy", "touchLeft" if touch else "sightLeft", at)
 		var m := _own_columns()

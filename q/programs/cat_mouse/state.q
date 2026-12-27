@@ -6,7 +6,7 @@
 / INITIALIZE BRAIN SYSTEMS
 / ================================================================
 / Primary side: the stacked brains (params.q). The columns beside the narrower ones are padding, at the floor from the start
-prim: .engine.initSystem[ROWS;COLS;IN_LEN;MOVE_LEN;IN_OFF;OUT_OFF]
+prim: .engine.initSystem[ROWS;COLS;IN_LEN;MOVE_LEN;IN_OFF;CENTRAL_OFF]
 prim[`su]: .syn.emptySparseUsage[]
 prim[`syns]: raze {[syns;b] .mod.pad[COLS;8 8#.syn.MIN_STRENGTH;b[2]#/:syns b[0]+til b 1]}[prim`syns] each BLOCKS,enlist SPEED_BLOCK
 

@@ -8,7 +8,7 @@
 args: .z.x
 KNOWN_FLAGS: ("--seed";"--bars";"--output-dir";"--load-weights";
               "--meta-only";"--no-direct-rewards";"--no-meta-rewards";"--ablate-meta";"--no-learning";"--cos-reward";"--reward-scale";"--pg-update";"--pg-eta";"--rpe";"--rpe-rate";"--hebb";"--weight-ratio";"--wiring";"--hidden-reward";
-              "--raw-dot-reward";"--sat-edges";"--log-state";"--log-use";"--central-rows";"--no-touch";"--meta-entry";"--meta-when";"--eyes";"--receptors";"--eye-outputs";"--let-go";"--drain";
+              "--raw-dot-reward";"--sat-edges";"--log-state";"--log-use";"--central-rows";"--central-cols";"--sight-rows";"--touch-rows";"--touch-cols";"--speed-rows";"--speed-cols";"--reward-rows";"--reward-cols";"--no-touch";"--meta-entry";"--meta-when";"--eyes";"--receptors";"--eye-outputs";"--let-go";"--drain";
               "--two-timescale";"--tau-fast";"--tau-slow";
               "--catch-reward";"--hunt-memory";"--move-reward";"--credit";
               "--punish-calls";"--wall-punish";"--wall-pain";"--relief";"--pull-away";"--lacking";"--pull-cost";"--pull-gain";"--let-go-gain";"--steer-lesson";"--strategic-gate";"--floor";"--decay-mult";"--steps-per-bar";"--speed-brain";"--speed-gain";"--separation-margin";"--hebb-margin";"--catch-ref";
@@ -93,11 +93,22 @@ USE_BARS: $[count flagVal "--log-use"; "J"$flagVal "--log-use"; 0]
 if[(hasFlag "--log-use")&(null USE_BARS)|USE_BARS<1; -2 "--log-use must be a positive number of bars"; exit 1]
 / Viewer plan §4.1: each bar's compute time (wall clock, microseconds) to timing_log.csv; reads the clock only
 timingLog: hasFlag "--timing-log"
-/ O.4: satiety scale edges between the 5 meta input cells (starving .. full)
+/ Every brain's size (brain-sizes plan S.13). Rows as given here; the columns that a brain needs for what enters and leaves it are worked out in
+/ params.q, and more can be given, never fewer. A sight brain is as wide as its eye's receptors. least: a brain needs two rows, one to
+/ come in by and one to leave by
+sizeOf:{[flag;default;least;why] v: $[count s: flagVal flag; "I"$s; default];
+  if[(hasFlag flag)&(null v)|v<least; -2 flag," must be a whole number, at least ",(string least),": ",why; exit 1]; v}
+TWO: "energy comes in by the first row and leaves by the last"
+SIGHT_ROWS: sizeOf["--sight-rows";3i;2i;TWO]; TOUCH_ROWS: sizeOf["--touch-rows";3i;2i;TWO]; SPEED_ROWS: sizeOf["--speed-rows";3i;2i;TWO]
+META_ROWS: sizeOf["--reward-rows";3i;2i;TWO]
+META_COLS: sizeOf["--reward-cols";5i;3i;"a level for starving, one for full and one between, and its first two outputs say how far back and how strongly a meal teaches"]
+/ O.4: satiety scale edges between the reward brain's input cells (starving .. full), one level a column. For other than 5 columns
+/ they are read off the same curve (.brain.edgesFor)
+if[not META_COLS=5i; .brain.SAT_EDGES: .brain.edgesFor META_COLS]
 if[count flagVal "--sat-edges";
   .brain.SAT_EDGES: "F"$"," vs flagVal "--sat-edges";
-  if[(4<>count .brain.SAT_EDGES)|(any null .brain.SAT_EDGES)|(any .brain.SAT_EDGES<=0f)|any 0>=1_deltas .brain.SAT_EDGES;
-    -2 "--sat-edges must be 4 increasing positive numbers"; exit 1]]
+  if[((META_COLS-1)<>count .brain.SAT_EDGES)|(any null .brain.SAT_EDGES)|(any .brain.SAT_EDGES<=0f)|any 0>=1_deltas .brain.SAT_EDGES;
+    -2 "--sat-edges must be ",(string META_COLS-1)," increasing positive numbers, one fewer than the reward brain has columns"; exit 1]]
 / Eyes (vision plan E.2, V.B1; the user, 2026-12-26: "it should have 2 vision inputs and outputs and brains that then come into the
 / central brain", and they "report what they're seeing"). --eyes N: 2 (default) or 1, each with a sight brain of its own. They
 / report everything in view by one rule. Nothing names a mouse or a dog, tags it or picks one out: "categorization of objects
@@ -123,7 +134,7 @@ EYE_OUTPUTS: $[count flagVal "--eye-outputs"; "I"$flagVal "--eye-outputs"; 16i]
 if[(null EYE_OUTPUTS)|(EYE_OUTPUTS<8i)|0<>EYE_OUTPUTS mod 8i; -2 "--eye-outputs must be 8 or a multiple of it"; exit 1]
 if[(null RECEPTORS)|(RECEPTORS<EYE_OUTPUTS)|0<>RECEPTORS mod EYE_OUTPUTS; -2 "--receptors must be --eye-outputs or a multiple of it"; exit 1]
 / Modular brain (obstacles plan W.4, user 2026-11-02): sight, touch and reward brains feed a central brain
-SENSE_ROWS: 3i
+SENSE_ROWS: (EYES#SIGHT_ROWS),TOUCH_ROWS       / of each sense's brain: the eyes, then touch
 / Null unless given: params.q then makes it as tall as what enters at its side needs
 / --card auto|none|central|all: which brains live on the graphics card (.card); the others live in q (.home); auto: all or none, by size
 ON_CARD: $[count flagVal "--card"; `$flagVal "--card"; `auto]

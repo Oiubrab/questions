@@ -27,11 +27,11 @@ show "Binary weights saved to: ",string weightPath
 
 / The brain's settings and the one thing it measures itself (brain_summary.csv). q/programs/godot/logs.q puts them into a
 / Godot run's summary.csv, beside what the world measured
-brainSummary: `directRewards`metaRewards`ablateMeta`noLearning`weightFile`cosReward`rewardScale`pgUpdate`pgEta`rpe`rpeRate`hebb`weightRatio`wiring`wiringPerm`hiddenReward`meanSatietyCell`twoTimescale`tauFast`tauSlow`architecture`centralRows`touch`metaEntry`satEdges`punishCalls`strategicGate`floor`decayMult`stepsPerBar`lessonSteps`depthScaling`depthGamma`wallPunish`metaWhen`catchReward`huntMemory`moveReward`credit`wallPain`relief`pullAway`lacking`pullCost`pullGain`letGo`letGoGain`eyes`receptors`eyeOutputs`drain`unitsLost`unitsGone`speedBrain`speedGain`meanPace!
+brainSummary: `directRewards`metaRewards`ablateMeta`noLearning`weightFile`cosReward`rewardScale`pgUpdate`pgEta`rpe`rpeRate`hebb`weightRatio`wiring`wiringPerm`hiddenReward`meanSatietyCell`twoTimescale`tauFast`tauSlow`architecture`centralRows`touch`metaEntry`satEdges`punishCalls`strategicGate`floor`decayMult`stepsPerBar`lessonSteps`sightRows`sightCols`touchRows`touchCols`centralCols`speedRows`speedCols`rewardRows`rewardCols`depthScaling`depthGamma`wallPunish`metaWhen`catchReward`huntMemory`moveReward`credit`wallPain`relief`pullAway`lacking`pullCost`pullGain`letGo`letGoGain`eyes`receptors`eyeOutputs`drain`unitsLost`unitsGone`speedBrain`speedGain`meanPace!
   ((not noDirectRewards)&(not noLearning); (not noMetaRewards)&(not noLearning); ablateMeta; noLearning; `$weightFile;
   cosReward; REWARD_SCALE; pgUpdate; PG_ETA; rpe; RPE_RATE; .brain.HEBB; WEIGHT_RATIO; WIRING; `$raze string wiringPerm;
   HIDDEN_REWARD; avg `float$satCells; twoTS; TAU_FAST; TAU_SLOW; `modular; CENTRAL_ROWS; not noTouch; META_ENTRY;
-  `$"|" sv string .brain.SAT_EDGES; PUNISH_CALLS; STRAT_GATE; FLOOR; DECAY_MULT; STEPS_PER_BAR; LESSON_STEPS; DEPTH_ACTIVE; DEPTH_GAMMA; WALL_PUNISH; META_WHEN; CATCH_REWARD; HUNT_MEMORY; MOVE_REWARD; CREDIT; WALL_PAIN; RELIEF; PULL_AWAY; LACKING; PULL_COST; PULL_GAIN; LET_GO; LET_GO_GAIN; EYES; RECEPTORS; EYE_OUTPUTS; DRAIN; unitsLost; unitsGone; SPEED_ON; SPEED_GAIN; avg brainLog`moveDist)
+  `$"|" sv string .brain.SAT_EDGES; PUNISH_CALLS; STRAT_GATE; FLOOR; DECAY_MULT; STEPS_PER_BAR; LESSON_STEPS; SIGHT_ROWS; SIGHT_WIDTH; TOUCH_ROWS; SENSE_COLS; CENTRAL_COLS; SPEED_ROWS; SPEED_COLS; META_ROWS; META_COLS; DEPTH_ACTIVE; DEPTH_GAMMA; WALL_PUNISH; META_WHEN; CATCH_REWARD; HUNT_MEMORY; MOVE_REWARD; CREDIT; WALL_PAIN; RELIEF; PULL_AWAY; LACKING; PULL_COST; PULL_GAIN; LET_GO; LET_GO_GAIN; EYES; RECEPTORS; EYE_OUTPUTS; DRAIN; unitsLost; unitsGone; SPEED_ON; SPEED_GAIN; avg brainLog`moveDist)
 saveCsv[outputDir;"brain_summary.csv";enlist brainSummary]
 
 / Phase D: each primary row's signal strength a_r (top row first) at every measurement (CONSTANT_SCALING.md §10)
@@ -50,7 +50,7 @@ if[logState;
 / --log-use: routes numbered within the central brain (.syn.indexOf with its own columns)
 if[USE_BARS>0;
   (hsym `$outputDir,"use_log.bin") set `bar`rows`cols`used!((1+barsRun-count useLog)+til count useLog;CENTRAL_ROWS;CENTRAL_COLS;
-    {[u] c: u div 64; r: c div COLS; `int$(u mod 64)+64*(c mod COLS)+CENTRAL_COLS*r-SPEED_TOP-CENTRAL_ROWS} each `long$useLog)]
+    {[u] c: u div 64; r: c div COLS; `int$(u mod 64)+64*(c mod COLS)+CENTRAL_COLS*r-CENTRAL_TOP} each `long$useLog)]
 
 if[recording; hclose neg tapeH; show "Sense tape written to: ",recordFile]
 saveCsv[outputDir;"brain_log.csv";brainLog]

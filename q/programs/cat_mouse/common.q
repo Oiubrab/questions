@@ -18,7 +18,7 @@ show "Unconditional usage reinforcement (hebb): ",string .brain.HEBB
 if[fromTape; show "World: none; the senses come from ",tapeFile," (recorded with: ",(tapeHead`flags),")"]
 if[external; show "World: external, over WebSocket on port ",$[PORT=0i; "(any free one)"; string PORT]]
 show "Hidden reward: ",string HIDDEN_REWARD
-show "Brain: ",(string EYES)," eyes of ",(string RECEPTORS)," receptors, a sight brain of 3x",(string SIGHT_WIDTH)," each, touch 3x12",$[noTouch; ", no input"; ""],", central ",(string CENTRAL_ROWS),"x",(string CENTRAL_COLS),", speed ",(string SPEED_ROWS),"x",(string SPEED_COLS),$[SPEED_ON; ""; " (not listened to: pace 1)"],"; reward brain enters ",string META_ENTRY
+show "Brain: ",(string EYES)," eyes of ",(string RECEPTORS)," receptors, a sight brain of ",(string SIGHT_ROWS),"x",(string SIGHT_WIDTH)," each, touch ",(string TOUCH_ROWS),"x",(string SENSE_COLS),$[noTouch; ", no input"; ""],", central ",(string CENTRAL_ROWS),"x",(string CENTRAL_COLS),", speed ",(string SPEED_ROWS),"x",(string SPEED_COLS),$[SPEED_ON; ""; " (not listened to: pace 1)"],"; reward brain enters ",string META_ENTRY
 show "Output wiring: ",(string WIRING)," (slot -> direction ",(" " sv string wiringPerm),")"
 show "Weight cap (ratio x floor): ",(string .syn.MAX_STRENGTH)," (ratio ",(string WEIGHT_RATIO),")"
 show "Policy-gradient direct reward: ",(string pgUpdate),$[pgUpdate; " (eta ",(string PG_ETA),"; rpe ",(string rpe),$[rpe; ", rate ",string RPE_RATE; ""],")"; ""]
