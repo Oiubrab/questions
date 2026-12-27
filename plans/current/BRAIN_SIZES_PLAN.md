@@ -162,7 +162,7 @@ The first version of this plan said that neurons have taken turns since Fortran.
   - *share at work:* the cells that carry half and nine tenths of the traffic, as a number and as a share;
   - *ways apart:* how different the routes used are between conditions (mouse alone, wall near, dog near, nothing in sight), against two halves of the same condition. The conditions are named only in the analysis; the brain is told nothing.
 - **Worlds:** open field and 6 walls for the screens, both fundamental experiments at the end. `--lockstep --tick-rate 10`.
-- **Seeds:** screens on 501–508, decisions on 509–524, the final test on 525–540. Many arms are compared, so a surprise counts only on fresh seeds.
+- **Seeds:** screens on 501–508, decisions on 601–616, the final test on 617–632 (501–556 were partly used by S.6 and S.6b). Many arms are compared, so a surprise counts only on fresh seeds.
 - **Length:** 16,000 moves; an arm still rising by more than 0.03 of aim over its last quarter is run again at 48,000 beside today's brain, so that slow isn't mistaken for unable.
 
 ## 5. Predictions (2026-12-27, before any cat was raised)
@@ -192,7 +192,7 @@ BS2 and BS4 are guesses from the old brain's fading. I'm least sure of BS4.
 - [x] **S.6 Is it still the same cat?** (2026-12-27) Today's size, all at once against `think.c`: 16 paired seeds, open and 6 walls, and the stage `body`. Then steering and the brain view under the new rule. *Accept:* every interval for aim and catches includes 0, or the user has seen what changed; then new golden digests, `--rule` and `think.c` go.
 - [ ] **S.6b A direction for every output cell** (the user, 2026-12-27: "we can add more than 8 directional output cells in the direction output vector ... with a brain as big as this"). Today 40 output cells (88 at 108 wide) share 8 directions. Each gets its own, evenly round the circle in the order the cells lie; the heading stays the average of all that left, and each cell's routes learn from that cell's own direction. `--move-directions 8` gives the old way. *Accept:* energy leaving by one cell alone moves the cat that cell's way; with 8 the brain is unchanged, byte for byte; 16 paired seeds, open and 6 walls, against 8, and the user sees the result.
 - [ ] **S.6c A brain for every output** (the user, 2026-12-27: "we have intermediate brains between raw inputs and the general brain. We should have intermediate output brains as well, between the general brain and the direction, and the general brain and speed, and whatever other outputs we will have"). The speed brain is one already. New: a direction brain beside it, 3 rows, with an output for every direction of S.6b below it. In general: a list of output brains, each fed by cells of its own along the central brain's bottom edge, as each sense has cells of its own along the top. A lesson about the way teaches the direction brain and what led to it, a lesson about the pace the speed brain (as now). How the energy is shared: decision 6. *Accept:* energy conserved across all of them; a third output brain can be added in a test by one more entry in the list; 16 paired seeds, open and 6 walls, against without, and the user sees the result.
-- [ ] **S.7 Time and memory:** every size of §2.1 and §2.4 with the whole brain, 2,000 moves; one real-time life in the game at 108 × 100; how many big lives run side by side. *Accept:* goal 1 passed, or the rest of the time accounted for; the largest brain that keeps up, at 16, 32 and 100 rows; BS1, BS7 and BS8 scored.
+- [x] **S.7 Time and memory:** (2026-12-27) every size of §2.1 and §2.4 with the whole brain, 2,000 moves; one real-time life in the game at 108 × 100; how many big lives run side by side. *Accept:* goal 1 passed, or the rest of the time accounted for; the largest brain that keeps up, at 16, 32 and 100 rows; BS1, BS7 and BS8 scored.
 
 **Stage B: where does learning break?**
 - [ ] **S.8 The ladder:** 5, 8, 12, 16, 24, 32, 50, 100 rows at 44 columns; then 5 and 100 rows at 108, and 16 rows at 1,036 (512 directions for each eye) if S.7 says it keeps up. Open and 6 walls, 8 cats. *Accept:* the curve of aim and catches over depth and over width, with the moves needed; BS2 and BS5 scored.
@@ -265,3 +265,49 @@ BS2 and BS4 are guesses from the old brain's fading. I'm least sure of BS4.
   Neither relearns with its legs reversed, and cats *born* with such legs catch nothing either (0.1 and 0.0), so this is about more than unlearning (for `relearn`). With 6 walls the cats do 38 fewer different runs of 3 moves [−67, −13].
   - So `--rule`, `think.c`, `.kernel` and `test_kernel.q` are gone, and there are new golden digests; the new default is byte-identical to the arm of the experiment. The reward brain (3 × 5) still takes turns, in q.
   - *Steering:* the senses are counted one round behind, as in thinking, and then one rule serves every state. A steered move takes 7 ms in q at today's size (15 at first, too slow for the game at 4 times normal speed), and about 5 ms more than an ordinary one on the card at 108 × 100.
+- **2026-12-27, S.6b tested: 40 directions are as good as 8, no better.** `--move-directions N|all`; 16 fresh pairs each time, lives of 6,000 bars, all 40 less 8, 95% intervals:
+
+  | | First try (seeds 521–536, `fe_directions`) | Lessons shared out (seeds 541–556, `fe_directions2`) |
+  |---|---|---|
+  | Open field, catches per 1,000 bars | −10.5 [−15.6, −5.5] (147 → 136) | +0.7 [−6.1, 7.4] (143 → 144) |
+  | Open field, aim | −0.03 [−0.05, −0.02] | +0.00 [−0.01, 0.02] |
+  | 6 walls, catches | −4.5 [−8.1, −0.8] (14 → 9) | +0.8 [−4.8, 6.8] (16 → 16) |
+  | 6 walls, aim | −0.06 [−0.11, −0.01] | +0.02 [−0.04, 0.08] |
+
+  In the first try a route that led to several of an eighth's five outputs got up to five times the lesson; now it gets the outputs' mean. The default stays at 8 until the user has seen this; to be tried again at 108 columns, where the outputs are 88.
+- **2026-12-27, S.7: 108 × 100 keeps up with the game.** `scripts/probes/brain_speed.sh`, whole moves with their learning, on recorded senses, ms:
+
+  | Central brain | Median | 99% | Longest |
+  |---|---|---|---|
+  | 44 × 5, × 16, × 32, × 100 (wide-eyed tape, card) | 2.3, 3.2, 4.6, 7.6 | 4, 5, 9, 16 | 6, 8, 10, 21 |
+  | 108 × 5, × 16, × 32, × 100 | 1.8, 2.3, 3.0, 6.8 | 3, 4, 6, 14 | 3, 5, 10, 24 |
+  | 1,036 × 5, × 16, × 32, × 100 | 8, 13, 17, 56 | 23, 47, 61, 142 | 25, 49, 73, 168 |
+  | 108 × 100 in q alone | 35 to 49 | 69 to 277 | |
+
+  - *In the game, real time, 90 s:* 4,493 moves for 4,501 ticks; the brain's memory 510 MB, on the card about 130 MB. Median 10 ms, 99% 26 ms: 3% of moves are over 20 ms by the letter of goal 1, most of them where two judged moves arrive together after a tick was missed. Thinking is slower there than on a tape (9 ms against 6) because the card, idle between moves, runs at about 800 MHz in place of 2,000.
+  - *Largest that keeps up:* 1,036 × 32 at the median and not at 99%; 1,036 × 100 doesn't.
+  - *Side by side at 108 × 100:* 1, 2, 4, 8 brains take 7, 10, 16, 33 ms a move each, so four at once get the most out of the card (about 250 moves a second in all), and two keep up in real time.
+  - *Mended on the way:* the measurement of the rows in q is shared out over the moves as on the card (longest move of today's brain 79 → 6 ms, same results); a bite weakens each route once by its uses instead of a hundred times over (89 → 21 ms; differs by rounding only, so the digests with a dog changed); the weights file holds the routes of the last bars, not masks of all routes (108 × 100: 562 MB before; old files still load); the hunt is counted move by move (18 ms on every 64th move before); `--receptors` given to a run reaches the game.
+  - *Timed again with all of that in, on a quiet machine:* 108 × 100 on three tapes: median 6.8 to 9.5, 99% 13 to 16 ms, 0.3 to 0.9% over 20. In the game, 60 s: 2,985 moves for 3,001 ticks, median 10.8, 99% 23, 2.4% over 20. 1,036 × 16: median 12.5, 99% 17, so that is the widest that keeps up at 16 rows; 1,036 × 32: 16.6 and 25, 5% over.
+  - **Goal 1 is passed on a tape and missed by a little in the game** (97.6% of moves under 20 ms, not 99%; the card's low clock and lessons that arrive two at a time account for it). BS1: held on a tape, not in the game. BS7: 14 ms at most, held; that 1,000 × 100 keeps up, wrong. BS8: held (S.6).
+- **2026-12-27, S.9 and S.10 built, not yet run on raised cats.** `--lesson-steps N|bar`; `--log-use`, `.room` (`q/modules/analysis/room.q`), `scripts/probes/room.sh`. First look at two of today's cats among walls: half of the 220 central cells carry nine tenths of the traffic.
+- **2026-12-27, S.8, the ladder (seeds 501–508, 16,000 moves, last quarter of the life; `results/fe_ladder_q`, `fe_ladder_card`).** Lessons as they were (they grow with the steps of a bar):
+
+  | Central brain | Steps a bar | Open: aim | Catches per 1,000 | 6 walls: aim | Catches, first quarter → last |
+  |---|---|---|---|---|---|
+  | 44 × 5 (today) | 15 | 0.84 | 148 | 0.49 | 8 → 28 |
+  | 44 × 8 | 20 | 0.86 | 154 | 0.49 | 7 → 27 |
+  | 44 × 12 | 28 | 0.83 | 142 | 0.38 | 8 → 17 |
+  | 44 × 16 | 36 | 0.80 | 129 | 0.30 | 6 → 10 |
+  | 44 × 24 | 54 | 0.75 | 107 | 0.26 | 6 → 9 |
+  | 44 × 32 | 72 | 0.71 | 91 | 0.23 | 8 → 8 |
+  | 44 × 50 | 114 | 0.63 | 71 | 0.23 | 8 → 9 |
+  | 44 × 100 | 232 | 0.43 | 40 | 0.25 | 12 → 11 |
+  | 108 × 5 | 15 | 0.83 | 140 | 0.53 | 9 → 34 |
+  | 108 × 100 | 231 | 0.66 | 83 | 0.19 | 6 → 9 |
+
+  - **In the open the aim fades slowly with depth; among walls learning stops from about 16 rows.** BS2 was wrong: 32 rows still reach 0.71, and 100 rows 0.43, not below 0.3.
+  - *Depth 8 against 5,* paired: open catches +7 [3, 11], walls −3 [−10, 4]. *Width alone* (108 × 5 against 44 × 5): open −7 [−11, −4], about 5%, so BS5 held; walls +7 [1, 14].
+  - At 100 rows width helps (aim 0.66 against 0.43), and most of what a deep brain can do in the open it does within its first 4,000 moves: it isn't slow, it is stuck.
+  - The rows' measured strength (Phase D) is 1 in nearly every row at the end of life, today's brain included, so that scaling does next to nothing now; only 44 × 100 has rows at 0.1 to 0.6.
+  - Still to do: 16 rows at 1,036 columns.

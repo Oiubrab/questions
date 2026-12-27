@@ -116,6 +116,8 @@ recReach: HISTORY_SIZE#0i; recMag: HISTORY_SIZE#0i   / the reward brain's first 
 hunt: (); huntAt: 0i
 HUNT_BLOCK: 64                          / bars counted together (brain_side.q, huntSum): any size gives the same; this one costs about the least
 huntSums: (`long$())!()
+huntNow: (64*ROWS*COLS)#0i               / how often each route was used so far in the block that is running
+huntNew: ()                             / ... and those routes, each bar's new ones
 eventLate: 0i; eventsLost: 0i   / the longest delay (bars) of any event, and events too old to credit
 
 brainPressure: 0.0

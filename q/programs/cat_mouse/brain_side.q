@@ -250,8 +250,11 @@ brainFeast:{[b]
 / and only added up here. sums: block (bar div HUNT_BLOCK) -> (routes; how often)
 huntCount:{[us] @[(64*ROWS*COLS)#0i;raze us;+;1i]}
 huntSum:{[bar]
-  if[(0<>(bar+1) mod HUNT_BLOCK)|HUNT_BLOCK>count hunt; :()];
-  c: huntCount neg[HUNT_BLOCK]#hunt; huntSums[bar div HUNT_BLOCK]:: (i;c i: where c>0);
+  u: last hunt; huntNew,: enlist u where 0i=huntNow u; huntNow[u]+:1i;                              / (bar by bar: all at the end of the block, it took a deep brain as long as three moves)
+  if[0<>(bar+1) mod HUNT_BLOCK; :()];
+  i: raze huntNew; huntNew:: (); c: huntNow i; huntNow[i]:: 0i;
+  if[HUNT_BLOCK>count hunt; :()];                               / a meal in between: the block isn't one hunt's
+  huntSums[bar div HUNT_BLOCK]:: (i;c);
   k: key huntSums; huntSums:: (k where k<ceiling (1+bar-count hunt)%HUNT_BLOCK) _ huntSums;}      / (blocks that have left the hunt)
 huntUses:{[led;b;far]
   bars: (1+b-far)+til far; k: bars div HUNT_BLOCK; n: count each group k;
@@ -459,7 +462,7 @@ BRAIN_NAMES: `TIME_STRETCH`bGoal`fleeNow`bVisible`bestDist`epochCatches`epochTow
   `depthER`depthLog`SENSE_ROWS`COLS`SENSES`MOVE_LEN`IN_OFF`OUT_LEN`CENTRAL_ROWS`noTouch,
   `META_ENTRY`META_WHEN`sideMetaInp`META_INPUT_OFFSET`brainPressure`STEPS_PER_BAR`LESSON_STEPS,
   `META_OUT_LEN`META_SCHED`ablateMeta`META_INPUT_MAP_LEN,
-  `temporalScope`magnitude`CATCH_REWARD`HUNT_SHARE`HUNT_USES`HUNT_MAX`hunt`huntAt`huntSums`HUNT_BLOCK`recReach`recMag`recHeading`CREDIT`TRACE_SHAPE`MOVE_REWARD`STRAT_SCOPE_MIN`STRAT_SCOPE_MAX`STRAT_SCOPE_PER_OUT`STRAT_MAG_MIN,
+  `temporalScope`magnitude`CATCH_REWARD`HUNT_SHARE`HUNT_USES`HUNT_MAX`hunt`huntAt`huntSums`huntNow`huntNew`HUNT_BLOCK`recReach`recMag`recHeading`CREDIT`TRACE_SHAPE`MOVE_REWARD`STRAT_SCOPE_MIN`STRAT_SCOPE_MAX`STRAT_SCOPE_PER_OUT`STRAT_MAG_MIN,
   `noLearning`noDirectRewards`STRAT_GATE`noMetaRewards`HISTORY_SIZE`STRAT_MULT`histIdx`hist`META_REWARD_STEPS,
   `twoTS`slowM`TAU_FAST`TAU_SLOW`PRIM_DECAY`outAction`heading`NO_DIR`moveDist`brainEnergy`outEnergy`logState`USE_BARS`useLog,
   `stBr`stInc`stVis`wiringAngle`bAte`catchHead`MAX_CATCHES_IN_WINDOW`CATCH_MULT`CATCH_WINDOW,
