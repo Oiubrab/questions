@@ -16,8 +16,10 @@ if[count .z.x;
   -1 "@pulls ",string max r; -1 "@ways ",string all k in `float$moveAngle;
   / a route that leads to all five outputs of an eighth learns as much as one that leads to one of them, when all are to learn the same
   jOn:: (64 65 66;til 6;(100b;100b;101b;100b;100b;010b)); prim[`syns]: (count .syn.flat prim`syns)#1000i; DEPTH_ACTIVE:: 0b;
-  g: avg {[x] prim[`syns]: (count prim`syns)#1000i; pullLessons 6#4i; log 0.001*prim[`syns] 64 65 66} each til 400;
-  -1 "@share ",string all 0.03>abs -1+g%avg g; prim[`syns]: `home;
+  bJudged:: bar;
+  share:{[how] PULL_CREDIT:: how; g: avg {[x] prim[`syns]: (count prim`syns)#1000i; pullLessons 6#4i; log 0.001*prim[`syns] 64 65 66} each til 400;
+    (all g>0)&all 0.03>abs -1+g%avg g};
+  -1 "@share ",string all share each `sum`lean; prim[`syns]: `home;
   bSteer:: 3i; -1 "@steer ",string {moveOut:: `int$0b,1b,(MOVE_DIRS-2)#0b; brainAct[1i]`dir}[];
   exit 0];
 -1 "test_directions_out";

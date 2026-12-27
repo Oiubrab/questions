@@ -12,9 +12,11 @@ same:{[a;b;f] (read1 hsym `$dir,a,"/",f)~read1 hsym `$dir,b,"/",f}
 BRAIN_FILES: ("weights_seed5.bin";"weights_seed5.bin#";"brain_log.csv";"depth_log.csv")
 tape:{[n] dir,n,".tape"}
 
-/ (updated on 2026-12-25 and 2026-12-26 with the brain, see test_golden.q; run_sim_tests.gd compares a live brain with its tape)
+/ (updated on 2026-12-25, -26 and -27 with the brain, see test_golden.q; run_sim_tests.gd compares a live brain with its tape)
 / the brain's log on each tape (that a brain beside its world writes the same: run_sim_tests.gd, test_socket.q); weights: test_golden.q
-beside: `OPEN`ROOMS`RELEARN!("2e8caf1646ae8bc590110789666c4646";"c3d998921772b76f9867c3509c3a14ef";"20ebbdda9eea33fbd5274be207197fd5");
+/ 2026-12-27: verified first that --output-brains series --pull-credit sum gives the digests of before (rooms: with --wall-credit union too; the
+/ wall's bug fix of that day had changed it, and this file hadn't followed)
+beside: `OPEN`ROOMS`RELEARN!("5ff5aa9e8b08288b64443a576a88e20c";"e765fdaec5eaf66d642f1bb85abf6239";"b1bc59ba729ed05f83aa001146d39e89");
 {[k]
   run "--senses-from ",(.t k)," --output-dir ",d: dir,string k;   / the brain of then
   .t.eq["what the brain does on a recording: ",.t k;raze string md5 "c"$read1 hsym `$d,"/brain_log.csv";beside k]} each key beside;

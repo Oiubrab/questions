@@ -251,8 +251,8 @@ if[(null PULL_AWAY)|PULL_AWAY<0i; -2 "--pull-away must be 0 or a positive intege
 WALL_CREDIT: $[count flagVal "--wall-credit"; `$flagVal "--wall-credit"; `lean]
 if[not WALL_CREDIT in `lean`union; -2 "--wall-credit must be lean or union"; exit 1]
 / --pull-credit: the same question for what a move teaches with a mouse in sight. sum: a route gets what each of its pulls says, added up.
-/ lean: their mean, by the units each carried
-PULL_CREDIT: $[count flagVal "--pull-credit"; `$flagVal "--pull-credit"; `sum]
+/ lean (default): their mean, by the units each carried. Deep in a big brain most routes serve several pulls, and a sum let them learn faster than the rest
+PULL_CREDIT: $[count flagVal "--pull-credit"; `$flagVal "--pull-credit"; `lean]
 if[not PULL_CREDIT in `lean`sum; -2 "--pull-credit must be lean or sum"; exit 1]
 / --lacking L: how far a pull is judged by what the move still lacked (vision plan). 0: only by its own direction to the mouse. 1: by
 / how much more it pointed towards the mouse than the whole move did, so a pull that is always there and says nothing about the

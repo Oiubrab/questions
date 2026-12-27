@@ -65,6 +65,9 @@
 / Of the bites: only the recordings with a dog changed. Checked at 7 bites, on the same weights: no weight differs by more than 3, or 1%.
 / Updated 2026-12-27 (bug fix, brain-sizes plan's log): at a wall a route is judged by where its energy went on balance; one that led both into the wall and
 / away from it was hurt once and then strengthened four times. Only recordings with walls changed. Verified first: --wall-credit union gives every digest of before.
+/ Updated 2026-12-27 (brain-sizes plan S.6c and S.8): every output has a brain of its own, a direction brain beside the speed brain (18 steps, 20 rows), and
+/ with a mouse in sight a route learns the mean of what its pulls say. Every digest changed. Verified first: --output-brains series --pull-credit sum
+/ gives every digest of before (MORE_FLAGS below).
 
 \l q/load.q
 \l q/tests/harness.q
@@ -74,15 +77,15 @@ dir: "results/_test_golden/";
 / digest of the final state of a brain given `flags` on the recording `tape`; every run in a folder of its own
 / (what it is; its tape; its flags; the digest)
 cases: (
-  ("the default brain";"golden_seed42";"";"3de20ad273fdcada5ee1120a9ff121a9");
-  ("walls, three mice, a dog";"walls_seed7";"";"6f9fc808df8993e0f8dfb5b7a09e0b08");
-  ("rooms, touch, a hidden mouse, a dog";"rooms_seed34";"";"72a169b37f82c8d0f8f10b8ffe9ffeea");
-  ("worlds that switch, two mice that flee";"relearn_seed5";"";"361415f1dd497fa3e60b62bbd122ab05");
-  ("a speed brain that is never taught";"rooms_seed34";"--speed-gain 0";"d59e663ff4b28a4b83e8a7fc30d84786");
-  ("a taller central brain";"rooms_seed34";"--central-rows 6";"c9a334cecd62f89689cfd275ca1745ea");
-  ("stretched time";"rooms_seed34";"--time-stretch 5";"b314af108d57ec645f03ef557c943e6e");
-  ("older rules of learning";"rooms_seed34";"--meta-when always --catch-reward legacy --credit shared --relief 0";"70755625c32a6704af5bebe2241b5a96");
-  ("older rules, without Phase D";"golden_seed42";"--depth-scaling off --punish-calls legacy --floor 25 --decay-mult 1 --catch-reward legacy";"31e29b130b307e8848030d5ac8052780"));
+  ("the default brain";"golden_seed42";"";"4dfb0a7339f7e78870cc59689e09da31");
+  ("walls, three mice, a dog";"walls_seed7";"";"41e7aed852477a805af7713964d704f3");
+  ("rooms, touch, a hidden mouse, a dog";"rooms_seed34";"";"5c5f0c9164bf8167598970e9c62b57ec");
+  ("worlds that switch, two mice that flee";"relearn_seed5";"";"70de02a9c64f9d763ca025e464f49c6a");
+  ("a speed brain that is never taught";"rooms_seed34";"--speed-gain 0";"0d94dc6346861e2fba14aff049825a4f");
+  ("a taller central brain";"rooms_seed34";"--central-rows 6";"fa42599fe92d3f73736c615d422a6b16");
+  ("stretched time";"rooms_seed34";"--time-stretch 5";"c736d495a604782409c0aadaaf99eb7e");
+  ("older rules of learning";"rooms_seed34";"--meta-when always --catch-reward legacy --credit shared --relief 0";"98e8012a8dc647b1b9ca3d99ebc7f258");
+  ("older rules, without Phase D";"golden_seed42";"--depth-scaling off --punish-calls legacy --floor 25 --decay-mult 1 --catch-reward legacy";"a3d20575feb6d84d532b669818378e86"));
 / all lives at once, each in a directory of its own
 MORE: getenv `MORE_FLAGS       / flags for every life, to look for the digests of before: MORE_FLAGS="--output-brains series" q q/tests/test_golden.q
 system raze[{[k;c] "env q q/programs/cat_mouse.q --senses-from ",.t.FIX,c[1],".tape ",c[2]," ",MORE," --output-dir ",dir,(string k)," > /dev/null 2>&1 < /dev/null & "}'[til count cases;cases]],"wait";

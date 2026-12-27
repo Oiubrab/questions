@@ -44,7 +44,8 @@
 /                         or that on top of what the same use has just added (config.q)
 /   --wall-credit lean|union   a route whose energy went both into the wall and away from it is judged by the balance, unit by unit (default),
 /                         or gets the whole pain and the whole of --pull-away (until 2026-12-27)
-/   --pull-credit sum|lean     the lessons of a route's pulls to a mouse in sight added up (default), or their mean by the units each carried
+/   --pull-credit lean|sum     with a mouse in sight, a route learns the mean of what its pulls say, by the units each carried (default), or their
+/                         sum (until 2026-12-27)
 /   --pull-away N         in a move that a wall stopped, what pulled away from it is strengthened by N reinforce calls (default 4)
 /   --lacking L           0 to 1: judge each pull by how much more it pointed to the mouse than the whole move did (0: only by its own direction)
 /   --pull-cost C         0 to 1: judge each pull by its cosine to the mouse less C, in proportion, so that one that is right by chance fades
