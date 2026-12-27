@@ -55,9 +55,9 @@ P(o \mid d) = \frac{b_o \, W(d,o)}{\sum_{o'} b_{o'} \, W(d,o')}
 
 where $W$ is the learned weight and $b$ is a gentle downward pull, summed over the neighbours that have room. That makes the whole brain a probability machine that rewires itself as it runs, and much of its behaviour [can be worked out on paper](researchNotes/THEORY.md).
 
-### Six small brains, one creature
+### Seven small brains, one creature
 
-All six are grids of the same cells under the same rule. They differ only in what feeds them and where their energy goes.
+All seven are grids of the same cells under the same rule. They differ only in what feeds them and where their energy goes.
 
 ```mermaid
 flowchart TD
@@ -70,8 +70,9 @@ flowchart TD
     SR --> C
     T --> C
     R -- "stirs the cat when it got nowhere,<br/>decides how much a meal teaches" --> C
-    C --> M(["🐾 Which way<br/>the average of everything<br/>that came out"])
-    C --> V["<b>Speed brain</b><br/>3 × 57 cells"]
+    C --> D["<b>Direction brain</b><br/>3 × 36 cells"]
+    C --> V["<b>Speed brain</b><br/>3 × 25 cells"]
+    D --> M(["🐾 Which way<br/>the average of everything<br/>that came out"])
     whisk --> V
     belly --> V
     V --> P(["💨 How fast<br/>a crawl … a sprint"])
@@ -81,7 +82,7 @@ flowchart TD
     classDef reward fill:#8a2f4b,stroke:#f08cab,color:#ffffff
     classDef move fill:#b3541e,stroke:#ffb27a,color:#ffffff
     class left,right,whisk,belly sense
-    class SL,SR,T,C,V brain
+    class SL,SR,T,C,D,V brain
     class R reward
     class M,P move
 ```
@@ -110,7 +111,7 @@ sequenceDiagram
     participant B as 🧠 Brain (q)
     loop up to 50 times a second
         W->>B: what the cat sees, feels and how full it is
-        Note over B: energy moves for 15 steps,<br/>some of it reaches the outputs
+        Note over B: energy moves for 18 steps,<br/>some of it reaches the outputs
         B->>W: which way, how far
         Note over W: the cat moves, the mouse runs
         W-->>B: how it went: closer, blocked, bitten, fed
