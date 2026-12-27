@@ -125,6 +125,7 @@
 /   --eyes N              2 (default) or 1: each reports all it sees, by receptors all round, and has a sight brain of its own. From a tape: its own
 /   --receptors N         directions an eye tells apart (default 48), each with 6 cells: 3 kinds of cone, for narrow and for wide things
 /   --eye-outputs N       outputs of each sight brain: 8 or a multiple (default: as many as receptors; up to one for each cone, 6 a receptor), each with an entry cell of its own in the centre
+/   --eye-adapt N         each kind of cone in an eye sends at most N units a move, spread over all it sees, by turns (default 0: no limit)
 /   --cone-columns N      columns each cone has to itself in its eye's brain (default 1): more of them keep colours apart (THEORY.md §13.3)
 /   --drain on|off        above a tenth full, the brain loses a little energy each bar (default on)
 /   --no-touch            the touch brain gets no input (ablation; it is silent anyway without walls)

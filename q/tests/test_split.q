@@ -12,7 +12,7 @@
 / the globals a function names, including those named inside lambdas it holds as constants
 globalsOf:{[f] v: value f; g: v 3; inner: v where 100h=type each v; distinct g,raze .z.s each inner}
 
-BRAIN_FNS: `brainBar`unitsBy`byDirection`brainSense`brainThink`brainLearn`brainAct`brainHear`brainOnLearning`brainOnAte`brainOnBitten`brainOnJudged`brainDirect`brainFeast`huntCount`huntSum`huntUses`brainOwn`pullWays`lean`teach`brainPace`waysTo`best`jPulls`pullLessons`punishRoutes`hurtRoutes`reinforceRoutes`cosTurn`boostSlots
+BRAIN_FNS: `brainBar`unitsBy`byDirection`brainSense`adaptCone`adaptEye`brainThink`brainLearn`brainAct`brainHear`brainOnLearning`brainOnAte`brainOnBitten`brainOnJudged`brainDirect`brainFeast`huntCount`huntSum`huntUses`brainOwn`pullWays`lean`teach`brainPace`waysTo`best`jPulls`pullLessons`punishRoutes`hurtRoutes`reinforceRoutes`cosTurn`boostSlots
 / shared settings: the run's length and epochs
 SHARED: `MAX_BARS`EPOCH_SIZE
 / module functions (.syn, .mod ...) are libraries; `q is the built-ins' namespace (show), ` an empty name

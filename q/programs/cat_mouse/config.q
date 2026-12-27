@@ -8,7 +8,7 @@
 args: .z.x
 KNOWN_FLAGS: ("--seed";"--bars";"--output-dir";"--load-weights";
               "--meta-only";"--no-direct-rewards";"--no-meta-rewards";"--ablate-meta";"--no-learning";"--cos-reward";"--reward-scale";"--pg-update";"--pg-eta";"--rpe";"--rpe-rate";"--hebb";"--weight-ratio";"--wiring";"--hidden-reward";
-              "--raw-dot-reward";"--sat-edges";"--log-state";"--log-use";"--wall-credit";"--pull-credit";"--pull-baseline";"--cone-columns";"--watch-cells";"--watch-pictures";"--central-rows";"--central-cols";"--sight-rows";"--sight-cols";"--touch-rows";"--touch-cols";"--speed-rows";"--speed-cols";"--output-brains";"--pace-cells";"--direction-rows";"--direction-cols";"--direction-outputs";"--whiskers";"--touch-outputs";"--reward-inputs";"--reward-outputs";"--central-outputs";"--speed-outputs";"--reward-rows";"--reward-cols";"--no-touch";"--meta-entry";"--meta-when";"--eyes";"--receptors";"--eye-outputs";"--let-go";"--drain";
+              "--raw-dot-reward";"--sat-edges";"--log-state";"--log-use";"--wall-credit";"--pull-credit";"--pull-baseline";"--cone-columns";"--eye-adapt";"--watch-cells";"--watch-pictures";"--central-rows";"--central-cols";"--sight-rows";"--sight-cols";"--touch-rows";"--touch-cols";"--speed-rows";"--speed-cols";"--output-brains";"--pace-cells";"--direction-rows";"--direction-cols";"--direction-outputs";"--whiskers";"--touch-outputs";"--reward-inputs";"--reward-outputs";"--central-outputs";"--speed-outputs";"--reward-rows";"--reward-cols";"--no-touch";"--meta-entry";"--meta-when";"--eyes";"--receptors";"--eye-outputs";"--let-go";"--drain";
               "--two-timescale";"--tau-fast";"--tau-slow";
               "--catch-reward";"--hunt-memory";"--move-reward";"--credit";
               "--punish-calls";"--wall-punish";"--wall-pain";"--relief";"--pull-away";"--lacking";"--pull-cost";"--pull-gain";"--let-go-gain";"--steer-lesson";"--strategic-gate";"--floor";"--decay-mult";"--steps-per-bar";"--speed-brain";"--speed-gain";"--separation-margin";"--hebb-margin";"--catch-ref";
@@ -161,6 +161,10 @@ EYE_OUTPUTS: $[count flagVal "--eye-outputs"; "I"$flagVal "--eye-outputs"; RECEP
 if[(null EYE_OUTPUTS)|(EYE_OUTPUTS<8i)|0<>EYE_OUTPUTS mod 8i; -2 "--eye-outputs must be 8 or a multiple of it"; exit 1]
 / --cone-columns N: columns of its eye's brain that each cone has to itself (default 1). Light spreads some 2 columns on its way down 3 rows, so that the
 / light of neighbouring cones takes the same routes, and what is learned of one is done to the other (researchNotes/THEORY.md §13.3)
+/ --eye-adapt N: an eye that adapts (brain-sizes plan F.9; the user, 2026-12-28: walking near a wall "it's not going to overload your senses any more than it
+/ would standing away from a wall"). Each kind of cone in an eye sends at most N units a move, all its receptors together: when more is lit, the N are
+/ spread evenly over all of it, by turns. One rule for everything in view; nothing says what a thing is. 0 (default): every receptor sends all it sees
+EYE_ADAPT: sizeOf["--eye-adapt";0i;0i;"0 is an eye that doesn't adapt"]
 CONE_COLS: sizeOf["--cone-columns";1i;1i;"a cone has to enter somewhere"]
 / More outputs than receptors: --eye-outputs may go up to one for each cone, 6 a receptor, so that a colour still has a place of its own when it enters the central brain
 if[(null RECEPTORS)|0<>(RECEPTORS*RECEPTOR_CELLS) mod EYE_OUTPUTS; -2 "--receptors must be --eye-outputs or a multiple of it; or --eye-outputs a multiple of --receptors, up to 6 for each"; exit 1]

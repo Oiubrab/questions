@@ -237,6 +237,7 @@ BS2 and BS4 are guesses from the old brain's fading. I'm least sure of BS4.
 - [ ] **F.5 What is the pace worth?** Scripted cats first: one pace against slowing down near the mouse. Only if that is worth much, a test in the brain.
 - [ ] **F.6 Rows or receptors?** 5 or 100 rows with 16 or 48 receptors, open and 6 walls.
 - [ ] **F.7 How far can it relearn?** The law of reach ([THEORY.md](../../researchNotes/THEORY.md) §13.2, checked on newborns of 12 shapes) says which brains can. Legs reversed and a quarter turned: 44 × 32, 44 × 100, and a quarter for 108 × 100. 8 cats.
+- [ ] **F.9 An eye that adapts** (the user, 2026-12-28: walls are treated "like a wall of light"; "What we need is a methodology for the cat to detect the wall at close distances without overwhelming it"). `--eye-adapt N`: each of the six kinds of cone in an eye sends at most N units a move, all together. If it sees more than that, its units are spread evenly over everything it sees, and the receptors take turns. Everything in view is still reported, by one rule for all of it, and nothing says what a thing is; a view full of wall only isn't louder than any other. On recorded senses, 6 walls: units of wall for each unit of mouse 12 → 4 (small, N = 2) and 16 → 5 (big, N = 4), against 12 → 8 and 16 → 9 for an eye that reports only where the picture changes. Small brain, N = 2, 6 walls and open; then the big one, N = 4.
 - [ ] **F.8 What holds together** is tried in the big brain, alone and combined, on fresh seeds, and goes into the note. *Accept:* the user sees which causes were confirmed, which weren't, and what each is worth.
 
 Tests: 16 pairs, seeds 667–682, whose lives with the small and the big brain are there already (`results/fe_verdict`, the same rules; 8 pairs where the card is needed), what holds again on fresh ones (683–698); lives of 8,000 moves, second half, catches per 1,000 moves, 95% intervals. Predictions, written before any of it ran (F.3 b and F.4 before their code was):
@@ -251,6 +252,7 @@ Tests: 16 pairs, seeds 667–682, whose lives with the small and the big brain a
 | F-P6 | In the open the receptors do it: 5 rows with 48 receptors is within 5 catches of the big brain, 100 rows with 16 within 5 of the small one | the rows bring more than the receptors |
 | F-P7 | Legs a quarter turned: the big brain wins back over half | under a quarter |
 | F-P8 | Legs reversed: 44 × 100 wins back at least 30%, 44 × 32 at least 10% (THEORY.md P8) | 44 × 100 under 10% |
+| F-P9 | An eye that adapts (small brain, N = 2): aim with the mouse in sight and no wall in reach at least 0.55, catches among 6 walls at least 1.5 times as many, less mouse light let go than wall light by more than now; the open within 10 | the interval includes 0 |
 
 ## 7. Decisions for the user
 

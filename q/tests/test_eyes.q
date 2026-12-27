@@ -47,4 +47,17 @@ recVisible[i]: 0b; .t.ok["with the mouse hidden, letting go isn't judged";all 1f
 g: judge[`blocked`wall!(1b;`float$(k+4) mod 8)] only k;
 .t.ok["in a move that a wall stopped, what pulled away from it is strengthened";all 1f<g];
 .t.ok["and what pulled into it is weakened";all 1f>judge[`blocked`wall!(1b;`float$k)] only k];
+
+/ an eye that adapts (--eye-adapt): a view full of one thing isn't louder than any other
+EYE_ADAPT: 2i; eye: {[a;b] raze RECEPTORS#'(enlist a),enlist b};
+wall: raze RECEPTORS#enlist 0 0 0 0 0 2i; mouse: @[SIGHT_LEN#0i;6*5;:;2i];
+.t.eq["a wall all round sends no more than the limit";distinct {sum adaptEye[x;wall]} each til 50;enlist 2i];
+w: (sum {adaptEye[x;wall]} each til 1600) where 0<wall;
+.t.ok["and each of its receptors has its turn, as often as the others";(0<min w)&1.1>(max w)%min w];
+.t.eq["a mouse in front of it is seen as clearly as without it";{adaptEye[x;wall+mouse]6*5} each til 20;20#2i];
+.t.eq["what is under the limit is sent as it is";adaptEye[3;mouse];mouse];
+r: {SIGHT_LEN?0 0 1 2i} each til 50; a: {adaptEye[x;r x]} each til 50;
+.t.ok["no cone ever sends more than it sees, or anything it doesn't";all raze (a<=r)&a>=0i];
+.t.eq["each kind of cone by itself";{sum 6 cut x} each a;{2i&sum 6 cut x} each r];
+.t.eq["and that is what enters the brain";[brainSense @[senses 61i;`left`right;:;(wall;wall)]; {sum prim[`br;SENSE_TOPS x] IN_COLS x} each til EYES];2 2i];
 .t.done[];

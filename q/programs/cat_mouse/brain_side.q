@@ -55,11 +55,17 @@ brainBar:{[bar;s]
 
 / ---- what every sense reports enters the top row of its own brain in the stack ----
 / Each cell of an eye reports how strongly one kind of cone sees whatever is in front of it. Nothing says what the thing is
+/ An eye that adapts (--eye-adapt): each kind of cone sends EYE_ADAPT units at most. Its lit units are counted off all round the eye and every (n/EYE_ADAPT)th is
+/ sent, starting a golden section further each move so that they take turns
+ADAPT_TURN: (-1+sqrt 5)%2
+adaptCone:{[turn;lit] n: sum lit; $[n<=EYE_ADAPT; lit; `int$1_deltas (floor[n*turn]+EYE_ADAPT*0,sums `long$lit) div n]}
+adaptEye:{[tick;eye] raze flip adaptCone[(tick*ADAPT_TURN) mod 1f] each flip RECEPTOR_CELLS cut eye}
 brainSense:{[s]
   tin: IN_LEN#0i;
   if[not noTouch; tin: s`whiskers; if[s[`blocked]>=0i; tin[s`blocked]: .trinary.HIGH]];
   inps: (EYES#s`left`right),enlist tin;
   if[not (`int$count each inps)~(EYES#SIGHT_LEN),IN_LEN; '"brainSense: this brain has ",(string EYES)," eyes of ",(string SIGHT_LEN)," cells and ",(string IN_LEN)," whiskers; the world sent ",", " sv string count each inps];
+  if[0<EYE_ADAPT; inps: @[inps;til EYES;adaptEye s`tick]];
   k: 0; while[k<SENSE_BRAINS;
     r: SENSE_TOPS k; r0: .brain.copyInputToTopRow[inps k;IN_COLS k;enlist prim[`br] r;enlist prim[`inc0] r];
     prim[`br;r]: first r0 0; prim[`inc0;r]: first r0 1; k+:1];
@@ -505,5 +511,5 @@ BRAIN_NAMES: `TIME_STRETCH`bGoal`fleeNow`bVisible`bestDist`epochCatches`epochTow
   `stBr`stInc`stVis`wiringAngle`bAte`catchHead`MAX_CATCHES_IN_WINDOW`CATCH_MULT`CATCH_WINDOW,
   `watching`neverLearns`bNow`recAction`recVisible`recGoal`eventLate`eventsLost`jSu`jAction`jVisible`jGoal,
   `barsSinceProgress`cosReward`totalMoves`movesTowards`movesAway`movesPerp`PROGRESS_INTERVAL`adaptThresh,
-  `THRESH_MAX`THRESH_MIN`lastRewDir`momStreak`numEpochs`HIDDEN_REWARD`pgUpdate`rpe`rBar`PG_ETA`RPE_RATE`PUNISH_CALLS`WALL_PUNISH`WALL_PAIN`WALL_CREDIT`PULL_CREDIT`PULL_BASELINE`ROUND`recPulls`bJudged`RELIEF`PULL_AWAY`LACKING`LACK_MIN`PULL_COST`PULL_GAIN`unitsGone`LET_GO`LET_GO_GAIN`recGone`barGone`recAside`barAside`jGone`hurtBar`hurtWall,
+  `THRESH_MAX`THRESH_MIN`lastRewDir`momStreak`numEpochs`HIDDEN_REWARD`pgUpdate`rpe`rBar`PG_ETA`RPE_RATE`PUNISH_CALLS`WALL_PUNISH`WALL_PAIN`WALL_CREDIT`PULL_CREDIT`PULL_BASELINE`ROUND`EYE_ADAPT`ADAPT_TURN`RECEPTOR_CELLS`recPulls`bJudged`RELIEF`PULL_AWAY`LACKING`LACK_MIN`PULL_COST`PULL_GAIN`unitsGone`LET_GO`LET_GO_GAIN`recGone`barGone`recAside`barAside`jGone`hurtBar`hurtWall,
   `SPEED_LEN`SPEED_TOP`ROWS`SPEED_LEVELS`speedOut`pace`PACES`SPEED_ON`SPEED_GAIN`SPEED_STEPS`SPEED_TRACE`NET_SIZES`recForce`bSteer`bPace`recSteer`jTaught`STEER_LESSON`jTraced`jOn`moveOut`moveAngle`MOVE_SHARE`MOVE_DIRS
