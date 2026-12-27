@@ -71,6 +71,7 @@
 /   --speed-gain G        how strongly a move teaches its pace, in calls for a pace at either end (default 4; 0: not at all)
 /   --strategic-gate N    (--catch-reward legacy) strategic reinforcement needs >= N catches in the last 200 bars (default 3)
 /   --floor F             weight floor (default 100; original 25; 1-999). Initial weights stay 25-1000
+/   --sight-decay-mult D  the same for the sight brains alone (default: as the others; in q only: --card central or none)
 /   --decay-mult D        scale the primary brain's decay loss by D (derived; 0.5 for today's brain; original 1; not with
 /                         --two-timescale). The meta-brain's decay is unchanged
 / Phase R (since 2026-11-08; researchNotes/CONSTANT_SCALING.md): steps per bar, punish calls and the decay multiplier (and hebb,

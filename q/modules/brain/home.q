@@ -30,10 +30,12 @@ times:{[idx;f;lo;hi]
   if[0=count idx; :AT];
   .sync.W[idx]: `int$(`float$lo)|(`float$hi)&f*.sync.W idx;
   AT}
-/ decay
+/ decay. lo, span: one for all, or a number for each cell of the stack; a card's cells all have the same
+at:{[v;c] $[0>type v; v; v c]}
+one:{[v] v: distinct (),v; if[1<count v; '"home: brains on the card share one decay"]; first v}
 fade:{[lo;span]
-  s: first 1?.sync.P; if[count mine; .sync.W[mine]: .sync.faded[.sync.W mine;grain;s;lo;span]];
-  if[count up; .card.fade[b;s;lo;span]];
+  s: first 1?.sync.P; if[count mine; .sync.W[mine]: .sync.faded[.sync.W mine;grain;s;at[lo;mine div 64];at[span;mine div 64]]];
+  if[count up; .card.fade[b;s;one at[lo;cells];one at[span;cells]]];
   AT}
 
 / One move of every brain. s: (energy;first;second way in) of the whole stack, flat. As .sync.think, without the weights

@@ -36,6 +36,8 @@ w: .syn.flat .syn.init[12;nC]; real: raze (64*asc raze net`groups)+\:til 64;
 teach:{[groups] system "S 4"; .home.start[net;w;groups]; i: `int$neg[900]?real; .home.times[i;900?3f;.syn.MIN_STRENGTH;.syn.MAX_STRENGTH]; a: .home.weights[];
   .home.times[i;0.5;.syn.NO_LOW;.syn.MAX_STRENGTH]; .home.fade[0.9;0.05]; b: .home.weights[]; if[count groups; .card.drop .home.b]; (a;b)};
 r: teach each (`long$();enlist 1;0 1 2;1 2;0 1); .t.ok["lessons and decay are the same wherever the brains live (5 ways to share them out)";1=count distinct r];
+.home.start[net;w;`long$()]; .home.fade[@[(12*nC)#0.9;til 3*nC;:;1f];(12*nC)#0f]; d: .home.weights[]%w; k: (64*nC*3)>til count w;
+.t.ok["brains can have a decay of their own: the first sheet keeps all, the others 0.9";(all 1f=d real where k real)&all 0.02>abs 0.9-d j where 200<w j: real where not k real];
 .t.ok["(they changed something)";not w~r[0;0]];
 / chosen pictures for the brain view are the same wherever the brains live
 s: `int$@[;;:;]'[3#enlist (12*nC)#0;(b;b;b: neg[40]?raze net`groups);(1+40?2;40?1+til 8;40#0)];
