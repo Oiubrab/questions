@@ -50,8 +50,9 @@ brainBar:{[bar;s]
   brainSense s;
   brainThink bar;
   brainLearn bar;
-  brainAct bar;
-  if[RULE=`together; .home.sweep[]]}
+  move: brainAct bar;
+  if[RULE=`together; .home.sweep[]];
+  move}
 
 / ---- what every sense reports enters the top row of its own brain in the stack ----
 / Each cell of an eye reports how strongly one kind of cone sees whatever is in front of it. Nothing says what the thing is
@@ -89,8 +90,7 @@ brainThink:{[bar]
   goal: $[bSteer<0i; `long$(); .steer.goals[NET;(SENSE_BRAINS+0 1)!((SENSES*wiringAngle?bSteer)+til SENSES;SPEED_LEVELS .steer.nearest[PACES;bPace])]];
   $[RULE=`turns;
     [r: .kernel.steered[NET;prim`syns;prim`br`inc0`inc1;STEPS_PER_BAR;.watch.on;goal]; prim[`syns]: r 0];
-    [if[count goal; '"steering isn't built yet for --rule together"];
-     r: (enlist (::)),.home.think[raze each prim`br`inc0`inc1;STEPS_PER_BAR;.watch.on]; r[1 2 3]: (0N;`long$COLS)#/:r 1 2 3; r[5]: COLS cut r 5]];
+    [r: (enlist (::)),.home.think[raze each prim`br`inc0`inc1;STEPS_PER_BAR;.watch.on;goal]; r[1 2 3]: (0N;`long$COLS)#/:r 1 2 3; r[5]: COLS cut r 5]];
   prim[`br`inc0`inc1]: r 1 2 3; prim[`su]: (1b;r 4); prim[`out]: .mod.fold[SENSES;MOVE_LEN#r[5] SENSE_BRAINS];
   speedOut:: `int$sum each (r[5] SENSE_BRAINS+1) @/:SPEED_LEVELS;
   unitsLost+: r 6; unitsGone+: barGone:: r 8;

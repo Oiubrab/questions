@@ -51,6 +51,30 @@ r: alone[;5] each 1+til 60;
 .t.ok["a steered unit takes the likeliest of all its routes";all r[;1]];
 .t.ok["and leaves by the output asked for; one that can't get there leaves by none";all r[;2]];
 
+/ ---- all neurons at once (.sync; brain-sizes plan S.6): the same, in q and on the card ----
+net2: .sync.shape[nC;blocks;outs;entry;1]; all1: {all[x]&0<count x};
+card: 0=count why: @[{.card.start[]; ""};0;{x}]; if[not card; -1 "  SKIPPED (the card): ",why];
+alone2:{[there;seed;steps] system "S ",string seed; w: .syn.init[4;nC]; h: .brain.HEBB;
+  r: first 1?2; c: first 1?blocks[0;2]; came: first 1?8; g: first 1?4; z: 24#0; at: c+nC*r;
+  .home.start[net2;.syn.flat w;$[there;0 1;`long$()]];
+  a: .home.think[(@[z;at;:;1];@[z;at;:;came+1];z);steps;0b;.steer.goals[net;enlist[1]!enlist enlist g]]; if[there; .card.drop .home.b];
+  all0: walk[w;steps;r;c;came]; ok: all0 where g=all0@\:2; if[0=count ok; :(0b;1b;0=sum nC _ a 4)];
+  took: ok where {x~y}[asc distinct `long$a 3] each asc each distinct each ok@\:1;
+  (1b;$[count took; 0.998<(max took@\:0)%max ok@\:0; 0b];1=a[4] g+nC)}
+{[there;name] r: alone2[there;;5] each 1+til 60;
+  .t.ok["all at once, ",name,": a steered unit takes the likeliest of all its routes (to 0.2%; 60 brains, most of which could)";all[r[;1]]&30<sum r[;0]];
+  .t.ok["... and leaves by the output asked for, or by none";all r[;2]]}'[0b,card#1b;("in q";"on the card") til 1+card];
+
+/ crowded brains, steered: q and the card agree, bit for bit, on four brains that feed each other
+nC4: 14; blocks4: (0 3 14 7;3 2 8 6;5 4 12 7;9 3 14 0); outs4: (`int$3 6 9 12 2 5 8 11;`int$2+til 4;`int$2+til 8;`int$til 14); entry4: (`int$2 4 6 8;`int$3 5 7 9;`int$3+til 8);
+net4: .sync.shape[nC4;blocks4;outs4;entry4;2]; live: asc raze net4`groups; .brain.HEBB: 51i;
+crowd:{[seed] w: .syn.flat .syn.init[12;nC4]; br: @[168#0;live;:;count[live]?3]; s: (br;(br>0)*1+168?8;(br=2)*168?9);
+  goal: .steer.goals[.kernel.shape[nC4;blocks4;outs4;entry4;2];2 3!(enlist rand 8;3 7)];
+  {[w;s;goal;seed;groups] .home.start[net4;w;groups]; system "S ",string seed; r: .home.think[s;25;1b;goal]; r2: .home.think[3#r;25;0b;`long$()]; x: (r;r2;.home.weights[]);
+    if[count groups; .card.drop .home.b]; x}[w;s;goal;seed] each (`long$();0 1 2)};
+if[card; r: crowd each 1+til 12; .t.ok["crowded brains, steered and then let be: the card's is q's, bit for bit (12 lives)";all {x[0]~x 1} each r];
+  .t.ok["(energy left by the outputs asked for)";all {0<sum x[0;0;4]} each r]];
+
 / ---- the whole brain ----
 said: system "env q q/tests/test_mind_control.q --senses-from ",.t.OPEN," --seed 5 --output-dir results/_test_mind/ < /dev/null 2>&1";
 if[0=count said where said like "@ms*"; -1 -20 sublist said];

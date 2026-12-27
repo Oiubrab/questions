@@ -19,14 +19,13 @@ r: {.signal.work[pl;x;1200;()]} each brains;
 .t.ok["... and stopping where a run stops costs less than 0.001";all 0.001>raze abs exact-.signal.rows[pl] each r];
 .t.ok["(it did stop, and not at once)";all r[;2] within 9 1199];
 a: .signal.rows[pl;r 0]; .t.eq["a number for each row of the senses and the central brain, the last one 1";(count a;last a);(9;1f)];
-.t.ok["the speed brain is no part of it";(r 0)~.signal.work[pl;@[brains 0;(64*9*nC)+til 64*3*nC;:;2000000i];1200;()]];
+.t.ok["the speed brain is no part of it";r[0]~.signal.work[pl;@[brains 0;(64*9*nC)+til 64*3*nC;:;2000000i];1200;()]];
 
 / ---- the card: the same, to the last bit ----
 why: @[{.card.start[]; ""};0;{x}];
 if[count why; -1 "  SKIPPED (the card): ",why; .t.done[]];
-real: asc raze net`groups;
 there:{[w;shares] b: .card.put[net;w;0 1 2]; .card.ready[b;pl]; .card.weigh[b;pl]; .card.replace[b;(count w)#100i]; .card.sweep[b] each shares; x: .card.weighed[b;pl]; .card.drop b; x};
-same: {[x;y] ((x 0)[real]~(y 0)real;(x 1)[real]~(y 1)real;(x 2)~y 2)};
+same: {[x;y] (3#x)~'3#y};
 .t.eq["the card, 1,200 sweeps at once: importance, passing and sweeps of all eight brains, bit for bit";all raze same'[there[;enlist 1200] each brains;r];1b];
 .t.eq["... shared out over a hundred moves, while the weights go on changing";all raze same'[there[;100#12] each brains;r];1b];
 .t.eq["... cut off early, after an odd and an even number";all raze {same[there[brains 1;x];.signal.work[pl;brains 1;sum x;()]]} each (1 2 4;3 5);1b];

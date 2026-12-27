@@ -83,6 +83,29 @@ enter:{[ts;ls]
   o: iasc ts; ts@:o; nth: nths ts; ok: nth<2-E ts; i: where ok;
   settle[ts i;ls o i;nth i]; ts where not ok}
 
+/ ---- steering: somebody else says by which outputs this move's energy should leave (.steer) ----
+/ Every unit then takes the likeliest route, by the brain's own weights, that gets it there before the move ends, as if every cell had room; one
+/ that can't get there goes by chance, but by no other output. As think.c's routes, with costs in place of chances: the cost of a way is -log2 of its
+/ share, in whole parts of FINE, so that the costs of a long route can be added up without becoming too small to tell apart
+/ LED: a cost for each state (8 for each cell), output and nowhere, for each step, one after another: that of the best route from there, for a unit that acts
+/ in that step; GO: the state each way out of each cell leads to; empty: nobody steers. NOW: the step each group of brains is at
+FINE: 4096; FAR: 1073741824                / (FAR: no way there)
+LED: GO: NOW: `long$()
+cost:{[w] ?[w>0; `long$neg FINE*2 xlog w|0.0000000001; FAR]}
+/ where each way leads: a state of the same brain; from a sense's output, the state in the central brain's entry; an output; or nowhere
+exits:{[g] N: g`n; T: g`T; o: 0|T-N+1; C: g[`C] o; none: (8*N)+m: g[`nb]*g`nC;
+  ?[T<N; (8*T)+7-(8*N)#til 8; ?[T=N; none; ?[0<g[`G2] o; (8*N)+o; ?[C>=0; ((8*C)+g[`L][o]-1); none]]]]}
+/ goal: a flag for each output of each brain. A sense's units enter the central brain in the step in which they leave, so that one is worked out first
+lead:{[g;w;goal;steps]
+  N: g`n; Z: 8*N; GO:: exits g; who: raze 8#/:g`G; ok: g[`T]<>N; S: 1+Z+count goal; ends: (FAR*not goal),FAR;
+  each8: (til 8)+\:raze 8#/:8*til N; go: GO each8; ok@: each8;
+  v: ok*g[`bias]*w (til 8)+\:8*til Z; c: ?'[ok;cost each v%\:1|sum v;FAR];
+  crosses: (who=0)&/:(go<Z)&0<who go&Z-1;                                               / from a sense's output into the central brain
+  best: {[c;go;x] FAR&min c+x go}[c;go];
+  a: {[c;go;crosses;who;ends;Z;later;t]                                                     / one step earlier
+    y: ?[who>0; FAR&min c+later go; FAR],ends; ?[who>0; Z#y; FAR&min c+?'[crosses;y go;later go]],ends}[c;go;crosses;who;ends;Z]\[(Z#FAR),ends;til steps];
+  LED:: raze reverse[a],enlist (Z#FAR),ends;}
+
 / One step of all brains that are at work. T, bias, Y: of the network; s: the step's random number, for each group (G) of brains; act: the cells that hold energy, in order; h: how much a used route gains; sharp: a change to the weights of the 8 routes before
 / choosing (:: none; for the lab). Gives (routes used; places that took a unit)
 step:{[T;bias;Y;G;h;sharp;s;act]
@@ -90,8 +113,13 @@ step:{[T;bias;Y;G;h;sharp;s;act]
   a: (64*act)+8*in1-1; two: (2=E act)&0<b: B act; pair: any two; each8: (til 8)+\:;
   w: `long$W each8 a; w: $[pair; w+W each8 b: ?[two;(64*act)+8*b-1;a]; 2*w];    / both ways in count; with one, it counts twice
   w: sharp bias*w*2>E T each8 8*act;
+  if[count LED;
+    to: GO each8 8*act; m: 8*n: count Y; S: 1+m+count[E]-n+1; now: NOW mine: G act;
+    on: LED to+S*now+/:not (mine=0)&/:(to<m)&0<(G,0) n&to div 8;                 / (into the next brain in this same step: a sense's output)
+    w*: not (mine>0)&/:(to>=m)&on>=FAR;
+    score: ?'[(on>=FAR)|w=0;FAR;on+cost each w]; near: min score; led: near<FAR; best: sum not sums score=\:near];
   upto: sums w; total: last upto;
-  x: total*draw[Y act;s G act]; pick: x div P; way: sum upto<=\:pick;              / the first route that takes the sum beyond the pick
+  x: total*draw[Y act;s G act]; pick: x div P; way: sum upto<=\:pick; if[count LED; way: ?[led;best;way]];              / the first route that takes the sum beyond the pick
   go: where total>0; act@:go; way@:go; ts: T way+8*act;
   o: iasc x[go]+P*ts-pick go;                                                / by place, then by what the pick left over: that is a random order
   ts@:o; nth: nths ts; ok: where nth<2-E ts; if[0=count ok; :2#enlist `long$()];
@@ -118,6 +146,7 @@ move:{[g;gs;steps;luck;keep;came]
     now: k-til m; on: (now>=0)&now<steps;             / the step each group is at; one that hasn't begun, or is done, does nothing
     o: `long$();
     if[count live;
+      if[count LED; NOW:: @[count[g`groups]#0;gs;:;now]];
       r: step[T;bias;Y;G;h;::;@[count[g`groups]#0;gs;:;0^luck now];$[all on; live; live where (G live) in gs where on]];
       used,: enlist r 0; ts: r 1;
       if[count ts; i: ts>n; o: asc ts[where i]-first0; if[count o; E[first0+o]: 0]; live: asc distinct live,ts where not i; live@: where 0<E live]];

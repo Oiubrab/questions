@@ -15,7 +15,7 @@ SRC: "q/card/card.cuf"; LIB: "q/card/card"
 / nvfortran: CARD_FC names it; otherwise the one on the PATH, or the newest that NVIDIA's installer put in its usual place
 FC: {[] f: getenv `CARD_FC; $[count f; f; first (system "env sh -c 'command -v nvfortran || ls -d /opt/nvidia/hpc_sdk/*/*/compilers/bin/nvfortran 2>/dev/null | tail -1 || true'"),enlist ""]}
 FLAGS: "-O3 -cuda -gpu=ccnative -Mnofma -fPIC -shared"      / (nofma: a product and a rounding are two operations, as in q)
-FUNCS: `card_count`card_put`card_free`card_lay`card_get`card_think`card_amend`card_fade`card_set`card_reach`card_ready`card_weigh`card_sweep`card_weighed!1 5 1 4 1 4 3 2 2 4 4 2 2 2
+FUNCS: `card_count`card_put`card_free`card_lay`card_get`card_think`card_amend`card_fade`card_set`card_reach`card_ready`card_weigh`card_sweep`card_weighed`card_lead!1 5 1 4 1 4 3 2 2 4 4 2 2 2 4
 up: 0b
 / Builds the library when it is missing or older than its source, in a folder of its own and then moved into place, so that brains
 / starting together don't read half a library. Fails with a message when there is no card or no nvfortran
@@ -50,7 +50,7 @@ put:{[g;w;gs]
   own: `int$/:(g[`Y] cells;g[`G] cells;@[n#0;at C up;:;1+slot up];@[n#0;at C up;:;g[`L] up];cells);
   b: first f[`card_put][`int$(n;count outs;N);`int$1+t;`int$from;own;`int$w raze (64*cells)+\:til 64];
   NET[b]:: g; PART[b]:: `cells`at`outs`slot!(cells;at;outs;slot); b}
-drop:{[b] f[`card_free] enlist b; NET:: (enlist b)_NET; PART:: (enlist b)_PART;}
+drop:{[b] SAID:: SAID except b; f[`card_free] enlist b; NET:: (enlist b)_NET; PART:: (enlist b)_PART;}
 / energy and ways in, a number for each of its cells, in order
 lay:{[b;s] f[`card_lay][enlist `int$b;`int$s 0;`int$s 1;`int$s 2];}
 get0:{[what;b] f[`card_get] `int$(b;what)}
@@ -67,6 +67,13 @@ move:{[b;gs;steps;luck;keep;came]
   / which outputs let a unit go, round by round: r 1 has a byte for each output and round (what came from above is in there too)
   i: where 0x00<r 1; i: i where `int$r[1] i; k: i div m; o: p[`outs] i-m*k; i: where g[`G2][o] in gs; rounds: steps+(count gs)-1;
   (r 0;$[count i;@[rounds#enlist `long$();key j;:;value j: o[i] group k i];rounds#enlist `long$()];where r 2;$[keep;2 cut (count p`cells) cut r 3;()])}
+/ steering (.sync.lead), for a brain that is all here: goal: a flag for each output of the whole network; empty: nobody steers any more
+SAID: `long$()                             / the brains that know where their ways lead
+lead:{[b;goal;steps]
+  g: NET b; p: PART b; e: `int$();
+  if[count[goal]&not b in SAID; Z: 8*g`n; m: 8*n: count p`cells; x: .sync.exits[g] raze (til 8)+\:8*p`cells; SAID,: b;
+    e: `int$1+?[x<Z; p[`at][x div 8]+n*x mod 8; m+(count p`outs)^p[`slot] 0|x-Z]];
+  f[`card_lead][`int$(b;$[count goal;steps;0]);e;$[count goal; `int$.sync.FAR*not goal p`outs; `int$()];g`bias];}
 / which routes lead to which exit (.trace.pulls): for each exit, a flag for each route
 reach:{[exits;states;from;into;out] (0N;count from)#0x00<f[`card_reach][`int$(exits;states);`int$from;`int$into;`int$out]}
 local:{[b;routes] (routes mod 64)+64*PART[b;`at] routes div 64}
@@ -75,11 +82,11 @@ fade:{[b;s;lo;span] f[`card_fade][`int$(b;.syn.MIN_STRENGTH);.sync.SALTS,s,`long
 / how much a choice matters (.signal), for a brain that is all here. ready: once, before the first; weigh: begin; sweep: so many more
 / sweeps; weighed: what .signal.work gives, for the whole network. The processor goes on at once after a sweep: only `weighed` waits
 ready:{[b;pl]
-  p: PART b; Z: 8*pl`N; m: 8*count p`cells; own: {[p;Z;m;s] ?[s<Z; p[`at][s div 8]+(m div 8)*s mod 8; m+s-Z]}[p;Z;m];
-  f[`card_ready][enlist `int$b;`int$1+own pl[`go] raze (til 8)+\:8*p`cells;`int$own pl`in0;pl`x0];}
+  if[not pl[`cells]~PART[b;`cells]; '"card: this measurement needs the whole network here"]; i: where 0<pl`x0;
+  f[`card_ready][enlist `int$b;`int$1+pl`go;`int$i;pl[`x0] i];}
 weigh:{[b;pl] f[`card_weigh][enlist `int$b;`long$pl`bias];}
 sweep:{[b;many] f[`card_sweep][`int$(b;many;.signal.LOOK);enlist `real$.signal.STILL];}
-weighed:{[b;pl] r: f[`card_weighed][enlist `int$b;`long$pl`bias]; c: PART[b;`cells]; ({[n;c;v] @[n#0e;c;:;v]}[pl`N;c] each (count c) cut r 0),`long$r 1}
+weighed:{[b;pl] r: f[`card_weighed][enlist `int$b;`long$pl`bias]; (pl[`n] cut r 0),`long$r 1}
 amend:{[b;routes;factors;low;high] f[`card_amend][`int$(b;low;high);`int$local[b;routes];`float$factors];}
 
 \d .

@@ -37,7 +37,13 @@ fade:{[lo;span]
   AT}
 
 / One move of every brain. s: (energy;first;second way in) of the whole stack, flat. As .sync.think, without the weights
-think:{[s;steps;keep]
+/ goal: when somebody steers, a flag for each output of each brain: may this move's energy leave there? (.steer.goals); or an empty list
+think:{[s;steps;keep;goal]
+  if[0=count goal; :think1[s;steps;keep]];
+  if[(count up)=count g`groups; .card.lead[b;goal;steps]; r: @[think1[s;steps];keep;{.card.lead[b;();0]; 'x}]; .card.lead[b;();0]; :r];
+  if[count up; '"a person can't steer with --card central: --card all or none"];
+  .sync.lead[g;.sync.W;goal;steps]; r: think1[s;steps;keep]; .sync.LED: `long$(); r}
+think1:{[s;steps;keep]
   luck: steps?.sync.P; n: g`n; gs: til count g`groups;
   if[not (count up)=count gs; .sync.lay[g;();s]];
   if[0=count up; t: .sync.tell[g;enlist .sync.move[g;gs;steps;luck;keep;()];count[gs]#0;gs;steps;keep]; :(`int$n#/:(.sync.E;.sync.A;.sync.B)),t];
