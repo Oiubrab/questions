@@ -16,7 +16,7 @@ var waiting := 0
 
 
 func _init() -> void:
-	for f: Callable in [takeover_steering, taught, takeover_watching, takeover_paused, brain_dies, brain_cannot_start, brain_refuses, many_at_once, pause_and_step, brain_limit, watching_the_brain, the_tapes, what_is_drawn, two_mice, hunted, changed, going_back]:
+	for f: Callable in [takeover_steering, taught, takeover_watching, takeover_paused, brain_dies, brain_cannot_start, brain_refuses, many_at_once, pause_and_step, sizes_shown, brain_limit, watching_the_brain, the_tapes, what_is_drawn, two_mice, hunted, changed, going_back]:
 		waiting += 1
 		_case(f)
 	while waiting > 0:
@@ -221,6 +221,23 @@ func pause_and_step() -> void:
 	s.post("stop")
 	var v := await end(s)
 	ok("no brain in a keys run, and it ends cleanly", v["status"] == "over" and s._pid == -1)
+
+
+## The sizes the start panel says a brain will have (Settings.brain_sizes) are those of the brain that then starts.
+func sizes_shown() -> void:
+	for more: Dictionary in [{}, {"central-rows": 9, "eye-receptors": 24, "eye-outputs": 24, "touch-cols": 15, "reward-cols": 7, "direction-outputs": 64, "speed-rows": 4, "pace-cells": 2}]:
+		var s := start("sizes", {"brain-flags": "--bars 5"}.merged(more))
+		var v := await end(s)
+		var said := Settings.brain_sizes(s.cfg)
+		var g: Dictionary = v["brain"]["grid"]
+		var eye: Dictionary = g["senses"][0]
+		var touch: Dictionary = g["senses"].back()
+		var is_so := {"sight": [eye["rows"], eye["cols"], eye["entry"].size()], "touch": [touch["rows"], touch["cols"], touch["entry"].size()], "reward": [g["rewardRows"], g["rewardCols"], g["rewardCols"]],
+			"central": [v["brain"]["centralRows"], v["brain"]["centralCols"], g["centralOuts"].size()], "direction": [g["directionRows"], g["directionCols"], g["directionOuts"].size()],
+			"speed": [g["speedRows"], g["speedCols"], g["speedCols"]]}
+		for name: String in is_so:
+			var want: Array = is_so[name].map(func(x: float) -> int: return int(x))
+			ok("the panel's size of the %s brain is the brain's (%s, %s)" % [name, [said[name]["rows"], said[name]["cols"], said[name]["outs"]], want], [said[name]["rows"], said[name]["cols"], said[name]["outs"]] == want)
 
 
 func brain_limit() -> void:

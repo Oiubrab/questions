@@ -204,6 +204,28 @@ static func parse_span(text: String) -> Array:
 ## the sizes the game hands on to the brain, where they aren't 0
 const BRAIN_SIZES := ["central-rows", "central-cols", "sight-rows", "eye-outputs", "touch-rows", "touch-cols", "speed-rows", "speed-cols", "direction-rows", "direction-cols", "direction-outputs", "pace-cells", "reward-rows", "reward-cols"]
 
+const CARD_FROM := 2000      # cells from which the brain thinks on the graphics card (cat_mouse.q --card-from)
+
+
+## How large every brain becomes: its rows, columns and ways out, and the least it can have. The rules are the brain's (params.q); this says the
+## same before one is started, for the start panel. run_sim_tests.gd compares the two.
+static func brain_sizes(c: Dictionary) -> Dictionary:
+	var of := func(key: String, otherwise: int) -> int: return c[key] if c[key] != 0 else otherwise
+	var eye_outs: int = of.call("eye-outputs", 16)
+	var levels: int = of.call("reward-cols", 5)
+	var senses: int = 1 + c["eyes"] * eye_outs / 8                        # cells a direction has along the central brain's edges
+	var pace: int = of.call("pace-cells", 1)
+	var ways: int = 8 * (senses - pace)
+	var outs: int = of.call("direction-outputs", ways)
+	var need := {"sight": c["eye-receptors"] * 6 + 4, "touch": 12, "reward": 3, "central": 8 * senses + 4, "direction": maxi(ways, outs) + 4, "speed": 8 * pace + 8 + levels + 4}
+	var all := {}
+	for name: String in need:
+		var least := maxi(2, levels) if name == "central" else 2
+		var cols: int = need["sight"] if name == "sight" else levels if name == "reward" else of.call(name + "-cols", need[name])
+		all[name] = {"rows": of.call(name + "-rows", least if name == "central" else 3), "cols": cols, "min_rows": least, "min_cols": need[name],
+			"outs": {"sight": eye_outs, "touch": 8, "reward": cols, "central": 8 * senses, "direction": outs, "speed": cols}[name]}
+	return all
+
 
 static func check(c: Dictionary) -> String:
 	for key: String in CHOICES:
