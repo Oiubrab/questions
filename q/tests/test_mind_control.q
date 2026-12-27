@@ -65,7 +65,7 @@ if[card; r: crowd each 1+til 12; .t.ok["crowded brains, steered and then let be:
   .t.ok["(energy left by the outputs asked for)";all {0<sum x[0;0;4]} each r]];
 
 / ---- the whole brain ----
-said: system "env q q/tests/test_mind_control.q --senses-from ",.t.OPEN," --seed 5 --output-dir results/_test_mind/ < /dev/null 2>&1";
+said: system "env q q/tests/test_mind_control.q --central-rows 5 --senses-from ",.t.OPEN," --seed 5 --output-dir results/_test_mind/ < /dev/null 2>&1";
 if[0=count said where said like "@ms*"; -1 -20 sublist said];
 ans: (`$1_'first each " " vs/: s)!(1+count each first each " " vs/: s)_'s: said where said like "@*";
 / (a unit that starts too far from its output for one bar's steps arrives in a later one, or not at all)

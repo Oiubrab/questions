@@ -35,7 +35,7 @@ const DEFAULTS := {
 	# eyes (vision plan). They report whatever is in front of each receptor, by its colour and how wide it looks (eyes.gd)
 	"eyes": 2,               # two eyes or one. They see everything in view alike: nothing names a mouse or a dog for the brain, or picks one out
 	"sight": 0.0,            # how far they see, whatever is there (0: as far as the field goes, half its side each way)
-	"eye-receptors": 16,     # directions an eye tells apart, all round: a multiple of 8
+	"eye-receptors": 48,     # directions an eye tells apart, all round: a multiple of 8 (16 until 2026-12-28)
 	"eye-apart": 8.0,        # units between the two, either side of the way the cat last moved; near a wall they are closer
 	"eye-narrow-deg": 15.0,  # what looks at most this wide goes to the cells for narrow things
 	"mouse-colour": "1,0.2,0.2",  # how strongly a mouse sends back red, green and blue, from 0 to 1 ...
@@ -212,6 +212,7 @@ static func parse_span(text: String) -> Array:
 ## the sizes the game hands on to the brain, where they aren't 0
 const BRAIN_SIZES := ["central-rows", "central-cols", "sight-rows", "sight-cols", "eye-outputs", "touch-rows", "touch-cols", "touch-outputs", "speed-rows", "speed-cols", "speed-outputs", "central-outputs", "direction-rows", "direction-cols", "direction-outputs", "pace-cells", "reward-rows", "reward-cols", "reward-inputs", "reward-outputs"]
 
+const CENTRAL_ROWS := 100    # of the central brain, unless given (config.q DEFAULT_CENTRAL_ROWS)
 const CARD_FROM := 2000      # cells from which the brain thinks on the graphics card (cat_mouse.q --card-from)
 
 
@@ -219,7 +220,7 @@ const CARD_FROM := 2000      # cells from which the brain thinks on the graphics
 ## the brain's (config.q, params.q); this says the same before one is started, for the start panel. run_sim_tests.gd compares the two.
 static func brain_sizes(c: Dictionary) -> Dictionary:
 	var of := func(key: String, otherwise: int) -> int: return c[key] if c[key] != 0 else otherwise
-	var eye_outs: int = of.call("eye-outputs", 16)
+	var eye_outs: int = of.call("eye-outputs", c["eye-receptors"])
 	var touch_outs: int = of.call("touch-outputs", 8)
 	var levels: int = of.call("reward-inputs", of.call("reward-cols", 5))
 	var says: int = of.call("reward-outputs", of.call("reward-cols", 5))
@@ -233,7 +234,7 @@ static func brain_sizes(c: Dictionary) -> Dictionary:
 	var all := {}
 	for name: String in need:
 		var least := maxi(2, says) if name == "central" else 2
-		var rows: int = of.call(name + "-rows", maxi(least, 2) if name == "central" else 3)
+		var rows: int = of.call(name + "-rows", maxi(least, CENTRAL_ROWS) if name == "central" else 3)
 		var cols: int = of.call(name + "-cols", need[name])
 		var leave: int = {"sight": eye_outs, "touch": touch_outs, "reward": says, "central": out, "direction": outs, "speed": of.call("speed-outputs", cols)}[name]
 		var wrong := ""

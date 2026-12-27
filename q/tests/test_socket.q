@@ -16,7 +16,7 @@ same:{[a;b;f] (0<count read a,"/",f)&read[a,"/",f]~read b,"/",f}
 / start a brain in the background, play a tape to it, wait for both; returns (brain's exit status; client's)
 play:{[out;brainFlags;clientFlags]
   system "mkdir -p ",dir,out;
-  system "(env q q/programs/cat_mouse.q --external-world --port ",(string PORT)," ",brainFlags," --output-dir ",dir,out," < /dev/null > ",dir,out,"/brain.out 2>&1; echo $? > ",dir,out,"/brain.status) &";
+  system "(env q q/programs/cat_mouse.q --external-world --port ",(string PORT)," --receptors 16 ",.t.small[brainFlags],brainFlags," --output-dir ",dir,out," < /dev/null > ",dir,out,"/brain.out 2>&1; echo $? > ",dir,out,"/brain.status) &";
   c: "I"$last system "env q q/programs/godot/tape_client.q --port ",(string PORT)," ",clientFlags," < /dev/null > ",dir,out,"/client.out 2>&1; echo $?";
   n: 0; while[(0=count read out,"/brain.status")&n<200; system "sleep 0.05"; n+:1];
   ("I"$first read0 hsym `$dir,out,"/brain.status";c)}

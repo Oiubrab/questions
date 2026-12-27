@@ -19,7 +19,7 @@ cases: (
   ("--speed-rows 6";enlist[`speedRows]!enlist 6i);
   ("--speed-cols 70";`speedCols`speedOutputs!70 70i);
   ("--reward-rows 6";enlist[`rewardRows]!enlist 6i);
-  ("--reward-cols 9";`rewardCols`rewardInputs`rewardOutputs`centralRows`speedCols`speedOutputs!9 9 9 9 29 29i);
+  ("--reward-cols 9 --central-rows 9";`rewardCols`rewardInputs`rewardOutputs`centralRows`speedCols`speedOutputs!9 9 9 9 29 29i);
   ("--pace-cells 2";`paceCells`speedCols`speedOutputs`directionCols`directionOutputs!2 33 33 28 24i);
   ("--direction-rows 5";enlist[`directionRows]!enlist 5i);
   ("--direction-outputs 64";`directionCols`directionOutputs!68 64i);
@@ -33,14 +33,14 @@ cases: (
   ("--central-outputs 24";`centralOutputs`directionCols`directionOutputs!24 20 16i);
   ("--output-brains series --central-outputs 24";`centralOutputs`paceCells`directionRows`directionCols`directionOutputs`speedCols`speedOutputs!24 3 0 0 0 41 41i);
   ("--reward-inputs 9";`rewardInputs`rewardCols`speedCols`speedOutputs!9 9 29 29i);
-  ("--reward-outputs 8";`rewardOutputs`rewardCols`centralRows!8 8 8i);
-  ("--reward-outputs 2";`rewardOutputs`centralRows!2 2i);
+  ("--reward-outputs 8 --central-rows 8";`rewardOutputs`rewardCols`centralRows!8 8 8i);
+  ("--reward-outputs 2 --central-rows 2";`rewardOutputs`centralRows!2 2i);
   ("--speed-outputs 16";enlist[`speedOutputs]!enlist 16i);
   ("--whiskers 16";`whiskers`touchCols`speedCols`speedOutputs!16 20 33 33i));
 tapeOf: {[f] $[f like "*--whiskers*"; TWICE; .t.ROOMS]}
 / all lives at once: (what its weights file and its summary say)
 names: "c",/:string til count cases;
-system raze[{[n;f] "env q q/programs/cat_mouse.q --senses-from ",tapeOf[f]," --bars 150 ",f," --output-dir ",dir,n," > /dev/null 2>&1 < /dev/null & "}'[names;cases[;0]]],"wait";
+system raze[{[n;f] "env q q/programs/cat_mouse.q --senses-from ",tapeOf[f]," --bars 150 ",.t.small[f],f," --output-dir ",dir,n," > /dev/null 2>&1 < /dev/null & "}'[names;cases[;0]]],"wait";
 {[n;f;want] want: TODAY,want; got: @[{x!sumOf[y] each x}[ROW];n;{x}];
   .t.eq[f,": the sizes in the summary";got;want];
   w: get hsym `$dir,n,"/weights_seed34.bin"; rows: sum want `sightRows`sightRows`touchRows`centralRows`directionRows`speedRows;
@@ -50,7 +50,7 @@ system raze[{[n;f] "env q q/programs/cat_mouse.q --senses-from ",tapeOf[f]," --b
   .t.ok["  it has learned";any 1000<raze raze raze w 0]}'[names;cases[;0];cases[;1]];
 
 / refused, with the reason
-no: {[f;why] r: system "(env q q/programs/cat_mouse.q --senses-from ",.t.ROOMS," --bars 1 ",f," --output-dir ",dir,"no < /dev/null 2>&1; echo $?)";
+no: {[f;why] r: system "(env q q/programs/cat_mouse.q --senses-from ",.t.ROOMS," --bars 1 ",.t.small[f],f," --output-dir ",dir,"no < /dev/null 2>&1; echo $?)";
   .t.ok[f," is refused, and says why";("1"~first last r)&any r like "*",why,"*"]};
 no'[("--sight-rows 1";"--sight-cols 99";"--touch-rows 0";"--speed-rows x";"--reward-rows 1";"--touch-cols 11";"--central-cols 43";"--speed-cols 24";"--pace-cells 5";"--direction-rows 1";"--direction-outputs 12";"--direction-cols 35";"--output-brains series --direction-rows 3";"--reward-cols 2";"--reward-cols 9 --central-rows 8";"--reward-cols 9 --sat-edges 1,2,3,4";
     "--touch-outputs 12";"--central-outputs 30";"--central-outputs 8";"--reward-inputs 2";"--reward-outputs 1";"--reward-cols 5 --reward-inputs 9";"--speed-outputs 7";"--speed-outputs 26";"--whiskers 16");

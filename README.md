@@ -55,22 +55,22 @@ P(o \mid d) = \frac{b_o \, W(d,o)}{\sum_{o'} b_{o'} \, W(d,o')}
 
 where $W$ is the learned weight and $b$ is a gentle downward pull, summed over the neighbours that have room. That makes the whole brain a probability machine that rewires itself as it runs, and much of its behaviour [can be worked out on paper](researchNotes/THEORY.md).
 
-### Seven small brains, one creature
+### Seven brains, one creature
 
 All seven are grids of the same cells under the same rule. They differ only in what feeds them and where their energy goes.
 
 ```mermaid
 flowchart TD
-    left(["👁️ Left eye<br/>colour and width, all round"]) --> SL["<b>Sight brain</b><br/>3 × 100 cells"]
-    right(["👁️ Right eye<br/>colour and width, all round"]) --> SR["<b>Sight brain</b><br/>3 × 100 cells"]
+    left(["👁️ Left eye<br/>colour and width, all round"]) --> SL["<b>Sight brain</b><br/>3 × 292 cells"]
+    right(["👁️ Right eye<br/>colour and width, all round"]) --> SR["<b>Sight brain</b><br/>3 × 292 cells"]
     whisk(["〰️ Whiskers<br/>is there a wall in reach?"]) --> T["<b>Touch brain</b><br/>3 × 12 cells"]
     belly(["🍽️ Stomach<br/>starving … full"]) --> R["<b>Reward brain</b><br/>3 × 5 cells"]
 
-    SL --> C["<b>Central brain</b><br/>5 × 44 cells"]
+    SL --> C["<b>Central brain</b><br/>100 × 108 cells"]
     SR --> C
     T --> C
     R -- "stirs the cat when it got nowhere,<br/>decides how much a meal teaches" --> C
-    C --> D["<b>Direction brain</b><br/>3 × 36 cells"]
+    C --> D["<b>Direction brain</b><br/>3 × 100 cells"]
     C --> V["<b>Speed brain</b><br/>3 × 25 cells"]
     D --> M(["🐾 Which way<br/>the average of everything<br/>that came out"])
     whisk --> V
@@ -111,7 +111,7 @@ sequenceDiagram
     participant B as 🧠 Brain (q)
     loop up to 50 times a second
         W->>B: what the cat sees, feels and how full it is
-        Note over B: energy moves for 18 steps,<br/>some of it reaches the outputs
+        Note over B: energy moves for 236 steps,<br/>some of it reaches the outputs
         B->>W: which way, how far
         Note over W: the cat moves, the mouse runs
         W-->>B: how it went: closer, blocked, bitten, fed

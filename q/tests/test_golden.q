@@ -68,6 +68,8 @@
 / Updated 2026-12-27 (brain-sizes plan S.6c and S.8): every output has a brain of its own, a direction brain beside the speed brain (18 steps, 20 rows), and
 / with a mouse in sight a route learns the mean of what its pulls say. Every digest changed. Verified first: --output-brains series --pull-credit sum
 / gives every digest of before (MORE_FLAGS below).
+/ 2026-12-28: the default brain has 100 central rows and 48 receptors an eye (the user's decision). These digests stay those of the small one, which is asked for by its
+/ rows (.t.SMALL): only sizes changed, no rule. That today's brain is the same on the card and in q is test_home.q's and test_card.q's
 
 \l q/load.q
 \l q/tests/harness.q
@@ -77,7 +79,7 @@ dir: "results/_test_golden/";
 / digest of the final state of a brain given `flags` on the recording `tape`; every run in a folder of its own
 / (what it is; its tape; its flags; the digest)
 cases: (
-  ("the default brain";"golden_seed42";"";"4dfb0a7339f7e78870cc59689e09da31");
+  ("the small brain in the open";"golden_seed42";"";"4dfb0a7339f7e78870cc59689e09da31");
   ("walls, three mice, a dog";"walls_seed7";"";"41e7aed852477a805af7713964d704f3");
   ("rooms, touch, a hidden mouse, a dog";"rooms_seed34";"";"5c5f0c9164bf8167598970e9c62b57ec");
   ("worlds that switch, two mice that flee";"relearn_seed5";"";"70de02a9c64f9d763ca025e464f49c6a");
@@ -88,7 +90,7 @@ cases: (
   ("older rules, without Phase D";"golden_seed42";"--depth-scaling off --punish-calls legacy --floor 25 --decay-mult 1 --catch-reward legacy";"a3d20575feb6d84d532b669818378e86"));
 / all lives at once, each in a directory of its own
 MORE: getenv `MORE_FLAGS       / flags for every life, to look for the digests of before: MORE_FLAGS="--output-brains series" q q/tests/test_golden.q
-system raze[{[k;c] "env q q/programs/cat_mouse.q --senses-from ",.t.FIX,c[1],".tape ",c[2]," ",MORE," --output-dir ",dir,(string k)," > /dev/null 2>&1 < /dev/null & "}'[til count cases;cases]],"wait";
+system raze[{[k;c] "env q q/programs/cat_mouse.q --senses-from ",.t.FIX,c[1],".tape ",.t.small[c 2],c[2]," ",MORE," --output-dir ",dir,(string k)," > /dev/null 2>&1 < /dev/null & "}'[til count cases;cases]],"wait";
 digestOf:{[k]
   d: dir,(string k),"/";
   f: string first k where (k: key hsym `$d) like "weights_seed*.bin";

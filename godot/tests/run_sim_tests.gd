@@ -38,9 +38,13 @@ func ok(what: String, cond: bool) -> void:
 		print("  FAIL ", what)
 
 
+## The small brain, the default until 2026-12-28: many of these run at once, and today's would take turns on the graphics card
+const SMALL := {"central-rows": 5, "eye-receptors": 16}
+
+
 func start(out: String, overrides: Dictionary) -> Sim:
 	var c := Settings.DEFAULTS.duplicate()
-	c.merge({"seed": 5, "speed": 1.2, "out-dir": OUT.path_join(out)}, true)
+	c.merge({"seed": 5, "speed": 1.2, "out-dir": OUT.path_join(out)}.merged(SMALL), true)
 	c.merge(overrides, true)
 	var s := Sim.new(c)
 	s.start()
@@ -225,8 +229,8 @@ func pause_and_step() -> void:
 
 ## The sizes the start panel says a brain will have (Settings.brain_sizes) are those of the brain that then starts.
 func sizes_shown() -> void:
-	for more: Dictionary in [{}, {"central-rows": 9, "eye-receptors": 24, "eye-outputs": 24, "touch-cols": 15, "reward-cols": 7, "direction-outputs": 64, "speed-rows": 4, "pace-cells": 2},
-			{"sight-cols": 125, "whiskers": 16, "touch-outputs": 24, "reward-inputs": 9, "reward-outputs": 6, "central-outputs": 72, "speed-outputs": 24, "world": "pillars"}]:
+	for more: Dictionary in [{}, {"central-rows": 0, "eye-receptors": Settings.DEFAULTS["eye-receptors"]}, {"central-rows": 9, "eye-receptors": 24, "eye-outputs": 24, "touch-cols": 15, "reward-cols": 7, "direction-outputs": 64, "speed-rows": 4, "pace-cells": 2},
+			{"sight-cols": 125, "whiskers": 16, "touch-outputs": 24, "reward-inputs": 9, "reward-outputs": 6, "central-rows": 6, "central-outputs": 72, "speed-outputs": 24, "world": "pillars"}]:
 		var s := start("sizes", {"brain-flags": "--bars 5"}.merged(more))
 		var v := await end(s)
 		var said := Settings.brain_sizes(s.cfg)
@@ -243,7 +247,7 @@ func sizes_shown() -> void:
 			var b: Dictionary = said[name]
 			var says := [b["rows"], b["cols"], b["ins"], b["outs"]]
 			ok("the panel's size of the %s brain is the brain's (%s, %s)" % [name, says, want], says == want and b["wrong"] == "")
-	for wrong: Array in [["touch-outputs", 12, "touch"], ["eye-outputs", 24, "sight"], ["central-outputs", 8, "direction"], ["reward-inputs", 2, "reward"], ["speed-outputs", 4, "speed"], ["central-rows", 4, "central"]]:
+	for wrong: Array in [["touch-outputs", 12, "touch"], ["eye-outputs", 32, "sight"], ["central-outputs", 8, "direction"], ["reward-inputs", 2, "reward"], ["speed-outputs", 4, "speed"], ["central-rows", 4, "central"]]:
 		ok("%s %d: the panel says what is wrong" % [wrong[0], wrong[1]], Settings.brain_sizes(Settings.DEFAULTS.merged({wrong[0]: wrong[1]}, true))[wrong[2]]["wrong"] != "")
 
 
@@ -360,7 +364,7 @@ func the_tapes() -> void:
 		ok("replayed from the world tape: the same %s" % f, a != "" and a == FileAccess.get_file_as_string(again.out_dir.path_join(f)))
 	var out := again.out_dir.path_join("brain_again/")
 	DirAccess.make_dir_recursive_absolute(out)
-	var code := again._run_q(["q/programs/cat_mouse.q", "--senses-from", tape, "--seed", str(s.cfg["seed"]), "--time-stretch", str(s.stretch), "--output-dir", out], out + "log")
+	var code := again._run_q(["q/programs/cat_mouse.q", "--senses-from", tape, "--central-rows", str(s.cfg["central-rows"]), "--seed", str(s.cfg["seed"]), "--time-stretch", str(s.stretch), "--output-dir", out], out + "log")
 	ok("the brain played its tape", code == 0)
 	for f: String in ["brain_log.csv", "weights_seed%d.bin" % s.cfg["seed"]]:
 		var a := FileAccess.get_file_as_bytes(s.out_dir.path_join(f))

@@ -23,7 +23,7 @@ w: dir,"0a/weights_seed7.bin";
 .t.ok["a brain saved from one place goes on the same in another";(life["0qq";"--senses-from ",.t.WALLS," --bars 60 --load-weights ",w])~life["0aa";"--senses-from ",.t.WALLS," --bars 60 --card all --load-weights ",w]];
 
 / a machine without a card (here: a card that CUDA may not see)
-hidden: system "env CUDA_VISIBLE_DEVICES= q q/programs/cat_mouse.q --card all --senses-from ",.t.WALLS," --bars 60 --output-dir ",dir,"no/ < /dev/null 2>&1";
+hidden: system "env CUDA_VISIBLE_DEVICES= q q/programs/cat_mouse.q --central-rows 5 --card all --senses-from ",.t.WALLS," --bars 60 --output-dir ",dir,"no/ < /dev/null 2>&1";
 .t.ok["without a card the run says so, goes on in q, and ends with the same brain";(any hidden like "*thinks in q*")&(life["yes";"--card all --senses-from ",.t.WALLS," --bars 60"])~get hsym `$dir,"no/weights_seed7.bin"];
 
 / the trace: Fortran's walk back and q's give the same routes

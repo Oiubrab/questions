@@ -74,7 +74,7 @@
 /                         --two-timescale). The meta-brain's decay is unchanged
 / Phase R (since 2026-11-08; researchNotes/CONSTANT_SCALING.md): steps per bar, punish calls and the decay multiplier (and hebb,
 / with --hebb derived) are DERIVED from the brain's configuration at start-up (q/modules/brain/scaling.q) unless their own flag
-/ is given. Today's brain gives 15 / 1 / x0.5 (hebb 111); --central-rows 6 gives 16 / 1 (hebb 111). They're printed and recorded.
+/ is given. Today's brain gives 236 / 1 / x0.5 (hebb 111), the small one (--central-rows 5 --receptors 16) 18 / 1, with 6 rows 19 / 1. They're printed and recorded.
 /   --steps-per-bar S     propagation steps per bar (derived: a bar passes the share of an untrained input's energy
 /                         that the tested brain passes in 12 steps)
 /   --separation-margin M punish calls: the fewest with n x P >= M x common mode (default 1.1)
@@ -88,15 +88,15 @@
 /   --depth-scaling on|off  on (default); off restores the Phase R behaviour exactly
 /   --depth-gamma G       gamma (default 1, derived: drift against diffusion; 0 scales only the undirected boosts)
 /   --depth-update N      bars between measurements (default 100)
-/   --lesson-steps N|bar  a lesson is as large as in a brain of N steps a bar (default 15, today's brain, at every depth); bar: grows with this brain's own
+/   --lesson-steps N|bar  a lesson is as large as in a brain of N steps a bar (default 15, at every depth); bar: grows with this brain's own
 /   --depth-sweeps N      a measurement follows the energy for at most N steps, shared out over the moves until the next one
 /                         (.signal; default 0: 1,200, or 20 moves' worth of steps when that is more)
 /   --move-directions N|all  the ways the central brain's output cells pull the cat: 8 (default), or more, evenly round the circle; all: one for each
-/                         output cell, 40 for today's brain (brain-sizes plan S.6b)
+/                         output cell (brain-sizes plan S.6b)
 /   --card auto|none|central|all  where the brain thinks. all: on the graphics card; central: only the central brain; none:
 /                         in q; auto (default): on the card from --card-from cells on. The same life gives the same brain anywhere. Without a
 /                         card or nvfortran the run says so and goes on in q
-/   --card-from N         (default 2000 cells; today's brain has about 1,000)
+/   --card-from N         (default 2000 cells; today's brain has about 13,000, the small one 1,000)
 /   --wiring W            output slot -> move direction: angle (default; slot s -> direction at 45s degrees,
 /                         the vision slices' order), grid (the original NW N NE W E SW S SE)
 /                         or random (a fixed permutation per seed). REVIVAL_PLAN.md §7 decision 6
@@ -119,11 +119,11 @@
 /   --reward-inputs N (levels of hunger, default 5, least 3) and --reward-outputs N (default 5, least 2; the central brain needs a row for each)
 /   --speed-outputs N       of the speed brain (default and most: its columns; least 8)
 /   --reward-cols N         (default and least: the more of --reward-inputs and --reward-outputs). Given alone, it has so many levels of hunger and outputs too
-/   --central-rows N      rows of the central brain (default 5, which is also the least: one for each output of the reward brain,
+/   --central-rows N      rows of the central brain (default 100; least 5, one for each output of the reward brain,
 /                         or 2 with --meta-entry none). It is as wide as all that enters it: a cell for each output of each sense
 /   --eyes N              2 (default) or 1: each reports all it sees, by receptors all round, and has a sight brain of its own. From a tape: its own
-/   --receptors N         directions an eye tells apart (default 16), each with 6 cells: 3 kinds of cone, for narrow and for wide things
-/   --eye-outputs N       outputs of each sight brain: 8 or a multiple (default 16), each with an entry cell of its own in the centre
+/   --receptors N         directions an eye tells apart (default 48), each with 6 cells: 3 kinds of cone, for narrow and for wide things
+/   --eye-outputs N       outputs of each sight brain: 8 or a multiple (default: as many as receptors), each with an entry cell of its own in the centre
 /   --drain on|off        above a tenth full, the brain loses a little energy each bar (default on)
 /   --no-touch            the touch brain gets no input (ablation; it is silent anyway without walls)
 /   --meta-entry E        where the reward brain's output enters: right (the central brain's right

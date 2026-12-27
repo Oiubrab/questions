@@ -224,7 +224,7 @@ BS2 and BS4 are guesses from the old brain's fading. I'm least sure of BS4.
 **Stage F: the verdict**
 - [x] **S.16 Both fundamental experiments,** (2026-12-27; without the climb and four of the changes, see the log) the best big brain beside today's, 16 fresh seeds, all stages. Predictions for it are added to §5 first. *Accept:* the report, and goals 1 to 4 each marked passed or not.
 - [x] **S.17 `researchNotes/BRAIN_SIZES.md`:** (2026-12-27) what each size does, how large a brain can be and what stops the next one, what the card gives. Then CONSTANT_SCALING.md, README and CLAUDE.md. *Accept:* every number traces to a run.
-- [ ] **S.18 The default.** *(user)* Decision 5.
+- [x] **S.18 The default.** (2026-12-28) *(user)* Decision 5: 108 × 100 is the default brain.
 
 ## 7. Decisions for the user
 
@@ -232,7 +232,7 @@ BS2 and BS4 are guesses from the old brain's fading. I'm least sure of BS4.
 2. ~~**All neurons at once, as the brain's rule?**~~ **Answered 2026-12-27: yes,** "but only if you can guarantee that the brain code can handle that and not overload neurons." §3 point 1 says how; S.1 tests it.
 3. ~~**What replaces the C kernel?**~~ **Answered 2026-12-27:** q for the small brains and Fortran on the card for the big one, in a q module of our own.
 4. **How may a deep brain be changed so that it learns?** (§3 point 3.) *Suggested:* the order given there; you see the ladder before anything is built.
-5. **When does the big brain become the default?** *Suggested:* when it passes goals 1 to 3 and loses no more than a tenth of the catches. If it catches fewer but forms strategies that today's brain doesn't, you decide with both in front of you.
+5. ~~**When does the big brain become the default?**~~ **Answered 2026-12-28: now** ("let's make the default ... whatever the most effective brain configuration was"). *Was suggested:* when it passes goals 1 to 3 and loses no more than a tenth of the catches. If it catches fewer but forms strategies that today's brain doesn't, you decide with both in front of you.
 6. ~~**What does a unit that leaves the central brain do, once there are two output brains (S.6c)?**~~ **Answered 2026-12-27: (a),** each output brain has output cells of its own along the central brain's bottom edge ("obviously it's the first one. They should get brains of their own"). The user's reason: "the decision to do a thing can be smaller than figuring out how to execute that thing", so the central brain makes the plan and a small brain carries it out. Perhaps an output brain then has more outputs than inputs ("or maybe not. I'm not entirely sure about that one"): the number of each is a setting, and S.6c tries both. Also from the user the same day: "the fact that there's a big brain should allow for a flooding of senses to not necessarily flood the output".
 
 ## 8. Risks and overlaps
@@ -469,3 +469,4 @@ BS2 and BS4 are guesses from the old brain's fading. I'm least sure of BS4.
   | 6 walls | 15.3, aim 0.39 | −11.0 [−31.2, 3.1] | +0.1 [−8.9, 9.4] |
 
   I expected the open field within 10 catches of 108 × 100. It still improves there from the first half (120) to the second. Why it is worse isn't known. One guess, not tested: ten times the units and outputs make every move the average of many more, and the settings of the lessons were found for 16 directions an eye. S.8 is done; only S.18, the user's decision, is left.
+- **2026-12-28, S.18: the big brain is the default** (the user: "let's make the default ... whatever the most effective brain configuration was"). 48 receptors an eye, an output for each, 100 central rows; the small one is `--central-rows 5 --receptors 16`, or "Small brain (5 × 44)" on the start panel. Real-time runs start at normal speed in place of 4 times, which is what it keeps up with. No rule changed: with the small brain asked for by name, all nine golden digests are the ones of before. The tests keep the small brain. Also fixed: `scripts/godot/run_tests.sh` said "ok" when a test stopped with a script error.

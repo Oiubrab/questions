@@ -138,8 +138,11 @@ if[count flagVal "--sat-edges";
 / report everything in view by one rule. Nothing names a mouse or a dog, tags it or picks one out: "categorization of objects
 / outside of the perception of the brain shouldn't exist hard-coded into the system" (user, 2026-12-26). A tape's eyes are its own.
 / --receptors N: directions an eye tells apart, all round. Each has RECEPTOR_CELLS cells: red, green and blue cones, for narrow
-/ things and for wide ones. --eye-outputs N: outputs of each sight brain, 8 or a multiple. The game says how many eyes and receptors it has
+/ things and for wide ones. --eye-outputs N: outputs of each sight brain, 8 or a multiple (default: one for each receptor). The game says how many eyes and receptors it has
 RECEPTOR_CELLS: 6i
+/ Today's sizes (the user, 2026-12-28: "make the default ... whatever the most effective brain configuration was"; researchNotes/BRAIN_SIZES.md): 48 directions an eye
+/ and 100 central rows. Until then 16 and 5: --receptors 16 --central-rows 5
+DEFAULT_RECEPTORS: 48i; DEFAULT_CENTRAL_ROWS: 100i
 / --let-go on (default) | off: beside each output of a sight brain one that leads nowhere, so that the cat can see a thing without being
 / pushed by it. Which energy goes that way is learned, like every other route (vision plan)
 if[not any flagVal["--let-go"]~/:("";"on";"off"); -2 "--let-go must be on or off"; exit 1]
@@ -153,8 +156,8 @@ seen0: $[fromTape; first tapeMsgs where `senses=tapeMsgs@\:`t; ()]
 EYES: $[count flagVal "--eyes"; "I"$flagVal "--eyes"; fromTape; eyesOf seen0; 2i]
 if[not EYES in 1 2i; -2 "The brain needs one or two eyes (--eyes 1 or 2)",$[fromTape; ": tapes from before 2026-12-26 have a named mouse and dog instead"; ""]; exit 1]
 if[fromTape; if[not EYES=eyesOf seen0; -2 "--eyes ",(string EYES),": the tape was recorded with ",string eyesOf seen0; exit 1]]
-RECEPTORS: $[count flagVal "--receptors"; "I"$flagVal "--receptors"; fromTape; `int$(count seen0`left) div RECEPTOR_CELLS; 16i]
-EYE_OUTPUTS: $[count flagVal "--eye-outputs"; "I"$flagVal "--eye-outputs"; 16i]
+RECEPTORS: $[count flagVal "--receptors"; "I"$flagVal "--receptors"; fromTape; `int$(count seen0`left) div RECEPTOR_CELLS; DEFAULT_RECEPTORS]
+EYE_OUTPUTS: $[count flagVal "--eye-outputs"; "I"$flagVal "--eye-outputs"; RECEPTORS]
 if[(null EYE_OUTPUTS)|(EYE_OUTPUTS<8i)|0<>EYE_OUTPUTS mod 8i; -2 "--eye-outputs must be 8 or a multiple of it"; exit 1]
 if[(null RECEPTORS)|(RECEPTORS<EYE_OUTPUTS)|0<>RECEPTORS mod EYE_OUTPUTS; -2 "--receptors must be --eye-outputs or a multiple of it"; exit 1]
 / --whiskers N: ways the cat feels for walls, evenly all round (the game says how many it has; a tape's are its own). --touch-outputs N: of the touch brain

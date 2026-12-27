@@ -6,7 +6,7 @@
 \l q/tests/harness.q
 / the brain's parts read their flags from the command line, so the test runs itself again with some
 if[0=count .z.x;
-  said: system "env q q/tests/test_reward_energy.q --senses-from ",.t.OPEN," --output-dir results/_test_reward/ --credit shared --meta-when idle --pull-away 0 --let-go-gain 0 --speed-gain 0 --relief 0 < /dev/null 2>&1; echo $?";
+  said: system "env q q/tests/test_reward_energy.q --central-rows 5 --senses-from ",.t.OPEN," --output-dir results/_test_reward/ --credit shared --meta-when idle --pull-away 0 --let-go-gain 0 --speed-gain 0 --relief 0 < /dev/null 2>&1; echo $?";
   -1 (-1_said); exit "I"$last said];
 {system "l q/modules/brain/",x,".q"} each ("trinary";"directions";"synapses";"modular";"scaling";"brain";"brain_engine";"wire";"watch";"together";"signal";"card";"trace";"home");
 {system "l q/programs/cat_mouse/",x,".q"} each ("config";"params";"state";"brain_side");

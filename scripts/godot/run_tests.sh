@@ -14,6 +14,8 @@ done
 status=0
 for i in "${!tests[@]}"; do
   if wait "${pids[$i]}"; then verdict=ok; else verdict=FAILED; status=1; fi
+  # an error in the script ends that test where it stands, and the rest still exits 0
+  if grep -q 'SCRIPT ERROR' "$logs/${tests[$i]}"; then verdict="FAILED (script error)"; status=1; fi
   echo "${tests[$i]}: $verdict"
   grep -vE '^Godot Engine|^$' "$logs/${tests[$i]}"
 done

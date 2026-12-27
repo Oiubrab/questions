@@ -36,7 +36,7 @@ CENTRAL_OFF: (CENTRAL_COLS-CENTRAL_W) div 2i            / its first column with 
 SIGHT_WIDTH: sizeOf["--sight-cols";SIGHT_LEN+2i*IN_OFF;SIGHT_LEN+2i*IN_OFF;"a column for each of the ",(string SIGHT_LEN)," cells of its eye (--receptors), and two either side"]
 SIGHT_OFF: (SIGHT_WIDTH-SIGHT_LEN) div 2i                    / its first column with an entrance: more columns are shared out to both sides
 MIN_CENTRAL_ROWS: 2i|META_OUT_LEN*`int$META_ENTRY=`right
-if[null CENTRAL_ROWS; CENTRAL_ROWS: 2i|META_OUT_LEN];         / the same for every --meta-entry, so that they compare
+if[null CENTRAL_ROWS; CENTRAL_ROWS: DEFAULT_CENTRAL_ROWS|META_OUT_LEN];         / the same for every --meta-entry, so that they compare
 if[CENTRAL_ROWS<MIN_CENTRAL_ROWS;
   -2 "--central-rows must be at least ",(string MIN_CENTRAL_ROWS),$[META_ENTRY=`right; ": the reward brain's ",(string META_OUT_LEN)," outputs each enter a row of their own"; ""]; exit 1]
 / The brains it feeds (config.q, --output-brains). Its outputs are numbered direction after direction: first those that enter the direction brain (WAY_LEN),

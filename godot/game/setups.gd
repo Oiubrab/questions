@@ -4,8 +4,8 @@ extends RefCounted
 
 ## Set-ups that are always there. They set the brains' sizes only and leave the world as it is.
 const READY := {
-	"Today's brain (5 × 44)": {},
-	"Big brain (100 × 108)": {"central-rows": "100", "eye-receptors": "48", "eye-outputs": "48"},
+	"Today's brain (100 × 108)": {},
+	"Small brain (5 × 44)": {"central-rows": "5", "eye-receptors": "16", "eye-outputs": "16"},
 }
 
 var path := ""                # "": remembers nothing after the game is closed
