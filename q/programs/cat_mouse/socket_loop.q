@@ -16,7 +16,7 @@
 world: 0Ni        / the world's connection, once it has said hello
 bar: 0i
 say:{[m] neg[world] .wire.encode m}
-sayRoutes:{[] say .watch.routes[bar;.syn.nested[prim`syns;ROWS;COLS];metaBr`syns]}
+sayRoutes:{[] say .watch.routes[bar;.syn.flat prim`syns;.syn.flat metaBr`syns]}
 / write the brain's files and leave; `code` is the exit status
 finish:{[code] if[(.watch.on) & not null world; sayRoutes[]; neg[world][]]; world:: 0Ni; part "brain_outputs"; exit code}
 
@@ -34,6 +34,7 @@ onSenses:{[s]
   if[bar>=MAX_BARS_ARG|0Wi*null MAX_BARS_ARG;
     -1 "Bar limit reached (",(string bar),")"; say `t`v!(`stop;.wire.VERSION); neg[world][]; finish 0];
   bar+:1i;
+  .watch.look bar;
   barT0: .z.p;
   m: takeSenses[bar;s];
   us: 1e-3*`long$.z.p-barT0;
@@ -41,8 +42,9 @@ onSenses:{[s]
   say m,`fromTick`brainUs!(s`tick;us);
   if[timingLog; barMicros,: us];
   / after the move, so that watching never delays it
-  if[.watch.on; say .watch.message[`bar`out`rewardOut`slot`made`heading`dist`scope`magnitude!(bar;prim`out;metaBr`out;outAction;`int$where 0<prim`out;heading;moveDist;temporalScope;magnitude);((prim`su) 1;(metaBr`su) 1)];
-    if[$[0<.watch.every; 0i=bar mod .watch.every; 0b]; sayRoutes[]]];
+  / (a large brain is shown in some of the bars only: .watch.plan)
+  if[.watch.showing; say .watch.message[`bar`out`rewardOut`slot`made`heading`dist`scope`magnitude!(bar;prim`out;metaBr`out;outAction;`int$where 0<prim`out;heading;moveDist;temporalScope;magnitude);((prim`su) 1;(metaBr`su) 1)];
+    if[$[0<.watch.every; 0=bar mod .watch.every*.watch.gap; 0b]; sayRoutes[]]];
   if[0i=bar mod 1000i; -1 "Progress: ",string bar]}
 
 onMessage:{[x]
@@ -61,7 +63,7 @@ onMessage:{[x]
   .Q.trp[onMessage;x;{[e;bt]
     -2 "The run ended on an error: ",e,"\n",.Q.sbt bt;
     neg[.z.w] .j.j `t`v`why!(`error;.wire.VERSION;e); neg[.z.w][]; exit 1}]}
-.z.wc:{[h] if[h=world; -2 "The world disconnected without a stop, after ",(string bar)," bars; saving what the brain learned"; finish 1]}
+.z.wc:{[h] if[h=world; -2 "The world disconnected without a stop, after ",(string bar)," bars; saving what the brain learned"; world:: 0Ni; finish 1]}
 / the port is for the world only: no q commands from other processes
 .z.pg:.z.ps:{[x] '"this port only speaks to the world (WebSocket)"}
 .z.ph:{[x] .h.hn["404 Not Found";`txt;"this port only speaks to the world (WebSocket)"]}

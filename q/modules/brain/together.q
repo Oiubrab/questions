@@ -155,20 +155,23 @@ move:{[g;gs;steps;luck;keep;came]
   (distinct `long$raze used;gone;lost;seen)}
 
 / What the moves came to, for the rest of the animal. parts: results of `move`, together all the groups; by, lag: for each group, which of
-/ them it was in and how many rounds behind. Gives (routes used, in order; units out, brain by brain; units lost; every step, if keep; units let go)
-/ A picture of step t: each group's energy, ways in and outputs as they were in its own round of that step, and the units lost so far
-tell:{[g;parts;by;lag;steps;keep]
+/ them it was in and how many rounds behind; want: the steps to give a picture of. Gives (routes used, in order; units out, brain by brain; units lost; the pictures; units let go)
+/ A picture of step t: each group's energy, ways in and outputs as they were in its own round of that step (outputs: since the picture before), and the units lost so far
+tell:{[g;parts;by;lag;want]
   tally: {[m;x] `int$@[m#0;x;+;1]}[g[`nb]*g`nC]; gone: raze raze parts[;1]; lost: raze parts[;2];
-  at: {[g;parts;by;lag;tally;lost;t] is: til count by; f: parts[;3] ./: flip (by;t+lag);
+  at: {[g;parts;by;lag;tally;lost;t0;t] is: til count by; f: parts[;3] ./: flip (by;t+lag);
     pick: {[g;f;k] `int$@[g[`n]#0;raze g`groups;:;raze f[;k]@'g`groups]}[g;f];
-    left: raze {[g;o;i] o where i=g[`G2] o}[g]'[parts[;1] ./: flip (by;t+lag);is]; (pick 0;pick 1;tally left;`int$sum lost<=t)}[g;parts;by;lag;tally;lost];
-  (asc raze `int$/:parts[;0];tally gone;`int$count lost;$[keep;at each til steps;()];`int$sum -1=g[`C] gone)}
+    left: raze {[g;parts;by;lag;is;t] raze {[g;o;i] o where i=g[`G2] o}[g]'[parts[;1] ./: flip (by;t+lag);is]}[g;parts;by;lag;is] each t0+1+til t-t0; (pick 0;pick 1;tally left;`int$sum lost<=t)}[g;parts;by;lag;tally;lost];
+  (asc raze `int$/:parts[;0];tally gone;`int$count lost;$[count want;at'[count[want]#-1,want;want];()];`int$sum -1=g[`C] gone)}
 
-/ One move of a whole network, all of it here. keep: every step, for the brain view;
+/ keep: 1b, a picture after every step; 0b, none; or the numbers of the steps to give one of
+wanted:{[keep;steps] $[-1h=type keep; $[keep; til steps; `long$()]; keep]}
+
+/ One move of a whole network, all of it here. keep: pictures for the brain view (wanted);
 / w: flat weights; s: (energy;first;second way in), flat. luck: a random number below P for each step
 think:{[g;w;s;steps;keep;luck]
-  lay[g;w;s]; n: g`n; gs: til count g`groups;
-  t: tell[g;enlist move[g;gs;steps;luck;keep;()];count[gs]#0;gs;steps;keep];
+  want: wanted[keep;steps]; lay[g;w;s]; n: g`n; gs: til count g`groups;
+  t: tell[g;enlist move[g;gs;steps;luck;0<count want;()];count[gs]#0;gs;want];
   (W;`int$n#E;`int$n#A;`int$n#B),t}
 
 / The same with grids and nested weights: (weights;energy;first;second way in;routes used;units out, brain by brain;lost;every step;let go)

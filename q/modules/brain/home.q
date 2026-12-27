@@ -44,17 +44,18 @@ think:{[s;steps;keep;goal]
   if[count up; '"a person can't steer with --card central: --card all or none"];
   .sync.lead[ways;g`bias;.sync.W;goal;steps]; r: @[think1[s;steps];keep;{.sync.LED: `int$(); 'x}]; .sync.LED: `int$(); r}
 think1:{[s;steps;keep]
-  luck: steps?.sync.P; n: g`n; gs: til count g`groups;
+  want: .sync.wanted[keep;steps]; keep: 0<count want; luck: steps?.sync.P; n: g`n; gs: til count g`groups;
   if[not (count up)=count gs; .sync.lay[g;();s]];
-  if[0=count up; t: .sync.tell[g;enlist .sync.move[g;gs;steps;luck;keep;()];count[gs]#0;gs;steps;keep]; :(`int$n#/:(.sync.E;.sync.A;.sync.B)),t];
+  if[0=count up; t: .sync.tell[g;enlist .sync.move[g;gs;steps;luck;keep;()];count[gs]#0;gs;want]; :(`int$n#/:(.sync.E;.sync.A;.sync.B)),t];
   .card.lay[b;s@\:cells];
   / those above the card's, then the card's, then those below
   above: gs where gs<first up; below: gs where gs>last up; came: (); parts: ();
   if[count above; parts,: enlist .sync.move[g;above;steps;luck;keep;()]; came: (last parts) 1];
-  r: .card.move[b;up;steps;luck;keep;came]; if[keep; r[3]: {[n;x] {[n;y] @[n#0;cells;:;y]}[n] each x}[n] each r 3]; parts,: enlist r;
+  i: asc distinct raze want+\:til count up;            / (the rounds in which its brains take those steps)
+  r: .card.move[b;up;steps;luck;i;came]; if[keep; r[3;i]: {[n;x] {[n;y] @[n#0;cells;:;y]}[n] each x}[n] each r[3] i]; parts,: enlist r;
   if[count below; parts,: enlist .sync.move[g;below;steps;luck;keep;(count[up]-1)_r 1]];
   e: {[x;y] `int$@[x;cells;:;y]}'[$[(count up)=count gs; 3#enlist n#0; n#/:(.sync.E;.sync.A;.sync.B)];.card.state b];
-  e,.sync.tell[g;parts;raze (count each (above;up;below) except enlist `long$())#'til count parts;raze til each count each (above;up;below);steps;keep]}
+  e,.sync.tell[g;parts;raze (count each (above;up;below) except enlist `long$())#'til count parts;raze til each count each (above;up;below);want]}
 
 / ---- how much a choice in each row matters (.signal), measured while the animal lives ----
 / The brain of one moment is measured, over the next moves: `weigh` begins, `sweep` after every move goes on, `weighed` gives each row's strength.

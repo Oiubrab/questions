@@ -178,6 +178,17 @@ The first version of this plan said that neurons have taken turns since Fortran.
 | BS7 | *(Rewritten 2026-12-27, after §2.4's trial.)* With the central brain on the card and the rest in q, 108 × 100 takes at most twice the trial's time (14 ms on the card), and 1,000 × 100 keeps up with the game on the card and not on the cores | over 14 ms, or 1,000 × 100 fails goal 1 on the card |
 | BS8 | Moving all at once leaves the aim and catches of today's brain where they are | an interval that excludes 0 |
 
+For the verdict (S.16), added 2026-12-27 after S.8 to S.10 and the confirmation, before its cats were raised. Big: 108 × 100. All per 1,000 moves, last quarter of a stage, big less today.
+
+| | Prediction | Wrong if |
+|---|---|---|
+| BS9 | The big brain catches more in the open field and no more with 6 walls | the open interval includes 0, or the walls one excludes it |
+| BS10 | At least 2 of 16 big cats raised among 6 walls end stuck at one (blocked in over 80% of moves); none of today's | fewer, or 2 or more of today's |
+| BS11 | Raised in the open, the big cat falls further than today's when walls come, because its eyes are then full for the first time | it keeps as large a share of its catches |
+| BS12 | Neither unlearns: with its legs reversed each stays under a tenth of its catches to the end | either passes a tenth |
+
+I'm least sure of BS11: a cat that has learned to steer may get off a wall that a newborn can't.
+
 BS2 and BS4 are guesses from the old brain's fading. I'm least sure of BS4.
 
 ## 6. Tasks
@@ -190,7 +201,7 @@ BS2 and BS4 are guesses from the old brain's fading. I'm least sure of BS4.
 - [x] **S.4 The slow parts at 108 × 100:** the signal measurement on the card, spread over moves; the trace (going back along the routes used). (2026-12-27) *Accept:* the measurement agrees with `.scale.netSignal` to 10⁻⁵; the same trace as `.trace.pulls`; no move held up by more than 2 ms.
 - [x] **S.5 Choosing the home, saving, loading.** (2026-12-27) *Accept:* weights round-trip between homes; without a card, or without nvfortran, the run says so and goes on in q.
 - [x] **S.6 Is it still the same cat?** (2026-12-27) Today's size, all at once against `think.c`: 16 paired seeds, open and 6 walls, and the stage `body`. Then steering and the brain view under the new rule. *Accept:* every interval for aim and catches includes 0, or the user has seen what changed; then new golden digests, `--rule` and `think.c` go.
-- [ ] **S.6b A direction for every output cell** (the user, 2026-12-27: "we can add more than 8 directional output cells in the direction output vector ... with a brain as big as this"). Today 40 output cells (88 at 108 wide) share 8 directions. Each gets its own, evenly round the circle in the order the cells lie; the heading stays the average of all that left, and each cell's routes learn from that cell's own direction. `--move-directions 8` gives the old way. *Accept:* energy leaving by one cell alone moves the cat that cell's way; with 8 the brain is unchanged, byte for byte; 16 paired seeds, open and 6 walls, against 8, and the user sees the result.
+- [x] **S.6b A direction for every output cell** (2026-12-27) (the user, 2026-12-27: "we can add more than 8 directional output cells in the direction output vector ... with a brain as big as this"). Today 40 output cells (88 at 108 wide) share 8 directions. Each gets its own, evenly round the circle in the order the cells lie; the heading stays the average of all that left, and each cell's routes learn from that cell's own direction. `--move-directions 8` gives the old way. *Accept:* energy leaving by one cell alone moves the cat that cell's way; with 8 the brain is unchanged, byte for byte; 16 paired seeds, open and 6 walls, against 8, and the user sees the result.
 - [ ] **S.6c A brain for every output** (the user, 2026-12-27: "we have intermediate brains between raw inputs and the general brain. We should have intermediate output brains as well, between the general brain and the direction, and the general brain and speed, and whatever other outputs we will have"). The speed brain is one already. New: a direction brain beside it, 3 rows, with an output for every direction of S.6b below it. In general: a list of output brains, each fed by cells of its own along the central brain's bottom edge, as each sense has cells of its own along the top. A lesson about the way teaches the direction brain and what led to it, a lesson about the pace the speed brain (as now). How the energy is shared: decision 6. *Accept:* energy conserved across all of them; a third output brain can be added in a test by one more entry in the list; 16 paired seeds, open and 6 walls, against without, and the user sees the result.
 - [x] **S.7 Time and memory:** (2026-12-27) every size of §2.1 and §2.4 with the whole brain, 2,000 moves; one real-time life in the game at 108 × 100; how many big lives run side by side. *Accept:* goal 1 passed, or the rest of the time accounted for; the largest brain that keeps up, at 16, 32 and 100 rows; BS1, BS7 and BS8 scored.
 
@@ -200,14 +211,14 @@ BS2 and BS4 are guesses from the old brain's fading. I'm least sure of BS4.
 **Stage C: a deep brain that learns**
 - [x] **S.9 Lessons of a fixed size** (2026-12-27) (§3 point 2), punishing and rewarding. *Accept:* a test that a lesson's log-step is the same at every depth; today's brain unchanged; the ladder again from 12 rows up; BS3 and BS4 scored.
 - [x] **S.10 Is the room used?** (2026-12-27) The two measures of §4, in `q/modules/analysis/`. *Accept:* right on made-up traffic whose answer is known; run on the brains of S.8 and S.9.
-- [ ] **S.11 Shorten the way** (§3 point 3), if S.9 leaves 100 rows below goal 2. One option at a time, in the order given, stopping at the first that passes. *(user)* The user sees S.8 to S.10 first (decision 4). *Accept:* goal 2, or a clear reason why none does and the largest size that does.
+- [ ] **S.11 Shorten the way** *(not needed: lessons of a fixed size (S.9) alone took 108 × 100 past goal 2; 2026-12-27.)* (§3 point 3), if S.9 leaves 100 rows below goal 2. One option at a time, in the order given, stopping at the first that passes. *(user)* The user sees S.8 to S.10 first (decision 4). *Accept:* goal 2, or a clear reason why none does and the largest size that does.
 
 **Stage D: a full one**
-- [ ] **S.12 Energy for the room:** 16, 48 and 96 directions for each eye; the downward pull at 1, 0.5 and 0; ways back up. On the brain of Stage C. *Accept:* goal 3 or a clear reason why not; what each costs in catches; BS6 scored.
+- [ ] **S.12 Energy for the room:** *(not needed for goal 3: 46% of the cells carry nine tenths of the traffic (S.10); 2026-12-27.)* 16, 48 and 96 directions for each eye; the downward pull at 1, 0.5 and 0; ways back up. On the brain of Stage C. *Accept:* goal 3 or a clear reason why not; what each costs in catches; BS6 scored.
 
 **Stage E: every size a setting** (from the first version of this plan)
-- [ ] **S.13 Settings** for rows and columns of the sight, touch, central, speed and reward brains, in the game and on the command line, each refusing what the 1-to-1 rule or the geometry rules out, in plain words. The reward brain's levels between starving and full follow its width. *Accept:* a test for each setting and refusal; today's brain unchanged; sizes recorded in `brain_summary.csv`.
-- [ ] **S.14 The start panel and the brain view** at any size, up to 108 × 100. *Accept:* the panel's numbers reach the brain; screenshots at 44 × 5, 44 × 32 and 108 × 100 with nothing cut off; a 108 × 100 brain watched for 60 s without losing the connection.
+- [x] **S.13 Settings** (2026-12-27) for rows and columns of the sight, touch, central, speed and reward brains, in the game and on the command line, each refusing what the 1-to-1 rule or the geometry rules out, in plain words. The reward brain's levels between starving and full follow its width. *Accept:* a test for each setting and refusal; today's brain unchanged; sizes recorded in `brain_summary.csv`.
+- [x] **S.14 The start panel and the brain view** (2026-12-27) at any size, up to 108 × 100. *Accept:* the panel's numbers reach the brain; screenshots at 44 × 5, 44 × 32 and 108 × 100 with nothing cut off; a 108 × 100 brain watched for 60 s without losing the connection.
 - [ ] **S.15 What the other brains' sizes do:** sight 3, 6 and 9 rows; touch 3, 6 and 9; reward 3 × 5, 6 × 5 and 3 × 9. One at a time, around today's central brain and around the best big one; 8 cats, open and 6 walls. *Accept:* one table; anything that looks better confirmed on fresh seeds.
 
 **Stage F: the verdict**
@@ -339,3 +350,18 @@ BS2 and BS4 are guesses from the old brain's fading. I'm least sure of BS4.
 
   BS6 was wrong: 46%, not under 5%. Different situations take different ways through the big brain too, though in proportion the ways differ less among walls than today's. This doesn't show that the extra cells do anything new, only that they are at work.
 - **2026-12-27, S.13 and the first half of S.14 built.** `--sight-rows`, `--touch-rows`, `--touch-cols`, `--central-rows`, `--central-cols`, `--speed-rows`, `--speed-cols`, `--reward-rows`, `--reward-cols`, in the game's settings and on the command line; `test_sizes.q` has a brain of each and every refusal (52 checks); today's brain is unchanged (golden digests). A reward brain of other than 5 columns reads its levels off the same curve, and its own reward runs from 2 calls of punishment (starving) to 2 of reinforcement (full) whatever the number of levels. The start panel has a second page, "The brain's sizes". Still to do: the Godot tests on a quiet machine (one failed beside 16 cats being raised: a person's key moved the cat 39 times in 39 ticks, a test of timing), the brain view at 108 × 100.
+- **2026-12-27, goal 2 confirmed on 16 fresh pairs** (seeds 601 to 616; `results/fe_confirm_q`, `fe_confirm_card`; last quarter of 16,000 moves; 108 × 100 less 44 × 5, 95% intervals):
+
+  | | 44 × 5 | 108 × 100 | Difference | Higher in |
+  |---|---|---|---|---|
+  | Open: catches per 1,000 moves | 148.5 | 177.4 | +28.9 [24.8, 32.8] | 16 of 16 |
+  | Open: aim | 0.845 | 0.908 | +0.063 [0.055, 0.070] | 16 of 16 |
+  | 6 walls: catches | 30.8 | 27.3 | −3.5 [−13.9, 7.1] | |
+  | 6 walls: aim | | | −0.15 [−0.33, −0.01] | |
+  | 6 walls: share of moves a wall stopped | 0.10 | 0.28 | +0.17 [0.03, 0.34] | |
+
+  **Goal 2 passed, so S.11 isn't needed.** The big brain has finer eyes as well as more rows, so this doesn't say which of the two helps in the open (S.9 has both alone).
+- **2026-12-27, some big cats are stuck at a wall for life.** 3 of those 16 (seeds 603, 609, 612), and 1 of 8 in S.9 (505); none of today's. The others catch from a few to 66. The stuck ones are stuck nearly from their first moves: a wall close by fills most of both eyes, 150 to 250 units enter the brain, a newborn spreads them over all directions, and the average of so many hardly changes from move to move. So chance, which frees today's newborn, rarely frees this one.
+- **2026-12-27, S.14: the brain view works at 108 × 100.** It had lost the connection: every step of every move would be 15 MB a move. Now a small brain is still shown whole, and a large one within a budget (`--watch-cells` 40,000, `--watch-pictures` 4): 4 pictures a move, of every fourth move, at steps that shift from move to move. With fixed steps the energy, which crosses the brain as a wave, looked like standing bands. Brains over 1,000 cells are painted as an image, without their routes. Watched for 60 s in the window, the connection held. Of the moves 6.4% took over 20 ms, against 2.4% unwatched (26.5% before the card was told which pictures to make). `test_socket.q`: a brain watched this way is the same brain. Labels that were cut off are fixed; pictures checked at 44 × 5, 44 × 32 and 108 × 100.
+  - **Bug fixed:** when the game vanished while the brain was watched, the brain wrote to the closed connection and died without saving. Test added.
+  - The window redraws about 14 times a second with the brain view open, at any size; it did before this plan too.

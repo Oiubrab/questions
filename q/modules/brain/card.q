@@ -57,16 +57,17 @@ get0:{[what;b] f[`card_get] `int$(b;what)}
 weights: get0 0
 state:{[b] get0[;b] each 1 2 3}
 
-/ steps of the brains of groups gs; all as in .sync.move (keep gives pictures of its own cells only)
+/ steps of the brains of groups gs; all as in .sync.move (keep: 1b, a picture after every round, of its own cells only; 0b: none; or the rounds to give one of, rising)
 move:{[b;gs;steps;luck;keep;came]
   g: NET b; p: PART b; m: count p`outs; h: $[.brain.hebbEnabled;.brain.HEBB;0i];
   if[.syn.MAX_STRENGTH>.sync.HIGHEST; '"weights above ",(string .sync.HIGHEST)," are too large (see --weight-ratio)"];
+  rounds: steps+(count gs)-1; keep: $[-1h=type keep; $[keep; til rounds; `long$()]; keep];
   c: `byte$();
   if[count came; came: steps#came; k: where count each came; o: p[`slot] raze came; i: where not null o; c: "x"$@[(steps*m)#0;o[i]+m*k i;+;1]];
-  r: f[`card_think][`int$(b;steps;h;.syn.MAX_STRENGTH;first gs;count gs;keep);g`bias;`int$luck;c];
+  r: f[`card_think][`int$(b;steps;h;.syn.MAX_STRENGTH;first gs;count gs;count keep),keep;g`bias;`int$luck;c];
   / which outputs let a unit go, round by round: r 1 has a byte for each output and round (what came from above is in there too)
-  i: where 0x00<r 1; i: i where `int$r[1] i; k: i div m; o: p[`outs] i-m*k; i: where g[`G2][o] in gs; rounds: steps+(count gs)-1;
-  (r 0;$[count i;@[rounds#enlist `long$();key j;:;value j: o[i] group k i];rounds#enlist `long$()];where r 2;$[keep;2 cut (count p`cells) cut r 3;()])}
+  i: where 0x00<r 1; i: i where `int$r[1] i; k: i div m; o: p[`outs] i-m*k; i: where g[`G2][o] in gs;
+  (r 0;$[count i;@[rounds#enlist `long$();key j;:;value j: o[i] group k i];rounds#enlist `long$()];where r 2;@[rounds#enlist ();keep;:;2 cut (count p`cells) cut r 3])}
 / steering (.sync.lead), for a brain that is all here: goal: a flag for each output of the whole network; empty: nobody steers any more
 SAID: `long$()                             / the brains that know where their ways lead
 lead:{[b;goal;steps]

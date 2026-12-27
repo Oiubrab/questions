@@ -10,7 +10,8 @@ extends Control
 ## What the cells show is a choice (R): what they do now, what they have learned (how settled each cell is on a route, and
 ## which), or what learning has changed lately. Clicking a cell shows its 64 synapses.
 ##
-## Everything drawn comes from the brain's `state` messages (q/modules/brain/watch.q), copied after every step.
+## Everything drawn comes from the brain's `state` messages (q/modules/brain/watch.q), copied after every step
+## (of a large brain: after a few of the steps, of some of the bars).
 
 signal look(part: int, cell: int)      # the cell the person wants to look into (part -1: none)
 
@@ -20,6 +21,7 @@ const Hud := preload("res://game/hud.gd")
 const GLOW_S := 1.5            # seconds of world time a cell's colour remembers
 const SPARK_S := 0.12          # how fast a spark fades, in real seconds
 const SLOW_STEP_S := 0.22      # one step in slow motion
+const MANY_CELLS := 1000       # a brain with more cells than this is painted as one image, without its routes
 const LESSON_S := 0.6          # how long a lesson stays lit
 const HISTORY_S := 120.0       # world seconds in the charts
 const MAPS := {"activity": "what it does now", "learned": "what it has learned", "changed": "what learning changed"}
@@ -57,6 +59,8 @@ var _shown := {}                      # slow motion: the bar being played, and h
 var _at := 0.0
 var _lessons := {}                    # kind -> [count, seconds since]
 var _cells: Array[Dictionary] = []    # what the mouse can point at: {rect, mod, cell}
+var _most := LEAST_CHANGE             # the largest change on the map, and the route maps it was found in
+var _most_at := [-1]
 
 
 func _ready() -> void:
@@ -104,8 +108,9 @@ func _process(delta: float) -> void:
 		_learn(v["routesPast"])
 	for s: Dictionary in v["states"]:
 		if int(s["bar"]) > _last_bar:
+			var gone := int(s["bar"]) - _last_bar if _last_bar >= 0 else 1      # a large brain shows only some of its bars
 			_last_bar = int(s["bar"])
-			_absorb(s)
+			_absorb(s, gone)
 	_learn(v["routes"])
 	for m in mods:
 		for i in m["spark"].size():
@@ -162,6 +167,7 @@ func _build(info: Dictionary) -> void:
 	_add("reward", "REWARD BRAIN", Hud.REWARD, int(g["rewardRows"]), int(g["rewardCols"]), 0, "reward", "rewardLeft", g)
 	for each in mods:
 		each["stride"] = int(g["rewardCols"]) if each["src"] == "reward" else cols      # the width of the grid it is sent in
+		each["sent"] = PackedInt32Array(range(each["rows"] * each["cols"]).map(func(i: int) -> int: return _sent(each, i)))
 	menu.clear()
 	menu.add_item("All brains together")
 	menu.set_item_metadata(0, "all")
@@ -249,11 +255,11 @@ func _add(key: String, title: String, col: Color, rows: int, cols: int, r0: int,
 	var n_out := cols if whole else int(g["outLen"])
 	var m := {"key": key, "title": title, "col": col, "rows": rows, "cols": cols, "r0": r0, "src": src, "left": left,
 		"in_off": 0 if whole else int(g["inOff"]), "in_len": n_in, "out_off": 0 if whole else int(g["outOff"]), "out_len": n_out, "per": 1,
-		"in_from": 0, "out_from": 0, "eye": false}
+		"in_from": 0, "out_from": 0, "eye": false, "many": rows * cols > MANY_CELLS}
 	m["in_at"] = PackedInt32Array(range(m["in_off"], m["in_off"] + n_in))      # the column each input enters at
 	m["slot"] = []                                                             # for each column, the output below it (empty: they lie side by side)
 	m["out_at"] = PackedFloat32Array()                                         # ... and the column each output is drawn below
-	for k: Array in [["heat", rows * cols], ["spark", rows * cols], ["edge", rows * cols * 8], ["in", n_in], ["out", n_out], ["in_now", n_in], ["out_now", n_out]]:
+	for k: Array in [["heat", rows * cols], ["spark", rows * cols], ["edge", 0 if m["many"] else rows * cols * 8], ["in", n_in], ["out", n_out], ["in_now", n_in], ["out_now", n_out]]:
 		var a := PackedFloat32Array()
 		a.resize(k[1])
 		m[k[0]] = a
@@ -329,15 +335,15 @@ func _choose(part: int, cell: int) -> void:
 	look.emit(part, cell)
 
 
-## One bar into the glow: every value moves towards what this bar did, forgetting over GLOW_S.
-func _absorb(s: Dictionary) -> void:
+## One bar into the glow: every value moves towards what this bar did, forgetting over GLOW_S. bars: since the last one shown.
+func _absorb(s: Dictionary, bars := 1) -> void:
 	_latest = s
 	if int(s["lost"].back()) > 0:
 		_lessons["lost"] = [int(s["lost"].back()), 0.0]
-	var a := 1.0 - exp(-1.0 / (GLOW_S * float(v["tickRate"])))
+	var a := 1.0 - exp(-bars / (GLOW_S * float(v["tickRate"])))
 	for m in mods:
 		var n: int = m["rows"] * m["cols"]
-		var at := PackedInt32Array(range(n).map(func(i: int) -> int: return _sent(m, i)))
+		var at: PackedInt32Array = m["sent"]
 		var units := PackedFloat32Array()
 		units.resize(n)
 		var steps: Array = s[m["src"]]
@@ -346,8 +352,8 @@ func _absorb(s: Dictionary) -> void:
 			for i in n:
 				units[i] += b[at[i]] - 48
 		var used := PackedFloat32Array()
-		used.resize(n * 8)
-		for idx: float in s["rewardUsed" if m["src"] == "reward" else "used"]:
+		used.resize(m["edge"].size())
+		for idx: float in s["rewardUsed" if m["src"] == "reward" else "used"] if not m["many"] else []:
 			var row: int = int(idx) / 64 / int(m["stride"]) - m["r0"]
 			var cell: int = row * m["cols"] + int(idx) / 64 % int(m["stride"])
 			if row >= 0 and row < m["rows"]:
@@ -355,7 +361,7 @@ func _absorb(s: Dictionary) -> void:
 		for i in n:
 			m["heat"][i] += (units[i] / steps.size() - m["heat"][i]) * a
 			m["spark"][i] = maxf(m["spark"][i], minf(units[i], 1.0))
-		for i in n * 8:
+		for i in used.size():
 			m["edge"][i] += (used[i] - m["edge"][i]) * a
 		var came := _entered(m, s)
 		var went := _sum(s[m["left"]], m["out_len"], m["out_from"])
@@ -430,7 +436,7 @@ func _draw() -> void:
 		if not v.is_empty():
 			_draw_history(Rect2(16, size.y - 142, size.x - 32, 134))
 		return
-	var note := "bar %d, step %d of %d" % [int(_shown["bar"]), clampi(int(_at) + 1, 1, _shown["energy"].size()), _shown["energy"].size()] if slow and not _shown.is_empty() else "bar %d, live" % _last_bar
+	var note := "bar %d, step %d of %d" % [int(_shown["bar"]), _step_no(int(_at)), _step_no(_shown["energy"].size() - 1)] if slow and not _shown.is_empty() else "bar %d, live" % _last_bar
 	_text(note, Vector2(size.x - 316, 34), 14, Hud.MUTED, HORIZONTAL_ALIGNMENT_RIGHT, 300)
 	if show_which == "all":
 		_draw_all()
@@ -443,6 +449,12 @@ func _draw() -> void:
 	_draw_history(Rect2(16, size.y - 142, size.x - 32, 134))
 	_draw_synapses()
 	_tooltip()
+
+
+## The number of the step picture k was taken after. A recording from before 2026-12-27 has one of every step.
+func _step_no(k: int) -> int:
+	k = clampi(k, 0, _shown["energy"].size() - 1)
+	return int(_shown["at"][k]) + 1 if _shown.has("at") else k + 1
 
 
 func _draw_one(m: Dictionary) -> void:
@@ -471,7 +483,8 @@ func _draw_all() -> void:
 		var small := 0.0
 		for m in mods:
 			if not m["key"] in ["central", "speed"] and not m["eye"]:
-				widths[m["key"]] = 9.0 if m["key"] == "touch" else 13.0
+				# wide enough for its name, too
+				widths[m["key"]] = maxf(9.0, 88.0 / m["cols"]) if m["key"] == "touch" else maxf(13.0, 118.0 / m["cols"])
 				small += widths[m["key"]] * m["cols"]
 		for m: Dictionary in eyes:
 			widths[m["key"]] = (size.x - 32 - gap * (eyes.size() + 1) - small) / (eyes.size() * m["cols"])
@@ -573,23 +586,14 @@ func _grid(m: Dictionary, labels: bool) -> void:
 	var top := 1e-4
 	for h: float in m["heat"]:
 		top = maxf(top, h)
-	var most := LEAST_CHANGE
-	if map == "changed":
-		for other in mods:
-			for i in other["rows"] * other["cols"]:
-				most = maxf(most, absf(learned_change(other, i)))
-	for r in m["rows"]:
+	if m["many"]:
+		_paint(m, top)
+	for r in 0 if m["many"] else m["rows"]:
 		for c in m["cols"]:
 			var at := _cell_at(m, r, c)
 			var i: int = r * m["cols"] + c
 			var rect := Rect2(at - cell / 2, cell)
-			var fill := ramp(col, sqrt(m["heat"][i] / top))
-			if map == "learned" and not _learned.is_empty():
-				fill = ramp(col, (Array(learned_shares(m, i)).max() - 0.125) / 0.875)
-			elif map == "changed":
-				var moved := learned_change(m, i) / most
-				fill = Hud.TILE.lerp(UP if moved > 0.0 else DOWN, sqrt(absf(moved)))
-			draw_rect(rect, fill)
+			draw_rect(rect, _fill(m, i, top))
 			if chosen[0] == int(m["src"] == "reward") and chosen[1] == _sent(m, i):
 				draw_rect(rect, Color.WHITE, false, 2.5)
 			_cells.append({"rect": rect, "mod": m, "cell": i})
@@ -598,11 +602,11 @@ func _grid(m: Dictionary, labels: bool) -> void:
 	if m["key"] == "central" and gone[1] < LESSON_S:
 		_text("✕ %d lost: no room" % gone[0], m["title_at"] + Vector2(10, 19), 12, Color(Hud.BAD, 1.0 - gone[1] / LESSON_S))
 	if m["key"] == "touch" and top < 0.001:
-		_text("no walls to touch in the open world", m["grid_at"] + Vector2(0, pitch.y * m["rows"] / 2 + 5), 13, Hud.MUTED, HORIZONTAL_ALIGNMENT_CENTER, pitch.x * m["cols"])
+		_text("touches nothing", m["grid_at"] + Vector2(0, pitch.y * m["rows"] / 2 + 5), 13, Hud.MUTED, HORIZONTAL_ALIGNMENT_CENTER, pitch.x * m["cols"])
 	if map == "changed":
 		return
 	# the routes: the thicker, the more often used (or the larger its share of what its cell has learned)
-	for r in m["rows"]:
+	for r in 0 if m["many"] else m["rows"]:
 		for c in m["cols"]:
 			var i: int = r * m["cols"] + c
 			var shares := learned_shares(m, i) if map == "learned" else PackedFloat32Array()
@@ -620,12 +624,60 @@ func _grid(m: Dictionary, labels: bool) -> void:
 		return
 	if slow and not _shown.is_empty():
 		_thought(m)
-	else:
+	elif not m["many"]:
 		for r in m["rows"]:
 			for c in m["cols"]:
 				var s: float = m["spark"][r * m["cols"] + c]
 				if s > 0.05:
 					_dot(_cell_at(m, r, c), pitch, s)
+
+
+## The colour of cell i. top: the most energy any cell of its brain holds.
+func _fill(m: Dictionary, i: int, top: float) -> Color:
+	if map == "learned" and not _learned.is_empty():
+		return ramp(m["col"], (Array(learned_shares(m, i)).max() - 0.125) / 0.875)
+	if map == "changed":
+		var moved := learned_change(m, i) / _most_change()
+		return Hud.TILE.lerp(UP if moved > 0.0 else DOWN, sqrt(absf(moved)))
+	return ramp(m["col"], sqrt(m["heat"][i] / top))
+
+
+## The largest change learning made to any cell of any brain, found once for each route map.
+func _most_change() -> float:
+	var now := [] if _learned.is_empty() else [_learned.back()["bar"], _learned[0]["bar"], mods.size()]
+	if now != _most_at:
+		_most_at = now
+		_most = LEAST_CHANGE
+		for m in mods:
+			for i in m["rows"] * m["cols"]:
+				_most = maxf(_most, absf(learned_change(m, i)))
+	return _most
+
+
+## A large brain: one image, a point for each cell, made anew only when there is something new to show.
+func _paint(m: Dictionary, top: float) -> void:
+	var now := [map, _last_bar if map == "activity" or _learned.is_empty() else int(_learned.back()["bar"])]
+	if m.get("painted") != now:
+		m["painted"] = now
+		var picture := Image.create_empty(m["cols"], m["rows"], false, Image.FORMAT_RGB8)
+		for i in m["rows"] * m["cols"]:
+			picture.set_pixel(i % int(m["cols"]), i / int(m["cols"]), _fill(m, i, top))
+		m["image"] = ImageTexture.create_from_image(picture)
+	var whole := Rect2(m["grid_at"], m["pitch"] * Vector2(m["cols"], m["rows"]))
+	draw_texture_rect(m["image"], whole, false)
+	_cells.append({"rect": whole, "mod": m, "cell": -1})
+	var at: int = m["sent"].find(chosen[1]) if chosen[0] == 0 else -1
+	if at >= 0:
+		draw_rect(Rect2(_cell_at(m, at / int(m["cols"]), at % int(m["cols"])) - m["pitch"] / 2, m["pitch"]).grow(1), Color.WHITE, false, 2.0)
+
+
+## The cell under the mouse, of an entry of _cells: a large brain has one entry for all of its cells.
+func _cell_in(c: Dictionary, at: Vector2) -> int:
+	if c["cell"] >= 0:
+		return c["cell"]
+	var m: Dictionary = c["mod"]
+	var k := Vector2i(((at - m["grid_at"]) / m["pitch"]).floor()).clamp(Vector2i.ZERO, Vector2i(m["cols"] - 1, m["rows"] - 1))
+	return k.y * int(m["cols"]) + k.x
 
 
 ## Where the route in direction d leads: the next cell, the output slot below, or nowhere (INF).
@@ -689,9 +741,11 @@ func _vector_names(m: Dictionary, big: bool) -> void:
 		for i in m["out_len"]:
 			var made: Array = _bar().get("made", [_bar()["slot"]])      # the slots whose energy made the move
 			var won: bool = made.has(float(i)) and m["out_now"][i] > 0
-			_text(WAYS[i], Vector2(_out_at(m, i).x - p.x / 2, m["out_y"] + 28), 15 if won else 13, Hud.TEXT if won else Hud.MUTED, HORIZONTAL_ALIGNMENT_CENTER, p.x)
-		_text("moves", Vector2(m["grid_at"].x, m["out_y"] + 4), 12, Hud.MUTED)
-		_text("senses" if mods.size() > 2 else "sees", Vector2(m["grid_at"].x, m["in_y"] + 4), 12, Hud.MUTED)
+			_text(WAYS[i], Vector2(_out_at(m, i).x - 20, m["out_y"] + 28), 15 if won else 13, Hud.TEXT if won else Hud.MUTED, HORIZONTAL_ALIGNMENT_CENTER, 40)
+		if _out_at(m, 0).x - m["grid_at"].x > 50:      # if there is room beside the first of them
+			_text("moves", Vector2(m["grid_at"].x, m["out_y"] + 4), 12, Hud.MUTED)
+		if _in_at(m, 0).x - m["grid_at"].x > 50:
+			_text("senses" if mods.size() > 2 else "sees", Vector2(m["grid_at"].x, m["in_y"] + 4), 12, Hud.MUTED)
 	else:
 		_text("to the central brain", Vector2(0, m["out_y"] + 30), 12, Hud.MUTED, HORIZONTAL_ALIGNMENT_CENTER, size.x)
 
@@ -729,9 +783,10 @@ func _thought(m: Dictionary) -> void:
 		return
 	var part := smoothstep(0.0, 0.7, _at - s)
 	var into: String = _shown["rewardInto" if m["src"] == "reward" else "into"][s]
+	var next := _step_no(s) - _step_no(s - 1) <= 1      # pictures further apart don't show where a unit came from
 	for r in m["rows"]:
 		for c in m["cols"]:
-			var i := _sent(m, r * m["cols"] + c)
+			var i: int = m["sent"][r * m["cols"] + c]
 			var units: int = steps[s].unicode_at(i) - 48
 			if units == 0:
 				continue
@@ -741,7 +796,9 @@ func _thought(m: Dictionary) -> void:
 			var pr: int = r + (DR[d] if d >= 0 else 0)
 			var pc: int = c + (DC[d] if d >= 0 else 0)
 			var inside: bool = d >= 0 and pr >= 0 and pr < m["rows"] and pc >= 0 and pc < m["cols"]
-			if inside and s > 0 and steps[s - 1].unicode_at(_sent(m, pr * m["cols"] + pc)) > 48:
+			if not next:
+				_dot(at, m["pitch"], part)
+			elif inside and s > 0 and steps[s - 1].unicode_at(_sent(m, pr * m["cols"] + pc)) > 48:
 				_dot(_cell_at(m, pr, pc).lerp(at, part), m["pitch"], 1.0)
 			elif r == 0:
 				_dot((at - Vector2(0, m["pitch"].y / 2 + 12)).lerp(at, part), m["pitch"], 1.0)
@@ -870,10 +927,10 @@ func _tooltip() -> void:
 		if not c["rect"].has_point(at):
 			continue
 		var m: Dictionary = c["mod"]
-		var i: int = c["cell"]
+		var i := _cell_in(c, at)
 		var best := 0
 		var total := 0.0
-		for d in 8:
+		for d in 0 if m["many"] else 8:
 			var w: float = m["edge"][i * 8 + d]
 			total += w
 			if w > m["edge"][i * 8 + best]:
@@ -881,12 +938,14 @@ func _tooltip() -> void:
 		var lines := ["%s: row %d, column %d" % [str(m["title"]).capitalize(), i / m["cols"] + 1, i % m["cols"] + 1],
 			"holds %.2f units of energy on average" % m["heat"][i],
 			"it has learned to send %d%% %s" % [roundi(100 * Array(learned_shares(m, i)).max()), OUT8[Array(learned_shares(m, i)).find(Array(learned_shares(m, i)).max())]] if not _learned.is_empty() else "",
-			"energy mostly leaves %s (%d%%)" % [OUT8[best], roundi(100 * m["edge"][i * 8 + best] / total)] if total > 0.001 else "no energy has left it lately"]
+			"energy mostly leaves %s (%d%%)" % [OUT8[best], roundi(100 * m["edge"][i * 8 + best] / total)] if total > 0.001 else "" if m["many"] else "no energy has left it lately"]
+		lines = lines.filter(func(l: String) -> bool: return l != "")
 		var w := 0.0
 		for l: String in lines:
 			w = maxf(w, font.get_string_size(l, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x)
-		var r := Rect2((at + Vector2(16, 16)).min(size - Vector2(w + 28, 93)), Vector2(w + 24, 89))
-		draw_rect(c["rect"], Color.WHITE, false, 2.0)
+		var r := Rect2((at + Vector2(16, 16)).min(size - Vector2(w + 28, 17 + lines.size() * 19)), Vector2(w + 24, 13 + lines.size() * 19))
+		if not m["many"]:
+			draw_rect(c["rect"], Color.WHITE, false, 2.0)
 		draw_rect(r, Hud.BG)
 		draw_rect(r, Hud.MUTED, false, 1.0)
 		for j in lines.size():
@@ -941,7 +1000,7 @@ func _gui_input(e: InputEvent) -> void:
 	for c in _cells:
 		if c["rect"].has_point(b.position):
 			var m: Dictionary = c["mod"]
-			var here := [int(m["src"] == "reward"), _sent(m, c["cell"])]
+			var here := [int(m["src"] == "reward"), _sent(m, _cell_in(c, b.position))]
 			if b.double_click:
 				pick("all" if show_which != "all" else m["key"])
 				_choose(-1, 0)

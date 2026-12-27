@@ -133,9 +133,9 @@ contains
 
   ! 3. settle: who was let in moves, and the route it took grows. Then the units come in that outputs above let go in round k
   attributes(global) subroutine settle(n, w, e, a, b, way, let, in1, in2, group, feeder, label, given, outs, marked, used, count, lost, &
-                                       hebb, top, first, groups, k, keep, film)
+                                       hebb, top, first, groups, k, picture, film)
     integer, value :: n, outs, hebb, top, first, groups, k
-    logical, value :: keep
+    integer, value :: picture                            ! this round's place among the pictures, from 1; 0: none is asked for
     integer, device :: film(n,2,*)
     integer, device :: w(8,8,*), e(*), a(*), b(*), way(*), let(*), in1(*), in2(*), group(*), feeder(*), label(*), used(*), count(*), lost(*)
     integer(1), device :: given(outs,*), marked(*)
@@ -163,8 +163,8 @@ contains
         b(i) = in2(i); e(i) = e(i) + 1
       end if
     end if
-    if (keep .and. k >= 0) then                          ! a picture of the round, for the brain view: before the next step's units come in
-      film(i,1,k+1) = e(i); film(i,2,k+1) = a(i)
+    if (picture > 0) then                          ! a picture of the round, for the brain view: before the next step's units come in
+      film(i,1,picture) = e(i); film(i,2,picture) = a(i)
     end if
     if (feeder(i) > 0 .and. group(i) >= first .and. group(i) < first + groups) then
       units = given(feeder(i), k + 2)
@@ -580,9 +580,10 @@ contains
     end associate
   end function
 
-  ! steps of some of its groups (.sync.move). how: brain, steps, reinforcement, highest weight, first group, groups, keep every round (1) or not; bias in hundredths;
+  ! steps of some of its groups (.sync.move). how: brain, steps, reinforcement, highest weight, first group, groups, how many pictures, and the rounds they are
+  ! wanted after (from 0, rising); bias in hundredths;
   ! luck: a number for each step; came: units that each output (of a group that isn't here) let go, step after step, or empty
-  ! Gives (routes used; units each output let go, round after round; units lost, by step; energy and ways in after every round, if kept)
+  ! Gives (routes used; units each output let go, round after round; units lost, by step; energy and ways in, picture by picture)
   function card_think(how, bias8, luck, came) bind(c) result(r)
     type(c_ptr), value :: how, bias8, luck, came
     type(c_ptr) :: r
@@ -592,7 +593,7 @@ contains
     integer(1), pointer :: c2(:,:)
     integer, pointer :: f3(:,:,:)
     integer(8), device :: bias(8)
-    integer :: rounds, k, n, m, nb, pb, got(1), ierr
+    integer :: rounds, k, n, m, nb, pb, got(1), ierr, pictures, picture
     h => ints(how); q => longs(bias8); l => ints(luck); bias = q
     associate (g => all(h(1)))
       n = g%n; rounds = h(2) + h(6) - 1; nb = blocks(n); pb = blocks(g%places)
@@ -601,8 +602,9 @@ contains
         allocate(g%given(g%outs, rounds + 1), g%lost(rounds + 1), g%luck(rounds + 1), stat=ierr); g%columns = rounds + 1
         if (ierr /= 0) then; g%columns = 0; r = sorry("card: no room to think"); return; end if
       end if
+      pictures = h(7); picture = 0
       if (allocated(g%film)) deallocate(g%film)
-      allocate(g%film(n, 2, merge(rounds, 0, h(7) == 1)))
+      allocate(g%film(n, 2, pictures))
       g%given = 0_1; g%lost = 0; g%count = 0; g%luck(1:h(2)) = l
       if (length(came) > 0) then
         call c_f_pointer(past_head(came), c2, [g%outs, h(2)]); g%given(:, 1:h(2)) = c2
@@ -613,17 +615,21 @@ contains
                                     g%led, g%states, g%exits, g%best)
           call claim<<<pb,BLOCK>>>(g%places, n, g%e, g%from, g%way, g%rest, g%let, g%in1, g%in2, g%given, g%outs, k)
         end if
+        m = 0
+        if (picture < pictures) then
+          if (h(8 + picture) == k) then; picture = picture + 1; m = picture; end if
+        end if
         call settle<<<nb,BLOCK>>>(n, g%w, g%e, g%a, g%b, g%way, g%let, g%in1, g%in2, g%group, g%feeder, g%label, g%given, g%outs, &
-                                  g%marked, g%used, g%count, g%lost, h(3), h(4), h(5), h(6), k, h(7) == 1, g%film)
+                                  g%marked, g%used, g%count, g%lost, h(3), h(4), h(5), h(6), k, m, g%film)
       end do
       got = g%count; m = got(1)
       r = ktn(0_c_int, 4_c_long_long); out => lists(r)
       if (m > 0) call unmark<<<blocks(m),BLOCK>>>(m, g%marked, g%used, g%place)
       out(1) = new_ints(m); v => ints(out(1)); if (m > 0) v = g%used(1:m)
       out(2) = ktn(4_c_int, int(g%outs, c_long_long)*rounds); call c_f_pointer(past_head(out(2)), c2, [g%outs, rounds]); c2 = g%given(:, 2:rounds + 1)
-      out(4) = new_ints(merge(2*n*rounds, 0, h(7) == 1))
-      if (h(7) == 1) then
-        call c_f_pointer(past_head(out(4)), f3, [n, 2, rounds]); f3 = g%film
+      out(4) = new_ints(2*n*pictures)
+      if (pictures > 0) then
+        call c_f_pointer(past_head(out(4)), f3, [n, 2, pictures]); f3 = g%film
       end if
       out(3) = new_ints(rounds + 1); v => ints(out(3)); v = g%lost(1:rounds + 1)
     end associate

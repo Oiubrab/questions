@@ -70,6 +70,8 @@ if[ON_CARD=`auto; ON_CARD: $[CARD_FROM<=count raze SYNC_NET`groups; `all; `none]
 if[not ON_CARD=`none; why: @[{.card.start[]; ""};0;{x}]; if[count why; -1 "The brain thinks in q, on the processor (slow for a big one): ",why; ON_CARD: `none]];
 prim[`syns]: @[.home.start[SYNC_NET;;(`none`central`all!(`long$();enlist 1;0 1 2)) ON_CARD];prim`syns;{-2 x; exit 1}];
 -1 "The brain's home: ",(`none`central`all!("q, on the processor";"the central brain on the graphics card, the others in q";"the graphics card")) ON_CARD;
+/ How much of all that the brain view gets to see (--watch-cells, --watch-pictures)
+.watch.plan[ROWS*COLS;STEPS_PER_BAR];
 / ================================================================
 / ANTI-OSCILLATION STATE
 / ================================================================

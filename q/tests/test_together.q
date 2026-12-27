@@ -3,6 +3,7 @@
 / Run from the repo root: q q/tests/test_together.q
 
 \l q/load.q
+\l q/modules/brain/watch.q
 \l q/tests/harness.q
 -1 "test_together";
 system "S 11";
@@ -91,6 +92,16 @@ system "S 5"; w: .syn.flat .syn.init[12;nC]; s: state 2; .brain.hebbEnabled: 0b;
 b: .sync.think[net;w;s;1;0b;1#l]; d: b[0]-w;
 .t.ok["a route used once gains the reinforcement, nothing else changes";(asc distinct d)~0 51i]; .t.ok["... and it is the routes noted";(where d>0)~`long$b 4];
 .t.ok["no weight goes beyond the cap";.syn.MAX_STRENGTH=max first .sync.think[net;(count w)#.syn.MAX_STRENGTH-10i;s;25;0b;l]];
+
+/ a few pictures instead of all of them: the same as those of all the steps, with what left summed up since the picture before
+system "S 6"; l: 25?P; all25: (.sync.think[net;w;s;25;1b;l]) 7; few: (.sync.think[net;w;s;25;5 6 17 24;l]) 7;
+.t.ok["pictures of chosen steps are those steps' pictures";(few[;0 1 3]~all25[5 6 17 24;0 1 3])&few[;2]~sum each 0 6 7 18 cut all25[;2]];
+/ how many pictures: every step of a small brain; of a large one the fewest allowed, the last step among them, in some of the bars
+.watch.on: 1b; .watch.plan[1700;15]; .t.eq["today's brain is shown after every step of every bar";[.watch.look 3; (.watch.showing;.watch.at;.watch.gap)];(1b;til 15;1)];
+.watch.plan[32704;232]; ats: {.watch.look x; $[.watch.showing; .watch.at; `long$()]} each til 400;
+.t.eq["108 x 100 with its eyes: every fourth bar is shown, with 4 pictures (3 if two fall together), the last step always";(where 0<count each ats;all (count each ats where 0<count each ats) in 3 4;distinct last each ats where 0<count each ats);(4*til 100;1b;enlist 231)];
+c: count each group (raze -1_/:ats where 0<count each ats) div 29;
+.t.ok["... and over the bars every part of the move is seen about as often (8 parts, 37 times)";(8=count c)&6>(max c)-min c];
 
 / ---- one unit at a time: where it leaves, against the exact chances of its walk (which are those of the brain whose neurons took turns, .brain.stepNeuron) ----
 .brain.hebbEnabled: 0b; system "S 9"; w: .syn.flat .syn.init[12;nC]; N: 6000; n: net`n;

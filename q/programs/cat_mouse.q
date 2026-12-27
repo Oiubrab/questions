@@ -115,6 +115,8 @@
 / Structure probe (obstacles plan I.2):
 /   --log-state           save each bar's brain state, and whether a mouse was in sight (state_log.bin; I.2)
 /   --log-use N           save which of the central brain's routes each of the last N bars used (use_log.bin; analysis/room_report.q)
+/   --watch-cells N       brain view: the most cells a bar's pictures show together (default 40000: every step of a small brain, a few of a large one)
+/   --watch-pictures N    ... but at least so many pictures of a bar (default 4); if that is too much, only some bars are shown
 /   --timing-log          write each bar's wall-clock compute time in microseconds to timing_log.csv (viewer plan §4.1): from the senses to the
 /                         move (micros), and learning from the events that followed, the judged move above all (hearMicros);
 /                         reads the clock only, so the run is unchanged

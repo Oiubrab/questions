@@ -45,6 +45,10 @@ ag: ("IIIIIIIF";enlist ",") 0: hsym `$dir,"grid/brain_log.csv";
 .t.eq["a watched run ends cleanly";play["watched";"--seed 5";"--tape ",.t.ROOMS," --states ",dir,"watched/states"];0 0i];
 .t.ok["watching changes nothing the brain does or learns";all same["sock";"watched"] each ("weights_seed5.bin";"weights_seed5.bin#";"brain_log.csv";"depth_log.csv")];
 st: .j.k each read0 hsym `$dir,"watched/states";
+/ a brain too large to show every step of every bar gets fewer pictures: here 2 a bar, every other bar
+play["thin";"--seed 5 --watch-cells 1700 --watch-pictures 2";"--tape ",.t.ROOMS," --states ",dir,"thin/states"];
+.t.ok["a brain shown in part is the same brain, too";all same["sock";"thin"] each ("weights_seed5.bin";"weights_seed5.bin#";"brain_log.csv";"depth_log.csv")];
+th: .j.k each read0 hsym `$dir,"thin/states"; th: th where (th@\:`t)~\:"state";
 isRoutes: (st@\:`t)~\:"routes"; ro: st where isRoutes; st: st where not isRoutes;
 / what it has learned, on screen, is what the weights file says in the end (G5.1), by the old viewer's own formula
 sw: first w: get hsym `$dir,"watched/weights_seed5.bin";
@@ -62,6 +66,9 @@ en: {sum each "J"$/:'x`energy} each st;
 .t.eq["15 steps, 17x100 cells each";distinct {(count x`energy;count first x`energy;count first x`reward)} each st;enlist 15 1700 15];
 .t.eq["what left the speed brain, by pace, comes to what the pace was made of";{t: sum "J"$/:/:x`speedLeft; sum each t (til count t) value group (til count t) mod 8} each st;"J"$" " vs/:(("IIIIIIIFFF**";enlist ",") 0: hsym `$dir,"sock/brain_log.csv")`paces];
 .t.eq["the last step's energy is the energy the brain logged";last each en;`long$al`brainEnergy];
+at: `long$th@\:`at;
+.t.ok["shown in part: every other bar, two pictures, the last step's among them, each as in the whole picture";
+  (14=min last each at)&(1<count distinct at)&((th@\:`energy)~(st where 0=(`long$st@\:`bar) mod 2)[;`energy]@'at)];
 / from step to step the primary side only loses what left the speed brain (all that leaves the central brain enters it) and units
 / with nowhere to land; without the units a sight brain lets go, which the message doesn't count
 play["kept";"--seed 5 --let-go off --bars 200";"--tape ",.t.ROOMS," --states ",dir,"kept/states"];
@@ -75,6 +82,8 @@ sk: .j.k each read0 hsym `$dir,"kept/states"; sk: sk where (sk@\:`t)~\:"state"; 
 .t.eq["--bars 100: it lived the run's first 100 bars";read0 hsym `$dir,"limit/brain_log.csv";101#read0 hsym `$dir,"replay/brain_log.csv"];
 
 .t.eq["the world vanishes: the brain exits 1";first play["gone";"--seed 5";"--tape ",.t.ROOMS," --ending vanish"];1i];
+play["gone2";"--seed 5";"--tape ",.t.ROOMS," --ending vanish --states ",dir,"gone2/states"];
+.t.ok["... also while somebody watches the brain";same["sock";"gone2";"brain_log.csv"]];
 .t.ok["the world vanishes: it says so, and what it learned is saved";says["gone";"disconnected without a stop"]&same["sock";"gone";"brain_log.csv"]];
 .t.eq["another schema version: refused on both sides";play["ver";"--seed 5";"--tape ",.t.ROOMS," --schema 2"];1 1i];
 .t.ok["another schema version: the reason is given";says["ver";"schema version"]];

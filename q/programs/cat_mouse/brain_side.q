@@ -72,7 +72,7 @@ brainSense:{[s]
     rs: CENTRAL_TOP+til CENTRAL_ROWS;
     r0: .brain.applyThrottledMetaInput[sideMetaInp;META_INPUT_OFFSET;brainPressure;CENTRAL_COLS#/:prim[`br] rs;CENTRAL_COLS#/:prim[`inc0] rs];
     prim[`br;rs]: .mod.pad[COLS;0i;r0 0]; prim[`inc0;rs]: .mod.pad[COLS;0i;r0 1]];
-  if[.watch.on; .watch.start (raze -1_inps;tin;metaBr`inp)]}
+  if[.watch.showing; .watch.start (raze -1_inps;tin;metaBr`inp)]}
 
 / ---- propagation: STEPS_PER_BAR steps of every brain, all neurons at once (.sync; .home knows where), then pressure and drain ----
 / The reward brain runs beside it, in q: what it says is heard in the next bar anyway. It keeps its own clock, META_STEPS_PER_BAR
@@ -83,15 +83,16 @@ brainThink:{[bar]
     metaStep: `int$META_OUT_LEN#0i;
     do[META_SCHED step; metaBr:: .engine.runCycle metaBr; metaStep: .trinary.HIGH & metaStep + metaBr`out];
     accMetaOut: .trinary.HIGH & accMetaOut + metaStep;     / every unit counts (two by one output in different steps counted as one until 2026-12-26)
-    if[.watch.on; metaFrames,: enlist (metaBr`br;metaBr`inc0;metaStep)];
+    if[.watch.showing; metaFrames,: enlist (metaBr`br;metaBr`inc0;metaStep)];
     step+:1i];
   / a person steers: every unit that can still leave in this bar goes to the output of their direction, and on to that of their pace
   goal: $[bSteer<0i; `long$(); .steer.goals[NET;(SENSE_BRAINS+0 1)!((SENSES*wiringAngle?bSteer)+til SENSES;SPEED_LEVELS .steer.nearest[PACES;bPace])]];
-  r: (enlist (::)),.home.think[raze each prim`br`inc0`inc1;STEPS_PER_BAR;.watch.on;goal]; r[1 2 3]: (0N;`long$COLS)#/:r 1 2 3; r[5]: COLS cut r 5;
+  r: (enlist (::)),.home.think[raze each prim`br`inc0`inc1;STEPS_PER_BAR;$[.watch.showing;.watch.at;0b];goal]; r[1 2 3]: (0N;`long$COLS)#/:r 1 2 3; r[5]: COLS cut r 5;
   prim[`br`inc0`inc1]: r 1 2 3; prim[`su]: (1b;r 4); prim[`out]: .mod.fold[SENSES;MOVE_LEN#r[5] SENSE_BRAINS]; moveOut:: .mod.fold[MOVE_SHARE;MOVE_LEN#r[5] SENSE_BRAINS];
   speedOut:: `int$sum each (r[5] SENSE_BRAINS+1) @/:SPEED_LEVELS;
   unitsLost+: r 6; unitsGone+: barGone:: r 8;
-  if[.watch.on; {[f;m] o: COLS cut f 2; .watch.lost: f 3;
+  / what left the reward brain is summed up from picture to picture too
+  if[.watch.showing; metaFrames: (metaFrames .watch.at)[;0 1],'enlist each sum each (0,1+-1_.watch.at) cut metaFrames[;2]; {[f;m] o: COLS cut f 2; .watch.lost: f 3;
     .watch.step[f 0;f 1;m 0;m 1;(raze EYE_OUTPUTS#/:EYES#o;OUT_LEN#o EYES;.mod.fold[SENSES;MOVE_LEN#o SENSE_BRAINS];m 2;SPEED_COLS#o SENSE_BRAINS+1;MOVE_LEN#o SENSE_BRAINS)]}'[r 7;metaFrames]];
   metaBr[`out]: accMetaOut;
   sideMetaInp:: $[ablateMeta; `int$META_INPUT_MAP_LEN#0i; accMetaOut];

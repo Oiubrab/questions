@@ -37,5 +37,9 @@ teach:{[groups] system "S 4"; .home.start[net;w;groups]; i: `int$neg[900]?real; 
   .home.times[i;0.5;.syn.NO_LOW;.syn.MAX_STRENGTH]; .home.fade[0.9;0.05]; b: .home.weights[]; if[count groups; .card.drop .home.b]; (a;b)};
 r: teach each (`long$();enlist 1;0 1 2;1 2;0 1); .t.ok["lessons and decay are the same wherever the brains live (5 ways to share them out)";1=count distinct r];
 .t.ok["(they changed something)";not w~r[0;0]];
+/ chosen pictures for the brain view are the same wherever the brains live
+s: `int$@[;;:;]'[3#enlist (12*nC)#0;(b;b;b: neg[40]?raze net`groups);(1+40?2;40?1+til 8;40#0)];
+film:{[groups] system "S 4"; .home.start[net;w;groups]; r: .home.think[s;25;5 6 17 24;`long$()]; if[count groups; .card.drop .home.b]; r}
+r: film each (`long$();enlist 1;0 1 2;1 2;0 1); .t.ok["four pictures of a move are the same, too";(1=count distinct r)&4=count r[0;6]];
 system "rm -rf ",dir;
 .t.done[];

@@ -8,7 +8,7 @@
 args: .z.x
 KNOWN_FLAGS: ("--seed";"--bars";"--output-dir";"--load-weights";
               "--meta-only";"--no-direct-rewards";"--no-meta-rewards";"--ablate-meta";"--no-learning";"--cos-reward";"--reward-scale";"--pg-update";"--pg-eta";"--rpe";"--rpe-rate";"--hebb";"--weight-ratio";"--wiring";"--hidden-reward";
-              "--raw-dot-reward";"--sat-edges";"--log-state";"--log-use";"--central-rows";"--central-cols";"--sight-rows";"--touch-rows";"--touch-cols";"--speed-rows";"--speed-cols";"--reward-rows";"--reward-cols";"--no-touch";"--meta-entry";"--meta-when";"--eyes";"--receptors";"--eye-outputs";"--let-go";"--drain";
+              "--raw-dot-reward";"--sat-edges";"--log-state";"--log-use";"--watch-cells";"--watch-pictures";"--central-rows";"--central-cols";"--sight-rows";"--touch-rows";"--touch-cols";"--speed-rows";"--speed-cols";"--reward-rows";"--reward-cols";"--no-touch";"--meta-entry";"--meta-when";"--eyes";"--receptors";"--eye-outputs";"--let-go";"--drain";
               "--two-timescale";"--tau-fast";"--tau-slow";
               "--catch-reward";"--hunt-memory";"--move-reward";"--credit";
               "--punish-calls";"--wall-punish";"--wall-pain";"--relief";"--pull-away";"--lacking";"--pull-cost";"--pull-gain";"--let-go-gain";"--steer-lesson";"--strategic-gate";"--floor";"--decay-mult";"--steps-per-bar";"--speed-brain";"--speed-gain";"--separation-margin";"--hebb-margin";"--catch-ref";
@@ -91,6 +91,10 @@ logState: hasFlag "--log-state"
 / --log-use N: which of the central brain's routes each of the last N bars used (use_log.bin; brain-sizes plan S.10; q/modules/analysis/room.q)
 USE_BARS: $[count flagVal "--log-use"; "J"$flagVal "--log-use"; 0]
 if[(hasFlag "--log-use")&(null USE_BARS)|USE_BARS<1; -2 "--log-use must be a positive number of bars"; exit 1]
+/ --watch-cells N, --watch-pictures N: how much of a large brain the brain view is sent (.watch.plan)
+if[hasFlag "--watch-cells"; .watch.MOST: "J"$flagVal "--watch-cells"]
+if[hasFlag "--watch-pictures"; .watch.LEAST: "J"$flagVal "--watch-pictures"]
+if[any {(null x)|x<1} each .watch.MOST,.watch.LEAST; -2 "--watch-cells and --watch-pictures must be positive whole numbers"; exit 1]
 / Viewer plan §4.1: each bar's compute time (wall clock, microseconds) to timing_log.csv; reads the clock only
 timingLog: hasFlag "--timing-log"
 / Every brain's size (brain-sizes plan S.13). Rows as given here; the columns that a brain needs for what enters and leaves it are worked out in

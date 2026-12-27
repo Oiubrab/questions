@@ -87,20 +87,21 @@ The brain never receives positions. The world-truth values are there because tod
 
 **World → brain, when someone opens or closes the brain view** (plan G4.1): `{"t":"watch","v":1,"on":true,"every":50}`. It starts and stops the `state` messages below, and `routes` every `every` bars (0: only when asked). `{"t":"look","v":1,"part":0,"cell":17}` (plan G5.1) asks for one cell's synapses: `part` 0 is the primary brain, 1 the reward brain, -1 none; `cell` counts row after row. Neither is one of the senses: they never reach the brain's own code or the sense tape.
 
-**Brain → world, one a bar while watched** (`state`, sent right after the bar's `move`; [watch.q](../q/modules/brain/watch.q)). Everything in it is a copy of a value the brain had already worked out, so a watched brain learns exactly what an unwatched one does (`test_socket.q`). A grid is a string of digits, one a cell, row after row; an array holds one entry a step.
+**Brain → world, one a bar while watched, for a large brain one every few bars** (`state`, sent right after the bar's `move`; [watch.q](../q/modules/brain/watch.q)). Everything in it is a copy of a value the brain had already worked out, so a watched brain learns exactly what an unwatched one does (`test_socket.q`). A grid is a string of digits, one a cell, row after row; an array holds one entry a picture. A brain the size of today's gives a picture after every step. A larger one gives fewer, at steps that shift from bar to bar, and a very large one (108 × 100) only every few bars: `--watch-cells`, `--watch-pictures`, `.watch.plan`. `routes` then come as many times more rarely.
 
 | Field | What |
 |---|---|
 | `bar`, `out`, `rewardOut`, `slot`, `scope`, `magnitude` | The bar, the central brain's 8 outputs, the reward brain's 5, the winning slot, and what the reward brain asked for (bars back, strength) |
-| `energy`, `into` | The stacked primary brain after each step: units in each cell (0–2), and the direction each unit came in by (1–8, 0 for none) |
+| `at` | The steps the pictures were taken after, from 0; the last step is always among them |
+| `energy`, `into` | The stacked primary brain in each picture: units in each cell (0–2), and the direction each unit came in by (1–8, 0 for none) |
 | `reward`, `rewardInto` | The same for the reward brain |
-| `sightLeft`, `touchLeft`, `centralLeft`, `rewardLeft` | What left each brain in each step, by output slot |
+| `sightLeft`, `touchLeft`, `centralLeft`, `rewardLeft` | What left each brain since the picture before, by output slot: a digit, or above 9 the characters that follow it (`:` is 10), at most 78 |
 | `lost` | Units lost so far in the bar because the central cell they entered was full |
 | `sight`, `touch`, `satiety` | The input vectors as they entered |
 | `used`, `rewardUsed` | The synapses used in the bar, as indices: `cell × 64 + inDir × 8 + outDir`, directions in the brain's own order |
 | `lessons` | What learning did since the last message: `[kind, count]` pairs (`reinforce`, `punish`, `strategic`, `catch`) |
 
-The brain's `hello` describes the drawing it needs in `grid`: where the inputs and outputs sit (`inOff inLen outOff outLen`), the reward brain's size (`rewardRows rewardCols`) and where its energy enters (`rewardEntry`, `rewardRow`).
+The brain's `hello` describes the drawing it needs in `grid`: where the inputs and outputs sit (`inOff inLen outOff outLen`; each of `senses` has its own `inOff`), the reward brain's size (`rewardRows rewardCols`) and where its energy enters (`rewardEntry`, `rewardRow`).
 
 **Brain → world, what it has learned** (`routes`, plan G5.1): when watching starts, every `every` bars, in answer to `look`, and once more when the run stops. `share` holds, for every primary cell, the share of its energy that its weights would send each of the 8 ways, whichever way it came in and before ways that lead nowhere are left out (whole ten-thousandths, cell after cell); `level` the mean log of each cell's 64 weights (whole thousandths); `rewardShare` and `rewardLevel` the same for the reward brain; `part`, `cell` and `synapses` the 64 weights of the cell last asked for (8 incoming × 8 outgoing directions).
 
