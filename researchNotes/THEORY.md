@@ -277,8 +277,8 @@ The design intent (REVIVAL_PLAN.md §2) is that a higher system sets how much re
 | P5 | The weights-only $E[\cos]$ predicts catches for *other* conditions too (meta-only, new seeds) | rerun §3.2 on arms B–D | **Confirmed** (M.3, 2026-10-29): over 144 brains in 9 conditions (Phase 3 arms A–D incl. meta-only, three wirings, satiety meta, meta ablated), r = 0.78 with catches per 1,000 bars pooled, 0.49–0.77 within each condition, 0.97 between condition means |
 | P6 | Pressure reaches 0.1 only when inflow ≳ 11 units per bar | open-system lab with controlled injection | S.5 |
 | P8 | **Reach decides what can be relearned** (§13.2). With its legs reversed after 4,000 moves, a 44 × 100 brain (16 receptors; 1 unit in 17 gets to the opposite side by chance) wins back at least 30% of its catches in 4,000 moves and 44 × 32 (1 in 140) at least 10%, where 44 × 5 and 108 × 100 win back 1% and 0% | `fundamental.sh`, stage body | brain-sizes F.7. **Half refuted (2026-12-28, 8 cats):** 44 × 32 won back 11% in its last 1,000 moves, all 8 cats, still rising; 44 × 100 only 2%, no longer rising. Reach is needed, not enough |
-| P9 | With 108 × 100 legs a quarter turned are relearned (1 unit in 15 gets there), reversed ones aren't (1 in 4,000) | the same | brain-sizes F.7 |
-| P10 | Colours kept apart in the eye bring back the mouse's light among walls (§13.3) | an output for each cone | brain-sizes F.3 |
+| P9 | With 108 × 100 legs a quarter turned are relearned (1 unit in 15 gets there), reversed ones aren't (1 in 4,000) | the same | brain-sizes F.7. **Verified (2026-12-28, 8 and 16 cats):** 68% won back after a quarter turn, nothing after a half |
+| P10 | Colours kept apart in the eye bring back the mouse's light among walls (§13.3) | an output for each cone | brain-sizes F.3. **Verified for a far mouse (2026-12-28, 16 pairs):** let go 0.34 → 0.06, catches ×2.6. A close one's stays lost: walls light its cones too (§13.5) |
 | P11 | Judged against the average pull, a cat with 3 mice about lets walls go again (§13.4) | `--pull-baseline on` | brain-sizes F.4. **Verified (2026-12-28, 16 pairs):** 0.91 of wide wall light let go with 3 mice, 0.82 with a dog too, against 0.17; catches ×5.0 with 3 mice, ×2.8 with a dog too |
 | P7 | Bounded log-space rewards remove weight bimodality and give graded policies | weight histogram + policy MI after training | **Refuted** (G.3b): weights became sparser, while hunting improved |
 
@@ -321,6 +321,9 @@ A receptor's six cones lie side by side, one column each. In an eye of 3 rows li
 
 ### 13.4 What a pull is worth by chance (Derived)
 A pull is judged by the mouse it points to best, less a cost of 0.25. A pull in a random direction with $m$ mice around is worth $E[\max_i \cos\theta_i]$: 0, 0.41, 0.61 and 0.79 for 1, 2, 3 and 5 mice. Above the cost, *every* route is strengthened on average, whatever it carries. A lesson that is to tell good routes from bad needs that average taken away (the baseline of §6.0's rule).
+
+### 13.5 Units that walk alone can sift, not combine (Derived, Verified)
+As long as units don't meet, a brain's mean output is a sum over the units that came in: $\mathbb E[\text{out}] = \sum_i x_i A_i$. Measured in real sight brains, a whole picture gives the sum of its parts, output by output, within the noise ([WHY_THESE_RESULTS.md](WHY_THESE_RESULTS.md) §3.9). So today's brain, of any size, is a **linear** policy: each input has one fixed weight for each way, whatever else is in view. What needs two inputs together ("red with no blue beside it", "a mouse, but a wall before it") lies outside what it can represent. Rewards change $A$, rows change what $A$ can reach; neither changes that. Combining needs units that meet: enough energy in one place, or ways that fill up, so that where one unit goes depends on another.
 
 ## Why the cat gets stuck at corners (2026-12-26)
 

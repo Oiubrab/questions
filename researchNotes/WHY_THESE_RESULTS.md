@@ -128,4 +128,39 @@ Legs reversed after 4,000 moves, catches in each 1,000 after that (16 cats for t
 | **44 × 32** | 1 in 140 | 165 | **1, 6, 11, 19** (all 8 cats, still rising) |
 | 44 × 100 | 1 in 17 | 153 | 1, 3, 3, 3 |
 
-The brain with a moderate reach is the first of today's kind that relearns reversed legs at all. The one with the most reach stops at 3, so more rows aren't simply better; why is open. Legs a **quarter** turned are no trouble for it: 111, 136, 138, 139.
+The brain with a moderate reach is the first of today's kind that relearns reversed legs at all. The one with the most reach stops at 3, so more rows aren't simply better; why is open. Legs a **quarter** turned: it wins back 90% (112, 136, 137, 138 of 153), the big brain 68% (66, 102, 112, 117 of 171).
+
+### 3.7 Colours apart: confirmed among walls, and it costs in the open
+
+`--eye-outputs 96`, an output and a way to let go for each cone, with 2 or 4 columns for each (`--cone-columns`). 5 central rows, 16 pairs:
+
+| | 6 walls | Aim there | Open |
+|---|---|---|---|
+| Today | 15.8 | 0.40 | 160.6 |
+| 2 columns a cone | **34.8** (+19.0 [11.5, 26.1]) | 0.62 | 130.9 (−29.7 [−37.2, −22.4]) |
+| 4 columns a cone | **40.5** (+24.7 [17.6, 31.7]) | 0.68 | 136.5 (−24.1 [−32.0, −16.4]) |
+
+- That is most of the way to walls the eyes can't see (46.3). They get there sooner too: 32 catches in their third thousand moves, against 8.
+- Of a far mouse's light (red, narrow) 0.06 is let go in place of 0.34, of wide wall light all of it (4 columns; 8 cats).
+- The loss in the open is as large as with 48 receptors on 5 rows (§3.5). In both the central brain is far wider (204 and 108 columns) and no deeper. Whether 100 rows mend it is being tested.
+- **A close mouse's light is still let go (red, wide: 0.84), and for one cone alone that is right.** Walls differ in colour, and many are a little red: of what the wide red cones report among 6 walls, 6.6 units a move are wall and 0.9 mouse. What tells them apart is whether there is blue *beside* the red. No cone knows that by itself (§3.9).
+
+### 3.8 Walls that are less loud: no
+
+An eye that adapts (`--eye-adapt 2`: each kind of cone sends at most 2 units a move, so that walls send 11 units in place of 40): 15.4 against 15.8 among 6 walls (−0.4 [−3.5, 2.5]), +7.1 [−1.9, 15.9] in the open. **It isn't how much wall light there is, it is that the brain can't tell it from the mouse's.** Also in the big brain (`--eye-adapt 4` with `--pull-baseline on`, 8 cats): −0.8 [−9.0, 7.2] with one mouse; with 3 mice and a dog 27.8 against 5.2, which is the baseline's work (§3.2).
+
+### 3.9 What a sight brain does with a picture: it sifts, and doesn't combine
+
+The user (2026-12-28): "are the site brains doing some pre-processing there?" Pictures that cats among 6 walls had seen were sent through their real sight brains 80 to 100 times: whole, only the mouse in them, only the walls. About 40 units of wall and 3 of mouse go in.
+
+| Sight brain | Wall handed on | Mouse handed on | Wall for each unit of mouse, coming out |
+|---|---|---|---|
+| Newborn (1) | 0.43 | 0.39 | 17 |
+| Raised in the open (1) | 0.79 | 0.97 | 12 |
+| Raised among walls, today's (4) | 0.025 | 0.57 | 0.8 |
+| Raised among walls, colours apart (4) | 0.015 | 0.69 | 0.35 |
+
+- **It learns to sift**, by sending what it doesn't want to the outputs that lead nowhere.
+- **It doesn't combine.** Of the whole picture it hands on the sum of what it hands on of the parts, output by output, within the noise. Units hardly ever meet, so each is judged by its own colour, width and direction and never by what is around it. "Red with no blue beside it" (§3.7) can't be learned in such a brain, however large.
+- **It doesn't condense.** 95 to 100% of what it hands on of the mouse leaves within one receptor of where it came in.
+
