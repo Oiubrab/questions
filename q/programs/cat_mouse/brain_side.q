@@ -91,7 +91,7 @@ brainThink:{[bar]
   $[RULE=`turns;
     [r: .kernel.steered[NET;prim`syns;prim`br`inc0`inc1;STEPS_PER_BAR;.watch.on;goal]; prim[`syns]: r 0];
     [r: (enlist (::)),.home.think[raze each prim`br`inc0`inc1;STEPS_PER_BAR;.watch.on;goal]; r[1 2 3]: (0N;`long$COLS)#/:r 1 2 3; r[5]: COLS cut r 5]];
-  prim[`br`inc0`inc1]: r 1 2 3; prim[`su]: (1b;r 4); prim[`out]: .mod.fold[SENSES;MOVE_LEN#r[5] SENSE_BRAINS];
+  prim[`br`inc0`inc1]: r 1 2 3; prim[`su]: (1b;r 4); prim[`out]: .mod.fold[SENSES;MOVE_LEN#r[5] SENSE_BRAINS]; moveOut:: .mod.fold[MOVE_SHARE;MOVE_LEN#r[5] SENSE_BRAINS];
   speedOut:: `int$sum each (r[5] SENSE_BRAINS+1) @/:SPEED_LEVELS;
   unitsLost+: r 6; unitsGone+: barGone:: r 8;
   if[.watch.on; {[f;m] o: COLS cut f 2; .watch.lost: f 3;
@@ -171,9 +171,10 @@ brainLearn:{[bar]
 / ---- the output: which way and how fast, as a move message ----
 brainAct:{[bar]
   / All energy that reached the central brain's outputs says which way: each slot pulls its way by its units, and the cat goes
-  / where they pull together. Pulls that cancel leave it where it is. outAction: the slot nearest to that heading, for the logs
-  heading:: .dirs.heading[prim`out;wiringAngle];
+  / where they pull together (moveAngle: 8 ways, or one for each output cell). Pulls that cancel leave it where it is. outAction: the slot nearest to that heading, for the logs
+  heading:: .dirs.heading[moveOut;moveAngle];
   still: null heading;
+  if[(bSteer>=0i)&(not still)&MOVE_DIRS>8i; heading:: `float$bSteer];     / (a person's way exactly: the energy went to the outputs around it)
   heading:: 0f^heading;
   outAction:: `int$wiringAngle?`int$(floor 0.5+heading) mod 8;
   / All that left the speed brain says how fast: the average of its outputs' paces. In a bar in which nothing left it, as before
@@ -316,7 +317,7 @@ brainOnJudged:{[j]
 cosTurn:{[x] cos x*0.25*acos -1}
 / (worked out once for each judged move, however many lessons ask)
 / The judged bar's pulls: direction (in slots, after the wiring) -> the routes whose energy pulled that way
-jPulls:{[] if[count jTraced; :jTraced 0]; us: `long$.trace.within0[TRACE_SHAPE;0;SPEED_TOP;.syn.usageIndices jSu]; jOn:: (enlist us),.trace.split[TRACE_SHAPE;us]; p: (jOn 1)!us where each jOn 2; jGone:: p .trace.GONE; p: (enlist .trace.GONE) _ p; p: (wiringAngle key p)!value p; jTraced:: enlist p; p}
+jPulls:{[] if[count jTraced; :jTraced 0]; us: `long$.trace.within0[TRACE_SHAPE;0;SPEED_TOP;.syn.usageIndices jSu]; jOn:: (enlist us),.trace.split[TRACE_SHAPE;us]; p: (jOn 1)!us where each jOn 2; jGone:: p .trace.GONE; p: (enlist .trace.GONE) _ p; p: (moveAngle key p)!value p; jTraced:: enlist p; p}
 / All pulls of the judged move learn in one lesson (--rule together): ns: how many calls each pull's routes get, in the order of jPulls, below 0
 / to weaken them. A route that served several pulls gets the sum of what they say (in logs, as the calls themselves add up), and one random
 / part as wide as that many calls' would be. Pull after pull, a deep brain's 20,000 routes were gone through once for each direction
@@ -466,4 +467,4 @@ BRAIN_NAMES: `TIME_STRETCH`bGoal`fleeNow`bVisible`bestDist`epochCatches`epochTow
   `watching`neverLearns`bNow`recAction`recVisible`recGoal`eventLate`eventsLost`jSu`jAction`jVisible`jGoal,
   `barsSinceProgress`cosReward`totalMoves`movesTowards`movesAway`movesPerp`PROGRESS_INTERVAL`adaptThresh,
   `THRESH_MAX`THRESH_MIN`lastRewDir`momStreak`numEpochs`HIDDEN_REWARD`pgUpdate`rpe`rBar`PG_ETA`RPE_RATE`PUNISH_CALLS`WALL_PUNISH`WALL_PAIN`RELIEF`PULL_AWAY`LACKING`LACK_MIN`PULL_COST`PULL_GAIN`unitsGone`LET_GO`LET_GO_GAIN`recGone`barGone`jGone`hurtBar`hurtWall,
-  `SPEED_ROWS`SPEED_COLS`SPEED_TOP`ROWS`SPEED_LEVELS`speedOut`pace`PACES`SPEED_ON`SPEED_GAIN`SPEED_STEPS`SPEED_TRACE`NET_SIZES`recForce`bSteer`bPace`recSteer`jTaught`STEER_LESSON`RULE`jTraced`jOn
+  `SPEED_ROWS`SPEED_COLS`SPEED_TOP`ROWS`SPEED_LEVELS`speedOut`pace`PACES`SPEED_ON`SPEED_GAIN`SPEED_STEPS`SPEED_TRACE`NET_SIZES`recForce`bSteer`bPace`recSteer`jTaught`STEER_LESSON`RULE`jTraced`jOn`moveOut`moveAngle`MOVE_SHARE`MOVE_DIRS

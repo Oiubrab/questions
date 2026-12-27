@@ -32,6 +32,10 @@ if[null CENTRAL_ROWS; CENTRAL_ROWS: 2i|META_OUT_LEN];         / the same for eve
 if[CENTRAL_ROWS<MIN_CENTRAL_ROWS;
   -2 "--central-rows must be at least ",(string MIN_CENTRAL_ROWS),$[META_ENTRY=`right; ": the reward brain's ",(string META_OUT_LEN)," outputs each enter a row of their own"; ""]; exit 1]
 MOVE_LEN: OUT_LEN*SENSES                                     / output cells of the central brain, from column OUT_OFF
+if[MOVE_DIRS=0i; MOVE_DIRS: MOVE_LEN]                        / the ways they pull (--move-directions), and how many cells share one
+if[(null MOVE_DIRS)|(MOVE_DIRS<8i)|(0<>MOVE_DIRS mod 8i)|0<>MOVE_LEN mod MOVE_DIRS;
+  -2 "--move-directions must be 8 times a number that goes into the ",(string SENSES)," output cells of an eighth, or all"; exit 1]
+MOVE_SHARE: MOVE_LEN div MOVE_DIRS
 / The speed brain (cat-speed plan §3): everything that leaves the central brain enters its top row, an output a cell, in the same
 / step; beside them the 8 whiskers and the 5 cells of the stomach. Below every column is an output, and going along them the paces run
 / from slow to fast over and over, so that energy from anywhere in it can come to any pace
@@ -62,7 +66,7 @@ MOVE_NET: .kernel.shape[COLS;BLOCKS;OUTS;ENTRY;SENSE_BRAINS]
 NET: .kernel.shape[COLS;BLOCKS,enlist SPEED_BLOCK;OUTS,enlist SPEED_OUTS;ENTRY,enlist SPEED_ENTRY;SENSE_BRAINS]
 $[RULE=`turns; .kernel.start[]; SYNC_NET: .sync.shape[COLS;BLOCKS,enlist SPEED_BLOCK;OUTS,enlist SPEED_OUTS;ENTRY,enlist SPEED_ENTRY;SENSE_BRAINS]]
 NET_SIZES: BLOCKS[;1 2],enlist SPEED_BLOCK 1 2
-TRACE_SHAPE: .trace.shape[COLS;BLOCKS[;0 1];OUTS;SENSES;ENTRY;LABELS]
+TRACE_SHAPE: .trace.shape[COLS;BLOCKS[;0 1];OUTS;MOVE_SHARE;ENTRY;LABELS]
 SPEED_TRACE: .trace.shape[COLS;enlist SPEED_BLOCK 0 1;enlist SPEED_OUTS;1;enlist `int$();enlist 0i]
 MAX_BARS: $[not null MAX_BARS_ARG; MAX_BARS_ARG; 20000i]
 EPOCH_SIZE: 2000i
@@ -132,3 +136,5 @@ wiringPerm: $[WIRING=`angle; .dirs.ANGLE_ORDER;
   `int$til 8]
 / the same directions in angle order (0 E, 1 SE .. 7 NE), as the move message sends them: --wiring angle is the identity
 wiringAngle: `int$.dirs.ANGLE_ORDER?wiringPerm
+/ the way each output pulls, in slots (45 degrees): those of one eighth lie evenly around its middle, in the order of the cells
+moveAngle: {[q;a] $[q=1i; a; raze a+\:((til q)-0.5*q-1)%q]}[MOVE_DIRS div 8i;wiringAngle]

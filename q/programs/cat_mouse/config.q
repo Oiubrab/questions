@@ -14,7 +14,7 @@ KNOWN_FLAGS: ("--seed";"--bars";"--output-dir";"--load-weights";
               "--punish-calls";"--wall-punish";"--wall-pain";"--relief";"--pull-away";"--lacking";"--pull-cost";"--pull-gain";"--let-go-gain";"--steer-lesson";"--strategic-gate";"--floor";"--decay-mult";"--steps-per-bar";"--speed-brain";"--speed-gain";"--separation-margin";"--hebb-margin";"--catch-ref";
               "--depth-scaling";"--depth-gamma";"--depth-update";"--depth-sweeps";"--timing-log";
               "--record-senses";"--senses-from";"--external-world";"--port";"--connect-timeout-s";"--time-stretch";
-              "--rule";"--card";"--card-from")
+              "--rule";"--card";"--card-from";"--move-directions")
 / Removed on 2026-12-26 with the input in which the world named one mouse and one dog for the brain, and tagged the dog
 GONE_FLAGS: ("--single-brain";"--efference";"--lesion";"--steer";"--random-tie";"--dog-lesson")
 if[count g: args inter GONE_FLAGS; -2 "Removed on 2026-12-26 with the named input (--eyes 0): ",", " sv g; exit 1]
@@ -132,6 +132,9 @@ if[not ON_CARD in `auto`none`central`all; -2 "--card must be auto, none, central
 CARD_FROM: $[count flagVal "--card-from"; "J"$flagVal "--card-from"; 2000]
 if[(null CARD_FROM)|CARD_FROM<0; -2 "--card-from must be a whole number of cells"; exit 1]
 if[(ON_CARD in `central`all)&RULE=`turns; -2 "--card needs --rule together"; exit 1]
+/ --move-directions N|all (brain-sizes plan S.6b; user, 2026-12-27: "we can add more than 8 directional output cells"): how many ways the central brain's
+/ output cells pull the cat, evenly round the circle. 8: the cells of one eighth all pull the same way; all: each cell has a way of its own
+MOVE_DIRS: $[count flagVal "--move-directions"; $["all"~flagVal "--move-directions"; 0i; "I"$flagVal "--move-directions"]; 8i]
 CENTRAL_ROWS: $[count flagVal "--central-rows"; "I"$flagVal "--central-rows"; 0Ni]
 if[(hasFlag "--central-rows") & null CENTRAL_ROWS; -2 "--central-rows must be a whole number"; exit 1]
 noTouch: hasFlag "--no-touch"

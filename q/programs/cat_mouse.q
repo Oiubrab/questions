@@ -87,6 +87,8 @@
 /   --depth-sweeps N      with --rule together a measurement follows the energy for at most N steps, shared out over the moves until the next one
 /                         (.signal; default 0: 1,200, or 20 moves' worth of steps when that is more)
 /   --rule turns|together  how neurons take turns within a step: one after another (default, for now), or all at once (.sync, brain-sizes plan S.1)
+/   --move-directions N|all  the ways the central brain's output cells pull the cat: 8 (default), or more, evenly round the circle; all: one for each
+/                         output cell, 40 for today's brain (brain-sizes plan S.6b)
 /   --card auto|none|central|all  with --rule together: where the brain thinks. all: on the graphics card; central: only the central brain; none:
 /                         in q; auto (default): on the card from --card-from cells on. The same life gives the same brain anywhere. Without a
 /                         card or nvfortran the run says so and goes on in q

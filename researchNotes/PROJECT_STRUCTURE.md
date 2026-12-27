@@ -15,6 +15,10 @@
 │   │   │   │                    #          satiety (meta input), additive internal input,
 │   │   │   │                    #          drain
 │   │   │   ├── brain_engine.q   # .engine — initSystem (state dict), runCycle
+│   │   │   ├── together.q       # .sync — all neurons at once (--rule together): the reference in q
+│   │   │   ├── card.q           # .card — brains on the graphics card; builds and calls q/card/card.cuf (CUDA Fortran)
+│   │   │   ├── home.q           # .home — where each brain lives, q or the card; lessons, decay and thinking go through it
+│   │   │   ├── signal.q         # .signal — how much a choice in each row matters, in q and on the card alike
 │   │   │   ├── steer.q          # .steer — which outputs a person's key asks for (the routes to them: q/kernel/think.c)
 │   │   │   ├── wire.q           # .wire — the messages between world and brain as JSON (sense tape, WebSocket)
 │   │   │   ├── watch.q          # .watch — copies what the brain holds at every step, for the game's brain view

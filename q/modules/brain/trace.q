@@ -8,7 +8,7 @@
 \d .trace
 
 FAST: ()                 / the walk back through the routes in Fortran, once .card has built it (.card.reach); without it q does it
-GONE: 8                  / the slot of energy that a sense let go (an output beyond those that enter the last brain)
+GONE: 1000000            / the slot of energy that a sense let go (an output beyond those that enter the last brain): more than any brain has outputs
 
 / A brain's shape. nC: the stack's width; blocks: (first row; rows) of each brain, the one that moves the cat last;
 / outs: the columns above each brain's outputs, or for all of them the first column (8 outputs; 8 x per in the last); per: output cells a slot; entry: for each sense its columns in the last brain's top row, a

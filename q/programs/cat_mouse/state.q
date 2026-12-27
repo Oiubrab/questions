@@ -86,6 +86,7 @@ barsSinceProgress: 0i; PROGRESS_INTERVAL: 50i*TIME_STRETCH
 barMicros: hearMicros: `float$()   / --timing-log: each bar's wall-clock time, from the senses to the move; and what it learned from the events after it
 / The brain's copy of what this bar's senses said (brain_side.q), and whether a catch is waiting for the judged move
 moveDist: 0f                                  / the pace of the last move; 0: it went nowhere
+moveOut: `int$MOVE_DIRS#0i                      / the units that left the central brain by each of its ways in this bar (prim`out: by eighths)
 speedOut: `int$SPEED_STEPS#0i                   / the units that left the speed brain by each pace in this bar
 pace: 1f                                      / what the speed brain last said
 bGoal: 1f; bVisible: 1b; bAte: 0b
