@@ -260,6 +260,28 @@ Tests: 16 pairs, seeds 667–682, whose lives with the small and the big brain a
 | F-P12 | Colours apart and judged against the average pull, small brain, 6 walls + 3 mice: more than either alone (over 40) | no more than the baseline alone (26.7) |
 | F-P13 | F.8 on fresh cats (683–698), 100 central rows, 16 receptors, colours apart and judged against the average pull, against today's default (108 × 100): among 6 walls at least 1.3 times as many catches; with 3 mice and a dog at least 4 times; the open 5 to 20 fewer; after walls come halfway at least 1.3 times | no clear gain among 6 walls |
 
+### Stage G: the end (the user, 2026-12-28: "finish this … run those final measurements")
+
+- [ ] **G.1 Both fundamental experiments for the default brain, every stage,** beside the small brain this plan began with (44 × 5). Seeds 683–698, whose lives in three levels, with walls that come and with turned legs are there already (`results/fe_fresh`, `fe_fresh_legs`; the same brain bit for bit), half a life = 4,000 moves. New: the other four levels, moving walls, a dog that comes or goes, mice that become few, the climb (2,000 moves a level), the other eight cats with turned legs, the dark, the scripted cats; and walls that come and go again (`results/fe_back`). *Accept:* the report; E1 to E8 scored; goal 4 marked.
+- [ ] **G.2 Its room and its speed** (goals 3 and 1): `scripts/probes/room.sh` on cats from 6 walls, and from 3 mice and a dog; the game in real time on a quiet machine, 10,000 moves in each of three worlds. *Accept:* both goals marked for this brain; E9 and E10 scored.
+- [ ] **G.3 F.11 goes into a plan of its own** (`sight-sorting`, the user's yes of 2026-12-28). *Accept:* the plan on its branch, on GitHub, with its row on `main`.
+- [ ] **G.4 The papers:** README's numbers and charts, FUNDAMENTAL_EXPERIMENTS.md, BRAIN_SIZES.md, THEORY.md, CLAUDE.md; both test suites; this plan to `plans/completed/`; the pull request.
+
+Predictions, written before any of G.1's and G.2's new lives. Seen already: 163 catches in the open, 45.5 with 6 walls, 43.7 with 3 mice and a dog, 30.7 after walls come, legs a quarter turned 52% won back, reversed nothing.
+
+| | Prediction | Wrong if |
+|---|---|---|
+| E1 | It catches more than the small brain at every level with walls, and about as much in the open (within 10) | an interval at levels 1 to 6 includes 0 |
+| E2 | One dog costs it under a third of its catches (level 4 against 3); the small brain never had many to lose | over a third |
+| E3 | It holds up to the top: at least 15 catches at level 6 (10 walls, 3 mice, 2 dogs), and still under half of the reflex cat's | under 15 |
+| E4 | It is bitten more than the small brain at every level with a dog | an interval includes 0 |
+| E5 | Walls that move cost it nothing once settled (within 15%); when a dog comes it settles where cats raised with one are | outside these |
+| E6 | The climber has a head start over newborns at levels 1 to 3 | an interval there includes 0 |
+| E7 | When the walls go again it catches at least 90% of what it did in the open before, over the 2,000 moves after | under 90% |
+| E8 | In the dark it is empty after 2 moves, like the small brain | over 1 unit left on average |
+| E9 | Room: nine tenths of the traffic in 25 to 45% of the cells among 6 walls; different situations take different ways | outside, or no ways apart |
+| E10 | 98% of moves under 20 ms in the open, 97% with 3 mice and a dog | below either |
+
 ## 7. Decisions for the user
 
 1. **How wide?** (a) 108, with 48 directions for each eye, so every column has an input. (b) Exactly 100, with some columns that nothing enters. *Suggested:* (a). It gives you finer eyes as well.
