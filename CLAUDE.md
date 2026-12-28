@@ -1,4 +1,13 @@
 # CLAUDE.md — ForWhoseAdvantage / Questions
+## The 5-minute limit on tests (user, 2026-12-28; it overrides every longer test written anywhere in this repo)
+- **Every test finishes within 5 minutes.** The 5 minutes run from launch to answer and take in the whole batch: every arm, seed and rerun, and every batch run one after another to answer the same question.
+- **Exception 1, the end of a plan,** to gather data on how effective the finished work is. This is rare, not a routine closing step: say what it adds that a short test can't show and how long it takes, and start it on the user's yes.
+- **Exception 2, the user says yes to a longer test.** That yes covers that one test.
+- **While building:** one test of about 30 seconds, look, change something. A few of these, about a minute and a half in all.
+- **Before starting:** estimate the time, and cut cats, lengths, arms and worlds until it fits, keeping the changes halfway through a life.
+- **While running:** stop at 5 minutes, or as soon as the answer is known.
+- **Afterwards:** report a short test as a sign, then move on. When an idea fails, try a new one.
+- **Why:** the project is building something that has never been done, so it lives on trying new ideas quickly, and hours of testing stop that. The first 5 minutes usually show what the hours would. The full fundamental experiments (about an hour an arm) and their short form (about 7 minutes) are both over this limit.
 
 > **North star: the cat must actually learn to head towards the mouse, and then find it when it can't see it.** Every change should be justified by progress on that goal: the open-world measures are in the [revival plan](plans/completed/REVIVAL_PLAN.md) §0, the hidden-mouse measures in the obstacles plan §3. The lab, the theory and the speed work are means to it, not ends in themselves.
 >
@@ -128,7 +137,7 @@ Synapses everywhere: `syns[r][c]` = 8×8 int (inDir × outDir), init 25–1000, 
 | Constants derived from the configuration (`.scale`): exit-share chain matches `.theory`, rules give today's values; Phase D row signal matches the Python reference, per-row reward updates | `test_scaling.q` |
 | Reward or decay rules | no unit test yet. Measure behaviour with a paired multi-seed experiment (see `scripts/experiments/META_EXPERIMENT_README.md`). |
 
-Learning behaviour varies hugely by seed: never draw conclusions from single runs or a few seeds.
+Learning behaviour varies hugely by seed: never draw conclusions from single runs or a few seeds. A test inside the 5-minute limit gives a sign: report it as a sign, not as a measured effect.
 
 ## Tooling
 

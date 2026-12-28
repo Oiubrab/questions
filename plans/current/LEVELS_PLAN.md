@@ -1,4 +1,5 @@
 # Plan: more levels in a cell, without washing out the patterns
+> **Tests take 5 minutes at most** (user, 2026-12-28; CLAUDE.md, "The 5-minute limit on tests"). This overrides every number of seeds, cats, run lengths and times written below: cut a test to fit. A longer one only at the end of this plan, to gather data on how effective it is (rarely, and on the user's yes), or when the user says yes to that test.
 
 **Status (2026-12-25):** written, not started; nothing is built or measured. Waiting on the user's decisions in §7.
 
