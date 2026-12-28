@@ -518,6 +518,11 @@ func _dog_lives(d: Animal) -> void:
 	_live(d, pace)
 
 
+## Has the cat taken as many bites as it can bear?
+func dead() -> bool:
+	return _cfg["bites-to-die"] > 0 and bites >= _cfg["bites-to-die"]
+
+
 func _bite(d: Animal) -> void:
 	bites += 1
 	if dog_hunts:

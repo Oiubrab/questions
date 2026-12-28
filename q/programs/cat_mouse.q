@@ -194,6 +194,7 @@
 /   --distractor          a dog, which hunts the cat (--dog-sees 0: it only wanders). The eyes report it as they report anything,
 /                         by its colour and width; only its bite teaches, punishing the last 2 seconds' routes
 /   --dogs N              N dogs instead of one
+/   --bites-to-die N      the cat dies of N bites and the run ends there (0, the default: it never dies); run.json says so (died, ticks)
 /   --conditions S        conditions that change during a life: "b0m1d0:8000,b6m3d1:8000" is 8,000 bars with no walls and
 /                         one mouse, then 8,000 with 6 random blocks, 3 mice and a dog (w1 at the end: another layout).
 /                         Sets the run length; instead of --world, --mice, --dogs, --distractor and --relearn-schedule

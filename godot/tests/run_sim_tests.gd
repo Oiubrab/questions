@@ -16,7 +16,7 @@ var waiting := 0
 
 
 func _init() -> void:
-	for f: Callable in [takeover_steering, taught, takeover_watching, takeover_paused, brain_dies, brain_cannot_start, brain_refuses, many_at_once, pause_and_step, sizes_shown, brain_limit, watching_the_brain, the_tapes, what_is_drawn, two_mice, hunted, changed, changed_by_hand, going_back]:
+	for f: Callable in [takeover_steering, taught, takeover_watching, takeover_paused, brain_dies, brain_cannot_start, brain_refuses, many_at_once, pause_and_step, sizes_shown, brain_limit, watching_the_brain, the_tapes, what_is_drawn, two_mice, hunted, mortal, changed, changed_by_hand, going_back]:
 		waiting += 1
 		_case(f)
 	while waiting > 0:
@@ -501,6 +501,21 @@ func hunted() -> void:
 	var again := start("hunted again", {"replay": s.out_dir, "speed": 0.0, "logs": false})
 	await end(again)
 	ok("and a replay of it is the same, tick for tick", FileAccess.get_md5(again.out_dir.path_join("world_ticks.csv")) == FileAccess.get_md5(s.out_dir.path_join("world_ticks.csv")))
+
+
+## --bites-to-die: its life ends with the bite that is one too many, the run is saved as any other, and a replay dies at the same tick.
+func mortal() -> void:
+	var s := start("mortal", {"seed": 7, "dogs": 4, "bites-to-die": 2, "lockstep": true, "tick-rate": 10.0, "speed": 0.0, "run-for": 3000, "logs": false})
+	var last := await end(s)
+	var log := rows(s, "world_ticks.csv")
+	var bitten := range(log.size()).filter(func(i: int) -> bool: return log[i][14] == "1")
+	ok("the second bite is the end of it: bites at %s of %d ticks, %s" % [bitten, log.size(), last["why"]],
+		last["status"] == "over" and last["why"].begins_with("the cat died of 2 bites") and bitten.size() == 2 and bitten[1] == log.size() - 1 and log.size() < 3000)
+	var said: Variant = JSON.parse_string(FileAccess.get_file_as_string(s.out_dir.path_join("run.json")))
+	ok("the run says that it died, and when", said["died"] == true and int(said["ticks"]) == log.size())
+	var again := start("mortal again", {"replay": s.out_dir, "speed": 0.0, "logs": false})
+	await end(again)
+	ok("and a replay of a life that ended is the same", FileAccess.get_md5(again.out_dir.path_join("world_ticks.csv")) == FileAccess.get_md5(s.out_dir.path_join("world_ticks.csv")))
 
 
 ## Conditions that change under a live brain: the log says when, the brain goes on, and a replay is the same.

@@ -376,6 +376,7 @@ func _build_panel() -> void:
 	_field(grid, "mice", "Mice")
 	_field(grid, "evasive", "Mice run from the cat")
 	_field(grid, "dogs", "Dogs, which hunt the cat and bite")
+	_field(grid, "bites-to-die", "Bites the cat dies of (0: it never dies)")
 	_field(grid, "conditions", "Conditions that change (b6m3d1:100 = 6 blocks, 3 mice, 1 dog, 100 s)")
 	_field(grid, "seed", "Seed (-1: a new one)")
 	_field(grid, "speed", "Speed (1 = %d moves a second)" % int(cfg["tick-rate"]))

@@ -65,6 +65,7 @@ const DEFAULTS := {
 	"dog-sees": 30.0,        # ... until it sees the cat this close (0: it never hunts, and is elsewhere after a bite) ...
 	"dog-chase-speed": 30.0, # ... then runs at it this fast ...
 	"dog-rest-s": 3.0,       # ... and after a bite sits still for this many seconds
+	"bites-to-die": 0,       # the cat dies of this many bites, and its life, the run, is over (0: it never dies)
 	"relearn": "",           # re-learning test: worlds and seconds in turn, "A:1000,L180:500" (world.gd RELEARN)
 	"conditions": "",        # walls, mice and dogs that change during a run, and seconds, in turn: "b0m1d0:1000,b6m3d1:500" is no walls
 	                         # and 1 mouse, then 6 blocks, 3 mice and a dog; w1 after it: another layout; "roomsm1d0", pillars or wall: the walls of
@@ -275,7 +276,7 @@ static func check(c: Dictionary) -> String:
 	for key: String in ["field-size", "mouse-every-s", "mouse-fps", "brain-rate", "mouse-turn-frames", "mouse-sway-frames", "cat-speed", "satiety-tau-s", "vision-slices", "tick-rate", "mice", "blocks", "block-min", "whisker", "policy-hold-s", "policy-pace", "teach-dog", "teach-wall", "plan-look", "plan-cell", "brain-routes-s", "brain-change-s", "record-every"]:
 		if c[key] <= 0:
 			return "--%s must be above 0" % key
-	for key: String in ["speed", "run-for", "run-for-s", "teach-from-s", "teach-for-s", "time-stretch", "mouse-step", "mouse-nerve", "mouse-max-speed", "catch-radius", "cat-size", "mouse-size", "dog-size", "eye-apart", "eye-narrow-deg", "sight", "colour-vary", "port", "loop-sleep-us", "layout-every-s", "dogs", "spawn-clear", "evade-radius", "evade-speed", "dog-speed", "dog-sees", "dog-chase-speed", "dog-rest-s", "plan-clear"]:
+	for key: String in ["speed", "run-for", "run-for-s", "teach-from-s", "teach-for-s", "time-stretch", "mouse-step", "mouse-nerve", "mouse-max-speed", "catch-radius", "cat-size", "mouse-size", "dog-size", "eye-apart", "eye-narrow-deg", "sight", "colour-vary", "port", "loop-sleep-us", "layout-every-s", "dogs", "spawn-clear", "evade-radius", "evade-speed", "dog-speed", "dog-sees", "dog-chase-speed", "dog-rest-s", "bites-to-die", "plan-clear"]:
 		if c[key] < 0:
 			return "--%s must not be negative" % key
 	if not c["eyes"] in [1, 2]:

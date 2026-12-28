@@ -109,6 +109,7 @@ By cells of its own on the left edge, a row for each output; the reward brain ha
 
 ## 3. Rules this has to keep
 
+- **Survival comes before food** (the user, 2026-12-29: "it should forget the mouse when the dog is near. It's way more important to survive than it is to eat. Survival is immediate … forget the mouse when the dog is near, and then remember the mouse when the dog is not near"). Catches lost with a dog near are no cost; catches with no dog near must hold. Whether fleeing may run into walls is open: fleeing matters more, but the user is on the fence.
 - **Kinds of things are the brain's business** (the user, 2026-12-26). Kept: colours, sizes, changes and touch are reported by one rule. The yardstick in B.2 breaks it on purpose; it is a test setting and can never become the default.
 - **The eyes go on reporting everything.** Kept: the third eye is an addition.
 - **"A wall hurts only what went into it, and moving along it or off it costs nothing"** (the user, 2026-12-26). A hard hit that hurts the routes of the last few moves goes against this. See decision 2.
@@ -321,3 +322,12 @@ I'm least sure of F1, because of §1.6, and the whole plan rests on it. F6 is th
   - Bites against the same cats, 95% interval over 8 pairs: −8.8 ± 8.3 (small, untaught), −12.2 ± 4.5 (big, taught), −9.0 ± 14.6 (untaught). Few cats and a short stretch: a sign.
   - **It runs, but blindly, and forgets the mouse.** What is lost is lost with a dog near, which with 4 dogs is two thirds of all moves: catches there fall from about 30 to 11, and walls are hit twice as often. With no dog near it catches as before (33 to 36). The small brain, 4 times as strong there, drowns out the big one.
   - *Next ideas, the user's to decide:* a gentler small brain, whose say grows only when the dog is really close; a world with one dog, where running costs less; a teacher that takes over only when the cat is about to go wrong, so that it also learns what to do at a wall.
+- **2026-12-29, why it runs less well than its teacher (logs on disk and the bench; no cats raised).** The user: that it runs far less straight than it was shown is "probably the most important point to really attack".
+  - **The small brain has its say; it says it badly.** Alone, with a dog within 15, it changed the big brain's way in 96% of moves. The big brain alone would have gone −0.07 (1 straight away, −1 straight at it); together they went 0.27; the teacher 0.86.
+  - **It isn't forgetting.** In the bench a teacher that never lets go gets it no further than about 0.4 (8 lives, after 600 close calls), as far as it gets without one, only later.
+  - **What it is shown would allow far more:** the best fixed reading of the third eye points away at 0.80, and "straight away from green", which only a test may say, at 0.75. But 58% of what enters near a dog is walls and mice.
+  - **What it learned** (3 brains, each thing alone): nearly everything it sees has settled on one favourite way, also walls and mice, which say nothing about the dog; and some of the dog-coloured ones on a slanted or a wrong way.
+  - *Tried in the bench, none gets past 0.4 to 0.43:* each picture thought over 8 times; lessons of 1/12 to 3 times the strength; less habit; exits that pull nowhere with a cost for pulling (0.19); judging each pull by what the whole still lacks (0.37). Not kept in the code.
+- **2026-12-29, the cat can die** (the user: "The cat should probably die, and that'll set up the evolution … plan"). `--bites-to-die N` (0, off): the bite that is one too many ends the life and the run; `run.json` has `died` and `ticks`, the game's start panel has the number, a replay ends at the same tick. Off by default, since every test so far compares lives of one length.
+  - *How long the cats of the last tests would have lived alone,* moves until the 10th bite after letting go (4 dogs, 8 cats, signs only): small brain taught 239, untaught 203; big brain alone taught 185, untaught 245. **So the taught small brain outlives two of the three, but not the plain cat:** its fewer bites came later in those 500 moves.
+

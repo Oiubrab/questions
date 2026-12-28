@@ -441,7 +441,9 @@ func _tick() -> void:
 			_tape_over = true
 			_publish()
 			return
-		if (cfg["run-for"] > 0 and world.tick >= cfg["run-for"]) or (_tape_end > 0 and world.tick >= _tape_end):
+		if world.dead() and _why == "":
+			_why = "the cat died of %d bite%s after %.1f s, with %d caught" % [world.bites, "" if world.bites == 1 else "s", world.tick / float(cfg["tick-rate"]), world.catches]
+		if world.dead() or (cfg["run-for"] > 0 and world.tick >= cfg["run-for"]) or (_tape_end > 0 and world.tick >= _tape_end):
 			_finish_asked = true
 			_publish()
 			_finish()
@@ -1035,7 +1037,7 @@ func _write_summary() -> void:
 	settings.erase("error")
 	f.store_string(JSON.stringify({
 		"status": _status, "why": _why, "settings": settings, "brain": _brain_info,
-		"changes": _changes, "stretch": stretch, "ticks": world.tick, "worldSeconds": world.tick / cfg["tick-rate"], "moves": _moves_total, "catches": world.catches, "bites": world.bites,
+		"changes": _changes, "stretch": stretch, "ticks": world.tick, "worldSeconds": world.tick / cfg["tick-rate"], "moves": _moves_total, "catches": world.catches, "bites": world.bites, "died": world.dead(),
 		"catchesPerTick": float(world.catches) / maxi(world.tick, 1),
 		"meanAlignment": _align_sum / _align_n if _align_n > 0 else null,
 		"idleShare": float(_idle_total) / maxi(world.tick, 1),
@@ -1105,7 +1107,7 @@ func _publish() -> void:
 		"vision": world.vision, "visible": world.visible, "sinceSeenS": world.since_seen / float(cfg["tick-rate"]), "seenAt": world.seen_at,
 		"walls": world.walls.rects, "eyesAt": world.eyes_at.duplicate(), "seen": world.seen.duplicate(true), "wallColours": world.wall_colours, "sizes": [world.cat_size, world.mouse_size, world.dog_size], "whisker": world.whisker, "touch": world.touch, "blockedDir": world.blocked_dir,
 		"others": range(world.mice.size()).filter(func(i: int) -> bool: return i != world.target).map(func(i: int) -> Array: return _animal(world.mice[i])),
-		"dog": _animal(world.dog) if world.dog != null else [], "dogMood": world.dog_mood, "dogs": world.dogs.map(func(d: World.Animal) -> Array: return _animal(d) + [d.mood]), "dogVision": world.dog_vision, "bites": world.bites, "bite": _bite,
+		"dog": _animal(world.dog) if world.dog != null else [], "dogMood": world.dog_mood, "dogs": world.dogs.map(func(d: World.Animal) -> Array: return _animal(d) + [d.mood]), "dogVision": world.dog_vision, "bites": world.bites, "bitesToDie": cfg["bites-to-die"], "bite": _bite,
 		"world": cfg["world"], "relearn": world.relearn if cfg["relearn"] != "" else "", "goal": world.goal, "condition": world.condition, "soon": world.soon(),
 		"satiety": world.satiety, "catches": world.catches, "catch": _catch,
 		"dir": _last_dir, "going": _steps.reduce(func(a: Vector2, b: Vector2) -> Vector2: return a + b, Vector2.ZERO), "ghost": _ghost_dir,

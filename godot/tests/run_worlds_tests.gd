@@ -443,6 +443,12 @@ func pack() -> void:
 	ok("and rests; the other doesn't", w.dogs[0].rest == 150 and w.dogs[1].rest == 0)
 	w.dogs[1].x = 50.0; w.dogs[1].y = 50.5
 	ok("so the other can still bite", w.rest() and w.bites == 2)
+	ok("without --bites-to-die it never dies", not w.dead())
+	w = make(hunt.merged({"bites-to-die": 2}))
+	w.bites = 1
+	ok("one bite of two: it lives", not w.dead())
+	w.bites = 2
+	ok("two of two: it is dead", w.dead())
 	w = make({"dogs": 2, "world": "pillars"})
 	w.cat_x = 18.0; w.cat_y = 26.0
 	w.dogs[0].x = 34.0; w.dogs[0].y = 26.0
