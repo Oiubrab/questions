@@ -17,6 +17,7 @@ var failed := 0
 func _init() -> void:
 	walls()
 	planner()
+	instincts()
 	walled_world()
 	bodies()
 	sight()
@@ -116,6 +117,26 @@ func planner() -> void:
 	ok("behind the block it doesn't push into it", c.choose(w) != 4)
 	w.cat_x = 30.0; w.cat_y = 30.0; w.mouse_x = 34.0; w.mouse_y = 30.0
 	ok("it goes straight for a mouse within reach", c.choose(w) == 0)
+
+
+## The teacher "instincts": away from a near dog, to the mouse otherwise, never into a wall, and silent with nothing to teach.
+func instincts() -> void:
+	var c := Policies.new(config({"controller": "brain"}), "instincts")
+	var w := make(BODIES.merged({"dogs": 1}))
+	w.walls = Walls.new(100, [])
+	w.cat_x = 50.0; w.cat_y = 50.0; w.mouse_x = 80.0; w.mouse_y = 50.0; w.dog.x = 50.0; w.dog.y = 90.0
+	w.vision = 0
+	ok("with the dog far away it goes to the mouse, fast", c.choose(w) == 0 and c.pace(w) == 2.0)
+	w.dog.x = 62.0; w.dog.y = 50.0
+	ok("with a dog near it runs the other way, mouse or not", c.choose(w) == 4)
+	w.walls = Walls.new(100, [[35, 48, 43, 52]])
+	w.dog.y = 51.0
+	ok("... and aside when a wall is there (%d)" % c.choose(w), c.choose(w) == 5)
+	w.dog.x = 50.0; w.dog.y = 90.0
+	w.vision = -1; w.facing = 0.0
+	ok("no mouse in sight and the way free: it says nothing", c.choose(w) == -1)
+	w.facing = PI
+	ok("... but it turns the cat aside when it runs at a wall", c.choose(w) in [2, 3, 5, 6])
 
 
 const BODIES := {"cat-size": 1.0, "mouse-size": 1.0, "dog-size": 3.0, "catch-radius": 0.0}

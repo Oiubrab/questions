@@ -147,6 +147,11 @@ func taught() -> void:
 		ok("taught: the brain's own energy made most of the lesson's moves (%d, the world %d)" % [v["led"], v["unled"]], v["led"] > v["unled"] and v["led"] + v["unled"] > 50)
 		ok("taught: it lets go", not v["person"])
 	ok("taught: the same seed gives the same lesson and the same life after it", runs[0].size() > 100 and runs[0] == runs[1])
+	# a teacher that speaks only when it has something to teach: in between the brain moves itself, and no tick is lost
+	var g := start("guided", lesson.merged({"teacher": "instincts", "conditions": "b6m1d1:100", "brain-flags": "--steer-lesson mark"}, true))
+	var gv := await end(g)
+	var told := rows(g, "moves.csv").size()
+	ok("instincts: a clean end, and the cat moved all the time (%s, %d rows, idle %.2f)" % [gv["why"], told, gv["idleShare"] if gv.has("idleShare") else 0.0], gv["status"] == "over" and told > 110)
 	ok("a teacher without a brain is refused", Settings.check(Settings.DEFAULTS.merged({"teacher": "reactive", "controller": "keys"}, true)).contains("--teacher"))
 
 

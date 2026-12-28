@@ -298,9 +298,10 @@ if[(null PULL_GAIN)|PULL_GAIN<=0f; -2 "--pull-gain must be a positive number"; e
 / it cats that had learned to let walls go kept letting the mouse go too when the walls were gone, and crept (vision plan)
 LET_GO_GAIN: $[count flagVal "--let-go-gain"; "F"$flagVal "--let-go-gain"; 8f]
 if[(null LET_GO_GAIN)|LET_GO_GAIN<0f; -2 "--let-go-gain must be 0 or a positive number"; exit 1]
-/ --steer-lesson: who marks a move that a person steered (mind-control plan, decision 2)
+/ --steer-lesson: who marks a move that a person steered (mind-control plan, decision 2). mark: the key moves the body, the brain's energy goes
+/ its own way, and each of its pulls is marked by how far it agreed with the key, as it is with the way to a mouse otherwise
 STEER_LESSON: $[count flagVal "--steer-lesson"; `$flagVal "--steer-lesson"; `person]
-if[not STEER_LESSON in `person`rules; -2 "--steer-lesson must be person or rules"; exit 1]
+if[not STEER_LESSON in `person`rules`mark; -2 "--steer-lesson must be person, rules or mark"; exit 1]
 / --strategic-gate N: strategic reinforcement needs at least N catches in the last RATE_WINDOW (200) bars (default 3)
 STRAT_GATE: $[count flagVal "--strategic-gate"; "I"$flagVal "--strategic-gate"; 3i]
 if[(null STRAT_GATE)|STRAT_GATE<1i; -2 "--strategic-gate must be a positive integer"; exit 1]

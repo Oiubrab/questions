@@ -53,7 +53,8 @@
 /   --pull-gain G         with --pull-cost: calls for a pull a whole 1 above or below what it costs (default 4)
 /   --let-go on|off       outputs of the sight brains that lead nowhere: energy can be seen and let go without pushing the cat (default on)
 /   --steer-lesson L      what a move teaches that a person steered: person (default: they chose it, so neither its direction nor its pace is
-/                         marked; use, meals, walls and bites teach) or rules (every lesson, as for a move of the brain's own)
+/                         marked; use, meals, walls and bites teach), rules (every lesson, as for a move of the brain's own) or mark (the key
+/                         moves the body, and each of the brain's own pulls is marked by how far it agreed with the key)
 /   --let-go-gain G       a move that came out short with the mouse in sight weakens what was let go, each unit by its share of what was missing
 /                         (default 8; 0: not judged)
 /   --relief N            the first free move after a hit strengthens what pulled along the wall or off it, by N reinforce calls

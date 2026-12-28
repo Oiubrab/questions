@@ -292,3 +292,18 @@ I'm least sure of F1, because of §1.6, and the whole plan rests on it. F6 is th
   - **A strip for each thing seen** (24 strips, 8 ways out under each): sharing 8 columns, paths from all sides crossed, and a lesson for one was lost on another.
   - **Going through it again in thought** makes 100 close calls do the work of 600. After a move the brain sees the same picture again without moving, and each imagined answer is judged by how far it agrees with what the cat did and what came of it. In the bench only so far (`REH`).
   - *Exits that pull nowhere* (`--feeling-quiet`, off) slow learning: a unit that leaves in silence learns nothing. How to be silent is open.
+- **2026-12-28, instincts taught by hand: a good teacher, and a brain that can't take one of its lessons.** The user: "take control of the cat, move it away from the dog at opportune moments … away from the wall when it's racing towards the wall, and move it towards the mouse … then you just let it go. Maybe with the tools it has, it's already ready to go."
+  - *Built:* `--teacher instincts` (away from dogs in sight within `--teach-dog` 15, else to the mouse it sees, never a way with a wall within `--teach-wall` 10; with nothing to teach it is silent and the cat moves itself) and `--steer-lesson mark` (the teacher moves the body, the brain's energy goes its own way, and each pull, the pace too, is marked by how far it agreed). The earlier way, all energy sent by the teacher's way, also taught walls to pull.
+  - *One test,* `b6m3d4`, 8 cats (1101–1108), 1,000 moves taught and 500 alone, against the untaught twins on disk; per 1,000 moves, signs only (`results/pain_near/taught1`):
+
+    | | Bites | Catches | Walls | Runs away |
+    |---|--:|--:|--:|--:|
+    | moves 501–1,000: under the teacher | 9 | 48 | 3 | 0.82 |
+    | the same moves, untaught | 59 | 27 | 149 | 0.06 |
+    | moves 1,001–1,500: **let go** | 50 | 30 | 116 | 0.16 |
+    | the same moves, untaught | 47 | 31 | 136 | 0.18 |
+
+  - **It wasn't forgotten, it never took:** the first 50 moves alone are no better (runs away 0.14).
+  - **Why** (`pull_map.q` and [ways_across.py](../../scripts/probes/ways_across.py) on 4 of the brains as the lesson ended, raised again as `taught1_end`): what looks narrow pulls the cat to it (red +0.31, blue +0.28, green +0.15), what looks wide is let go (97 to 99%), and **nothing pushes away**. The chance that a unit leaves by the way opposite to where it was seen is about 1 in 10⁹ to 10¹⁰ in a newborn and no better after the lesson. A lesson only strengthens ways that energy takes, so no teacher can teach this brain to run straight from what it sees. THEORY §13.2 says so of 204 columns and 100 rows (at most 70 would do); §1.6 of this plan feared it.
+  - *And the whisker still pulls into the wall* (+0.27): the teacher never let the cat touch one. A teacher that corrects now and then would show it more than one that never errs.
+  - **The small feeling brain hasn't this limit:** under each thing it sees lie all 8 ways out. *Next idea, the user's to decide:* the same teacher marks the small brain's pulls too.

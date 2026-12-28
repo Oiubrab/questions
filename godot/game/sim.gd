@@ -554,12 +554,7 @@ func _act() -> int:
 			if _reaction.size() > _rate_window:
 				_reaction.pop_front()
 				_brain_ms.pop_front()
-			_bar = int(m["bar"])
-			if _pace_text(float(m["dist"])).to_float() > 0.0:
-				_move(_heading(m), _pace_text(float(m["dist"])).to_float(), m)
-			else:
-				_last_dir = -1
-				_log_move(m, 0, NAN, false, NAN)
+			_own_move(m)
 		n = _arrived.size()
 		_arrived.clear()
 	else:
@@ -576,6 +571,16 @@ func _act() -> int:
 	return n
 
 
+## A move the brain chose itself.
+func _own_move(m: Dictionary) -> void:
+	_bar = int(m["bar"])
+	if _pace_text(float(m["dist"])).to_float() > 0.0:
+		_move(_heading(m), _pace_text(float(m["dist"])).to_float(), m)
+	else:
+		_last_dir = -1
+		_log_move(m, 0, NAN, false, NAN)
+
+
 ## A person steers the brain's own energy (mind-control plan): what it moves is the brain's move, judged and learned from.
 func _steering() -> bool:
 	return cfg["controller"] == "brain" and cfg["takeover"] == "steering"
@@ -587,7 +592,8 @@ func _teach() -> void:
 	var on: bool = s >= cfg["teach-from-s"] and s < cfg["teach-from-s"] + cfg["teach-for-s"]
 	if on != _person:
 		_take(on)
-	_held = posmod(_teacher.choose(world) - world.legs, 8) if on else -1      # (a script says true directions, a key those of the cat's legs)
+	var way := _teacher.choose(world) if on else -1
+	_held = posmod(way - world.legs, 8) if way >= 0 else -1      # (a script says true directions, a key those of the cat's legs)
 	if on:
 		_held_pace = _teacher.pace(world)
 
@@ -597,6 +603,10 @@ func _act_steered() -> int:
 	for m: Dictionary in _arrived:
 		var asked := int(m.get("steer", -1))
 		if asked < 0:      # nobody was holding a key: what the brain would have done
+			if _teacher != null:      # it had nothing to teach: the cat's own move
+				_own_move(m)
+				n += 1
+				continue
 			_ghost_dir = _heading(m) if float(m["dist"]) > 0.0 else -1.0
 			continue
 		_ghost_dir = -1.0
@@ -878,7 +888,7 @@ func _answer() -> void:
 	s["steer"] = _held if _person and _steering() else -1
 	s["pace"] = _held_pace
 	if _steering():
-		var learns := not _person or _held >= 0      # while a person has the cat but presses nothing, the brain only watches
+		var learns := not _person or _held >= 0 or _teacher != null      # while a person has the cat but presses nothing, the brain only watches
 		if learns != _learning:
 			_learning = learns
 			_send({"t": "learning", "v": SCHEMA_VERSION, "on": learns})

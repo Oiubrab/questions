@@ -316,6 +316,8 @@ Let a direction be $c$ columns wide. The chance that what comes in at one direct
 - **A route that is never taken can't be learned** (use and rewards only touch routes that carried energy), so this is a limit on what a brain *can* learn, whatever the lessons.
 - **Design rule (necessary, not sufficient: P8, 2026-12-28; 44 × 100 meets it and doesn't relearn, 44 × 32 does):** to relearn any direction, at least 1 unit in 200 has to get to the opposite one by chance: $W \lesssim 7\sqrt H$. 16 columns for 5 rows, 40 for 32, 70 for 100. The brain of before the two eyes (16 × 5) could relearn; 40 × 5 and 104 × 100 can't.
 
+**A teacher doesn't lift the limit (2026-12-28, pain plan §10; 4 brains of 204 × 100).** 1,000 moves of a teacher that ran from every near dog left the chance of the opposite way at about 10⁻⁹ or less, as in the newborn. The cats learned to let a near dog go (99%), not to run from it.
+
 ### 13.3 The same law in the eye, wanted the other way round (Consistent)
 A receptor's six cones lie side by side, one column each. In an eye of 3 rows light spreads $\sigma = 2.3$ columns, in 6 rows 3.3, in 9 rows 4.0. So the light of a wall's cone and of a mouse's take the same routes on the way down, and what is learned of one is done to the other: with 3, 6 and 9 rows the cats lost 39, 80 and 84% of the light of a far mouse, having learned to let go of 95, 95 and 88% of the walls'. **An eye should keep apart what comes in, so it wants $\sigma$ small beside a cone; the central brain should bring together what comes in, so it wants $\sigma$ large beside a direction.** One rule of movement serves both only if their shapes differ.
 

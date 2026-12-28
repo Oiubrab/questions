@@ -141,7 +141,7 @@ brainThink:{[bar]
     if[.watch.showing; metaFrames,: enlist (metaBr`br;metaBr`inc0;metaStep)];
     step+:1i];
   / a person steers: every unit that can still leave in this bar goes to the output of their direction, and on to that of their pace
-  goal: $[bSteer<0i; `long$(); .steer.goals[NET;(WAY_BRAIN,PACE_BRAIN)!((q*wiringAngle?bSteer)+til q: MOVE_LEN div 8i;SPEED_LEVELS .steer.nearest[PACES;bPace])]];
+  goal: $[(bSteer<0i)|STEER_LESSON=`mark; `long$(); .steer.goals[NET;(WAY_BRAIN,PACE_BRAIN)!((q*wiringAngle?bSteer)+til q: MOVE_LEN div 8i;SPEED_LEVELS .steer.nearest[PACES;bPace])]];
   r: (enlist (::)),.home.think[raze each prim`br`inc0`inc1;STEPS_PER_BAR;$[.watch.showing;.watch.at;0b];goal]; r[1 2 3]: (0N;`long$COLS)#/:r 1 2 3; r[5]: COLS cut r 5;
   prim[`br`inc0`inc1]: r 1 2 3; prim[`su]: (1b;r 4); prim[`out]: .mod.fold[MOVE_LEN div 8i;MOVE_LEN#r[5] WAY_BRAIN]; moveOut:: .mod.fold[MOVE_SHARE;MOVE_LEN#r[5] WAY_BRAIN];
   speedOut:: `int$sum each (r[5] PACE_BRAIN) @/:SPEED_LEVELS;
@@ -234,18 +234,21 @@ brainAct:{[bar]
   / where they pull together (moveAngle: 8 ways, or one for each output cell). Pulls that cancel leave it where it is. outAction: the slot nearest to that heading, for the logs
   heading:: $[FEEL_BRAIN&bSteer<0i; .dirs.heading[(`float$moveOut),FEEL_PULL*danger*feelOut FEEL_PULLS;moveAngle,FEEL_WAYS FEEL_PULLS]; .dirs.heading[moveOut;moveAngle]];
   still: null heading;
+  marked: (bSteer>=0i)&STEER_LESSON=`mark;
+  if[marked; still: 0b; heading:: `float$bSteer];                          / the person moves the body, even one whose brain says nothing
   if[(bSteer>=0i)&(not still)&MOVE_DIRS>8i; heading:: `float$bSteer];     / (a person's way exactly: the energy went to the outputs around it)
   heading:: 0f^heading;
   outAction:: `int$wiringAngle?`int$(floor 0.5+heading) mod 8;
   / All that left the speed brain says how fast: the average of its outputs' paces. In a bar in which nothing left it, as before
   if[0<sum speedOut; pace:: PACES wsum speedOut%sum speedOut];
+  wishes: $[marked&0<sum speedOut; (bPace-pace)%PACE_MAX-PACE_MIN; 0f];     / how much faster than the brain the person went
   if[(bSteer>=0i)&not still; pace:: bPace];      / their pace, exactly: the energy went to the output nearest to it
   moveDist:: $[still; 0f; SPEED_ON; pace; 1f];
   brainEnergy:: `int$sum raze prim`br;
   outEnergy::   `int$sum prim`out;
   if[logState; stBr,: enlist raze prim`br; stInc,: enlist raze prim`inc0; stVis,: bVisible];    / I.2
   / what this bar did and saw, kept beside its routes in the history buffer: the world may judge the move bars later
-  recAction[i: .syn.histSlot[histIdx;bar+1i;bar;HISTORY_SIZE]]: outAction; recHeading[i]: heading; recForce[i]: .trinary.HIGH & max prim`out; recGone[i]: barGone; recAside[i]: barAside; recPulls[i]: moveOut; recSteer[i]: bSteer;
+  recAction[i: .syn.histSlot[histIdx;bar+1i;bar;HISTORY_SIZE]]: outAction; recHeading[i]: heading; recForce[i]: .trinary.HIGH & max prim`out; recGone[i]: barGone; recAside[i]: barAside; recPulls[i]: moveOut; recSteer[i]: bSteer; recFaster[i]: wishes;
   recVisible[i]: bVisible; recGoal[i]: bGoal; if[not FEELING=`off; recLed[i]: $[FEEL_BRAIN; feelLed[$[still; 0n; heading]]; (`long$();`float$();`float$())]];      / (the big brain's: when the move is judged)
   / dir is in angle order, after the output wiring (the identity for --wiring angle)
   / steer: whose move it is, so that the world never takes a person's move for the brain's or the reverse
@@ -365,7 +368,7 @@ brainOnJudged:{[j]
   jSu:: hist i; jTraced:: (); jAction:: recAction i; jVisible:: recVisible i; jGoal:: recGoal i;
   / A person chose this move: with --steer-lesson person nobody marks its direction, its pace or what was let go. Walls, meals and
   / use teach as ever (the user, 2026-12-26: the player is the teacher)
-  jTaught:: (STEER_LESSON=`person)&0i<=recSteer i;
+  jTaught:: (STEER_LESSON in `person`mark)&0i<=recSteer i; jMarked:: jTaught&STEER_LESSON=`mark;
   / a catch restarts the adaptive threshold's progress clock from the new mouse's distance
   if[bAte; bestDist:: j`dist; barsSinceProgress:: 0i; bAte:: 0b];
   / A wall hurts (user, 2026-12-25: "moving into the wall should be ... like a punishment, a pain element"): a move that a
@@ -399,9 +402,10 @@ brainOnJudged:{[j]
     if[lean1; .watch.lesson[`reinforce;RELIEF]; jPulls[]; teach[jOn 0;RELIEF*0f|lean[i;?[0.001<cosTurn pullWays[]-hurtWall;-1f;1f]];1b]];
     ps: jPulls[]; free: raze value ((key ps) where 0.001>=cosTurn (key ps)-hurtWall)#ps;
     if[(not lean1)&count free; .watch.lesson[`reinforce;RELIEF]; reinforceRoutes[.syn.sparseUsage free;RELIEF]]];
+  if[jMarked&(not hurts)&(not noLearning)&not noDirectRewards; brainOwn[j;i]];
   if[not null j`cos; brainDirect[j;hurts]];
-  if[(SPEED_GAIN>0f)&(not jTaught)&(not noLearning)&(not noDirectRewards)&MOVE_REWARD=`on; brainPace[j;hurts;i]];
-  if[(LET_GO_GAIN>0f)&(not jTaught)&LET_GO&(not noLearning)&(not noDirectRewards)&jVisible&MOVE_REWARD=`on;
+  if[(SPEED_GAIN>0f)&(jMarked|not jTaught)&(not noLearning)&(not noDirectRewards)&MOVE_REWARD=`on; brainPace[j;hurts;i]];
+  if[(LET_GO_GAIN>0f)&LET_GO&(not noLearning)&(not noDirectRewards)&jMarked|(not jTaught)&jVisible&MOVE_REWARD=`on;
     / the units a whole move lacked, shared out over the units let go: among walls each of 30 is hardly to blame, in the open one of 2 is
     blame: 1f&(.trinary.HIGH-recForce i)%1|recGone i;
     if[(blame>0f)&0<recGone i; jPulls[];
@@ -454,7 +458,7 @@ hurtRoutes:{[su;n]
 reinforceRoutes:{[su;n] prim[`syns]: $[DEPTH_ACTIVE; .syn.applySparseReinforceNR[prim`syns;su;LESSON_STEPS;n;depthLamR];
   .syn.applySparseReinforceNL[prim`syns;su;LESSON_STEPS;n;REWARD_SCALE]];}
 / The ways to the mice in sight, in slots (a world that doesn't send them: to the one its cosine was measured against)
-waysTo:{[j;i] $[count j`mice; j`mice; (null j`cos)|null j`sin; `float$(); enlist recHeading[i]-(.dirs.atan2[j`sin;j`cos])%0.25*acos -1]}
+waysTo:{[j;i] $[jMarked; enlist `float$recSteer i; count j`mice; j`mice; (null j`cos)|null j`sin; `float$(); enlist recHeading[i]-(.dirs.atan2[j`sin;j`cos])%0.25*acos -1]}
 / How well each heading x (in slots) points to a mouse: the cosine to the one it points to best. Going for any mouse is as good as for another
 best:{[ways;x] max each cosTurn x-\:ways}
 ROUND: 0.125*til 64                        / directions all round, in slots
@@ -483,7 +487,7 @@ brainOwn:{[j;i]
 / nothing about the way, and the lesson for the way (brainOwn) stops at the central brain
 brainPace:{[j;hurts;i]
   ways: waysTo[j;i];
-  right: $[hurts; -1f; jVisible&0<count ways; jGoal*first best[ways;enlist recHeading i]; 0f];
+  right: $[hurts; -1f; jMarked; recFaster i; jVisible&0<count ways; jGoal*first best[ways;enlist recHeading i]; 0f];
   if[right=0f; :()];
   us: .trace.within0[SPEED_TRACE;SPEED_TOP;ROWS;.syn.usageIndices jSu];
   if[0=count us; :()];
@@ -585,6 +589,6 @@ BRAIN_NAMES: `TIME_STRETCH`bGoal`fleeNow`bVisible`bestDist`epochCatches`epochTow
   `watching`neverLearns`bNow`recAction`recVisible`recGoal`eventLate`eventsLost`jSu`jAction`jVisible`jGoal,
   `barsSinceProgress`cosReward`totalMoves`movesTowards`movesAway`movesPerp`PROGRESS_INTERVAL`adaptThresh,
   `THRESH_MAX`THRESH_MIN`lastRewDir`momStreak`numEpochs`HIDDEN_REWARD`pgUpdate`rpe`rBar`PG_ETA`RPE_RATE`PUNISH_CALLS`WALL_PUNISH`WALL_PAIN`WALL_CREDIT`PULL_CREDIT`PULL_BASELINE`ROUND`EYE_ADAPT`ADAPT_TURN`RECEPTOR_CELLS`recPulls`bJudged`RELIEF`PULL_AWAY`LACKING`LACK_MIN`PULL_COST`PULL_GAIN`unitsGone`LET_GO`LET_GO_GAIN`recGone`barGone`recAside`barAside`jGone`hurtBar`hurtWall,
-  `SPEED_LEN`SPEED_TOP`ROWS`SPEED_LEVELS`speedOut`pace`PACES`SPEED_ON`SPEED_GAIN`SPEED_STEPS`SPEED_TRACE`NET_SIZES`recForce`bSteer`bPace`recSteer`jTaught`STEER_LESSON`jTraced`jOn`moveOut`moveAngle`MOVE_SHARE`MOVE_DIRS,
+  `SPEED_LEN`SPEED_TOP`ROWS`SPEED_LEVELS`speedOut`pace`PACES`SPEED_ON`SPEED_GAIN`SPEED_STEPS`SPEED_TRACE`NET_SIZES`recForce`bSteer`bPace`recSteer`jTaught`jMarked`recFaster`PACE_MAX`PACE_MIN`STEER_LESSON`jTraced`jOn`moveOut`moveAngle`MOVE_SHARE`MOVE_DIRS,
   `PAIN`PAIN_REACH`PAIN_STRENGTH`PAIN_BLAME`USUAL_ON`USUAL_GROW`USUAL_MOST`usualSum`usualNow`usualAll`SYNC_NET,
   `FEELING`FEEL_REACH`FEEL_GAIN`FEEL_BLAME`FEEL_BRAIN`FEEL_PULL`FEEL_HEBB`FEEL_STEPS`FEEL_COLS`FEEL_WAYS`FEEL_PULLS`FEEL_USUAL`FEEL_COST`FEEL_SHAPE`FEEL_USUAL_RATE`EYE3_UNIT`feelBr`usualRound`usualFrom`feelOut`feltUsual`recLed`BITE_HURTS`HIT_HURTS`ACHE_FADES`DANGER_RANGE`GROWTH_BARS`RECEPTOR_COLOURS`looks`danger`hurtSince`ache`feelings`feelLog

@@ -112,7 +112,7 @@ recAction: HISTORY_SIZE#0i; recVisible: HISTORY_SIZE#0b; recGoal: HISTORY_SIZE#1
 recHeading: HISTORY_SIZE#0f                           / where the cat was sent, in slots ...
 recForce: HISTORY_SIZE#0i                             / ... and the units in the fullest output slot (0 to 2)
 recPulls: HISTORY_SIZE#enlist MOVE_DIRS#0i               / ... and all of them, by the direction they pulled in
-recSteer: HISTORY_SIZE#-1i; bSteer: -1i; bPace: 1f; jTaught: 0b      / the direction a person held in that bar (-1: nobody steered), and their pace
+recSteer: HISTORY_SIZE#-1i; bSteer: -1i; bPace: 1f; jTaught: 0b; jMarked: 0b; recFaster: HISTORY_SIZE#0f      / the direction a person held in that bar (-1: nobody steered), and their pace
 recGone: HISTORY_SIZE#0i; barGone: 0i                 / units the eyes let go in that bar (--let-go)
 recAside: HISTORY_SIZE#0i; barAside: 0i               / units that left the central brain for the speed brain, by cells of their own (--output-brains own)
 recReach: HISTORY_SIZE#0i; recMag: HISTORY_SIZE#0i   / the reward brain's first two outputs: how far back, how strongly
