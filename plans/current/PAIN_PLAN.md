@@ -277,3 +277,18 @@ I'm least sure of F1, because of §1.6, and the whole plan rests on it. F6 is th
   - **It is often not told where the dog is.** With a dog within 15, green grows on the dog's side in 50% of moves (range 5: 69%), and only 30% of all that enters is about the dog. That green *is there* on that side holds in 97%, but then 83% of what enters is something else.
   - **And it can't say "nothing":** every unit that enters leaves as a pull some way, also those from walls and mice. The big brain's senses can let energy go (`--let-go`); this one can't.
   - *Next idea, the user's to decide:* let in all the eye sees, what is there and what grows, and give the brain exits that pull nowhere, so that it can learn which colours to be silent about. That is also the first step from danger that is told to danger that is learned.
+- **2026-12-28, a bench in place of cats, and what it found** ([feel_bench.q](../../q/programs/lab/feel_bench.q), [close_calls.py](../../scripts/probes/close_calls.py)). The small brain lives through the 7,453 close calls of the 8 recorded lives in seconds; it showed the same failure as the living cats. Aim: 1 straight away from the dog, −1 straight at it; four lives a setting, first 100 close calls and after 600. Agreed with the user: cats only if it learns to be silent about walls and mice *and* to run. **It learned to run in part and not to be silent, so no cats were raised.**
+
+  | | first 100 | after 600 |
+  |---|--:|--:|
+  | what grows (as in the last cats) | −0.03 | 0.12 |
+  | what is there and what grows, with exits that pull nowhere | 0.30 | 0.05 |
+  | what is more than usual | 0.21 | 0.27 |
+  | ... and a strip for each thing seen, strong lessons | 0.28 | 0.36 |
+  | ... **and each close call gone through 8 times in thought** (gain 10) | **0.39** | **0.40** |
+  | the best this brain could do if every unit pulls some way | | 0.54 to 0.73 |
+
+  - **"More than usual" is what the eye should say** (`--feeling-usual` 100, now what `--feeling-brain` gets). Simple lessons on what is there point away at 0.31, less what is usual at 0.66; as whole units, only what is more, 0.70. It is how eyes adapt, and it names nothing.
+  - **A strip for each thing seen** (24 strips, 8 ways out under each): sharing 8 columns, paths from all sides crossed, and a lesson for one was lost on another.
+  - **Going through it again in thought** makes 100 close calls do the work of 600. After a move the brain sees the same picture again without moving, and each imagined answer is judged by how far it agrees with what the cat did and what came of it. In the bench only so far (`REH`).
+  - *Exits that pull nowhere* (`--feeling-quiet`, off) slow learning: a unit that leaves in silence learns nothing. How to be silent is open.

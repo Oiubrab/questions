@@ -130,13 +130,15 @@ usualSum: ($[USUAL_ON; 64*ROWS*COLS; 0])#0f; usualNow: 1f; usualAll: 0f
 USUAL_GROW: 1%1-1%PAIN_USUAL*TIME_STRETCH; USUAL_MOST: 1e100
 / The feeling (--feeling): what its eye saw and its touch felt in the last bars, latest first; danger a bar ago; hurts since then, and how much still aches; the feelings of the last FEEL_REACH bars, latest first
 looks: (); danger: 0n; hurtSince: 0f; ache: 0f; feelings: `float$(); feelLog: ()
-/ Its own brain (--feeling-brain): 8 columns, one a direction, for each colour: directions lie side by side, so that energy
-/ gets from any to any other, and colours apart. The column below says which way it pulls. feltUsual: how such moments usually end
+/ Its own brain (--feeling-brain): a strip for each thing its eye can tell it (3 colours x 8 directions), which enters in the middle; below each strip all 8 ways out, so that
+/ what comes from one side can go any way without crossing what comes from another: lessons about one were lost on the other when they shared 8 columns.
+/ The column below says which way it pulls (0n: nowhere). feltUsual: how such moments usually end
 FEEL_STEPS: 40; FEEL_USUAL_RATE: 0.05                                    / steps a bar at most (it is empty before), and how fast "usually" follows
-FEEL_COLS: 8*3; FEEL_WAYS: `float$FEEL_COLS#til 8
-feelBr: $[FEEL_BRAIN; .engine.initSystem[FEEL_ROWS;`int$FEEL_COLS;`int$FEEL_COLS;`int$FEEL_COLS;0i;0i]; ()]
+FEEL_IN: 8*3; FEEL_STRIP: 8*1+FEEL_QUIET; FEEL_COLS: FEEL_IN*FEEL_STRIP; FEEL_ENTRY: (FEEL_STRIP div 2)+FEEL_STRIP*til FEEL_IN
+FEEL_WAYS: FEEL_COLS#raze {x,FEEL_QUIET#0n} each `float$til 8; FEEL_PULLS: where not null FEEL_WAYS             / each column's way (0n: nowhere); those with one
+feelBr: $[FEEL_BRAIN; .engine.initSystem[FEEL_ROWS;`int$FEEL_COLS;`int$FEEL_IN;`int$FEEL_COLS;`int$FEEL_ENTRY;0i]; ()]
 FEEL_SHAPE: $[FEEL_BRAIN; .trace.shapeInto[FEEL_COLS;enlist `long$0,FEEL_ROWS;enlist til FEEL_COLS;1;enlist til FEEL_COLS;enlist 7;enlist 0]; ()]
-looksRound: (); feelOut: FEEL_COLS#0; feltUsual: 0f
+usualRound: FEEL_IN#0f; usualFrom: 0; feelOut: FEEL_COLS#0; feltUsual: 0f
 recLed: HISTORY_SIZE#enlist (`long$();`float$())       / ... and of each bar in the history: (its routes; how far each pulled the way the cat went, -1 to 1)
 eventLate: 0i; eventsLost: 0i   / the longest delay (bars) of any event, and events too old to credit
 

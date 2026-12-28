@@ -19,11 +19,11 @@ if[FEEL_BRAIN;
   south: .t.blank,`left`right!2#enlist `int$@[(RECEPTORS*6)#0;raze (6*3 4)+\:4;:;2];       / green, looking wide, over the two receptors around the south
   .t.eq["its eye tells the side and the colour";eyeRound south;@[24#0i;8+2;:;8i]];
   roundInput eyeRound .t.blank; inp: roundInput eyeRound south;
-  .t.eq["what comes in is how much more there is, two units at most";inp;@[24#0i;8+2;:;2i]];
-  .t.eq["... and nothing once it has stopped growing";last {[x] roundInput eyeRound x} each (2+TIME_STRETCH*GROWTH_BARS)#enlist south;24#0i];
+  .t.eq["what comes in is how much more there is than usual, two units at most";inp;@[24#0i;8+2;:;2i]];
+  .t.eq["... and nothing once that is usual";last {[x] roundInput eyeRound x} each (3*TIME_STRETCH*FEEL_USUAL)#enlist south;24#0i];
   danger: 0f; feelThink inp; .t.eq["it is silent when nothing is near";sum feelOut;0];
   danger: 1f; feelThink inp; .t.eq["all energy that came in leaves again";`long$(sum feelOut;sum raze feelBr`br);2 0];
-  aim: {[] o: 24#0; do[200; feelThink inp; o+: feelOut]; sum[o*cosTurn FEEL_WAYS-6]%sum o};       / 1: all of it north, -1: all of it south
+  aim: {[] o: FEEL_COLS#0; do[200; feelThink inp; o+: feelOut]; sum[o*cosTurn FEEL_WAYS-6]%sum o};       / 1: all of it north, -1: all of it south
   was: aim[]; w0: .syn.flat prim`syns;
   do[300; feelThink inp; w: .dirs.heading[`float$feelOut;FEEL_WAYS]; if[not null w; feelTeach[2f*cosTurn w-6;feelLed w]]];
   now: aim[]; .t.ok["danger in the south, and north pays: it learns to pull the other way (aim ",(.Q.f[2] was)," before, ",(.Q.f[2] now)," after)";(was<0.2)&now>0.5];

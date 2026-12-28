@@ -69,6 +69,7 @@
 │   │       ├── school.q         # Can the brain's lessons find the mouse? A fresh scene every bar (tape: scripts/probes/school.py)
 │   │       ├── recognise.q      # What a brain does with one thing alone in view (tape and report: scripts/probes/recognise.py)
 │   │       ├── substrate_lab.q  # Substrate lab: the energy rule alone, with dynamics metrics
+│   │       ├── feel_bench.q     # The feeling's small brain on recorded close calls with a dog, without cats (pain plan B.2)
 │   │       └── lab_report.q     # Averages a lab sweep's runs per configuration
 │   └── tests/                   # test_<topic>.q, one flat folder so run_all.sh finds them
 │       ├── run_all.sh           # Runs every test_*.q, several at a time (JOBS); exit 1 on any failure
@@ -115,6 +116,8 @@
 │   ├── probes/
 │   │   ├── walls.py, corners.py # What the cat does at walls and beside corners, from finished runs
 │   │   ├── danger.py            # Can a very coarse look learn, from hurts alone, that one is near? On recorded lives (pain plan §1.4)
+│   │   ├── dog_lessons.py, dog_in_eye.py # Does the cat run from the dog, how clear is a lesson, does the third eye point at it? (pain plan B.2)
+│   │   ├── close_calls.py       # The close calls of recorded lives, for feel_bench.q
 │   │   ├── pace.gd, pace_sweep.zsh # What choosing a pace is worth: scripted cats without a brain
 │   │   ├── brain_speed.sh       # How long a move takes at each size, and whether that keeps up with the game
 │   │   ├── room.sh              # Raises cats, then lives with --log-use and room_report.q: is the room used?
