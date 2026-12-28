@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# TIME LIMIT (user, 2026-12-28): a test takes 5 minutes at most, and this script's full settings take longer. Cut them to fit, or
+# run it in full only with the user's yes (CLAUDE.md, "The 5-minute limit on tests").
 # Viewer plan G7 (§10.5): how fast can the world go before the brain hunts worse? The same brain, paired by seed, in
 # lockstep (the world waits: no latency) and in real time at several speeds; also in pillars, and with bigger brains.
 #

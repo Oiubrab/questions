@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# TIME LIMIT (user, 2026-12-28): a test takes 5 minutes at most, and this script's full settings take longer. Cut them to fit, or
+# run it in full only with the user's yes (CLAUDE.md, "The 5-minute limit on tests").
 # REVIVAL_PLAN.md G.4: how well and how fast does the brain re-learn when its world changes?
 #
 # For each configuration:
