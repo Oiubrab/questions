@@ -1,6 +1,6 @@
 # Plan: a feeling brain, for pain and pleasure
 
-> **Status (2026-12-28): started, and rewritten the same day on a new idea of the user's** (branch `pain`; `main` merged in). It began as a pain brain; that version is in commit `beb009b`. Stage A is done and is why the course changed. **B.1 is done; B.2 is next.** The predictions in §6 were written before any run of what they are about. Tick a task only when its acceptance check passes, with the date, and add to the progress log (§10). Decisions in §8 belong to the user.
+> **Status (2026-12-28): started, and rewritten the same day on a new idea of the user's** (branch `pain`; `main` merged in). It began as a pain brain; that version is in commit `beb009b`. Stage A is done and is why the course changed. **B.1 is done. B.2 was run with a faulty yardstick (§10, last entry) and has to be run again.** The predictions in §6 were written before any run of what they are about. Tick a task only when its acceptance check passes, with the date, and add to the progress log (§10). Decisions in §8 belong to the user.
 
 ## 0. Goal
 
@@ -216,3 +216,11 @@ I'm least sure of F1, because of §1.6, and the whole plan rests on it. F6 is th
   - *Checks* (`test_feeling.q`, also with time cut 5 times finer): growth is right; a trip into danger and out adds up to 0, in what is felt and in what is taught; a bite reaches the 3 moves before it and no other. Golden digests unchanged; card and q agree (`test_home.q`); all suites pass. Time: 0.7 ms a move more (median, one cat).
   - What the third eye sees and its growth are worked out and logged (`feeling_log.csv`), but `told` uses only the amount of green. The cells it will feed the front part by come with B.3, when the recorded lives can say which are needed.
   - *A control added to B.2:* on one cat (1101, 1,500 moves) taking the bite's old lesson away and putting nothing in its place gave 45 catches against 19. One cat proves nothing, but without that arm the feeling could get the credit for it.
+- **2026-12-28, an error of mine, and what it takes back.** I took it that only the dog is green. It isn't: every animal and every block of wall is up to 0.3 off its kind's colour (`--colour-vary`), so many walls send back green too. In one recorded life 85% of the receptors that reported green reported blue as well, and there were 10.7 green units in view with no dog in sight, against 13.6 with one. So:
+  - **B.2's first run is void as a yardstick.** Its "danger" was mostly walls, and it was active in 79% of moves. It says nothing about F1.
+  - **A.2's "routes that carried the dog's light" carried green light,** much of it from walls. The table's numbers stand for green; that blaming what was unusual aims no better *at the dog* isn't shown.
+  - **§1.4 stands as measured** (the learner was never told what green is), but "the dog's colour growing" may partly be walls.
+  - To be done: the yardstick takes the true distance from the world, in tests only; `blame.q` too has to be told what each receptor saw.
+- **2026-12-28, B.2's first run** (void as above; 8 cats each, 1101-1108, second half of life, per 1,000 moves; `results/fe_pain_b2`): the full table is `pain_report.q` over that folder. All arms but the weakest lost most of their catches and ran into walls far more.
+- **2026-12-28, the user on range:** the feeling "should be a very short range effect, as in the cat should only ever experience this very, very close to a dog or close to the wall or at the wall … and that should only walk backwards about … 5 bars".
+
