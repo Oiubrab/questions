@@ -27,6 +27,19 @@ r: says["decode";enlist "rooms"];
 .t.ok["it finds bars with a mouse in sight, and says how well they read";0<first {x[;2]} "F"$words each enlist first (r 1) where (r 1) like "0 *"];
 {[p] .t.eq[p," ends well";first says[p;("open";"rooms")];0i]} each ("compare";"target_report");
 {[p] .t.eq[p," refuses a brain it can't read";first says[p;enlist "open"];1i]} each ("policy_ceiling";"structure");
+/ who gets the blame for a bite: the recorded life is lived again to the same brain, and its bites are counted
+B: "--senses-from ",.t.WALLS," ",.t.SMALL; b: {system "(env q q/programs/",x," < /dev/null 2>&1; echo $?)"}
+r: b "analysis/blame.q ",D,"blame.csv ",B,"--pain weaken --pain-blame unusual --output-dir ",D,"blame/"; b "cat_mouse.q ",B,"--output-dir ",D,"lived/";
+.t.eq["blame ends well";last r;enlist "0"];
+.t.ok["... and only looks: the brain ends the same as without it";(get hsym `$D,"blame/weights_seed7.bin")~get hsym `$D,"lived/weights_seed7.bin"];
+bl: ("ISFFFFF";enlist ",") 0: hsym `$D,"blame.csv";
+.t.eq["... two rows for each bite on the recording";count bl;2*sum (read0 hsym `$.t.WALLS) like "*\"bitten\"*"];
+.t.ok["... shares are shares, and nothing but the dog's light is part of the dog's light";all exec (dog within 0 1.000001)&(only<=dog+1e-9)&eyes within 0 1 from bl];
+.t.eq["... and its report ends well";last b "analysis/blame.q report ",D,"blame.csv";enlist "0"];
+/ bites, catches, walls and stillness by quarter of life: the four quarters make the whole life
+r: says["pain_report";("open";"rooms")]; .t.eq["pain_report ends well";r 0;0i];
+q4: {[w] "F"$-4#words first l where (l: (r 1) where (r 1) like w,"*") like "*open*"} each ("catches";"still"); whole: {[f] avg {[f;s] 1000*avg f ticks["open";s]}[f] each enlist each "12"} each ({x`caught};{0f=x`dist});
+.t.ok["... and counts what the world logged";all 0.06>abs whole-avg each q4];
 .t.ok["a run leaves no empty file";not any 0=hcount each hsym `$(D,"open/s1/"),/:string key hsym `$D,"open/s1"];
 system "rm -rf ",D;
 .t.done[];

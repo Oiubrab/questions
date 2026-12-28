@@ -47,6 +47,8 @@
 │   │   │   ├── socket_loop.q    #   … or for a world in another process, over a WebSocket (--external-world)
 │   │   │   └── brain_outputs.q  #   end of run, the brain's files: weights (its final state included), its logs
 │   │   ├── analysis/            # Read finished runs in results/ (arguments are arm directories)
+│   │   │   ├── blame.q          # Who gets the blame for a bite: lives a recorded life again and follows the dog's light (pain plan A.2)
+│   │   │   ├── pain_report.q    # Bites, catches, walls and stillness by quarter of life, and each arm against the first
 │   │   │   ├── compare.q        # Paired multi-seed comparison of experiment arms
 │   │   │   ├── fundamental_report.q # The two fundamental experiments: levels, strategies, climb, changes (world and body), arms compared, activity (fundamental.sh)
 │   │   │   ├── dark_tape.q      # A tape of senses that go silent: what a brain still holds then (fundamental.sh, stage dark)
@@ -97,6 +99,7 @@
 │       ├── test_directions_out.q # More than 8 ways out of the central brain
 │       ├── test_sizes.q         # Every brain's rows and columns as settings, and every refusal
 │       ├── test_room.q          # .room on traffic whose answer is known
+│       ├── test_pain.q          # What a bite does with --pain weaken or scramble, and who gets the blame
 │       └── test_weights.q       # Save/load round trip, output files, reward flags
 ├── scripts/                     # Shell drivers. All cd to the repo root themselves
 │   ├── run_trials.sh            # Run many brain ids in parallel → results/<label>/s<id>/ (the building block)

@@ -36,6 +36,10 @@ hidden: system "env CUDA_VISIBLE_DEVICES= q q/programs/cat_mouse.q ",.t.SMALL,"-
 sh: .trace.shape[14;(0 3;3 2;5 4);(`int$3 6 9 12 2 5 8 11;`int$2+til 4;`int$2+til 8);1;(`int$2 4 6 8;`int$3 5 7 9);7 6 0];
 walks:{[x] u: `int$asc neg[50+rand 1500]?64*9*14; fast: .trace.pulls[sh;u]; f: .trace.FAST; .trace.FAST: (); slow: .trace.pulls[sh;u]; .trace.FAST: f; (fast~slow;0<count raze value slow)};
 r: walks each til 200; .t.ok["the trace in Fortran is the trace in q (200 sets of routes)";all r[;0]]; .t.ok["(and led somewhere)";100<sum r[;1]];
+/ and forwards: Fortran, q, and one route at a time from the definition (a route is reached when its state is a source, or a reached route leads there)
+ahead:{[x] u: `long$asc neg[50+rand 1500]?64*9*14; src: neg[1+rand 5]?distinct u div 8; fast: .trace.forward[sh;u;src]; f: .trace.FAST; .trace.FAST: (); slow: .trace.forward[sh;u;src]; .trace.FAST: f;
+  to: .trace.leads[sh;u]; st: u div 8; said: {[to;st;src;on] st in src,to where on}[to;st;src]/[count[u]#0b]; (fast~slow;slow~said;(any slow)&not all slow)};
+r: ahead each til 200; .t.ok["the walk forwards: Fortran's, q's and the definition agree (200 sets of routes)";all raze r[;0 1]]; .t.ok["(and reached some routes, not all)";100<sum r[;2]];
 / lessons and decay reach every brain, and only what they name
 nC: 14; net: .sync.shape[nC;(0 3 14 7;3 2 8 6;5 4 12 7;9 3 14 0);(`int$3 6 9 12 2 5 8 11;`int$2+til 4;`int$2+til 8;`int$til 14);(`int$2 4 6 8;`int$3 5 7 9;`int$3+til 8);2];
 w: .syn.flat .syn.init[12;nC]; real: raze (64*asc raze net`groups)+\:til 64;
