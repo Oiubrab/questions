@@ -4,16 +4,32 @@
 \l q/tests/harness.q
 if[0=count .z.x;
   no: {[f;why] r: system "(env q q/programs/cat_mouse.q --senses-from ",.t.WALLS," ",.t.SMALL,"--bars 1 --output-dir results/_test_feeling/no/ ",f," < /dev/null 2>&1; echo $?)"; .t.ok[f," is refused, and says why";("1"~first last r)&any r like "*",why,"*"]};
-  no'[("--feeling yes";"--feeling-reach 3";"--feeling told --pain weaken";"--feeling told --feeling-reach 0";"--feeling told --bite-hurts much";"--feeling told --danger-range 0");
-    ("off or told";"need --feeling told";"takes its place";"from 1 to 99";"0 or positive";"positive number")];
+  no'[("--feeling yes";"--feeling-reach 3";"--feeling told --pain weaken";"--feeling told --feeling-reach 0";"--feeling told --bite-hurts much";"--feeling told --danger-range 0";"--feeling told --feeling-brain maybe";"--feeling told --feeling-brain on --feeling-blame way");
+    ("off or told";"need --feeling told";"takes its place";"from 1 to 99";"0 or positive";"positive number";"on or off";"leaves alone")];
   go: {[f] said: system "(env q q/tests/test_feeling.q --senses-from ",.t.WALLS," ",.t.SMALL,"--feeling told --output-dir results/_test_feeling/ ",f," < /dev/null 2>&1; echo $?)"; -1 (-1_said); "I"$last said};
-  r: go each ("";"--time-stretch 5"); exit max (`int$.t.fails>0i),r];
+  r: go each ("";"--time-stretch 5";"--feeling-brain on"); exit max (`int$.t.fails>0i),r];
 {system "l q/modules/brain/",x,".q"} each ("trinary";"directions";"synapses";"modular";"scaling";"brain";"brain_engine";"wire";"watch";"together";"signal";"card";"trace";"home");
 {system "l q/programs/cat_mouse/",x,".q"} each ("config";"params";"state";"brain_side");
 -1 "test_feeling, time cut ",(string TIME_STRETCH)," times as fine";
 
 / how far off what can hurt is, for so much danger
 away: {[d] enlist[`gap]!enlist DANGER_RANGE*1f-d}
+/ ---- its own brain (--feeling-brain on) ----
+if[FEEL_BRAIN;
+  south: .t.blank,`left`right!2#enlist `int$@[(RECEPTORS*6)#0;raze (6*3 4)+\:4;:;2];       / green, looking wide, over the two receptors around the south
+  .t.eq["its eye tells the side and the colour";eyeRound south;@[24#0i;8+2;:;8i]];
+  roundInput eyeRound .t.blank; inp: roundInput eyeRound south;
+  .t.eq["what comes in is how much more there is, two units at most";inp;@[24#0i;8+2;:;2i]];
+  .t.eq["... and nothing once it has stopped growing";last {[x] roundInput eyeRound x} each (2+TIME_STRETCH*GROWTH_BARS)#enlist south;24#0i];
+  danger: 0f; feelThink inp; .t.eq["it is silent when nothing is near";sum feelOut;0];
+  danger: 1f; feelThink inp; .t.eq["all energy that came in leaves again";`long$(sum feelOut;sum raze feelBr`br);2 0];
+  aim: {[] o: 24#0; do[200; feelThink inp; o+: feelOut]; sum[o*cosTurn FEEL_WAYS-6]%sum o};       / 1: all of it north, -1: all of it south
+  was: aim[]; w0: .syn.flat prim`syns;
+  do[300; feelThink inp; w: .dirs.heading[`float$feelOut;FEEL_WAYS]; if[not null w; feelTeach[2f*cosTurn w-6;feelLed w]]];
+  now: aim[]; .t.ok["danger in the south, and north pays: it learns to pull the other way (aim ",(.Q.f[2] was)," before, ",(.Q.f[2] now)," after)";(was<0.2)&now>0.5];
+  .t.ok["... and the big brain isn't touched";w0~.syn.flat prim`syns];
+  .t.done[]];
+
 / a scene: so many green, red and blue units in view, in both eyes together
 scene: {[g;r;b] c: (til 2*SIGHT_LEN) mod 3; lit: raze (g;r;b) sublist' where each c=/:1 0 2; .t.blank,`left`right!SIGHT_LEN cut `int$@[(2*SIGHT_LEN)#0;lit;:;1]};
 fresh: {[] looks:: (); danger:: 0n; hurtSince:: 0f; ache:: 0f; feelings:: `float$(); feelLog:: (); histIdx:: 0i; hist:: .syn.initSparseHist HISTORY_SIZE};

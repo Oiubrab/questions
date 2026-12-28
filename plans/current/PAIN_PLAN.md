@@ -246,3 +246,16 @@ I'm least sure of F1, because of §1.6, and the whole plan rests on it. F6 is th
   - **It doesn't learn to avoid the dog,** even with danger told to it. With an awake dog within 5 units, the gap grew in 65% of its moves; in cats without any such lesson, in 68% (today's: 56%). The feeling adds nothing there.
   - *Likely cause, as §1.6 feared, not tested:* a mouse is in sight in 97% of those moves, so the lesson lands on pulls towards mice, and hardly any energy from "dog in the east" ever reaches "go west", so there is no such route to strengthen.
   - *Next idea, the user's to decide:* give the feeling brain a way of its own to move the cat. A small, narrow one, in which energy from any side can reach every other, fed by the third eye with directions.
+- **2026-12-28, a small brain of its own that pulls the cat** (`--feeling-brain on`, the user's yes). 6 rows × 24 columns: 8 columns side by side, one a direction, for each of the third eye's three colours, so that energy gets from any side to any other (4 columns on at most; THEORY §13.2 asks W ≲ 7√H) while colours stay apart. The column it leaves by says which way it pulls; its pull joins the big brain's, times the danger, so it is silent when nothing is near. It alone learns from the feeling, each route by how far it pulled the way the cat went, less how such moments usually end; the big brain isn't taught. 1 ms a move. Not yet saved with the weights, nor drawn in the brain view.
+  - *Two short tests* (dog only, 8 cats, second half, per 1,000 moves):
+
+  | | Bites | Catches | Walls | Moves with an awake dog within 5 | ... bitten in |
+  |---|--:|--:|--:|--:|--:|
+  | no lesson from a bite | 15 | 46 | 59 | 192 | 22% |
+  | how much there is, and how much more | 16 | 25 | 220 | 553 | 11% |
+  | only how much more | 14 | 35 | 201 | 116 | 28% |
+
+  - *Why the first was drowned out:* near a dog about 15 units a move entered, 6 of them blue (walls), only 1.7 "green grows" (8 recorded lives). "How much there is" was dropped.
+  - *On the bench, without cats* (one danger in one place, 6 newborns a setting): it learns to pull the other way every time. Aim (1 straight away, −1 straight at it) from about −0.1 to 0.8–0.9 in 300 lessons, 0.5–0.8 in 30. Stronger lessons and less reward for mere use make 30 enough (gain 6, hebb 100, 6 rows: 0.83, worst 0.67).
+  - **So it can learn, and has too little to learn from:** about 30 close calls a life of 1,500 moves, about 4 for each side the dog can come from.
+  - *Next idea, the user's to decide:* turn to face what is coming. What grows most is always put in front of this brain, and its answer turned back, so that all sides share one lesson: 8 times the practice from the same close calls.
