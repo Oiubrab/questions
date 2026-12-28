@@ -113,6 +113,7 @@
 │   │   └── META_EXPERIMENT_README.md
 │   ├── probes/
 │   │   ├── walls.py, corners.py # What the cat does at walls and beside corners, from finished runs
+│   │   ├── danger.py            # Can a very coarse look learn, from hurts alone, that one is near? On recorded lives (pain plan §1.4)
 │   │   ├── pace.gd, pace_sweep.zsh # What choosing a pace is worth: scripted cats without a brain
 │   │   ├── brain_speed.sh       # How long a move takes at each size, and whether that keeps up with the game
 │   │   ├── room.sh              # Raises cats, then lives with --log-use and room_report.q: is the room used?
