@@ -125,51 +125,51 @@ sequenceDiagram
 
 ### In an open field it learns to hunt, every time
 
-Twelve cats, each born with its own random brain. All twelve learned, most of it within their first 400 decisions.
+Sixteen cats, each born with its own random brain. All sixteen learned, most of it within their first 600 decisions.
 
 ```mermaid
 %%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#e07b39"}}}}%%
 xychart-beta
-    title "A newborn learns to aim (average of 12 cats)"
+    title "A newborn learns to aim (average of 16 cats)"
     x-axis "Decisions since birth" [100, 200, 300, 400, 500, 600, 700, 800, 900, 1000]
     y-axis "Aim: 0 is random, 1 is straight at the mouse" 0 --> 1
-    line [0.54, 0.67, 0.76, 0.80, 0.80, 0.83, 0.83, 0.82, 0.83, 0.83]
+    line [0.55, 0.59, 0.68, 0.77, 0.79, 0.82, 0.83, 0.85, 0.87, 0.87]
 ```
 
 ### Walls are hard for it
 
-> **These charts and numbers are of the brain before 28 December 2026.** Today's keeps the colours it sees apart and catches about twice as many among 6 walls (45 in 1,000 decisions against 24 for the last brain before it, 16 cats) and seven times as many with 3 mice and a dog about (44 against 6). It catches 6% fewer in the open field, and is bitten more. [What made the difference](researchNotes/WHY_THESE_RESULTS.md).
-
-Here walls appear halfway through a life. The brain isn't told. Its catches all but stop, then creep back a little.
+Here walls appear halfway through a life. The brain isn't told. Its catches all but stop, and then climb back, still rising at the end.
 
 ```mermaid
 %%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#e07b39"}}}}%%
 xychart-beta
-    title "Walls appear after 3,000 decisions (average of 12 cats)"
-    x-axis "Decisions since birth" [500, 1000, 1500, 2000, 2500, 3000, 3500, 4000, 4500, 5000, 5500, 6000]
-    y-axis "Mice caught per 1,000 decisions" 0 --> 160
-    bar [105, 143, 144, 145, 145, 146, 3, 7, 13, 10, 15, 12]
+    title "Walls appear after 4,000 decisions (average of 16 cats)"
+    x-axis "Thousands of decisions since birth" [0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6, 6.5, 7, 7.5, 8]
+    y-axis "Mice caught per 1,000 decisions" 0 --> 180
+    bar [92, 152, 156, 156, 157, 157, 158, 159, 6, 19, 25, 31, 34, 41, 42, 48]
 ```
 
 We measure it against scripted cats that never learn. The *reflex* cat runs straight at any mouse it can see and wanders when it can't. The *planner* knows the whole map and always takes the shortest path. Mice caught per 1,000 decisions:
 
 | World | Random cat | **Our cat** | Reflex cat | Planner |
 |---|--:|--:|--:|--:|
-| Open field | 1 | **146** | 85 | 108 |
-| 6 walls | 1 | **13** | 53 | 97 |
-| 6 walls, 3 mice | 2 | **12** | 92 | 136 |
-| 6 walls, 3 mice, a dog | 3 | **6** | 96 | 134 |
+| Open field | 1 | **163** | 86 | 107 |
+| 3 walls | 1 | **79** | 67 | 106 |
+| 6 walls | 1 | **45** | 54 | 103 |
+| 6 walls, 3 mice | 2 | **49** | 92 | 136 |
+| 6 walls, 3 mice, a dog | 2 | **44** | 93 | 137 |
+| 10 walls, 3 mice, 2 dogs | 2 | **29** | 82 | 131 |
 
 In the open field our cat beats even the planner because it can choose its speed and sprint. The scripted cats always move at the same middling pace.
 
-**This is a step back that we took on purpose.** An earlier brain was handed the direction of the mouse by a sense made for it, and caught about 50 with 6 walls. Today's cat has two eyes that report everything in view, walls included, and has to find out for itself what matters. It hasn't yet.
+Two days earlier its brain was a hundredth of the size, mixed up the colours it saw, and caught 6 in the world with a dog. [What made the difference](researchNotes/WHY_THESE_RESULTS.md) was mostly keeping the colours apart and judging its moves more fairly, not size alone.
 
 These are the walls it is up against now:
 
-- **Too much in sight.** With one wall in view it can no longer tell what to follow. It spends a fifth to a half of its moves pushing into walls.
-- **It can't unlearn.** Turn its legs round, so that every move goes the opposite way, and it catches next to nothing for the next 3,000 decisions.
-- **It has no memory.** When the mouse slips behind a wall, it is forgotten within a few moves.
-- **It hasn't learned to keep away from the dog.**
+- **Its eyes see more than it uses.** Among 6 walls, with a mouse in plain sight, its aim is 0.68. The best possible reader of the same eyes would reach 0.83 or more.
+- **It can't unlearn.** Turn its legs right round, so that every move goes the opposite way, and it catches nothing for the rest of its life, another 4,000 decisions. After a quarter turn it wins back half of its catches.
+- **It has no memory.** When the mouse slips behind a wall, it is forgotten at once: nothing stays in its brain from one decision to the next.
+- **It hasn't learned to keep away from the dog.** It is bitten 15 times in 1,000 decisions, as often late in life as early.
 
 The plans below take these on.
 
@@ -178,10 +178,10 @@ The plans below take these on.
 
 <br/>
 
-- Twelve cats per world (seeds 65–76), with the world waiting for each decision, ten to a second, so that every run can be repeated exactly. The catches in the table are from decisions 3,001 to 6,000 of each life. The scripted cats lived in the same worlds, for 3,000 decisions. Longer lives help among walls: the cats there were still improving at the end.
+- Sixteen cats per world (seeds 683–698), with the world waiting for each decision, ten to a second, so that every run can be repeated exactly. The catches in the table are from decisions 4,001 to 8,000 of each life. The scripted cats lived in the same worlds, for 4,000 decisions. Longer lives help among walls: the cats there were still improving at the end.
 - Aim is the cosine of the angle between the move and the direction to the mouse, over moves with a mouse in sight.
 - Results vary a great deal between brains, so nothing here rests on a single run. For the two experiments below, the predictions were written down first.
-- The source is [the two fundamental experiments](researchNotes/FUNDAMENTAL_EXPERIMENTS.md), section 8. The charts were drawn from the logs of the same runs. The earlier brain's figure is from section 7, on eight other cats.
+- The source is [the two fundamental experiments](researchNotes/FUNDAMENTAL_EXPERIMENTS.md), section 10. The charts were drawn from the logs of the same runs.
 
 </details>
 
@@ -217,7 +217,9 @@ Every step has a written plan on a branch of its own:
 | | The question | Plan |
 |---|---|---|
 | **See** | Can it tell a mouse from a dog by nothing but the pattern each makes in its two eyes? *(done: the difference reaches its output, but it hasn't learned to keep away from the dog)* | [vision](plans/completed/VISION_PLAN.md) |
-| **Relearn** | Can it unlearn what has become wrong, and stay alive inside when its senses go quiet? | [relearn](https://github.com/Oiubrab/questions/blob/relearn/plans/current/RELEARN_PLAN.md) |
+| | Can its eyes put together what they see, and send on less? | [sight-sorting](https://github.com/Oiubrab/questions/blob/sight-sorting/plans/current/SIGHT_SORTING_PLAN.md) |
+| **Relearn** | Can a brain that feels pain teach it to keep away from the dog? | [pain](https://github.com/Oiubrab/questions/blob/pain/plans/current/PAIN_PLAN.md) |
+| | Can it unlearn what has become wrong, and stay alive inside when its senses go quiet? | [relearn](https://github.com/Oiubrab/questions/blob/relearn/plans/current/RELEARN_PLAN.md) |
 | | Can a newborn be taught with training wheels, and then live on being fed alone? | [training-wheels](https://github.com/Oiubrab/questions/blob/training-wheels/plans/current/TRAINING_WHEELS_PLAN.md) |
 | **Remember** | Can the brain write to a memory and read it back, as energy? | [memory](https://github.com/Oiubrab/questions/blob/memory/plans/current/MEMORY_PLAN.md) |
 | | Does a quiet inner clock keep it alive when nothing happens? | [metronome](https://github.com/Oiubrab/questions/blob/metronome/plans/current/METRONOME_PLAN.md) |
@@ -225,7 +227,7 @@ Every step has a written plan on a branch of its own:
 | | Can it back away from a wall instead of having to turn? *(next)* | [reverse](https://github.com/Oiubrab/questions/blob/reverse/plans/current/REVERSE_PLAN.md) |
 | | When a person takes the controls, can the brain learn from them? *(in progress: it can in the open field, and not yet among walls)* | [mind-control](plans/current/MIND_CONTROL_PLAN.md), [imitation](https://github.com/Oiubrab/questions/blob/imitation/plans/current/IMITATION_PLAN.md) |
 | **Grow** | What if a whole grid is only *one cell*, and the brain is a hundred of them, with links that learn? | [cell-network](https://github.com/Oiubrab/questions/blob/cell-network/plans/current/CELL_NETWORK_PLAN.md) |
-| | What does each brain's size do, and what do more energy levels add? | [brain-sizes](https://github.com/Oiubrab/questions/blob/brain-sizes/plans/current/BRAIN_SIZES_PLAN.md), [levels](https://github.com/Oiubrab/questions/blob/levels/plans/current/LEVELS_PLAN.md) |
+| | What does each brain's size do? *(done: a central brain of 20,400 cells learns and keeps up)* What do more energy levels add? | [brain-sizes](plans/completed/BRAIN_SIZES_PLAN.md), [levels](https://github.com/Oiubrab/questions/blob/levels/plans/current/LEVELS_PLAN.md) |
 | | Could evolution design a better brain than we can? | [evolution](https://github.com/Oiubrab/questions/blob/evolution/plans/current/EVOLUTION_PLAN.md) |
 | | What happens in a 3D brain, in a 3D world? | [3d](https://github.com/Oiubrab/questions/blob/3d/plans/current/3D_PLAN.md) |
 | **Solid ground** | Do the older results still stand, are any numbers still set by hand, and where does more computing power come from? | [remeasure](https://github.com/Oiubrab/questions/blob/remeasure/plans/current/REMEASURE_PLAN.md), [parameters](https://github.com/Oiubrab/questions/blob/parameters/plans/current/PARAMETERS_PLAN.md), [offload](https://github.com/Oiubrab/questions/blob/offload/plans/current/OFFLOAD_PLAN.md) |

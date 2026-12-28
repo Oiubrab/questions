@@ -1,6 +1,6 @@
 # Plan: a big brain (100 × 100) that works, fast enough for the game
 
-> **Status (2026-12-27): in progress** (branch `brain-sizes`), Stage A. Rewritten on this date: the first version (`git show 4be717d:plans/current/BRAIN_SIZES_PLAN.md`) set out to document what each size does; this one sets out to make a big brain work, and keeps the first one's settings and game panel as Stage E. The predictions in §5 were written before any cat was raised at a new size. Tick a task only when its acceptance check passes, with the date, and add to the progress log (§9). Decisions in §7 belong to the user.
+> **Status (2026-12-28): completed.** The default brain has a central brain of 100 × 204 that learns, uses its room, keeps up with the game and has been through both fundamental experiments (Stage G; results in [BRAIN_SIZES.md](../../researchNotes/BRAIN_SIZES.md), [WHY_THESE_RESULTS.md](../../researchNotes/WHY_THESE_RESULTS.md) and [FUNDAMENTAL_EXPERIMENTS.md](../../researchNotes/FUNDAMENTAL_EXPERIMENTS.md) §10). S.11 and S.12 weren't needed: their goals were met without them. F.11 became a plan of its own (`sight-sorting`). The first version of this plan (`git show 4be717d:plans/current/BRAIN_SIZES_PLAN.md`) set out to document what each size does. The predictions in §5 were written before any cat was raised at a new size.
 
 ## 0. Goal
 
@@ -211,10 +211,10 @@ BS2 and BS4 are guesses from the old brain's fading. I'm least sure of BS4.
 **Stage C: a deep brain that learns**
 - [x] **S.9 Lessons of a fixed size** (2026-12-27) (§3 point 2), punishing and rewarding. *Accept:* a test that a lesson's log-step is the same at every depth; today's brain unchanged; the ladder again from 12 rows up; BS3 and BS4 scored.
 - [x] **S.10 Is the room used?** (2026-12-27) The two measures of §4, in `q/modules/analysis/`. *Accept:* right on made-up traffic whose answer is known; run on the brains of S.8 and S.9.
-- [ ] **S.11 Shorten the way** *(not needed: lessons of a fixed size (S.9) alone took 108 × 100 past goal 2; 2026-12-27.)* (§3 point 3), if S.9 leaves 100 rows below goal 2. One option at a time, in the order given, stopping at the first that passes. *(user)* The user sees S.8 to S.10 first (decision 4). *Accept:* goal 2, or a clear reason why none does and the largest size that does.
+- [x] **S.11 Shorten the way** *(not needed: lessons of a fixed size (S.9) alone took 108 × 100 past goal 2; 2026-12-27.)* (§3 point 3), if S.9 leaves 100 rows below goal 2. One option at a time, in the order given, stopping at the first that passes. *(user)* The user sees S.8 to S.10 first (decision 4). *Accept:* goal 2, or a clear reason why none does and the largest size that does.
 
 **Stage D: a full one**
-- [ ] **S.12 Energy for the room:** *(not needed for goal 3: 46% of the cells carry nine tenths of the traffic (S.10); 2026-12-27.)* 16, 48 and 96 directions for each eye; the downward pull at 1, 0.5 and 0; ways back up. On the brain of Stage C. *Accept:* goal 3 or a clear reason why not; what each costs in catches; BS6 scored.
+- [x] **S.12 Energy for the room:** *(not needed for goal 3: 46% of the cells carry nine tenths of the traffic (S.10); 2026-12-27.)* 16, 48 and 96 directions for each eye; the downward pull at 1, 0.5 and 0; ways back up. On the brain of Stage C. *Accept:* goal 3 or a clear reason why not; what each costs in catches; BS6 scored.
 
 **Stage E: every size a setting** (from the first version of this plan)
 - [x] **S.13 Settings** (2026-12-27) for rows and columns of the sight, touch, central, speed and reward brains, in the game and on the command line, each refusing what the 1-to-1 rule or the geometry rules out, in plain words. The reward brain's levels between starving and full follow its width. *Accept:* a test for each setting and refusal; today's brain unchanged; sizes recorded in `brain_summary.csv`.
@@ -262,10 +262,10 @@ Tests: 16 pairs, seeds 667–682, whose lives with the small and the big brain a
 
 ### Stage G: the end (the user, 2026-12-28: "finish this … run those final measurements")
 
-- [ ] **G.1 Both fundamental experiments for the default brain, every stage,** beside the small brain this plan began with (44 × 5). Seeds 683–698, whose lives in three levels, with walls that come and with turned legs are there already (`results/fe_fresh`, `fe_fresh_legs`; the same brain bit for bit), half a life = 4,000 moves. New: the other four levels, moving walls, a dog that comes or goes, mice that become few, the climb (2,000 moves a level), the other eight cats with turned legs, the dark, the scripted cats; and walls that come and go again (`results/fe_back`). *Accept:* the report; E1 to E8 scored; goal 4 marked.
-- [ ] **G.2 Its room and its speed** (goals 3 and 1): `scripts/probes/room.sh` on cats from 6 walls, and from 3 mice and a dog; the game in real time on a quiet machine, 10,000 moves in each of three worlds. *Accept:* both goals marked for this brain; E9 and E10 scored.
+- [x] **G.1 Both fundamental experiments for the default brain, every stage,** (2026-12-28) beside the small brain this plan began with (44 × 5). Seeds 683–698, whose lives in three levels, with walls that come and with turned legs are there already (`results/fe_fresh`, `fe_fresh_legs`; the same brain bit for bit), half a life = 4,000 moves. New: the other four levels, moving walls, a dog that comes or goes, mice that become few, the climb (2,000 moves a level), the other eight cats with turned legs, the dark, the scripted cats; and walls that come and go again (`results/fe_back`). *Accept:* the report; E1 to E8 scored; goal 4 marked.
+- [x] **G.2 Its room and its speed** (2026-12-28) (goals 3 and 1): `scripts/probes/room.sh` on cats from 6 walls, and from 3 mice and a dog; the game in real time on a quiet machine, 10,000 moves in each of three worlds. *Accept:* both goals marked for this brain; E9 and E10 scored.
 - [x] **G.3 F.11 goes into a plan of its own** (2026-12-28) (`sight-sorting`, the user's yes of 2026-12-28). *Accept:* the plan on its branch, on GitHub, with its row on `main`.
-- [ ] **G.4 The papers:** README's numbers and charts, FUNDAMENTAL_EXPERIMENTS.md, BRAIN_SIZES.md, THEORY.md, CLAUDE.md; both test suites; this plan to `plans/completed/`; the pull request.
+- [x] **G.4 The papers:** (2026-12-28) README's numbers and charts, FUNDAMENTAL_EXPERIMENTS.md, BRAIN_SIZES.md, THEORY.md, CLAUDE.md; both test suites; this plan to `plans/completed/`; the pull request.
 
 Predictions, written before any of G.1's and G.2's new lives. Seen already: 163 catches in the open, 45.5 with 6 walls, 43.7 with 3 mice and a dog, 30.7 after walls come, legs a quarter turned 52% won back, reversed nothing.
 
@@ -539,3 +539,25 @@ Predictions, written before any of G.1's and G.2's new lives. Seen already: 163 
 - **2026-12-28, the default is the brain of F.8** (the user: "Yes, of course, make the most effective brain the default there"). 16 receptors an eye, 4 columns a cone, an output for each cone (96), 100 central rows, `--pull-baseline on`: sight 3 × 388, central 100 × 204, direction 3 × 196. *Checked:* with no flags at all it is the tested brain bit for bit (300 moves with walls, three mice and a dog, against the code the runs were made with), and so with 5 rows on three recordings; the older ways, asked for, give the nine golden digests of before. Three digests of today's ways are added, on 5 rows. A cone with one column has no room beside its output to let go, so with `--cone-columns 1` an eye has one output a receptor, as before. A run's summary now says `coneColumns`, `pullBaseline`, `eyeAdapt` and `sightDecayMult`, which it didn't. *In the game:* boxes for both settings, four set-ups to load (today's, today's with 5 rows, 108 × 100, 44 × 5), and the panel's rules allow up to an output for each cone. In the brain view the speed brain's name was cut off and its text ran over the direction brain's at this width; fixed. *Time:* 6.7 ms a move on the card (99%: 16.8), 2.0 in q with 5 rows (99%: 22.6), so without a card `--central-rows 5` keeps up. Tests: q 851 checks, Godot 213 and 127, all passed. The tests keep the 44 × 5 brain.
 - **2026-12-28, beside the plan: the world can be changed by hand while a run goes on** (the user: "is there a way to manually change the configuration of the environment midway through a manual run? ... if I can't, can you add in a component"). `E` in the game: mice, dogs, walls (none, blocks, pillars, one wall, rooms; blocks elsewhere). From the next tick on; saved with the run and made again by a replay, tick for tick. `--conditions` takes the worlds with walls of their own too (`roomsm1d0`). No effect on what a brain does with the same world.
 - **2026-12-28, the plan is being finished** (the user's yes). Stage G added with its predictions. F.11 became [SIGHT_SORTING_PLAN.md](https://github.com/Oiubrab/questions/blob/sight-sorting/plans/current/SIGHT_SORTING_PLAN.md). Found on the way: among 6 walls the best reader that weighs each cone alone points at the mouse with 0.83, today's cats with 0.68, one that takes a receptor's cones together 0.89. So most of what is lost there is lost without any need for combining.
+- **2026-12-28, G.1: both experiments, every stage, for the default brain beside the small one** (16 cats, seeds 683–698, `results/fe_default/report.txt`; tables in [FUNDAMENTAL_EXPERIMENTS.md](../../researchNotes/FUNDAMENTAL_EXPERIMENTS.md) §10):
+
+  | | Result |
+  |---|---|
+  | E1 | Held: ahead at every level with walls, by 0.18 to 0.43 in score, all intervals clear of 0; the open 163.0 against 156.3 |
+  | E2 | Held: one dog costs it 11% (48.9 → 43.7). A second costs 30% |
+  | E3 | Held: 29.1 at the top level, the reflex cat 82.3 |
+  | E4 | Held: +5.1, +7.5 and +7.7 bites at levels 4, 5 and 6 |
+  | E5 | Held: walls that move 0.36 → 0.38; after a dog comes 0.26, cats raised with one 0.27 |
+  | E6 | Held: +0.10, +0.23, +0.22 in score at levels 1, 2, 3; also at 5 and 6, not clearly at 4 |
+  | E7 | **Wrong, narrowly:** 88% [83, 96], not 90% |
+  | E8 | Held for this brain: nothing left after one move. The small one keeps 0.4 to 3.7 units after two in most worlds, so "like the small brain" was wrong |
+
+  Not measured: the other changes undone again, and legs turned back.
+- **2026-12-28, G.2, its room:** nine tenths of the traffic in 27% of the cells among 6 walls (E9 held), 70% with 3 mice and a dog. Different situations take different ways among walls (0.24 to 0.36 beyond chance), but a dog in view hardly changes them (0.04): of use to the `pain` plan. `scripts/probes/room.sh` wasn't executable; it is now.
+- **2026-12-28, G.2, its speed** (the game in real time, 10,000 moves in each world, quiet machine, seed 701; `results/rt_default`): back in under 20 ms, the whole way there and back, 99.2% of moves in the open, 99.8% with 6 walls, 99.6% with 3 mice and a dog; median 9.4 to 9.6 ms, 49.9 moves a second of 50. The brain alone 8.6 ms, 99% under 12. **E10 held.**
+- **2026-12-28, the goals of §0, for the default brain:**
+  1. *Keeps up:* passed (99% of moves under 20 ms in all three worlds).
+  2. *Learns:* passed. Its aim in the open is 0.88 against the small brain's 0.86, its catches 163 against 156 (16 pairs).
+  3. *Uses its room:* passed (27 to 70% of the cells for nine tenths of the traffic, ways of their own for different situations; not for the dog).
+  4. *Both experiments:* passed, every stage, but for undoing most changes again.
+- **2026-12-28, the end.** Both test suites pass on the final code: 852 checks in q, 115 + 239 + 133 in Godot. Nine of the ten predictions of Stage G held. What the plan leaves open: it can't unlearn (`relearn`), keeps nothing between moves (`memory`), learns nothing about dogs (`pain`), and uses less of what it sees than it could (`sight-sorting`). Plan completed.

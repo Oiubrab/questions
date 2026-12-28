@@ -1,6 +1,6 @@
 # How big can the brain be, and what does size do?
 
-Results of the [brain-sizes plan](../plans/current/BRAIN_SIZES_PLAN.md) (2026-12-27). Catches are per 1,000 moves (0.1 s each, the world waiting for the brain), intervals are 95%, and a difference is always the same cat in the same worlds. Every number is from the runs named beside it, in `results/` on the machine they were made on; the plan's §9 has the details.
+Results of the [brain-sizes plan](../plans/completed/BRAIN_SIZES_PLAN.md) (2026-12-27). Catches are per 1,000 moves (0.1 s each, the world waiting for the brain), intervals are 95%, and a difference is always the same cat in the same worlds. Every number is from the runs named beside it, in `results/` on the machine they were made on; the plan's §9 has the details.
 
 > **Since 2026-12-28 the default brain is another one again:** 204 × 100, with 16 receptors an eye, a place of its own for every colour (`--cone-columns 4`, 96 outputs an eye) and pulls judged against an average one (`--pull-baseline on`). Against the 108 × 100 brain below it catches 45.5 against 24.3 among 6 walls and 43.7 against 6.0 with 3 mice and a dog, but 163 against 174 in the open: [WHY_THESE_RESULTS.md](WHY_THESE_RESULTS.md) §3.11. In this note "today's" is the 44 × 5 brain and "the big one" 108 × 100; today both need their older ways asked for: `--central-rows 5 --receptors 16 --cone-columns 1 --pull-baseline off`, and `--receptors 48 --cone-columns 1 --pull-baseline off`.
 
@@ -79,6 +79,19 @@ One size changed at a time, 8 cats each, less the same brain without the change 
 - **Nine levels of hunger** looked good on two sets of 8 cats and did nothing on 16 fresh pairs.
 - **Ways in and out** can be chosen for every brain. How other numbers hunt hasn't been measured, but for the direction brain's outputs: 16, 32 and 64 are alike.
 
+## 4b. The default brain of 2026-12-28 (204 × 100)
+
+Both experiments, every stage, beside the 44 × 5 brain: [FUNDAMENTAL_EXPERIMENTS.md](FUNDAMENTAL_EXPERIMENTS.md) §10. Its room, eight grown cats watched for 3,000 moves more (`scripts/probes/room.sh`):
+
+| | 6 walls | 6 walls, 3 mice, a dog |
+|---|---|---|
+| Cells for nine tenths of the traffic | 5,587 of 20,400 (27%) | 14,362 (70%) |
+| Cells that carried anything | 87% | 100% |
+| Ways apart beyond chance: mouse and wall; nothing and wall; mouse and nothing | 0.29; 0.36; 0.24 | 0.16 (1 cat) |
+| ... dog and mouse; dog and wall | | **0.04** (7 cats); 0.13 (2 cats) |
+
+Among walls its situations take ways of their own more clearly than in the 108 × 100 brain (0.14, 0.21, 0.08). **A dog in sight hardly changes the way its energy goes** (0.04; the 108 × 100 brain had 0.17): it does with a dog in view what it does with a mouse in view.
+
 ## 5. Time
 
 Milliseconds for a whole move with its learning, on recorded senses (`scripts/probes/brain_speed.sh`); the game asks for one every 20:
@@ -95,6 +108,7 @@ Milliseconds for a whole move with its learning, on recorded senses (`scripts/pr
 | 108 × 100 in q, on the cores | 35 to 49 | 69 to 277 |
 
 - **In the game** (three lives of 50 s, one in the open and two with 6 walls, 3 mice and a dog): 99.9, 99.6 and 98.9% of the big brain's moves came back in under 20 ms.
+- **The default brain in the game** (10,000 moves in each of three worlds, `results/rt_default`): 99.2, 99.8 and 99.6% of moves back in under 20 ms in the open, with 6 walls, and with 3 mice and a dog too; median 9.5 ms.
 - **Side by side** the card gives some 250 to 300 big brains' moves a second in all, whether 4 or 12 share it. With 8 lives at once a life of 8,000 moves takes 190 to 220 s, against 80 to 100 with today's brain on the cores.
 - **Where a brain lives** is chosen by its size: with 2,000 cells or more, all its parts counted, on the card, else in q (`--card-from`, `--card`). Today's has about 1,000. The brain is the same in both, bit for bit.
 

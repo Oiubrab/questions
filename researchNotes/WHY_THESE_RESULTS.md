@@ -1,6 +1,6 @@
 # Why the cat hunts as it does: where its goals are met, where not, and what decides it
 
-The user (2026-12-28): "get surgical there … We need to figure out why our goals for this project are or are not being met, and what are the key factors there." Part of the [brain-sizes plan](../plans/current/BRAIN_SIZES_PLAN.md), Stage F.
+The user (2026-12-28): "get surgical there … We need to figure out why our goals for this project are or are not being met, and what are the key factors there." Part of the [brain-sizes plan](../plans/completed/BRAIN_SIZES_PLAN.md), Stage F.
 
 ## 1. How it was found
 
