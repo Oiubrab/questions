@@ -3,7 +3,7 @@ extends Control
 
 const Hud := preload("res://game/hud.gd")
 
-const SIZE := Vector2(980, 560)
+const SIZE := Vector2(980, 592)
 const ROW := 32.0
 
 ## how it is drawn, its colour, what it is
@@ -23,6 +23,7 @@ const MARKS := [
 const KEYS := [
 	["K", "take the cat, or give it back"],
 	["arrows, WASD", "steer it"],
+	["E", "change mice, dogs and walls"],
 	["Space", "pause and go on"],
 	[".", "one tick at a time"],
 	["+  −", "faster, slower"],

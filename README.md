@@ -246,6 +246,7 @@ Press **Start**. A newborn cat stumbles about, and within a minute it is hunting
 
 - **Open its head.** Press `B` to watch the energy move through its brains, live. `M` plays a single thought in slow motion. `R` switches to what the brain has learned, and a click on a cell shows its 64 weights.
 - **Teach it.** Press `K` to take the cat. Your key doesn't move its body: it steers the energy in its brain, and the brain learns from the routes that energy takes. Keys `1` to `9` set the pace. Press `K` again to let go, and see what it has learned.
+- **Change its world while it lives.** Press `E` to add or take away mice, dogs and walls in the middle of a run. Nobody tells the cat.
 - **Make its life harder.** Add walls, more mice, mice that flee, mice that vanish, or a dog that hunts the cat.
 
 | Key | | Key | |
@@ -255,6 +256,7 @@ Press **Start**. A newborn cat stumbles about, and within a minute it is hunting
 | `H` | what everything on screen means | `1` to `9` | how fast, while you steer |
 | `+` `−` | faster, slower | `B` `M` `R` | brain, slow motion, what it shows |
 | `C` | follow the cat | `F` | only the game |
+| `E` | change mice, dogs and walls | | |
 | mouse wheel | zoom | `Esc` | stop and save |
 
 Every run can be watched again, move for move, or beside another one:

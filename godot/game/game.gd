@@ -9,6 +9,7 @@ const Settings := preload("res://game/settings.gd")
 const Sim := preload("res://game/sim.gd")
 const Hud := preload("res://game/hud.gd")
 const Key := preload("res://game/key.gd")
+const Changer := preload("res://game/changer.gd")
 const Setups := preload("res://game/setups.gd")
 
 const PANEL_WIDTH := 760.0      # of the start panel's text
@@ -28,6 +29,7 @@ var panel: PanelContainer
 var marks: Control             # what the marks and keys mean (H)
 var fields := {}              # start panel: setting -> its control
 var world_page: Control        # its two pages: what isn't on this one is on the brains'
+var changer: Changer          # changes the world while a run goes on (E)
 var setups: Setups            # what it remembers
 var pick_setup: OptionButton
 var setup_name: LineEdit
@@ -38,6 +40,7 @@ var headless := DisplayServer.get_name() == "headless"
 var quitting := false
 var held := -1
 var shot_us := 0
+var changing := false         # the panel for that is open
 
 
 func _ready() -> void:
@@ -73,6 +76,13 @@ func _ready() -> void:
 		hud.brain.look.connect(func(part: int, cell: int) -> void:
 			if sim != null:
 				sim.post("look", [part, cell]))
+		changer = Changer.new()
+		changer.visible = false
+		changer.blocks_at_first = cfg["blocks"]
+		changer.change.connect(func(what: Dictionary) -> void:
+			if sim != null:
+				sim.post("change", what))
+		add_child(changer)
 		_build_panel()
 		var middle := CenterContainer.new()
 		middle.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -161,6 +171,11 @@ func _process(_delta: float) -> void:
 			hud.v = v
 		hud.queue_redraw()
 		_arrow_keys(v)
+		changer.visible = changing and v["status"] == "running" and v["controller"] != "tape" and not hud.focus
+		if changer.visible:
+			changer.show_now(v["soon"])
+			changer.reset_size()
+			changer.position = Vector2(size.x - changer.size.x - 16, 62)
 	if sim.ended():
 		var failed: bool = v["status"] == "failed"
 		if headless or quitting:
@@ -236,6 +251,8 @@ func _unhandled_key_input(e: InputEvent) -> void:
 			_pace_key(k.keycode - KEY_KP_1)
 		KEY_B:
 			_command("brain")
+		KEY_E:
+			_command("world")
 		KEY_M:
 			hud.brain.toggle_slow()
 		KEY_C:
@@ -272,6 +289,9 @@ func _watch() -> void:
 func _command(what: String) -> void:
 	if what == "key":
 		marks.visible = not marks.visible
+		return
+	if what == "world":
+		changing = not changing
 		return
 	if what == "focus":
 		hud.focus = not hud.focus

@@ -69,7 +69,7 @@ func _ready() -> void:
 	bar = HBoxContainer.new()
 	bar.add_theme_constant_override("separation", 8)
 	add_child(bar)
-	for b: Array in [["stop", "Stop  (Esc)"], ["pause", ""], ["step", "Step  (.)"], ["slower", "−"], ["faster", "+"], ["take", ""], ["brain", ""], ["focus", "Game only  (F)"], ["key", "Key  (H)"]]:
+	for b: Array in [["stop", "Stop  (Esc)"], ["pause", ""], ["step", "Step  (.)"], ["slower", "−"], ["faster", "+"], ["take", ""], ["world", "Change the world  (E)"], ["brain", ""], ["focus", "Game only  (F)"], ["key", "Key  (H)"]]:
 		var btn := Button.new()
 		btn.text = b[1]
 		btn.focus_mode = Control.FOCUS_NONE      # the arrow keys and space belong to the game
@@ -159,12 +159,13 @@ func _header() -> void:
 	_text("CAT  &  MOUSE", Vector2(20, 34), 20, CAT)
 	var state: String = "PAUSED" if v["paused"] and v["status"] == "running" else "REPLAY" if v["status"] == "running" and not v["replay"].is_empty() else {"starting": "starting the brain …", "running": "LIVE", "stopping": "saving …", "over": "OVER", "failed": "FAILED"}[v["status"]]
 	_text(state, Vector2(200, 33), 16, GOOD if state == "LIVE" else BAD if state == "FAILED" else MUTED)
-	_text("seed %d   ·   tick %d   ·   ×%s speed%s" % [v["seed"], v["tick"], _num(v["speed"]), ("   ·   lockstep" if v["lockstep"] else "") + ("" if v["relearn"] == "" else "   ·   world %s%s" % [v["relearn"], ": flee!" if v["goal"] < 0 else ""]) + ("" if v["condition"].is_empty() else "   ·   %d blocks, %d mice, %d dogs" % [v["condition"]["blocks"], v["condition"]["mice"], v["condition"]["dogs"]])], Vector2(380, 33), 16, TEXT)
+	_text("seed %d   ·   tick %d   ·   ×%s speed%s" % [v["seed"], v["tick"], _num(v["speed"]), ("   ·   lockstep" if v["lockstep"] else "") + ("" if v["relearn"] == "" else "   ·   world %s%s" % [v["relearn"], ": flee!" if v["goal"] < 0 else ""]) + ("" if v["condition"].is_empty() else "   ·   " + _conditions(v["condition"]))], Vector2(380, 33), 16, TEXT)
 	buttons["pause"].text = "Resume  (Space)" if v["paused"] else "Pause  (Space)"
 	buttons["take"].text = "Give it back  (K)" if v["person"] else "Take the cat  (K)"
 	buttons["brain"].text = "Hide the brain  (B)" if brain_open else "Show the brain  (B)"
 	buttons["brain"].visible = other.is_empty()
 	buttons["take"].visible = not v["controller"] in ["keys", "tape"]
+	buttons["world"].visible = v["controller"] != "tape"
 	bar.position = Vector2(size.x - bar.size.x - 16, (54 - bar.size.y) / 2.0)
 
 
@@ -322,7 +323,16 @@ func _move_card(o: Vector2) -> void:
 
 
 func _this_run() -> String:
-	return "this run" if v["dogs"].is_empty() and v["bites"] == 0 else "this run, and bitten %d time%s" % [v["bites"], "" if v["bites"] == 1 else "s"]
+	return "this run" if v["dogs"].is_empty() and v["bites"] == 0 else "bitten %d time%s" % [v["bites"], "" if v["bites"] == 1 else "s"]
+
+
+func _conditions(c: Dictionary) -> String:
+	var walls: String = {"pillars": "pillars", "wall": "one wall", "rooms": "rooms"}.get(c["world"], "no walls" if c["blocks"] == 0 else _some(c["blocks"], "block", "blocks"))
+	return "%s, %s, %s" % [walls, _some(c["mice"], "mouse", "mice"), _some(c["dogs"], "dog", "dogs")]
+
+
+func _some(n: int, one: String, more: String) -> String:
+	return "%d %s" % [n, one if n == 1 else more]
 
 
 func _num(x: float) -> String:

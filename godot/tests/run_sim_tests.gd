@@ -16,7 +16,7 @@ var waiting := 0
 
 
 func _init() -> void:
-	for f: Callable in [takeover_steering, taught, takeover_watching, takeover_paused, brain_dies, brain_cannot_start, brain_refuses, many_at_once, pause_and_step, sizes_shown, brain_limit, watching_the_brain, the_tapes, what_is_drawn, two_mice, hunted, changed, going_back]:
+	for f: Callable in [takeover_steering, taught, takeover_watching, takeover_paused, brain_dies, brain_cannot_start, brain_refuses, many_at_once, pause_and_step, sizes_shown, brain_limit, watching_the_brain, the_tapes, what_is_drawn, two_mice, hunted, changed, changed_by_hand, going_back]:
 		waiting += 1
 		_case(f)
 	while waiting > 0:
@@ -507,6 +507,34 @@ func changed() -> void:
 	var again := start("changed again", {"replay": s.out_dir, "speed": 0.0, "logs": false})
 	await end(again)
 	ok("and a replay of changing conditions is the same", FileAccess.get_md5(again.out_dir.path_join("world_ticks.csv")) == FileAccess.get_md5(s.out_dir.path_join("world_ticks.csv")))
+
+
+## Someone changes the world while a brain lives in it: it goes on, the run says what was changed and when, and a replay is the same.
+func changed_by_hand() -> void:
+	var s := start("by hand", {"seed": 7, "run-for": 400, "speed": 4.0})
+	await until(s, at(60))
+	s.post("change", {"mice": 2})
+	s.post("change", {"dogs": 1})
+	await until(s, func(v: Dictionary) -> bool: return v["condition"].get("name", "") == "b0m2d1")
+	ok("a mouse and a dog more, on screen too", s.view()["others"].size() == 1 and s.view()["dogs"].size() == 1)
+	s.post("pause", true)
+	await create_timer(0.2).timeout
+	s.post("change", {"world": "rooms"})
+	await until(s, func(v: Dictionary) -> bool: return v["soon"]["name"] == "roomsm2d1")
+	ok("paused: it is asked for, and comes with the next tick", s.view()["walls"].is_empty())
+	s.post("pause", false)
+	await until(s, func(v: Dictionary) -> bool: return not v["walls"].is_empty())
+	var last := await end(s)
+	ok("the run went on to its end: %s" % last["why"], last["status"] == "over" and last["tick"] == 400)
+	var info: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(s.out_dir.path_join("run.json")))
+	var log := rows(s, "world_ticks.csv")
+	ok("the run says what was changed and when %s" % [info["changes"]], info["changes"].size() >= 2 and info["changes"].size() <= 3 and info["changes"].back()[1] == "roomsm2d1"
+		and info["changes"].all(func(c: Array) -> bool: return log[int(c[0]) - 1][17] == c[1] and log[int(c[0]) - 2][17] != c[1]))
+	ok("so does its summary", FileAccess.get_file_as_string(s.out_dir.path_join("summary.csv")).contains(":roomsm2d1"))
+	var again := start("by hand again", {"replay": s.out_dir, "speed": 0.0, "logs": false})
+	again.post("change", {"mice": 5})
+	var v := await end(again)
+	ok("a replay makes the same changes at the same ticks, and takes no new ones", v["status"] == "over" and FileAccess.get_md5(again.out_dir.path_join("world_ticks.csv")) == FileAccess.get_md5(s.out_dir.path_join("world_ticks.csv")))
 
 
 ## What the screen shows against what the logs say (plan G4.5 and G4's acceptance), among pillars with mice that

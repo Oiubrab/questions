@@ -134,6 +134,7 @@
 │   │   ├── hud.gd               # The panels, header buttons and focus view
 │   │   ├── brain_view.gd        # The brain beside the game: matrices, input and output vectors, slow motion
 │   │   ├── timeline.gd          # A replay's timeline: go anywhere, jump to the next catch, hidden mouse, blocked move …
+│   │   ├── changer.gd           # The panel (E) that changes mice, dogs and walls while a run goes on
 │   │   ├── field_camera.gd      # Zoom, look around, follow the cat across the wrapped edges
 │   │   └── field_view.gd        # The field: animated animals, walls, trails, sight, whiskers, where a hidden mouse was last seen
 │   └── tests/                   # run_tests.gd (rules), run_worlds_tests.gd (walls, dog, scripts ...), run_sim_tests.gd (real brains, replay), play_window.gd (real window)
@@ -175,7 +176,7 @@ weights_seed<N>.bin  weights_seed<N>.bin#      # full state for --load-weights (
 relearn_log.csv  switches.csv                   # with --relearn-schedule
 world_log.csv                                   # with --world, --blink, --policy, --mice, --evasive, --distractor, --dogs or --conditions
 state_log.bin                                   # with --log-state (I.2)
-run.json  moves.csv                             # Godot world: settings and machine, every move made (the world tape, for --replay)
+run.json  moves.csv                             # Godot world: settings, machine and what was changed by hand (E), every move made (the world tape, for --replay)
 world_ticks.csv  timing.csv  brain_log.csv      # Godot world: the world at every tick; how fast the brain answered; its per-move log
 brain_frames.jsonl                              # Godot world with --record-brain: what every brain held at every step
 ```

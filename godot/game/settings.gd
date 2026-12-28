@@ -66,7 +66,8 @@ const DEFAULTS := {
 	"dog-rest-s": 3.0,       # ... and after a bite sits still for this many seconds
 	"relearn": "",           # re-learning test: worlds and seconds in turn, "A:1000,L180:500" (world.gd RELEARN)
 	"conditions": "",        # walls, mice and dogs that change during a run, and seconds, in turn: "b0m1d0:1000,b6m3d1:500" is no walls
-	                         # and 1 mouse, then 6 blocks, 3 mice and a dog; w1 after it: another layout (world.gd parse_conditions)
+	                         # and 1 mouse, then 6 blocks, 3 mice and a dog; w1 after it: another layout; "roomsm1d0", pillars or wall: the walls of
+	                         # that world (world.gd read_condition). While the game runs, E changes them by hand
 	# --- time ---
 	# Everything above is in seconds, so the tick rate alone sets how finely the world and the cat's moves are cut.
 	# The old q world: --tick-rate 10 --even-steps false --mouse-moves jumps

@@ -93,6 +93,8 @@ var _held := -1               # the direction their keys hold, or -1
 var _script: Policies = null  # or a scripted cat
 var _teacher: Policies = null # a script that presses the keys (--teacher)
 var _tape := {}               # --replay: tick -> the moves made in it, as [driver, dir, count]
+var _tape_changes := {}       # ... and tick -> the conditions someone changed to
+var _changes: Array = []      # what someone changed by hand in this run: [tick, condition]
 var _tape_driver := ""
 var _tape_from := ""
 var _tape_end := 0            # ... and the tick the run ended with
@@ -167,6 +169,8 @@ func _init(settings: Dictionary) -> void:
 ## world lead to the same place.
 func _from_the_start() -> void:
 	world = World.new(cfg)
+	world.ordered = _tape_changes.duplicate()
+	_changes = []
 	_trail_cat = []
 	_trail_mice = []
 	_steps = []
@@ -320,6 +324,8 @@ func _load_tape() -> void:
 	_brain_info = info.get("brain", {})
 	_open_frames(from.path_join(FRAMES))
 	_find_events(from.path_join("world_ticks.csv"))
+	for c: Array in info.get("changes", []):
+		_tape_changes[int(c[0])] = World.read_condition(c[1])
 	moves.get_line()
 	while not moves.eof_reached():
 		var c := moves.get_csv_line()
@@ -442,6 +448,8 @@ func _tick() -> void:
 			return
 	# 2. the world moves on, and offers the brain what can be sensed now
 	world.advance()
+	if world.ordered.has(world.tick):
+		_changes.append([world.tick, world.ordered[world.tick]["name"]])
 	_tick_open = true
 	_done = {"dist": 0.0, "align": 0.0, "aligned": 0, "blocked": false, "caught": false, "bitten": false}
 	if _teacher != null:
@@ -704,6 +712,9 @@ func _take_commands() -> void:
 				_held = c["value"]
 			"pace":
 				_held_pace = c["value"]
+			"change":
+				if _tape_end == 0:      # (what happened in a replay has happened)
+					world.order(c["value"])
 			"stop":
 				_finish_asked = true
 	_publish()
@@ -1009,7 +1020,7 @@ func _write_summary() -> void:
 	settings.erase("error")
 	f.store_string(JSON.stringify({
 		"status": _status, "why": _why, "settings": settings, "brain": _brain_info,
-		"stretch": stretch, "ticks": world.tick, "worldSeconds": world.tick / cfg["tick-rate"], "moves": _moves_total, "catches": world.catches, "bites": world.bites,
+		"changes": _changes, "stretch": stretch, "ticks": world.tick, "worldSeconds": world.tick / cfg["tick-rate"], "moves": _moves_total, "catches": world.catches, "bites": world.bites,
 		"catchesPerTick": float(world.catches) / maxi(world.tick, 1),
 		"meanAlignment": _align_sum / _align_n if _align_n > 0 else null,
 		"idleShare": float(_idle_total) / maxi(world.tick, 1),
@@ -1080,7 +1091,7 @@ func _publish() -> void:
 		"walls": world.walls.rects, "eyesAt": world.eyes_at.duplicate(), "seen": world.seen.duplicate(true), "wallColours": world.wall_colours, "sizes": [world.cat_size, world.mouse_size, world.dog_size], "whisker": world.whisker, "touch": world.touch, "blockedDir": world.blocked_dir,
 		"others": range(world.mice.size()).filter(func(i: int) -> bool: return i != world.target).map(func(i: int) -> Array: return _animal(world.mice[i])),
 		"dog": _animal(world.dog) if world.dog != null else [], "dogMood": world.dog_mood, "dogs": world.dogs.map(func(d: World.Animal) -> Array: return _animal(d) + [d.mood]), "dogVision": world.dog_vision, "bites": world.bites, "bite": _bite,
-		"world": cfg["world"], "relearn": world.relearn if cfg["relearn"] != "" else "", "goal": world.goal, "condition": world.condition,
+		"world": cfg["world"], "relearn": world.relearn if cfg["relearn"] != "" else "", "goal": world.goal, "condition": world.condition, "soon": world.soon(),
 		"satiety": world.satiety, "catches": world.catches, "catch": _catch,
 		"dir": _last_dir, "going": _steps.reduce(func(a: Vector2, b: Vector2) -> Vector2: return a + b, Vector2.ZERO), "ghost": _ghost_dir,
 		"heldPace": _held_pace, "led": _led, "unled": _unled, "person": _person, "controller": cfg["controller"], "takeover": cfg["takeover"], "lockstep": cfg["lockstep"],
