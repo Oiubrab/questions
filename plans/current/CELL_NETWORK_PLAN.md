@@ -1,4 +1,5 @@
 # Plan: the brain as one cell (a network of many small learning grids)
+> **Tests take 5 minutes at most** (user, 2026-12-28; CLAUDE.md, "The 5-minute limit on tests"). This overrides every number of seeds, cats, run lengths and times written below: cut a test to fit. A longer one only at the end of this plan, to gather data on how effective it is (rarely, and on the user's yes), or when the user says yes to that test.
 
 **Status (2026-12-13):** written, not started. Waiting on the user's decisions in §5. Nothing has been built or run for this plan. Every number below that is not cited is an estimate, and a task replaces it with a measurement.
 
