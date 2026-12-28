@@ -555,8 +555,9 @@ func _nearest(animals: Array[Animal]) -> int:
 ## cones report of everything in view, whiskers what they touch. visible, goal and dist are for the lessons, not for the brain's inputs; so is
 ## gap, how far off the nearest thing is that can hurt (null: none), which only a test setting of the brain's reads (--feeling told).
 func senses() -> Dictionary:
+	var gap := minf(dog_gap, wall_gap if _cfg["gap-walls"] else INF)
 	return {"t": "senses", "v": 1, "tick": tick, "left": seen[0], "right": seen[1], "visible": visible, "whiskers": touch, "blocked": blocked_dir,
-		"satiety": satiety, "goal": goal, "dist": dist_before, "gap": null if is_inf(minf(dog_gap, wall_gap)) else minf(dog_gap, wall_gap)}
+		"satiety": satiety, "goal": goal, "dist": dist_before, "gap": null if is_inf(gap) else gap}
 
 
 ## Move the body: `pace` times move_scale (1: the usual speed; any number above 0) along direction `dir`, through its legs (which a re-learning world may

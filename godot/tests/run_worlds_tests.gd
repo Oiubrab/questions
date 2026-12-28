@@ -271,6 +271,7 @@ func walled_world() -> void:
 	w.cat_x = 18.0; w.cat_y = 26.0; w.mouse_x = 40.0; w.mouse_y = 26.0
 	w.advance()
 	ok("a pillar hides the mouse: no slice, and visible is false", w.vision == -1 and not w.senses()["visible"])
+	ok("unless walls aren't to count", make({"world": "pillars", "gap-walls": false}).senses()["gap"] == null)
 	near("and it is 2 units from the cat's edge", w.senses()["gap"], 2 - w.cat_size)
 	ok("the whiskers feel it to the east", w.senses()["whiskers"][0] == 1 and w.senses()["whiskers"][4] == 0)
 	var r := w.apply(0, 1)

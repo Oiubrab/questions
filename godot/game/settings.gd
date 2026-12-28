@@ -53,6 +53,7 @@ const DEFAULTS := {
 	"spawn-clear": 2.0,      # animals appear at least this far from a wall
 	"whisker": 3.0,          # how far the whiskers reach
 	"whiskers": 8,           # how many there are, evenly all round: a multiple of 8
+	"gap-walls": true,       # for tests: the distance to the nearest thing that can hurt, which --feeling told reads, counts walls
 	"blink": "",             # "V:B": the mouse shows itself for V seconds, then hides for B, over and over
 	"mice": 1,               # the cat attends to the nearest it can see
 	"evasive": false,        # mice run from the cat when it is ...
