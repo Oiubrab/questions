@@ -188,6 +188,8 @@ As foretold (F-P10): a sight brain has little to remember as long as it can only
 
 ### 3.11 What holds together, on fresh cats
 
+**This is the default brain since 2026-12-28** (the user: "make the most effective brain the default"). "Today's" below is the default until then, 108 × 100.
+
 100 central rows, 16 receptors an eye, colours apart (`--cone-columns 4 --eye-outputs 96`) and judged against the average pull (`--pull-baseline on`), against today's default (108 × 100). 16 pairs on seeds that no test had used (683–698), moves 4,000 to 8,000:
 
 | | Today | Both changes | Difference |

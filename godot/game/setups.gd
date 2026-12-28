@@ -2,10 +2,12 @@
 ## (--panel-file). A set-up is what the panel's boxes held, as text: setting -> text; "" for a brain's size is the brain's own number.
 extends RefCounted
 
-## Set-ups that are always there. They set the brains' sizes only and leave the world as it is.
+## Set-ups that are always there. They set the brains only and leave the world as it is.
 const READY := {
-	"Today's brain (100 × 108)": {},
-	"Small brain (5 × 44)": {"central-rows": "5", "eye-receptors": "16", "eye-outputs": "16"},
+	"Today's brain (100 × 204)": {},
+	"Today's brain, but shallow (5 × 204)": {"central-rows": "5"},
+	"Colours mixed, finer eyes (100 × 108)": {"eye-receptors": "48", "cone-columns": "1", "pull-baseline": "off"},
+	"Small brain (5 × 44)": {"central-rows": "5", "eye-receptors": "16", "cone-columns": "1", "pull-baseline": "off"},
 }
 
 var path := ""                # "": remembers nothing after the game is closed

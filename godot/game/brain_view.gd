@@ -21,6 +21,7 @@ const Hud := preload("res://game/hud.gd")
 const GLOW_S := 1.5            # seconds of world time a cell's colour remembers
 const SPARK_S := 0.12          # how fast a spark fades, in real seconds
 const SLOW_STEP_S := 0.22      # one step in slow motion
+const NAME_WIDE := 104.0      # pixels a brain's name takes: a brain drawn beside others gets at least so many
 const INNER := ["central", "direction", "speed"]      # the brains no sense has to itself
 const MANY_CELLS := 1000       # a brain with more cells than this is painted as one image, without its routes
 const LESSON_S := 0.6          # how long a lesson stays lit
@@ -542,16 +543,18 @@ func _draw_all() -> void:
 	var q := Vector2(minf(52.0, (size.x - 48) / central["cols"]), minf(52.0, room / central["rows"]))
 	if not fed.is_empty():
 		# side by side: together they are wider than the central one, and below it there is no room
-		var wide: int = central["cols"]
-		for m: Dictionary in fed:
-			wide += m["cols"]
-		var pitch: float = (size.x - 32 - gap * 2 * fed.size()) / wide
+		var width := func(m: Dictionary, a_col: float) -> float: return maxf(a_col, NAME_WIDE / m["cols"])      # of one of its columns
+		var space: float = size.x - 32 - gap * 2 * fed.size()
+		var pitch: float = space / fed.reduce(func(n: int, m: Dictionary) -> int: return n + m["cols"], central["cols"])
+		var small := fed.filter(func(m: Dictionary) -> bool: return m["cols"] * pitch < NAME_WIDE)      # too narrow for its name: it gets more, the others share the rest
+		pitch = (space - NAME_WIDE * small.size()) / fed.reduce(func(n: int, m: Dictionary) -> int: return n + (0 if small.has(m) else m["cols"]), central["cols"])
 		q.x = pitch
 		_place(central, Vector2(16, top), q, true)
 		var at: float = 16 + gap * 2 + pitch * central["cols"]
 		for m: Dictionary in fed:
-			_place(m, Vector2(at, top + 6), Vector2(pitch, q.y), false)
-			at += gap * 2 + pitch * m["cols"]
+			var own: float = width.call(m, pitch)
+			_place(m, Vector2(at, top + 6), Vector2(own, q.y), false)
+			at += gap * 2 + own * m["cols"]
 			var each: int = m["from_central"] / central["out_len"]
 			for i in central["out_len"]:
 				_wire(_out_at(central, i) + Vector2(0, 12), _in_at(m, i * each + each / 2) - Vector2(0, 12), central, i, 0.4)
@@ -761,7 +764,7 @@ func _vector_names(m: Dictionary, big: bool) -> void:
 				Vector2(0, m["out_y"] + 56), 13, Hud.MUTED, HORIZONTAL_ALIGNMENT_CENTER, size.x)
 		return
 	if m["key"] == "speed":
-		_text(_pace(), Vector2(size.x - 316, m["out_y"] + 30), 14, Hud.TEXT, HORIZONTAL_ALIGNMENT_RIGHT, 300)        # (it can be wider than its brain)
+		_text(_pace(), Vector2(size.x - 316, m["out_y"] + (30 if big else 50)), 14, Hud.TEXT, HORIZONTAL_ALIGNMENT_RIGHT, 300)        # (wider than its brain, so below the names of the ways)
 		if big:
 			_text("from the central brain, then whiskers and stomach", Vector2(m["grid_at"].x, m["in_y"] - 15), 12, Hud.MUTED)
 			for i in m["out_len"]:

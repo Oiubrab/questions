@@ -2,6 +2,8 @@
 
 Results of the [brain-sizes plan](../plans/current/BRAIN_SIZES_PLAN.md) (2026-12-27). Catches are per 1,000 moves (0.1 s each, the world waiting for the brain), intervals are 95%, and a difference is always the same cat in the same worlds. Every number is from the runs named beside it, in `results/` on the machine they were made on; the plan's §9 has the details.
 
+> **Since 2026-12-28 the default brain is another one again:** 204 × 100, with 16 receptors an eye, a place of its own for every colour (`--cone-columns 4`, 96 outputs an eye) and pulls judged against an average one (`--pull-baseline on`). Against the 108 × 100 brain below it catches 45.5 against 24.3 among 6 walls and 43.7 against 6.0 with 3 mice and a dog, but 163 against 174 in the open: [WHY_THESE_RESULTS.md](WHY_THESE_RESULTS.md) §3.11. In this note "today's" is the 44 × 5 brain and "the big one" 108 × 100; today both need their older ways asked for: `--central-rows 5 --receptors 16 --cone-columns 1 --pull-baseline off`, and `--receptors 48 --cone-columns 1 --pull-baseline off`.
+
 ## 1. In short
 
 - **A central brain of 108 × 100 (10,800 cells, 49 times today's) learns, uses its room and keeps up with the game** on this machine's graphics card.
@@ -85,6 +87,8 @@ Milliseconds for a whole move with its learning, on recorded senses (`scripts/pr
 |---|---|---|
 | 108 × 5, × 16, × 32 | 1.8, 2.3, 3.0 | 3, 4, 6 |
 | 108 × 100 | 6.8 to 9.5 | 13 to 16 |
+| 204 × 100, the default (sight 388 columns wide) | 6.7 (9.1 in the game among walls) | 17 (11.1) |
+| 204 × 5, the default with 5 rows | 1.6 (2.0 in q) | 3 (23 in q) |
 | 1,036 × 16 | 12.5 | 17 |
 | 1,036 × 32 | 16.6 | 25 |
 | 1,036 × 100 | 56 | 142 |

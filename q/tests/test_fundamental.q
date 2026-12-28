@@ -4,7 +4,7 @@
 \l q/tests/harness.q
 D: "results/_test_fundamental"
 system "rm -rf ",D
-settings: "IDS='1 2' LEVELS='b0m1d0 b3m1d0' CHANGES='walls_come:b0m1d0:b3m1d0' BODIES='legs_reversed:L180' SCRIPTS='random planner' HALF=80 BACK=40 STEP=40 SCRIPT_BARS=80 AFTER=20 SETTLED=40 LIT=40 DARK=12 JOBS=4 ARMS='today=--central-rows 5 --receptors 16;other=--central-rows 5 --hebb 60 --receptors 32'"
+settings: "IDS='1 2' LEVELS='b0m1d0 b3m1d0' CHANGES='walls_come:b0m1d0:b3m1d0' BODIES='legs_reversed:L180' SCRIPTS='random planner' HALF=80 BACK=40 STEP=40 SCRIPT_BARS=80 AFTER=20 SETTLED=40 LIT=40 DARK=12 JOBS=4 ARMS='today=--central-rows 5 --receptors 16 --cone-columns 1 --pull-baseline off;other=--central-rows 5 --hebb 60 --receptors 32 --cone-columns 1'"
 r: system "env OUT=",D," ",settings," zsh scripts/experiments/fundamental.sh x > ",D,".txt 2>&1; echo $?"
 .t.eq["the experiment ends well";last r;enlist "0"];
 rep: read0 hsym `$D,"/report.txt"

@@ -4,14 +4,14 @@
 #
 # Usage: [SIZES="rows:eye outputs ..."] [CARDS="auto none ..."] [BARS=400] [AT_ONCE=1] scripts/probes/brain_speed.sh TAPE [more brain flags]
 #   TAPE     senses recorded by a cat whose eyes have at least so many receptors (--record-senses, --receptors)
-#   SIZES    central rows : outputs of each eye (16: 44 columns, 48: 108)
+#   SIZES    central rows : outputs of each eye (16: 44 columns, 48: 108, 96: 204); with fewer than 6 a receptor give --cone-columns 1 as well
 #   AT_ONCE  so many of the same life side by side: how many big brains can run at the same time?
 # Output: results/brain_speed/<size>_<card>/, and a line for each size: milliseconds, without the first 20 moves
 set -u
 cd "${0:A:h}/../.." || exit 2
 [[ $# -ge 1 ]] || { print -u2 "usage: [SIZES=...] [CARDS=...] $0 TAPE [flags]"; exit 2 }
 TAPE=$1; shift
-SIZES=${SIZES:-"5:16 16:16 32:16 100:16 5:48 16:48 32:48 100:48"} CARDS=${CARDS:-auto} BARS=${BARS:-400} AT_ONCE=${AT_ONCE:-1}
+SIZES=${SIZES:-"5:16 16:16 32:16 100:16 5:96 16:96 32:96 100:96"} CARDS=${CARDS:-auto} BARS=${BARS:-400} AT_ONCE=${AT_ONCE:-1}
 for size in ${=SIZES}; do for card in ${=CARDS}; do
   dirs=()
   for n in {1..$AT_ONCE}; do

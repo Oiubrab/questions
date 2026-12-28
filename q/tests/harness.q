@@ -40,8 +40,10 @@ lit:{[ks;cs] `int$@[(RECEPTORS*CONES)#0;(CONES*(RECEPTORS div 8)*ks)+cs;:;1]}
 sees:{[ks;cs] blank,`visible`left`right!(1b;lit[ks;cs];lit[ks;cs])}
 / what the world says of a move: nothing in particular, but for what j says
 judged:{[b;j] (`t`v`bar`cos`dot`dist`blocked`sin`wall`mice!(`judged;1i;`int$b;0n;0n;20f;0b;0n;0n;`float$())),j}
-SMALL: "--central-rows 5 "             / with the recordings' 16 receptors: the default brain until 2026-12-28
-small:{[a] $[count a ss "--central-rows"; ""; SMALL]}
+/ with the recordings' 16 receptors, the default brain until 2026-12-28: 5 central rows, neighbouring colours mixed, every pull judged by itself
+SMALL_IS: ("--central-rows";"--cone-columns";"--pull-baseline")!("5";"1";"off")
+SMALL: raze {x," ",y," "}'[key SMALL_IS;value SMALL_IS]
+small:{[a] raze {[a;f;v] $[count a ss f; ""; f," ",v," "]}[a]'[key SMALL_IS;value SMALL_IS]}       / but for what the flags say themselves
 run:{[a] w: small[a], $[any 0<count each a ss/: ("--senses-from";"--external-world"); ""; "--senses-from ",OPEN," "];
   system "env q q/programs/cat_mouse.q ",w,a," < /dev/null > /dev/null 2>&1"}
 

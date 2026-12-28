@@ -35,7 +35,7 @@ const DEFAULTS := {
 	# eyes (vision plan). They report whatever is in front of each receptor, by its colour and how wide it looks (eyes.gd)
 	"eyes": 2,               # two eyes or one. They see everything in view alike: nothing names a mouse or a dog for the brain, or picks one out
 	"sight": 0.0,            # how far they see, whatever is there (0: as far as the field goes, half its side each way)
-	"eye-receptors": 48,     # directions an eye tells apart, all round: a multiple of 8 (16 until 2026-12-28)
+	"eye-receptors": 16,     # directions an eye tells apart, all round: a multiple of 8
 	"eye-apart": 8.0,        # units between the two, either side of the way the cat last moved; near a wall they are closer
 	"eye-narrow-deg": 15.0,  # what looks at most this wide goes to the cells for narrow things
 	"mouse-colour": "1,0.2,0.2",  # how strongly a mouse sends back red, green and blue, from 0 to 1 ...
@@ -103,8 +103,9 @@ const DEFAULTS := {
 	"central-cols": 0,
 	"central-outputs": 0,    # its ways out, into the direction and the speed brain: a multiple of 8
 	"sight-rows": 0,
-	"sight-cols": 0,         # at least 6 for each of eye-receptors, and 4
-	"eye-outputs": 0,        # ways out of each sight brain into the central brain: 8 or a multiple, at most eye-receptors
+	"sight-cols": 0,         # at least 6 x cone-columns for each of eye-receptors, and 4
+	"cone-columns": 0,       # columns each colour of each receptor has to itself in its sight brain: more of them keep colours apart
+	"eye-outputs": 0,        # ways out of each sight brain into the central brain: 8 or a multiple, at most 6 for each of eye-receptors
 	"touch-rows": 0,
 	"touch-cols": 0,
 	"touch-outputs": 0,      # its ways out into the central brain: a multiple of 8
@@ -119,6 +120,7 @@ const DEFAULTS := {
 	"reward-cols": 0,
 	"reward-inputs": 0,      # the levels between starving and full: at least 3
 	"reward-outputs": 0,     # its ways out into the central brain, a row each: at least 2
+	"pull-baseline": "on",   # judge what pulled the cat against an average pull, which matters with several mice (off: each by itself, as before 2026-12-28)
 	"brain-flags": "",       # extra flags for cat_mouse.q, in one string: "--central-rows 6 --timing-log"
 	"weights": "",           # a weights file to start from (cat_mouse.q --load-weights)
 	"port": 0,               # 0 picks a free one
@@ -152,6 +154,7 @@ const CHOICES := {
 	"world": ["none", "pillars", "wall", "rooms", "random"],
 	"controller": ["brain", "keys", "random", "greedy", "reactive", "persist", "planner"],
 	"takeover": ["steering", "watching", "paused"],
+	"pull-baseline": ["on", "off"],
 	"teacher": ["none", "random", "greedy", "reactive", "persist", "planner"],
 	"brain-map": ["activity", "learned", "changed"],
 	"brain-show": ["all", "left", "right", "eye", "sight", "touch", "central", "direction", "speed", "reward"],
@@ -210,9 +213,10 @@ static func parse_span(text: String) -> Array:
 
 
 ## the sizes the game hands on to the brain, where they aren't 0
-const BRAIN_SIZES := ["central-rows", "central-cols", "sight-rows", "sight-cols", "eye-outputs", "touch-rows", "touch-cols", "touch-outputs", "speed-rows", "speed-cols", "speed-outputs", "central-outputs", "direction-rows", "direction-cols", "direction-outputs", "pace-cells", "reward-rows", "reward-cols", "reward-inputs", "reward-outputs"]
+const BRAIN_SIZES := ["central-rows", "central-cols", "sight-rows", "sight-cols", "cone-columns", "eye-outputs", "touch-rows", "touch-cols", "touch-outputs", "speed-rows", "speed-cols", "speed-outputs", "central-outputs", "direction-rows", "direction-cols", "direction-outputs", "pace-cells", "reward-rows", "reward-cols", "reward-inputs", "reward-outputs"]
 
 const CENTRAL_ROWS := 100    # of the central brain, unless given (config.q DEFAULT_CENTRAL_ROWS)
+const CONE_COLUMNS := 4      # columns for each cone in a sight brain, unless given (config.q DEFAULT_CONE_COLS)
 const CARD_FROM := 2000      # cells from which the brain thinks on the graphics card (cat_mouse.q --card-from)
 
 
@@ -220,7 +224,9 @@ const CARD_FROM := 2000      # cells from which the brain thinks on the graphics
 ## the brain's (config.q, params.q); this says the same before one is started, for the start panel. run_sim_tests.gd compares the two.
 static func brain_sizes(c: Dictionary) -> Dictionary:
 	var of := func(key: String, otherwise: int) -> int: return c[key] if c[key] != 0 else otherwise
-	var eye_outs: int = of.call("eye-outputs", c["eye-receptors"])
+	var eyes_see: int = c["eye-receptors"] * 6                            # the cones of an eye
+	var cone: int = of.call("cone-columns", CONE_COLUMNS)
+	var eye_outs: int = of.call("eye-outputs", eyes_see if cone > 1 else c["eye-receptors"])
 	var touch_outs: int = of.call("touch-outputs", 8)
 	var levels: int = of.call("reward-inputs", of.call("reward-cols", 5))
 	var says: int = of.call("reward-outputs", of.call("reward-cols", 5))
@@ -229,8 +235,8 @@ static func brain_sizes(c: Dictionary) -> Dictionary:
 	var pace: int = of.call("pace-cells", 1)
 	var ways := out - 8 * pace
 	var outs: int = of.call("direction-outputs", ways)
-	var ins := {"sight": c["eye-receptors"] * 6, "touch": c["whiskers"], "reward": levels, "central": into, "direction": ways, "speed": 8 * pace + c["whiskers"] + levels}
-	var need := {"sight": ins["sight"] + 4, "touch": maxi(c["whiskers"], touch_outs) + 4, "reward": maxi(levels, says), "central": maxi(into, out) + 4, "direction": maxi(ways, outs) + 4, "speed": ins["speed"] + 4}
+	var ins := {"sight": eyes_see, "touch": c["whiskers"], "reward": levels, "central": into, "direction": ways, "speed": 8 * pace + c["whiskers"] + levels}
+	var need := {"sight": eyes_see * cone + 4, "touch": maxi(c["whiskers"], touch_outs) + 4, "reward": maxi(levels, says), "central": maxi(into, out) + 4, "direction": maxi(ways, outs) + 4, "speed": ins["speed"] + 4}
 	var all := {}
 	for name: String in need:
 		var least := maxi(2, says) if name == "central" else 2
@@ -248,8 +254,10 @@ static func brain_sizes(c: Dictionary) -> Dictionary:
 			wrong = "in: a multiple of 8"
 		elif leave < 8 or leave % 8 != 0:
 			wrong = "out: a multiple of 8"
-		elif name == "sight" and c["eye-receptors"] % eye_outs != 0:
-			wrong = "out must divide %d" % c["eye-receptors"]
+		elif name == "sight" and (eyes_see % eye_outs != 0 or (eye_outs > c["eye-receptors"] and eye_outs % int(c["eye-receptors"]) != 0)):
+			wrong = "out: %d, or up to 6 times that" % c["eye-receptors"]
+		elif name == "sight" and eyes_see * cone < 2 * eye_outs:
+			wrong = "too few columns a colour"      # an output needs a column beside it that lets go (--let-go)
 		if wrong == "":
 			wrong = "at least %d rows" % least if rows < least else "at least %d columns" % need[name] if cols < need[name] else ""
 		all[name] = {"rows": rows, "cols": cols, "ins": ins[name], "outs": leave, "min_rows": least, "min_cols": need[name], "wrong": wrong}

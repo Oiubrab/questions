@@ -62,7 +62,7 @@
 /                         what went into it (own, default); only the second (wall); every route used in the bar (shared)
 /   --catch-reward one|legacy  one reward for every route of the hunt, its reach and strength set by the reward brain
 /                         (default); or the old catch boost and strategic reward
-/   --pull-baseline on|off  judge a pull by how much better it points than a random one would; matters with several mice (default off; THEORY.md §13.4)
+/   --pull-baseline on|off  judge a pull by how much better it points than a random one would; matters with several mice (default on since 2026-12-28; THEORY.md §13.4)
 /   --hunt-memory N       how far back the hunt is remembered, in tenths of a second (default 600)
 /   --move-reward on|off  the lesson for each move's direction (default on; off: the catch and walls teach alone)
 /   --meta-when still|idle|always  when the reward brain's energy enters the central brain: after a move that went nowhere (still, default),
@@ -76,7 +76,7 @@
 /                         --two-timescale). The meta-brain's decay is unchanged
 / Phase R (since 2026-11-08; researchNotes/CONSTANT_SCALING.md): steps per bar, punish calls and the decay multiplier (and hebb,
 / with --hebb derived) are DERIVED from the brain's configuration at start-up (q/modules/brain/scaling.q) unless their own flag
-/ is given. Today's brain gives 236 / 1 / x0.5 (hebb 111), the small one (--central-rows 5 --receptors 16) 18 / 1, with 6 rows 19 / 1. They're printed and recorded.
+/ is given. Today's brain gives 236 / 1 / x0.5 (hebb 111), one of 5 rows (--central-rows 5) 17 / 1, with 6 rows 19 / 1. They're printed and recorded.
 /   --steps-per-bar S     propagation steps per bar (derived: a bar passes the share of an untrained input's energy
 /                         that the tested brain passes in 12 steps)
 /   --separation-margin M punish calls: the fewest with n x P >= M x common mode (default 1.1)
@@ -106,7 +106,7 @@
 / brains feed a central brain, whose output moves the cat (q/modules/brain/modular.q).
 /   Every brain's size (brain-sizes plan S.13). Rows and columns are at least what enters and leaves the brain needs, or the run says why not:
 /   --sight-rows N --touch-rows N --speed-rows N --reward-rows N   (default 3 each, least 2)
-/   --sight-cols N          of each eye's brain (default and least: 6 for each of --receptors, and 4 more)
+/   --sight-cols N          of each eye's brain (default and least: 6 x --cone-columns for each of --receptors, and 4 more)
 /   --touch-cols N          (default and least 12)   --speed-cols N   (default and least: what enters it from the central brain, 8 whiskers, the stomach, 4 more)
 /   --output-brains own|series   own (default): a direction brain says which way and a speed brain how fast, each fed by output cells of its own along the
 /                         central brain's bottom edge. series: the central brain says which way itself, and all of it then enters the speed brain (until 2026-12-27)
@@ -124,10 +124,11 @@
 /   --central-rows N      rows of the central brain (default 100; least 5, one for each output of the reward brain,
 /                         or 2 with --meta-entry none). It is as wide as all that enters it: a cell for each output of each sense
 /   --eyes N              2 (default) or 1: each reports all it sees, by receptors all round, and has a sight brain of its own. From a tape: its own
-/   --receptors N         directions an eye tells apart (default 48), each with 6 cells: 3 kinds of cone, for narrow and for wide things
-/   --eye-outputs N       outputs of each sight brain: 8 or a multiple (default: as many as receptors; up to one for each cone, 6 a receptor), each with an entry cell of its own in the centre
+/   --receptors N         directions an eye tells apart (default 16), each with 6 cells: 3 kinds of cone, for narrow and for wide things
+/   --eye-outputs N       outputs of each sight brain: 8 or a multiple (default and most: one for each cone, 6 a receptor; one a receptor with --cone-columns 1), each with an entry cell of its own in the centre
 /   --eye-adapt N         each kind of cone in an eye sends at most N units a move, spread over all it sees, by turns (default 0: no limit)
-/   --cone-columns N      columns each cone has to itself in its eye's brain (default 1): more of them keep colours apart (THEORY.md §13.3)
+/   --cone-columns N      columns each cone has to itself in its eye's brain (default 4): more of them keep colours apart (THEORY.md §13.3). The brain of before 2026-12-28:
+/                         --central-rows 5 --receptors 16 --cone-columns 1 --pull-baseline off
 /   --drain on|off        above a tenth full, the brain loses a little energy each bar (default on)
 /   --no-touch            the touch brain gets no input (ablation; it is silent anyway without walls)
 /   --meta-entry E        where the reward brain's output enters: right (the central brain's right

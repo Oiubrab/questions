@@ -49,6 +49,10 @@ system raze[{[n;f] "env q q/programs/cat_mouse.q --senses-from ",tapeOf[f]," --b
   .t.ok["  it moves, and energy leaves it";(150=count l)&0<sum "J"$last each "," vs/: enlist "0,",string sum (l cols l)[2]];
   .t.ok["  it has learned";any 1000<raze raze raze w 0]}'[names;cases[;0];cases[;1]];
 
+/ today's brain, with nothing said of it, and the same with 5 rows (the user, 2026-12-28): a column for each output of each sense, an output for each cone
+{[f;rows] system "env q q/programs/cat_mouse.q --senses-from ",.t.ROOMS," --bars 2 ",f," --output-dir ",dir,"own > /dev/null 2>&1 < /dev/null";
+  .t.eq["the default brain, ",f;{x!sumOf[y] each x}[`sightRows`sightCols`receptors`eyeOutputs`coneColumns`pullBaseline`centralRows`centralCols`centralOutputs;"own"];`sightRows`sightCols`receptors`eyeOutputs`coneColumns`pullBaseline`centralRows`centralCols`centralOutputs!(3i;388i;16i;96i;4i;1b;rows;204i;200i)]}'[("";"--central-rows 5");100 5i];
+
 / refused, with the reason
 no: {[f;why] r: system "(env q q/programs/cat_mouse.q --senses-from ",.t.ROOMS," --bars 1 ",.t.small[f],f," --output-dir ",dir,"no < /dev/null 2>&1; echo $?)";
   .t.ok[f," is refused, and says why";("1"~first last r)&any r like "*",why,"*"]};

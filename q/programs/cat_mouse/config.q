@@ -138,11 +138,13 @@ if[count flagVal "--sat-edges";
 / report everything in view by one rule. Nothing names a mouse or a dog, tags it or picks one out: "categorization of objects
 / outside of the perception of the brain shouldn't exist hard-coded into the system" (user, 2026-12-26). A tape's eyes are its own.
 / --receptors N: directions an eye tells apart, all round. Each has RECEPTOR_CELLS cells: red, green and blue cones, for narrow
-/ things and for wide ones. --eye-outputs N: outputs of each sight brain, 8 or a multiple (default: one for each receptor). The game says how many eyes and receptors it has
+/ things and for wide ones. --eye-outputs N: outputs of each sight brain, 8 or a multiple (default: one for each cone, or for each receptor if a cone has only one
+/ column, --cone-columns 1). The game says how many eyes and receptors it has
 RECEPTOR_CELLS: 6i
-/ Today's sizes (the user, 2026-12-28: "make the default ... whatever the most effective brain configuration was"; researchNotes/BRAIN_SIZES.md): 48 directions an eye
-/ and 100 central rows. Until then 16 and 5: --receptors 16 --central-rows 5
-DEFAULT_RECEPTORS: 48i; DEFAULT_CENTRAL_ROWS: 100i
+/ Today's sizes (the user, 2026-12-28: "make the default ... whatever the most effective brain configuration was"; researchNotes/BRAIN_SIZES.md): 100 central
+/ rows, 16 directions an eye, and a place of its own for every colour all the way into the central brain (researchNotes/WHY_THESE_RESULTS.md §3). The brains before:
+/ --receptors 48 --cone-columns 1 --pull-baseline off (for some hours that day), and --central-rows 5 --receptors 16 --cone-columns 1 --pull-baseline off (until then)
+DEFAULT_RECEPTORS: 16i; DEFAULT_CENTRAL_ROWS: 100i; DEFAULT_CONE_COLS: 4i
 / --let-go on (default) | off: beside each output of a sight brain one that leads nowhere, so that the cat can see a thing without being
 / pushed by it. Which energy goes that way is learned, like every other route (vision plan)
 if[not any flagVal["--let-go"]~/:("";"on";"off"); -2 "--let-go must be on or off"; exit 1]
@@ -157,15 +159,15 @@ EYES: $[count flagVal "--eyes"; "I"$flagVal "--eyes"; fromTape; eyesOf seen0; 2i
 if[not EYES in 1 2i; -2 "The brain needs one or two eyes (--eyes 1 or 2)",$[fromTape; ": tapes from before 2026-12-26 have a named mouse and dog instead"; ""]; exit 1]
 if[fromTape; if[not EYES=eyesOf seen0; -2 "--eyes ",(string EYES),": the tape was recorded with ",string eyesOf seen0; exit 1]]
 RECEPTORS: $[count flagVal "--receptors"; "I"$flagVal "--receptors"; fromTape; `int$(count seen0`left) div RECEPTOR_CELLS; DEFAULT_RECEPTORS]
-EYE_OUTPUTS: $[count flagVal "--eye-outputs"; "I"$flagVal "--eye-outputs"; RECEPTORS]
-if[(null EYE_OUTPUTS)|(EYE_OUTPUTS<8i)|0<>EYE_OUTPUTS mod 8i; -2 "--eye-outputs must be 8 or a multiple of it"; exit 1]
-/ --cone-columns N: columns of its eye's brain that each cone has to itself (default 1). Light spreads some 2 columns on its way down 3 rows, so that the
+/ --cone-columns N: columns of its eye's brain that each cone has to itself (default 4). Light spreads some 2 columns on its way down 3 rows, so that the
 / light of neighbouring cones takes the same routes, and what is learned of one is done to the other (researchNotes/THEORY.md §13.3)
 / --eye-adapt N: an eye that adapts (brain-sizes plan F.9; the user, 2026-12-28: walking near a wall "it's not going to overload your senses any more than it
 / would standing away from a wall"). Each kind of cone in an eye sends at most N units a move, all its receptors together: when more is lit, the N are
 / spread evenly over all of it, by turns. One rule for everything in view; nothing says what a thing is. 0 (default): every receptor sends all it sees
 EYE_ADAPT: sizeOf["--eye-adapt";0i;0i;"0 is an eye that doesn't adapt"]
-CONE_COLS: sizeOf["--cone-columns";1i;1i;"a cone has to enter somewhere"]
+CONE_COLS: sizeOf["--cone-columns";DEFAULT_CONE_COLS;1i;"a cone has to enter somewhere"]
+EYE_OUTPUTS: $[count flagVal "--eye-outputs"; "I"$flagVal "--eye-outputs"; RECEPTORS*$[CONE_COLS>1; RECEPTOR_CELLS; 1i]]       / (with one column a cone has no room beside it to let go)
+if[(null EYE_OUTPUTS)|(EYE_OUTPUTS<8i)|0<>EYE_OUTPUTS mod 8i; -2 "--eye-outputs must be 8 or a multiple of it"; exit 1]
 / More outputs than receptors: --eye-outputs may go up to one for each cone, 6 a receptor, so that a colour still has a place of its own when it enters the central brain
 if[(null RECEPTORS)|0<>(RECEPTORS*RECEPTOR_CELLS) mod EYE_OUTPUTS; -2 "--receptors must be --eye-outputs or a multiple of it; or --eye-outputs a multiple of --receptors, up to 6 for each"; exit 1]
 if[(EYE_OUTPUTS>RECEPTORS)&0<>EYE_OUTPUTS mod RECEPTORS; -2 "--eye-outputs must be as many for each receptor"; exit 1]
@@ -274,10 +276,10 @@ if[not WALL_CREDIT in `lean`union; -2 "--wall-credit must be lean or union"; exi
 / lean (default): their mean, by the units each carried. Deep in a big brain most routes serve several pulls, and a sum let them learn faster than the rest
 PULL_CREDIT: $[count flagVal "--pull-credit"; `$flagVal "--pull-credit"; `lean]
 if[not PULL_CREDIT in `lean`sum; -2 "--pull-credit must be lean or sum"; exit 1]
-/ --pull-baseline on | off (default): what a pull is worth is how much better it points than a pull in any direction would on average. A pull is judged by the
+/ --pull-baseline on (default since 2026-12-28) | off: what a pull is worth is how much better it points than a pull in any direction would on average. A pull is judged by the
 / mouse it points to best; with one mouse a random pull is worth 0 so, with three 0.61, and then nearly every pull is praised (researchNotes/THEORY.md §13.4)
 if[not any flagVal["--pull-baseline"]~/:("";"on";"off"); -2 "--pull-baseline must be on or off"; exit 1]
-PULL_BASELINE: "on"~flagVal "--pull-baseline"
+PULL_BASELINE: not "off"~flagVal "--pull-baseline"
 / --lacking L: how far a pull is judged by what the move still lacked (vision plan). 0: only by its own direction to the mouse. 1: by
 / how much more it pointed towards the mouse than the whole move did, so a pull that is always there and says nothing about the
 / mouse is unlearned instead of drowning the ones that do, and a move that was right teaches nothing

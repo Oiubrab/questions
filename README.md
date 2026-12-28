@@ -61,16 +61,16 @@ All seven are grids of the same cells under the same rule. They differ only in w
 
 ```mermaid
 flowchart TD
-    left(["👁️ Left eye<br/>colour and width, all round"]) --> SL["<b>Sight brain</b><br/>3 × 292 cells"]
-    right(["👁️ Right eye<br/>colour and width, all round"]) --> SR["<b>Sight brain</b><br/>3 × 292 cells"]
+    left(["👁️ Left eye<br/>colour and width, all round"]) --> SL["<b>Sight brain</b><br/>3 × 388 cells"]
+    right(["👁️ Right eye<br/>colour and width, all round"]) --> SR["<b>Sight brain</b><br/>3 × 388 cells"]
     whisk(["〰️ Whiskers<br/>is there a wall in reach?"]) --> T["<b>Touch brain</b><br/>3 × 12 cells"]
     belly(["🍽️ Stomach<br/>starving … full"]) --> R["<b>Reward brain</b><br/>3 × 5 cells"]
 
-    SL --> C["<b>Central brain</b><br/>100 × 108 cells"]
+    SL --> C["<b>Central brain</b><br/>100 × 204 cells"]
     SR --> C
     T --> C
     R -- "stirs the cat when it got nowhere,<br/>decides how much a meal teaches" --> C
-    C --> D["<b>Direction brain</b><br/>3 × 100 cells"]
+    C --> D["<b>Direction brain</b><br/>3 × 196 cells"]
     C --> V["<b>Speed brain</b><br/>3 × 25 cells"]
     D --> M(["🐾 Which way<br/>the average of everything<br/>that came out"])
     whisk --> V
@@ -136,7 +136,9 @@ xychart-beta
     line [0.54, 0.67, 0.76, 0.80, 0.80, 0.83, 0.83, 0.82, 0.83, 0.83]
 ```
 
-### Walls are too much for it
+### Walls are hard for it
+
+> **These charts and numbers are of the brain before 28 December 2026.** Today's keeps the colours it sees apart and catches about twice as many among 6 walls (45 in 1,000 decisions against 24 for the last brain before it, 16 cats) and seven times as many with 3 mice and a dog about (44 against 6). It catches 6% fewer in the open field, and is bitten more. [What made the difference](researchNotes/WHY_THESE_RESULTS.md).
 
 Here walls appear halfway through a life. The brain isn't told. Its catches all but stop, then creep back a little.
 

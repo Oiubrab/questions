@@ -604,6 +604,12 @@ func _brains_page() -> Control:
 	for key: String in ["eye-receptors", "whiskers", "reward-inputs", "pace-cells"]:      # set by the boxes of what enters
 		_size_box(page, key)
 		fields[key].visible = false
+	var more := HBoxContainer.new()
+	more.add_theme_constant_override("separation", 12)
+	page.add_child(more)
+	_words(more, "Columns for each colour in a sight brain", Hud.TEXT)
+	_size_box(more, "cone-columns")
+	_field(more, "pull-baseline", "Judge each pull against an average one")
 	cells_shown = _words(page, "", Hud.MUTED)
 	cells_shown.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	cells_shown.custom_minimum_size = Vector2(PANEL_WIDTH, 0)
@@ -729,13 +735,15 @@ func _sizes_changed(typing := "") -> void:
 		becomes.add_theme_color_override("font_color", Hud.BAD if wrong != "" else Hud.TEXT)
 		if name != "reward":
 			cells += b["rows"] * b["cols"] * (c["eyes"] if name == "sight" else 1)
+		if name == "sight" and fields.has("cone-columns"):
+			(fields["cone-columns"] as LineEdit).placeholder_text = str(Settings.CONE_COLUMNS)
 		for key: Array in [[name + "-rows", "rows"], [name + "-cols", "min_cols"], ["eye-outputs" if name == "sight" else name + "-outputs", "outs"]]:
 			if fields.has(key[0]) and (fields[key[0]] as LineEdit).text.strip_edges() == "":
 				(fields[key[0]] as LineEdit).placeholder_text = str(b[key[1]])
 	cells_shown.text = "Leave a box empty for the number in grey. Together %s cells: they think %s." % [cells, "on the graphics card, if there is one" if cells >= Settings.CARD_FROM else "on the processor"]
 
 
-func _field(grid: GridContainer, key: String, label: String) -> void:
+func _field(grid: Container, key: String, label: String) -> void:
 	var l := Label.new()
 	l.text = label
 	grid.add_child(l)

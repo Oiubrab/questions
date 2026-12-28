@@ -2,7 +2,7 @@
 / through the real brain thousands of times, and leave by each way as often as the map says. And the two settings the map led to (brain-sizes plan, Stage F)
 / Run from the repo root: q q/tests/test_pull_map.q
 \l q/tests/harness.q
-SMALL_FLAGS: "--external-world --seed 5 --receptors 16 --central-rows 5 "
+flagsOf: {[f] "--external-world --seed 5 --receptors 16 ",.t.small[f],f}
 / this file runs itself again as a brain
 if[count .z.x;
   {system "l q/modules/brain/",x,".q"} each ("trinary";"directions";"synapses";"modular";"scaling";"brain";"brain_engine";"wire";"watch";"together";"signal";"card";"trace";"home";"steer");
@@ -24,13 +24,13 @@ both: {[what;f;n] said: brain f; m: mapOf[f;n]; per: exec count i from m where s
     .t.ok[what,": units from sense ",(string c 0),", cell ",(string c 1)," leave as the map says";all 0.035>abs got-want]}[what;m;per] each said where said like "@way*";
   .t.near[what,": every way in has a chance of 1 in all";exec (d0+d1+d2+d3+d4+d5+d6+d7+pace+gone+stays) from m;(count m)#1f;1e-6];
   said};
-s: both["a newborn";SMALL_FLAGS;"a"];
+s: both["a newborn";flagsOf "";"a"];
 b: .j.k 6_first s where s like "@base*";
 .t.near["a random pull is worth nothing with one mouse, 2/pi with two on opposite sides, and more with four all round";b;0 0.6366 0.9003;0.002];
 c: .j.k 6_first s where s like "@cols*"; .t.eq["cones side by side; an output under the middle of each receptor, a way to let go under its first cone";(`long$8#c 0;`long$(3#c 1),3#16_c 1);(2+til 8;5 11 17 2 8 14)];
-s: both["an output for every cone, two columns each";SMALL_FLAGS,"--cone-columns 2 --eye-outputs 96 ";"b"];
+s: both["an output for every cone, two columns each";flagsOf "--cone-columns 2 ";"b"];
 c: .j.k 6_first s where s like "@cols*"; .t.eq["... each cone above its own output, and beside that its own way to let go";(`long$4#c 0;`long$(4#c 1),4#96_c 1);(3 5 7 9;3 5 7 9 2 4 6 8)];
-no: {[f;why] r: system "(env q q/programs/cat_mouse.q --senses-from ",.t.ROOMS," --bars 1 ",.t.SMALL,f," --output-dir ",dir,"no < /dev/null 2>&1; echo $?)"; .t.ok[f," is refused, and says why";("1"~first last r)&any r like "*",why,"*"]};
+no: {[f;why] r: system "(env q q/programs/cat_mouse.q --senses-from ",.t.ROOMS," --bars 1 ",.t.small[f],f," --output-dir ",dir,"no < /dev/null 2>&1; echo $?)"; .t.ok[f," is refused, and says why";("1"~first last r)&any r like "*",why,"*"]};
 no'[("--eye-outputs 96";"--eye-outputs 24";"--cone-columns 0";"--pull-baseline 1");("cone-columns 2";"as many for each receptor";"at least 1";"on or off")];
 system "rm -rf ",dir;
 .t.done[];
