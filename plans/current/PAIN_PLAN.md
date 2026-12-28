@@ -1,6 +1,6 @@
 # Plan: a pain brain beside the reward brain
 
-> **Status (2026-12-28): started** (branch `pain`; `main` merged in). A.1 is done, A.2 next. The predictions in §6 were written before any run. Start it once `brain-sizes` is in `main`, and merge `main` first: this plan is about that branch's default brain (100 × 204), and the notes it cites are there. Tick a task only when its acceptance check passes, with the date, and add to the progress log (§10). Decisions in §8 belong to the user.
+> **Status (2026-12-28): started** (branch `pain`; `main` merged in). A.1 and A.2 are done. **A.2 found that blaming what was unusual aims no better at the dog than blaming everything**, so A.3 waits for the user (§10). The predictions in §6 were written before any run. Start it once `brain-sizes` is in `main`, and merge `main` first: this plan is about that branch's default brain (100 × 204), and the notes it cites are there. Tick a task only when its acceptance check passes, with the date, and add to the progress log (§10). Decisions in §8 belong to the user.
 
 ## 0. Goal
 
@@ -143,7 +143,7 @@ I'm least sure of PN2, because of §1.6. PN5 is the one I'd most like to be wron
 
 **Stage A: does pain teach?** (bites only, fixed numbers)
 - [x] (2026-12-28) **A.1 One lesson for a hurt,** behind flags: `--pain today|weaken|scramble`, `--pain-reach` (30 bars), `--pain-strength`, `--pain-blame all|unusual`. Scrambling needs an operation of its own on the graphics card. *Accept:* `today` is byte-identical to the default; card and q agree bit for bit; on made-up routes, `unusual` gives an everyday route under a tenth of the blame of one used only before the hurt; no strength leaves its range; the added time is under 1 ms a move (median) on the card.
-- [ ] **A.2 Follow the blame.** On recorded bites: how much of it lands on routes that carried the dog's light, for each kind of blame? *Accept:* a table; if `unusual` doesn't put at least twice the share there that `all` does, say so before A.3 is run.
+- [x] (2026-12-28) **A.2 Follow the blame.** On recorded bites: how much of it lands on routes that carried the dog's light, for each kind of blame? *Accept:* a table; if `unusual` doesn't put at least twice the share there that `all` does, say so before A.3 is run.
 - [ ] **A.3 The screen:** today, weaken, scramble, each with `all` and `unusual`, and the whole-brain scramble once. 8 cats, `b6m3d1` and the open field. *Accept:* PN1, PN3 and PN7 scored, with bites by quarter of life.
 - [ ] **A.4 The best one or two on 16 fresh cats.** *Accept:* PN2 scored. Then show the user (decision 1). **If nothing teaches, stop here and bring that to the user,** with A.2's answer to why.
 
@@ -185,3 +185,17 @@ I'm least sure of PN2, because of §1.6. PN5 is the one I'd most like to be wron
 - **2026-12-28, A.1.** `--pain today|weaken|scramble` with `--pain-reach` (30), `--pain-strength` (1), `--pain-blame all|unusual|whole` and `--pain-usual` (1,000 bars: how long "usually" is). `whole` is §3.2's whole-brain form: every way as if used once, so strength 0.5 is about a tenth of the way back. A use takes from a strong route as much when it is scrambled as when it is weakened (× 0.82 at strength 1), so the two can be compared; less in rows whose choices matter little, as before. "Usually" is a sum in which each bar counts a little more than the one before, so nothing has to be faded; a newborn's average is right from its first bar.
   - *Checks:* the twelve golden digests are unchanged (`today` is the default byte for byte); card and q agree bit for bit on whole lives with each kind of pain (`test_home.q`) and on the new operation (`.card.blend`, `test_card.q`); the made-up routes are in `test_pain.q`: one used in every bar gets under a tenth of the blame of one used only before the hurt, and so does one used every other bar. Full q and Godot suites pass.
   - *Time* (card, one cat, 1,500 moves among 6 walls, 3 mice and a dog, medians): thinking 5.6 ms and learning 1.4 ms a move today, 5.7 and 1.2 with weakening of what was unusual. A bite takes 10 ms to learn from by weakening, as today, and 27 to 55 ms by scrambling, which in real time (20 ms a move) is up to two moves' delay, 15 times in 1,000 moves. A scrambled brain also uses more routes, so its ordinary moves took longer (6.8 and 4.9 ms): that is the life it leads, not the lesson.
+- **2026-12-28, A.2: `unusual` doesn't aim at the dog.** Eight cats (1101-1108, 6 walls, 3 mice, a dog, 8,000 moves; `results/fe_pain_a3/today`, recorded) were lived again by the same brains (`q/programs/analysis/blame.q`; all eight ended bit for bit as recorded), and the blame for each bite was worked out both ways, reach 30. Share of the blame, each use by what its row may learn, means over the cats +/- 95%:
+
+  | Half of life | Blame | Bites | Uses to blame | Routes that carried the dog's light | ... and nothing else |
+  |---|---|--:|--:|--:|--:|
+  | 1 | all | 460 | 34,400 | 36% +/- 6 | 15% +/- 2 |
+  | 1 | unusual | 458 | 21,100 | 36% +/- 6 | 16% +/- 2 |
+  | 2 | all | 453 | 19,700 | 22% +/- 3 | 16% +/- 1 |
+  | 2 | unusual | 453 | 13,800 | 23% +/- 4 | 16% +/- 1 |
+
+  Cat by cat `unusual` puts 1.04 times the share there in the second half (1.00 to 1.09), where this task asked for twice. So PN2's reason is gone before its test. *Probable cause, not tested:* 70% of the blame survives the subtraction, so nearly everything the cat does in any 3 seconds is unusual against its last 100 seconds. Each direction and colour has routes of its own, and a mouse in the north-east is as rare as a dog there.
+  - "Carried the dog's light" is an upper bound (a route that met such energy counts whole), "nothing else" a lower one. The dog's light is what the green cones report; energy left inside from earlier moves is followed too.
+  - The reference cats again learn nothing about the dog: bites 13.7, 15.1, 13.9, 14.4 per 1,000 moves by quarter of life, while catches go from 22 to 44 and moves into walls from 340 to 83 (`pain_report.q`).
+  - PN7 for bites alone holds by construction: without a dog nothing bites, and an open-field life with scrambling on ended bit for bit like today's (one cat, 1,000 moves). A.3 needn't raise cats there.
+  - A.1's note on rows: in grown brains a row learns at 0.6 to 1.0 of the full rate (squared for bites: 0.4 to 1), the eyes nearly fully, so the bite's lesson isn't lost on the way up.
