@@ -115,6 +115,16 @@ func whiskers(px: float, py: float, length: float, n := 8) -> Array[int]:
 	return out
 
 
+## How far (px, py) is from the nearest wall: 0 inside one, INF where there are none.
+func distance(px: float, py: float) -> float:
+	var nearest := INF
+	for i in _x0.size():
+		var x := maxf(0.0, maxf(_x0[i] - px, px - _x1[i]))
+		var y := maxf(0.0, maxf(_y0[i] - py, py - _y1[i]))
+		nearest = minf(nearest, sqrt(x * x + y * y))
+	return nearest
+
+
 func inside(px: float, py: float, margin: float) -> bool:
 	for i in _x0.size():
 		if px > _x0[i] - margin and px < _x1[i] + margin and py > _y0[i] - margin and py < _y1[i] + margin:

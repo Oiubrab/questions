@@ -1,7 +1,7 @@
 # Plan: a feeling brain, for pain and pleasure
 > **Tests take 5 minutes at most** (user, 2026-12-28; CLAUDE.md, "The 5-minute limit on tests"). This overrides every number of seeds, cats, run lengths and times written below: cut a test to fit. A longer one only at the end of this plan, to gather data on how effective it is (rarely, and on the user's yes), or when the user says yes to that test.
 
-> **Status (2026-12-28): started, and rewritten the same day on a new idea of the user's** (branch `pain`; `main` merged in). It began as a pain brain; that version is in commit `beb009b`. Stage A is done and is why the course changed. **B.1 is done. B.2 was run with a faulty yardstick (§10, last entry) and has to be run again.** The predictions in §6 were written before any run of what they are about. Tick a task only when its acceptance check passes, with the date, and add to the progress log (§10). Decisions in §8 belong to the user.
+> **Status (2026-12-28): started, and rewritten the same day on a new idea of the user's** (branch `pain`; `main` merged in). It began as a pain brain; that version is in commit `beb009b`. Stage A is done and is why the course changed. **B.1 is done. B.2 is under way: with pain that fades and blame by direction there are first signs of it working (§10, last entry).** Tests keep to the 5-minute limit (CLAUDE.md), which overrides every longer one written here. The predictions in §6 were written before any run of what they are about. Tick a task only when its acceptance check passes, with the date, and add to the progress log (§10). Decisions in §8 belong to the user.
 
 ## 0. Goal
 
@@ -80,7 +80,9 @@ Two parts, one below the other, as the senses' brains sit above the central brai
 
 Three rows because this part should keep its inputs apart (THEORY §13.3: light spreads about 2 columns in 3 rows).
 
-### 2.1 The third eye
+### 2.1 The third eye, and a touch of its own
+*Two senses, not one (the user: "how can an eye report feeling?"): the eye reports colours, the touch beside it what the whiskers feel. They share only the rule that also reports growth.*
+
 The user (2026-12-28): "build a third very simple sight brain that has its own input … spiders have eyes. One wonders if each of those eyes are specialized to do certain things and connect up to different parts of the system. … Maybe we have a three-eyed cat. … Very simple eye that just … is wired straight into this meta brain."
 
 It sits beside the two normal eyes, which stay as they are, and its only way in is the feeling brain. For each of the three colours, over everything in view: how much there is (3 cells), how fast it grows (2) and how fast it shrinks (2). The same 7 for the whiskers: 28 inputs. One rule for all; no directions, no names. Growth is taken over 0.3 seconds. For now it is worked out from the same view the two eyes get, as if it sat between them, so the world sends nothing new and recorded lives can be used. An eye of its own in the game, with its own place on the head, can follow if it earns it.
@@ -152,7 +154,7 @@ I'm least sure of F1, because of §1.6, and the whole plan rests on it. F6 is th
 
 **Stage B: does the feeling teach?**
 - [x] (2026-12-28) **B.1 The third eye and the feeling,** in the brain's own code, from what the eyes and whiskers send; hurts as an amount. A lesson from a feeling (§2.4) with fixed reach and strength, on the card. *Accept:* made-up scenes give the right growth, also when time is cut finer (`--time-stretch`); a trip into danger and back adds up to 0; with it off, the default byte for byte; card and q agree; under 1 ms a move more (median).
-- [ ] **B.2 Can the cat use it at all?** The yardstick: danger told, not learned, as how much of the view is green: the feeling is its change, so growing hurts and shrinking pleases. Arms on 8 cats: today, and reach 3 and 10, each with a weak and a strong lesson; and a cat that learns nothing from a bite, not even by the old rule. Walls don't count yet. *Accept:* F1 scored, on 16 fresh cats if the screen is promising. **If even this teaches nothing, stop and show the user:** the central brain can't turn the feeling into an escape, and `relearn` comes first.
+- [ ] **B.2 Can the cat use it at all?** The yardstick: danger told, not learned, as how near the nearest dog in sight or wall is (until §10's last entry: how much of the view is green): the feeling is its change, so growing hurts and shrinking pleases. Arms on 8 cats: today, and reach 3 and 10, each with a weak and a strong lesson; and a cat that learns nothing from a bite, not even by the old rule. Walls don't count yet. *Accept:* F1 scored, on 16 fresh cats if the screen is promising. **If even this teaches nothing, stop and show the user:** the central brain can't turn the feeling into an escape, and `relearn` comes first.
 - [ ] **B.3 The front part learns danger,** tried on the recorded lives, without new cats: 3 × 32, and one smaller and one larger. *Accept:* F2 scored for bites and hits; what it learned about each input as a table; a new one never exposed to a dog says nothing about dogs.
 - [ ] **B.4 Learned danger, fixed reach and strength,** in a living cat. *Accept:* F3 and F5 scored on 16 fresh cats.
 - [ ] **B.5 Which half does the work?** Pain alone, pleasure alone, both; and scrambling in place of weakening, once. *Accept:* F4 scored. Then show the user (decision 1).
@@ -224,4 +226,18 @@ I'm least sure of F1, because of §1.6, and the whole plan rests on it. F6 is th
   - To be done: the yardstick takes the true distance from the world, in tests only; `blame.q` too has to be told what each receptor saw.
 - **2026-12-28, B.2's first run** (void as above; 8 cats each, 1101-1108, second half of life, per 1,000 moves; `results/fe_pain_b2`): the full table is `pain_report.q` over that folder. All arms but the weakest lost most of their catches and ran into walls far more.
 - **2026-12-28, the user on range:** the feeling "should be a very short range effect, as in the cat should only ever experience this very, very close to a dog or close to the wall or at the wall … and that should only walk backwards about … 5 bars".
+- **2026-12-28, B.2 with the true distance, and two new ideas.** The world now measures how far off the nearest thing is that can hurt (`gap` in the senses, `dogGap` and `wallGap` in `world_ticks.csv`); only `--feeling told` reads it. Danger is 0 from `--danger-range` 5 units off (one move at pace 1) and 1 at touching. On the 8 recorded lives that is silent in 65% of moves (range 10: 46%). Reach is 5 moves, gain 4. The third eye and touch are two senses now.
+  - *Short tests:* 8 cats (1101-1108), 1,500 moves, `b6m3d1`, under a minute each, against the same stretch of the lives on disk. Second half (750 moves a cat), per 1,000 moves. **Signs, not measured effects.**
 
+  | | Bites | Catches | Moves into walls | Still |
+  |---|--:|--:|--:|--:|
+  | today | 14 | 26 | 332 | 0 |
+  | no lesson from a bite at all | 15 | 46 | 59 | 18 |
+  | short range, a hurt each time | 13 | 5 | 506 | 0 |
+  | ... and a hurt that aches and fades | 10 | 10 | 437 | 0 |
+  | ... and blame by direction | 11 | 24 | 279 | 22 |
+
+  - *Stuck at walls.* With a hurt for every push the cats were in pain in 63% of moves, which weakened whatever they did, the ways out too.
+  - **A hurt aches and fades** (`--ache-fades` 10: an ache of 1 lasts 10 moves, a bite's 5). Pushing on is then no news and teaches nothing; its end is relief, and relief is pleasure. Any trip through pain and out again adds up to 0, the user's "escape as much as injury" taken to the hurt itself. This replaces §2.3's "less how much it hurts now".
+  - **Blame by direction** (`--feeling-blame way`): a route learns by how far its energy pulled the way the cat then went, and the reverse if it pulled against it. Pain weakens what took the cat there and strengthens what held it back.
+  - *Still open:* walls. Without any lesson of the feeling's the cats leave walls much sooner. The exact lesson for walls and the feeling now both teach there; next idea: let the feeling speak for the dog alone, or in place of the walls' own lesson (D.1).

@@ -112,6 +112,8 @@ var vision := -1          # the slice it is seen in; -1 when it can't be
 var since_seen := 0       # ticks
 var seen_at := Vector2.ZERO    # where it was last seen (for the screen; the brain is never told)
 var dog_vision := -1
+var dog_gap := INF        # how far the cat's edge is from that of the nearest dog in sight, and from the nearest wall (INF: none)
+var wall_gap := INF
 var touch: Array[int] = []      # what each whisker feels: 1 where a wall is
 var blocked_dir := -1     # the whisker that points where the last move was stopped
 var relearn := "A"        # the re-learning world it is now
@@ -346,6 +348,13 @@ func advance() -> void:
 		dog_vision = -1
 	if not walls.rects.is_empty():
 		touch = walls.whiskers(cat_x, cat_y, whisker, touch.size())
+	dog_gap = INF
+	for d in dogs:
+		dx = Geo.delta(cat_x, d.x, field)
+		dy = Geo.delta(cat_y, d.y, field)
+		if in_view(dx, dy, d.size):
+			dog_gap = minf(dog_gap, maxf(0.0, sqrt(dx * dx + dy * dy) - cat_size - d.size))
+	wall_gap = maxf(0.0, walls.distance(cat_x, cat_y) - cat_size)
 	_look()
 
 
@@ -543,10 +552,11 @@ func _nearest(animals: Array[Animal]) -> int:
 
 
 ## The senses message (BRAIN_WORLD_INTERFACE.md §2). It never says what a thing is or where: left and right are what each eye's
-## cones report of everything in view, whiskers what they touch. visible, goal and dist are for the lessons, not for the brain's inputs.
+## cones report of everything in view, whiskers what they touch. visible, goal and dist are for the lessons, not for the brain's inputs; so is
+## gap, how far off the nearest thing is that can hurt (null: none), which only a test setting of the brain's reads (--feeling told).
 func senses() -> Dictionary:
 	return {"t": "senses", "v": 1, "tick": tick, "left": seen[0], "right": seen[1], "visible": visible, "whiskers": touch, "blocked": blocked_dir,
-		"satiety": satiety, "goal": goal, "dist": dist_before}
+		"satiety": satiety, "goal": goal, "dist": dist_before, "gap": null if is_inf(minf(dog_gap, wall_gap)) else minf(dog_gap, wall_gap)}
 
 
 ## Move the body: `pace` times move_scale (1: the usual speed; any number above 0) along direction `dir`, through its legs (which a re-learning world may

@@ -271,6 +271,7 @@ func walled_world() -> void:
 	w.cat_x = 18.0; w.cat_y = 26.0; w.mouse_x = 40.0; w.mouse_y = 26.0
 	w.advance()
 	ok("a pillar hides the mouse: no slice, and visible is false", w.vision == -1 and not w.senses()["visible"])
+	near("and it is 2 units from the cat's edge", w.senses()["gap"], 2 - w.cat_size)
 	ok("the whiskers feel it to the east", w.senses()["whiskers"][0] == 1 and w.senses()["whiskers"][4] == 0)
 	var r := w.apply(0, 1)
 	ok("the move into it is blocked", r["blocked"])
@@ -358,6 +359,8 @@ func animals() -> void:
 	w.cat_x = 50.0; w.cat_y = 50.0; w.mouse_x = 50.0; w.mouse_y = 80.0; w.dog.x = 57.0; w.dog.y = 50.0
 	w.advance()
 	ok("the dog is seen in a slice of its own", w.dog_vision == 0 and w.vision == 2)
+	near("how far off what can hurt is: from the cat's edge to the dog's", w.senses()["gap"], sqrt(pow(Geo.delta(w.cat_x, w.dog.x, 100), 2) + pow(Geo.delta(w.cat_y, w.dog.y, 100), 2)) - w.cat_size - w.dog.size)
+	ok("and nothing where there is neither dog nor wall", make().senses()["gap"] == null)
 	var r := w.apply(0, 1)
 	ok("nothing names it to the brain", not r["judged"].keys().any(func(k: String) -> bool: return k.contains("dog")) and not w.senses().keys().any(func(k: String) -> bool: return k.contains("dog")))
 	ok("and passes close enough to be bitten", not r["bitten"] and not w.apply(4, 1)["bitten"] and w.apply(0, 2)["bitten"] and w.bites == 1)

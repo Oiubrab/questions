@@ -11,7 +11,7 @@ KNOWN_FLAGS: ("--seed";"--bars";"--output-dir";"--load-weights";
               "--raw-dot-reward";"--sat-edges";"--log-state";"--log-use";"--wall-credit";"--pull-credit";"--pull-baseline";"--cone-columns";"--eye-adapt";"--watch-cells";"--watch-pictures";"--central-rows";"--central-cols";"--sight-rows";"--sight-cols";"--touch-rows";"--touch-cols";"--speed-rows";"--speed-cols";"--output-brains";"--pace-cells";"--direction-rows";"--direction-cols";"--direction-outputs";"--whiskers";"--touch-outputs";"--reward-inputs";"--reward-outputs";"--central-outputs";"--speed-outputs";"--reward-rows";"--reward-cols";"--no-touch";"--meta-entry";"--meta-when";"--eyes";"--receptors";"--eye-outputs";"--let-go";"--drain";
               "--two-timescale";"--tau-fast";"--tau-slow";
               "--catch-reward";"--hunt-memory";"--move-reward";"--credit";
-              "--punish-calls";"--wall-punish";"--wall-pain";"--relief";"--pain";"--pain-reach";"--pain-strength";"--pain-blame";"--pain-usual";"--feeling";"--feeling-reach";"--feeling-gain";"--bite-hurts";"--hit-hurts";"--danger-full";"--growth-bars";"--pull-away";"--lacking";"--pull-cost";"--pull-gain";"--let-go-gain";"--steer-lesson";"--strategic-gate";"--floor";"--decay-mult";"--sight-decay-mult";"--steps-per-bar";"--speed-brain";"--speed-gain";"--separation-margin";"--hebb-margin";"--catch-ref";
+              "--punish-calls";"--wall-punish";"--wall-pain";"--relief";"--pain";"--pain-reach";"--pain-strength";"--pain-blame";"--pain-usual";"--feeling";"--feeling-reach";"--feeling-gain";"--bite-hurts";"--hit-hurts";"--ache-fades";"--feeling-blame";"--danger-range";"--growth-bars";"--pull-away";"--lacking";"--pull-cost";"--pull-gain";"--let-go-gain";"--steer-lesson";"--strategic-gate";"--floor";"--decay-mult";"--sight-decay-mult";"--steps-per-bar";"--speed-brain";"--speed-gain";"--separation-margin";"--hebb-margin";"--catch-ref";
               "--depth-scaling";"--depth-gamma";"--depth-update";"--depth-sweeps";"--lesson-steps";"--timing-log";
               "--record-senses";"--senses-from";"--external-world";"--port";"--connect-timeout-s";"--goodbye-s";"--time-stretch";
               "--card";"--card-from";"--move-directions")
@@ -347,25 +347,34 @@ if[(null PAIN_USUAL)|PAIN_USUAL<2i; -2 "--pain-usual must be at least 2 bars"; e
 / --feeling (pain plan, Stage B; the user, 2026-12-28: "there's pain and there's pleasure", and "a system that rewards escape from danger ... as much as there is something
 / that punishes getting into trouble"): how things are going teaches the routes of the last moves. Danger falling is pleasure and strengthens them, danger rising and
 / hurts are pain and weaken them; what goes into danger and out again adds up to nothing. It takes the place of a bite's own rule (--pain)
-/ off (default); told: FOR TESTS ONLY, never a default: danger is how much of the view is green, the dog's colour, which only the brain may find out
+/ off (default); told: FOR TESTS ONLY, never a default: danger is how close the nearest thing is that can hurt, a dog in sight or a wall, which the world measures.
+/ What is dangerous, and how near it is, only the brain may find out
 FEELING: $[count flagVal "--feeling"; `$flagVal "--feeling"; `off]
 if[not FEELING in `off`told; -2 "--feeling must be off or told"; exit 1]
-if[(FEELING=`off)&any hasFlag each ("--feeling-reach";"--feeling-gain";"--bite-hurts";"--hit-hurts";"--danger-full";"--growth-bars"); -2 "--feeling-reach, --feeling-gain, --bite-hurts, --hit-hurts, --danger-full and --growth-bars need --feeling told"; exit 1]
+if[(FEELING=`off)&any hasFlag each ("--feeling-reach";"--feeling-gain";"--bite-hurts";"--hit-hurts";"--ache-fades";"--feeling-blame";"--danger-range";"--growth-bars"); -2 "--feeling-reach, --feeling-gain, --bite-hurts, --hit-hurts, --ache-fades, --feeling-blame, --danger-range and --growth-bars need --feeling told"; exit 1]
 if[(not FEELING=`off)&hasFlag "--pain"; -2 "--pain is the bite's own rule: --feeling takes its place"; exit 1]
 / --feeling-reach N: a feeling teaches the routes of the last N reference bars (0.1 s)
-FEEL_REACH: $[count flagVal "--feeling-reach"; "I"$flagVal "--feeling-reach"; 3i]
+FEEL_REACH: $[count flagVal "--feeling-reach"; "I"$flagVal "--feeling-reach"; 5i]
 if[(null FEEL_REACH)|not FEEL_REACH within 1 99i; -2 "--feeling-reach must be from 1 to 99 bars"; exit 1]
 / --feeling-gain G: calls (as many as a move straight to a mouse gets with --pull-gain G) for danger that goes from none to all, or the reverse
-FEEL_GAIN: $[count flagVal "--feeling-gain"; "F"$flagVal "--feeling-gain"; 16f]
+FEEL_GAIN: $[count flagVal "--feeling-gain"; "F"$flagVal "--feeling-gain"; 4f]
 if[(null FEEL_GAIN)|FEEL_GAIN<0f; -2 "--feeling-gain must be 0 or a positive number"; exit 1]
 / --bite-hurts H, --hit-hurts H: how much a bite hurts, and a move that a wall stopped at pace 1 (faster: more), where danger from none to all is 1
 BITE_HURTS: $[count flagVal "--bite-hurts"; "F"$flagVal "--bite-hurts"; 0.5]
 HIT_HURTS: $[count flagVal "--hit-hurts"; "F"$flagVal "--hit-hurts"; 0.125]
 if[any {(null x)|x<0f} each BITE_HURTS,HIT_HURTS; -2 "--bite-hurts and --hit-hurts must be 0 or positive numbers"; exit 1]
-/ --danger-full N (told): so many green units in view are danger 1. From 24 on recorded cats were bitten within 5 moves in a quarter of cases
-DANGER_FULL: $[count flagVal "--danger-full"; "F"$flagVal "--danger-full"; 24f]
-if[(null DANGER_FULL)|DANGER_FULL<=0f; -2 "--danger-full must be a positive number"; exit 1]
-/ --growth-bars N: the third eye reports how much more there is of each colour in view than N reference bars ago
+/ --ache-fades N: a hurt goes on aching, and an ache of 1 is gone in N reference bars: a bite's in half of that, a small knock's at once. Hurting on in the same way, as
+/ in pushing against a wall, is then no news and teaches nothing, and its end is relief: what got the cat out of it is rewarded
+ACHE_FADES: $[count flagVal "--ache-fades"; "F"$flagVal "--ache-fades"; 10f]
+if[(null ACHE_FADES)|ACHE_FADES<=0f; -2 "--ache-fades must be a positive number of bars"; exit 1]
+/ --feeling-blame way|all: whom a feeling teaches. way (default): a route by how far its energy pulled the way the cat then went: with it in full, square to it nothing,
+/ against it the reverse, so pain weakens what took the cat there and strengthens what held it back. all: every route of the move alike
+FEEL_BLAME: $[count flagVal "--feeling-blame"; `$flagVal "--feeling-blame"; `way]
+if[not FEEL_BLAME in `way`all; -2 "--feeling-blame must be way or all"; exit 1]
+/ --danger-range R (told): danger is 0 from R units off, edge to edge, and 1 at touching. 5 is one move at pace 1 (the user: "very, very close")
+DANGER_RANGE: $[count flagVal "--danger-range"; "F"$flagVal "--danger-range"; 5f]
+if[(null DANGER_RANGE)|DANGER_RANGE<=0f; -2 "--danger-range must be a positive number"; exit 1]
+/ --growth-bars N: the third eye and the feeling's touch report how much more there is of each than N reference bars ago
 GROWTH_BARS: $[count flagVal "--growth-bars"; "I"$flagVal "--growth-bars"; 3i]
 if[(null GROWTH_BARS)|GROWTH_BARS<1i; -2 "--growth-bars must be a positive number of bars"; exit 1]
 / --move-reward off: no reward or punishment for the direction of a move; catches, bites and walls still teach

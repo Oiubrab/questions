@@ -66,10 +66,12 @@
 /                         brain, every way as if used once
 /   --pain-usual N        ... with unusual: what is usual is the average over about N tenths of a second (default 1000)
 /   --feeling off|told    pain and pleasure (pain plan, Stage B): danger rising, and hurts, weaken the routes of the last moves, danger falling strengthens them; in
-/                         place of --pain. told: a yardstick FOR TESTS ONLY, in which danger is how much green (the dog's colour) is in view. Default off
-/   --feeling-reach N     ... how many tenths of a second a feeling reaches back (default 3)      --feeling-gain G   how strongly it teaches (default 16)
+/                         place of --pain. told: a yardstick FOR TESTS ONLY, in which the world says how near the nearest dog in sight or wall is. Default off
+/   --feeling-reach N     ... how many tenths of a second a feeling reaches back (default 5)      --feeling-gain G   how strongly it teaches (default 4)
 /   --bite-hurts H --hit-hurts H   ... how much a bite hurts (0.5) and running into a wall at pace 1 (0.125); danger from none to all is 1
-/   --danger-full N       ... with told: green units in view that are danger 1 (default 24)     --growth-bars N   the third eye's idea of "a moment ago" (default 3)
+/   --ache-fades N        ... an ache of 1 is gone in so many tenths of a second (default 10); while it eases, that is pleasure
+/   --feeling-blame way|all   ... teaches a route by how far it pulled the way the cat then went (default), or every route alike
+/   --danger-range R      ... with told: danger is 0 from R units off and 1 at touching (default 5)     --growth-bars N   the third eye's and touch's "a moment ago" (default 3)
 /   --credit own|wall|shared  who learns from a move: each output from its own direction to the mouse, and from a wall only
 /                         what went into it (own, default); only the second (wall); every route used in the bar (shared)
 /   --catch-reward one|legacy  one reward for every route of the hunt, its reach and strength set by the reward brain

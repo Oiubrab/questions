@@ -1,8 +1,9 @@
 / Who gets the blame for a bite (pain plan A.2)? Of all that a hurt takes away, how much lands on routes that carried the dog's light, when every route used is
 / blamed (all) and when only what was unusual is (unusual)?
 / A recorded life is lived again, move for move, by the same brain (--record-senses, then --senses-from), and at every bite the blame is worked out both ways,
-/ and only looked at: the brain goes on learning as it did. The dog's light is what the green cones report: nothing else in the game's colours is
-/ green (settings.gd). It is followed forwards through the routes used, from sight to the direction brain, energy left inside from earlier bars too. Only this
+/ and only looked at: the brain goes on learning as it did. "The dog's light" is what the green cones report, and THAT IS NOT ONLY THE DOG'S: walls and mice are up to
+/ --colour-vary off their usual colour, so many send back green too (found 2026-12-28, pain plan §10). Read `dog` as "green light", until this program is told what each
+/ receptor saw. It is followed forwards through the routes used, from sight to the direction brain, energy left inside from earlier bars too. Only this
 / program knows which colour a dog has; the brain is told nothing.
 / Usage (repo root):  q q/programs/analysis/blame.q OUT.csv --senses-from RUN.tape --pain weaken --pain-blame unusual [the recorded run's brain flags] --output-dir DIR < /dev/null
 /                     q q/programs/analysis/blame.q report OUT1.csv OUT2.csv ... < /dev/null       (a file for each cat)
@@ -14,7 +15,7 @@ if["report"~first .z.x;
   one: {[f] t: ("ISFFFFF";enlist ",") 0: hsym `$f; if[0=count t; :()]; update cat:`$f, half:`first`second bar>4000 from t};
   t: raze one each 1_.z.x; ci: {[x] 1.96*dev[x]%sqrt count x}; pc: {.1*floor 0.5+1000*x};
   c: 0!select bites:count i, total:avg total, dog:sum[dog*total]%sum total, only:sum[only*total]%sum total, eyes:sum[eyes*total]%sum total by cat, half, blame from t;
-  -1 "Where the blame for a bite lands (% of it; means over the cats, +/- 95%). dog: routes that carried the dog's light; only: that carried nothing else";
+  -1 "Where the blame for a bite lands (% of it; means over the cats, +/- 95%). dog: routes that carried green light, walls' green too; only: that carried nothing else";
   show select cats:count i, bites:sum bites, total:avg total, dog:pc avg dog, dogCi:pc ci dog, only:pc avg only, onlyCi:pc ci only, eyes:pc avg eyes by half, blame from c;
   w: (`cat`half xkey select cat, half, dogAll:dog, onlyAll:only from c where blame=`all) ij `cat`half xkey select cat, half, dog, only from c where blame=`unusual;
   -1 ""; -1 "unusual against all, cat by cat: how many times the share";
