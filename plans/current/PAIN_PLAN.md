@@ -307,3 +307,17 @@ I'm least sure of F1, because of §1.6, and the whole plan rests on it. F6 is th
   - **Why** (`pull_map.q` and [ways_across.py](../../scripts/probes/ways_across.py) on 4 of the brains as the lesson ended, raised again as `taught1_end`): what looks narrow pulls the cat to it (red +0.31, blue +0.28, green +0.15), what looks wide is let go (97 to 99%), and **nothing pushes away**. The chance that a unit leaves by the way opposite to where it was seen is about 1 in 10⁹ to 10¹⁰ in a newborn and no better after the lesson. A lesson only strengthens ways that energy takes, so no teacher can teach this brain to run straight from what it sees. THEORY §13.2 says so of 204 columns and 100 rows (at most 70 would do); §1.6 of this plan feared it.
   - *And the whisker still pulls into the wall* (+0.27): the teacher never let the cat touch one. A teacher that corrects now and then would show it more than one that never errs.
   - **The small feeling brain hasn't this limit:** under each thing it sees lie all 8 ways out. *Next idea, the user's to decide:* the same teacher marks the small brain's pulls too.
+- **2026-12-28, the teacher trains the small feeling brain too: the first cats that are bitten less after it lets go** (the user: "give it a shot"). With `--steer-lesson mark` each pull of the small brain is marked by the way of the key, as strongly as if all danger had gone (`feelMark`); its own lessons from what it feels go on beside it.
+  - *Bench first* (5 seconds, 4 lives; how straight it runs from the dog in its first 100 close calls): 0.52 with a teacher for 300 close calls, 0.12 without; after 600 both 0.35.
+  - *One test,* as the last one (8 cats, `b6m3d4`, 1,000 moves taught, 500 alone; range 15, reach 1, gain 12; `results/pain_near/taught2`). The 500 moves alone, per 1,000, signs only:
+
+    | | Bites | Catches | Walls | Runs away | Catches with a dog within 15 | Walls with a dog within 15 |
+    |---|--:|--:|--:|--:|--:|--:|
+    | **small brain, taught** | **38** | 18 | 243 | **0.24** | 11 | 278 |
+    | small brain, untaught | 46 | 22 | 202 | 0.15 | 14 | 211 |
+    | big brain alone, taught | 50 | 30 | 116 | 0.16 | 28 | 113 |
+    | big brain alone, untaught | 47 | 31 | 136 | 0.18 | 30 | 124 |
+
+  - Bites against the same cats, 95% interval over 8 pairs: −8.8 ± 8.3 (small, untaught), −12.2 ± 4.5 (big, taught), −9.0 ± 14.6 (untaught). Few cats and a short stretch: a sign.
+  - **It runs, but blindly, and forgets the mouse.** What is lost is lost with a dog near, which with 4 dogs is two thirds of all moves: catches there fall from about 30 to 11, and walls are hit twice as often. With no dog near it catches as before (33 to 36). The small brain, 4 times as strong there, drowns out the big one.
+  - *Next ideas, the user's to decide:* a gentler small brain, whose say grows only when the dog is really close; a world with one dog, where running costs less; a teacher that takes over only when the cat is about to go wrong, so that it also learns what to do at a wall.

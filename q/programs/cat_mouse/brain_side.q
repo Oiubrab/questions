@@ -80,9 +80,12 @@ feelLed:{[way]
   w: (p 1)*`float$feelOut p 0; all0: 1e-9|sum w; (us;(sum w*0f^cosTurn FEEL_WAYS[p 0]-way)%all0;(sum w*not null FEEL_WAYS p 0)%all0)}
 / What a feeling teaches its own brain: how it ended, less how such moments usually end, by how far a route pulled the way the cat went; and what pulling costs
 feelTeach:{[t;r]
-  c: ((t-feltUsual)*r 1)-FEEL_COST*r 2; feltUsual+: FEEL_USUAL_RATE*t-feltUsual; .watch.lesson[$[t>feltUsual;`reinforce;`punish];1i];
+  c: ((t-feltUsual)*r 1)-FEEL_COST*r 2; feltUsual+: FEEL_USUAL_RATE*t-feltUsual; .watch.lesson[$[t>feltUsual;`reinforce;`punish];1i]; feelGive[c;r 0]}
+/ ... and what a teacher's key does (--steer-lesson mark): each route by how far it pulled the way of the key, as strongly as if all danger had gone
+feelMark:{[r] if[count r 0; .watch.lesson[`reinforce;1i]; feelGive[(FEEL_GAIN*r 1)-FEEL_COST*r 2;r 0]]}
+feelGive:{[c;us]
   up: log .syn.REINF_MULT%.syn.STEP_MULT xexp LESSON_STEPS; down: neg log .syn.PUNISH_MULT*.syn.STEP_MULT xexp LESSON_STEPS;
-  feelBr[`syns]: .syn.times[feelBr`syns;r 0;exp REWARD_SCALE*c*?[c>0f;up;down];.syn.MIN_STRENGTH;.syn.MAX_STRENGTH];}
+  feelBr[`syns]: .syn.times[feelBr`syns;us;exp REWARD_SCALE*c*?[c>0f;up;down];.syn.MIN_STRENGTH;.syn.MAX_STRENGTH];}
 / How near the nearest thing is that can hurt, 0 to 1, as the world measures it: a yardstick for tests, not one of the senses
 toldDanger:{[s] 0f^0f|1f-s[`gap]%DANGER_RANGE}
 growth:{[now] looks:: enlist[now],looks; looks:: (count[looks]&1+TIME_STRETCH*GROWTH_BARS)#looks; now-last looks}
@@ -402,7 +405,7 @@ brainOnJudged:{[j]
     if[lean1; .watch.lesson[`reinforce;RELIEF]; jPulls[]; teach[jOn 0;RELIEF*0f|lean[i;?[0.001<cosTurn pullWays[]-hurtWall;-1f;1f]];1b]];
     ps: jPulls[]; free: raze value ((key ps) where 0.001>=cosTurn (key ps)-hurtWall)#ps;
     if[(not lean1)&count free; .watch.lesson[`reinforce;RELIEF]; reinforceRoutes[.syn.sparseUsage free;RELIEF]]];
-  if[jMarked&(not hurts)&(not noLearning)&not noDirectRewards; brainOwn[j;i]];
+  if[jMarked&(not hurts)&(not noLearning)&not noDirectRewards; brainOwn[j;i]; if[FEEL_BRAIN; feelMark recLed i]];
   if[not null j`cos; brainDirect[j;hurts]];
   if[(SPEED_GAIN>0f)&(jMarked|not jTaught)&(not noLearning)&(not noDirectRewards)&MOVE_REWARD=`on; brainPace[j;hurts;i]];
   if[(LET_GO_GAIN>0f)&LET_GO&(not noLearning)&(not noDirectRewards)&jMarked|(not jTaught)&jVisible&MOVE_REWARD=`on;

@@ -28,6 +28,9 @@ if[FEEL_BRAIN;
   do[300; feelThink inp; w: .dirs.heading[`float$feelOut;FEEL_WAYS]; if[not null w; feelTeach[2f*cosTurn w-6;feelLed w]]];
   now: aim[]; .t.ok["danger in the south, and north pays: it learns to pull the other way (aim ",(.Q.f[2] was)," before, ",(.Q.f[2] now)," after)";(was<0.2)&now>0.5];
   .t.ok["... and the big brain isn't touched";w0~.syn.flat prim`syns];
+  / a teacher's key instead of a feeling: whatever the brain would have done, its routes are marked by the way of the key
+  do[60; feelThink inp; feelMark feelLed 2f]; then: aim[];
+  .t.ok["a teacher that goes south in the same danger turns it round (aim ",(.Q.f[2] now)," before, ",(.Q.f[2] then)," after)";then<now-0.5];
   .t.done[]];
 
 / a scene: so many green, red and blue units in view, in both eyes together
