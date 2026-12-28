@@ -286,6 +286,7 @@ q q/programs/cat_mouse.q --seed 42 --bars 20000 --lockstep --tick-rate 10 \
 q q/programs/cat_mouse.q --seed 42 --conditions "b0m1d0:8000,b6m3d1:8000" < /dev/null
 
 # Both fundamental experiments on the default brain: 16 cats, an hour or more
+# (in development, a test takes 5 minutes at most: CLAUDE.md)
 scripts/experiments/fundamental.sh mytest
 
 # Your own idea against the default, on the same 16 cats

@@ -1,4 +1,5 @@
 # Plan: a feeling brain, for pain and pleasure
+> **Tests take 5 minutes at most** (user, 2026-12-28; CLAUDE.md, "The 5-minute limit on tests"). This overrides every number of seeds, cats, run lengths and times written below: cut a test to fit. A longer one only at the end of this plan, to gather data on how effective it is (rarely, and on the user's yes), or when the user says yes to that test.
 
 > **Status (2026-12-28): started, and rewritten the same day on a new idea of the user's** (branch `pain`; `main` merged in). It began as a pain brain; that version is in commit `beb009b`. Stage A is done and is why the course changed. **B.1 is done. B.2 was run with a faulty yardstick (§10, last entry) and has to be run again.** The predictions in §6 were written before any run of what they are about. Tick a task only when its acceptance check passes, with the date, and add to the progress log (§10). Decisions in §8 belong to the user.
 
