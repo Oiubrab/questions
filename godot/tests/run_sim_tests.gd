@@ -290,7 +290,10 @@ func watching_the_brain() -> void:
 			ok("bar %d: the energy drawn in the brains is the energy sent (%f, %f)" % [b["bar"], drawn, sent], false)
 	ok("the energy drawn in the brains is the energy sent, bar by bar", true)
 	var newest: Dictionary = v["states"].back()
-	ok("every output whose energy made the move is lit", newest["made"].all(func(i: float) -> bool: return view.mods[4]["out_now"][int(i)] > 0.0))
+	ok("every output whose energy made the move is lit", newest["made"].all(func(i: float) -> bool:
+		var each: int = view.mods[4]["out_len"] / 8
+		return range(int(i) * each, (int(i) + 1) * each).any(func(k: int) -> bool: return view.mods[4]["out_now"][k] > 0.0)))
+	ok("the direction brain shows each direction by itself", view.mods[4]["out_len"] == int(v["brain"]["grid"]["moveDirs"]) and view.mods[4]["out_len"] > 8)
 	var by := [0, 0, 0, 0, 0, 0, 0, 0]
 	for step: String in newest["speedLeft"]:
 		for i in step.length():

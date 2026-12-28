@@ -1,6 +1,6 @@
 # The two fundamental experiments
 
-**Every plan runs both, and every change to the brain is judged by them** (user, 2026-12-26). A plain catch rate in one fixed world is the wrong test to rely on. The user: "Those experiments will then show not just some simplistic, can the cat catch the mouse, but can the cat deal with complex environments, come up with strategies, and also change its strategy based on that changing environment. These are two fundamental … experiments that should be run for everything that we do here."
+**Every plan runs both** (user, 2026-12-26). **Testing is proportionate to the work** (user, 2026-12-28): after a small change they are offered and run on a yes, and **changing conditions is the more important of the two**. A plain catch rate in one fixed world is the wrong test to rely on. The user: "Those experiments will then show not just some simplistic, can the cat catch the mouse, but can the cat deal with complex environments, come up with strategies, and also change its strategy based on that changing environment. These are two fundamental … experiments that should be run for everything that we do here."
 
 > **State (2026-12-26): built, and run on the default brain** (§4 how to run them, §5 the reference). Built as task C.13 of `CREDIT_TRACE_PLAN.md` (branch `credit-trace`).
 

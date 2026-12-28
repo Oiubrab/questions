@@ -226,13 +226,16 @@ func _build_eyes(g: Dictionary, central_rows: int, central_cols: int) -> void:
 	# the direction brain: what left the central brain by the cells for the way; its outputs move the cat
 	if int(g.get("directionRows", 0)) > 0:
 		var way_len: int = g["directionEntry"].size()
-		_add("direction", "DIRECTION BRAIN", Hud.CENTRAL, int(g["directionRows"]), int(g["directionCols"]), int(g["directionTop"]), "energy", "directionLeft",
-			{"inLen": way_len, "outLen": g["outLen"], "inOff": 0, "outOff": 0})
+		# every way it can pull is drawn by itself (recordings from before 2026-12-28 sent the 8 directions)
+		var ways := int(g.get("moveDirs", g["outLen"]))
+		_add("direction", "DIRECTION BRAIN: %d DIRECTIONS" % ways, Hud.CENTRAL, int(g["directionRows"]), int(g["directionCols"]), int(g["directionTop"]), "energy", "directionLeft",
+			{"inLen": way_len, "outLen": ways, "inOff": 0, "outOff": 0})
 		var d := _own_columns()
 		d["in_at"] = PackedInt32Array(g["directionEntry"])
 		d["whose"] = range(way_len).map(func(_i: int) -> Color: return Hud.CENTRAL)
 		d["from_central"] = way_len
-		_ways_below(d, g["directionOuts"], range(int(g["moveLen"])).map(func(i: int) -> int: return i / per))
+		var share := int(g["moveLen"]) / ways
+		_ways_below(d, g["directionOuts"], range(int(g["moveLen"])).map(func(i: int) -> int: return i / share))
 	# the speed brain: what left the central brain by the cells for the pace, then the whiskers and the stomach. Every column is an output,
 	# and going along them the paces run from slow to fast over and over
 	var levels: int = g.get("rewardIns", range(int(g["rewardCols"]))).size()
@@ -625,7 +628,12 @@ func _grid(m: Dictionary, labels: bool) -> void:
 	if m["eye"]:
 		box.x = minf(pitch.x * m["cols"] / m["out_len"] * 0.6, 26.0)      # an eye has more cells than outputs
 	for i in m["out_len"]:
-		_vector_box(Rect2(_out_at(m, i) - box / 2, box), col, m["out"][i], m["out_now"][i] > 0)
+		if m["key"] == "direction" and m["out_len"] > WAYS.size():
+			# too many, side by side, for a frame each: a bar each, white if it pulled in this move
+			var bar := Vector2(maxf(pitch.x * m["per"] - 0.5, 1.0), 20)
+			draw_rect(Rect2(_out_at(m, i) - bar / 2, bar), Color.WHITE if m["out_now"][i] > 0 else ramp(col, sqrt(m["out"][i])))
+		else:
+			_vector_box(Rect2(_out_at(m, i) - box / 2, box), col, m["out"][i], m["out_now"][i] > 0)
 	_vector_names(m, labels)
 	# the cells
 	var top := 1e-4
@@ -788,7 +796,9 @@ func _vector_names(m: Dictionary, big: bool) -> void:
 			continue                  # two entry cells a direction: the wires' colours say which sense; the outputs name the ways
 		_text(n, Vector2(_in_at(m, i).x - p.x / 2, m["in_y"] - 15), 12, Hud.MUTED, HORIZONTAL_ALIGNMENT_CENTER, p.x)
 	if m["key"] == "central":
-		_way_names(m, not mods.any(func(d: Dictionary) -> bool: return d["key"] == "direction"))
+		# with a direction brain below, these outputs are only its input: the directions are named there
+		if not mods.any(func(d: Dictionary) -> bool: return d["key"] == "direction"):
+			_way_names(m)
 		if _out_at(m, 0).x - m["grid_at"].x > 50:      # if there is room beside the first of them
 			_text("moves", Vector2(m["grid_at"].x, m["out_y"] + 4), 12, Hud.MUTED)
 		if _in_at(m, 0).x - m["grid_at"].x > 50:
@@ -798,11 +808,13 @@ func _vector_names(m: Dictionary, big: bool) -> void:
 
 
 ## The directions below a brain's outputs; where they move the cat, those whose energy made this move stand out.
-func _way_names(m: Dictionary, moves := true) -> void:
-	var made: Array = _bar().get("made", [_bar()["slot"]]) if moves else []
-	for i in m["out_len"]:
-		var won: bool = made.has(float(i)) and m["out_now"][i] > 0
-		_text(WAYS[i], Vector2(_out_at(m, i).x - 20, m["out_y"] + 28), 15 if won else 13, Hud.TEXT if won else Hud.MUTED, HORIZONTAL_ALIGNMENT_CENTER, 40)
+func _way_names(m: Dictionary) -> void:
+	var made: Array = _bar().get("made", [_bar()["slot"]])
+	var each: int = m["out_len"] / WAYS.size()        # outputs in an eighth: its name is under their middle
+	for i in WAYS.size():
+		var won: bool = made.has(float(i)) and range(i * each, (i + 1) * each).any(func(k: int) -> bool: return m["out_now"][k] > 0)
+		var x := (_out_at(m, i * each).x + _out_at(m, (i + 1) * each - 1).x) / 2
+		_text(WAYS[i], Vector2(x - 20, m["out_y"] + 28), 15 if won else 13, Hud.TEXT if won else Hud.MUTED, HORIZONTAL_ALIGNMENT_CENTER, 40)
 
 
 ## How fast the cat goes, in words: the pace of the bar on screen.

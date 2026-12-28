@@ -99,7 +99,7 @@ brainThink:{[bar]
   unitsLost+: r 6; unitsGone+: barGone:: r 8; barAside:: $[OWN_OUTPUTS; `int$sum neg[PACE_LEN]#CENTRAL_LEN#r[5] SENSE_BRAINS; 0i];
   / what left the reward brain is summed up from picture to picture too
   if[.watch.showing; metaFrames: (metaFrames .watch.at)[;0 1],'enlist each sum each (0,1+-1_.watch.at) cut metaFrames[;2]; {[f;m] o: COLS cut f 2; .watch.lost: f 3;
-    .watch.step[f 0;f 1;m 0;m 1;(raze EYE_OUTPUTS#/:EYES#o;TOUCH_OUTS#o EYES;byDirection o SENSE_BRAINS;m 2;SPEED_LEN#o PACE_BRAIN;neg[PACE_LEN]#CENTRAL_LEN#o SENSE_BRAINS;$[OWN_OUTPUTS; WAY_LEN#o SENSE_BRAINS; `int$()];$[OWN_OUTPUTS; .mod.fold[MOVE_LEN div 8i;MOVE_LEN#o WAY_BRAIN]; `int$()])]}'[r 7;metaFrames]];
+    .watch.step[f 0;f 1;m 0;m 1;(raze EYE_OUTPUTS#/:EYES#o;TOUCH_OUTS#o EYES;byDirection o SENSE_BRAINS;m 2;SPEED_LEN#o PACE_BRAIN;neg[PACE_LEN]#CENTRAL_LEN#o SENSE_BRAINS;$[OWN_OUTPUTS; WAY_LEN#o SENSE_BRAINS; `int$()];$[OWN_OUTPUTS; .mod.fold[MOVE_SHARE;MOVE_LEN#o WAY_BRAIN]; `int$()])]}'[r 7;metaFrames]];
   metaBr[`out]: accMetaOut;
   sideMetaInp:: $[ablateMeta; `int$META_INPUT_MAP_LEN#0i; accMetaOut];
   / pressure: energy in what the brains can hold (the padding beside the narrower ones holds nothing)

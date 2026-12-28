@@ -96,7 +96,7 @@ The brain never receives positions. The world-truth values are there because tod
 | `energy`, `into` | The stacked primary brain in each picture: units in each cell (0–2), and the direction each unit came in by (1–8, 0 for none) |
 | `reward`, `rewardInto` | The same for the reward brain |
 | `sightLeft`, `touchLeft`, `centralLeft`, `rewardLeft` | What left each brain since the picture before, by output slot: a digit, or above 9 the characters that follow it (`:` is 10), at most 78 |
-| `speedLeft`, `speedInto`, `directionLeft`, `directionInto` | The same for the speed brain (by column) and the direction brain (by direction), and what entered each from the central brain, by entry cell. The direction brain's are empty with `--output-brains series`. The `hello` message's `grid` says where the brains are and which columns their cells have (`directionRows`, `directionEntry`, `directionOuts`, `centralOuts`, `centralOutWays`, `paceLen` …) |
+| `speedLeft`, `speedInto`, `directionLeft`, `directionInto` | The same for the speed brain (by column) and the direction brain (by each way it can pull, `grid.moveDirs` of them), and what entered each from the central brain, by entry cell. The direction brain's are empty with `--output-brains series`. The `hello` message's `grid` says where the brains are and which columns their cells have (`directionRows`, `directionEntry`, `directionOuts`, `centralOuts`, `centralOutWays`, `paceLen` …) |
 | `lost` | Units lost so far in the bar because the central cell they entered was full |
 | `sight`, `touch`, `satiety` | The input vectors as they entered |
 | `used`, `rewardUsed` | The synapses used in the bar, as indices: `cell × 64 + inDir × 8 + outDir`, directions in the brain's own order |

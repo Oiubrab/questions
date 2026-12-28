@@ -72,13 +72,15 @@
 / rows (.t.SMALL): only sizes changed, no rule. That today's brain is the same on the card and in q is test_home.q's and test_card.q's
 / The same day, later (the user: "make the most effective brain the default"): colours apart in the sight brains, and pulls judged against an average one. The small brain asks
 / for the older ways too (.t.SMALL) and keeps its digests; the last three below are today's brain with 5 rows. Verified first: the older ways, asked for, give every digest of before
+/ 2026-12-28 again: a way for each output cell is the default (the user). The small brain asks for 8 (.t.SMALL) and keeps its digests; the three of today's
+/ ways changed by design. Verified first: the nine of the small brain are unchanged
 
 \l q/load.q
 \l q/tests/harness.q
 
 -1 "test_golden";
 dir: "results/_test_golden/";
-APART: "--central-rows 5 --cone-columns 4 --pull-baseline on"
+APART: "--central-rows 5 --cone-columns 4 --pull-baseline on --move-directions all"
 / digest of the final state of a brain given `flags` on the recording `tape`; every run in a folder of its own
 / (what it is; its tape; its flags; the digest)
 cases: (
@@ -91,9 +93,9 @@ cases: (
   ("stretched time";"rooms_seed34";"--time-stretch 5";"c736d495a604782409c0aadaaf99eb7e");
   ("older rules of learning";"rooms_seed34";"--meta-when always --catch-reward legacy --credit shared --relief 0";"98e8012a8dc647b1b9ca3d99ebc7f258");
   ("older rules, without Phase D";"golden_seed42";"--depth-scaling off --punish-calls legacy --floor 25 --decay-mult 1 --catch-reward legacy";"a3d20575feb6d84d532b669818378e86");
-  ("today's ways in 5 rows, in the open";"golden_seed42";APART;"4f3a499d3eba8ab0bcdba5110d4b0a1f");
-  ("... walls, three mice, a dog";"walls_seed7";APART;"0f818c7da79ec55a2882139c1d92b24e");
-  ("... rooms, touch, a hidden mouse, a dog";"rooms_seed34";APART;"d76a0bbcdbbb0a287f7b09576612cdd6"));
+  ("today's ways in 5 rows, in the open";"golden_seed42";APART;"8911da5f92f180ab24387105adc95ff5");
+  ("... walls, three mice, a dog";"walls_seed7";APART;"ca3cd2957611b03e4d188df4a93e57e0");
+  ("... rooms, touch, a hidden mouse, a dog";"rooms_seed34";APART;"b962dab0066d078acac1e198036e56d8"));
 / all lives at once, each in a directory of its own
 MORE: getenv `MORE_FLAGS       / flags for every life, to look for the digests of before: MORE_FLAGS="--output-brains series" q q/tests/test_golden.q
 system raze[{[k;c] "env q q/programs/cat_mouse.q --senses-from ",.t.FIX,c[1],".tape ",.t.small[c 2],c[2]," ",MORE," --output-dir ",dir,(string k)," > /dev/null 2>&1 < /dev/null & "}'[til count cases;cases]],"wait";

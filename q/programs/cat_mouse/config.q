@@ -189,8 +189,9 @@ if[not ON_CARD in `auto`none`central`all; -2 "--card must be auto, none, central
 CARD_FROM: $[count flagVal "--card-from"; "J"$flagVal "--card-from"; 2000]
 if[(null CARD_FROM)|CARD_FROM<0; -2 "--card-from must be a whole number of cells"; exit 1]
 / --move-directions N|all (brain-sizes plan S.6b; user, 2026-12-27: "we can add more than 8 directional output cells"): how many ways the central brain's
-/ output cells pull the cat, evenly round the circle. 8: the cells of one eighth all pull the same way; all: each cell has a way of its own
-MOVE_DIRS: $[count flagVal "--move-directions"; $["all"~flagVal "--move-directions"; 0i; "I"$flagVal "--move-directions"]; 8i]
+/ output cells pull the cat, evenly round the circle. all (default, the user's decision of 2026-12-28): each cell has a way of
+/ its own; 8: the cells of one eighth all pull the same way (the default until then)
+MOVE_DIRS: $[count flagVal "--move-directions"; $["all"~flagVal "--move-directions"; 0i; "I"$flagVal "--move-directions"]; 0i]
 CENTRAL_ROWS: $[count flagVal "--central-rows"; "I"$flagVal "--central-rows"; 0Ni]
 if[(hasFlag "--central-rows") & null CENTRAL_ROWS; -2 "--central-rows must be a whole number"; exit 1]
 noTouch: hasFlag "--no-touch"
