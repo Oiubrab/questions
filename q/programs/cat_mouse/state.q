@@ -125,7 +125,7 @@ huntNow: (64*ROWS*COLS)#0i               / how often each route was used so far 
 huntNew: ()                             / ... and those routes, each bar's new ones
 / How often each route is usually used (--pain-blame unusual): a sum over all bars in which a bar counts USUAL_GROW times as much as the one before
 / it, so that nothing has to be faded; usualAll: the same sum for a route used in every bar. USUAL_MOST: from there the numbers start again, smaller
-USUAL_ON: (not PAIN=`today)&PAIN_BLAME=`unusual
+USUAL_ON: (not PAIN in `today`none)&PAIN_BLAME=`unusual
 usualSum: ($[USUAL_ON; 64*ROWS*COLS; 0])#0f; usualNow: 1f; usualAll: 0f
 USUAL_GROW: 1%1-1%PAIN_USUAL*TIME_STRETCH; USUAL_MOST: 1e100
 / The feeling (--feeling): what its eye saw and its touch felt in the last bars, latest first; danger a bar ago; hurts since then, and how much still aches; the feelings of the last FEEL_REACH bars, latest first

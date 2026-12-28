@@ -325,11 +325,12 @@ if[(null HUNT_MEMORY)|HUNT_MEMORY<1i; -2 "--hunt-memory must be a positive numbe
 / --pain: what a hurt does to the routes that led to it (pain plan, Stage A; the user, 2026-12-28: it "either directly reduces the weights for the last 30
 / bars that got it to that position, or ... just scrambles everything, so you're back to square one"). Only bites hurt this way so far; walls have their own lesson
 / today (default): a bite weakens every route used in the last CATCH_WINDOW (20) bars, once for each use, by what a meal gives a use
+/ none: a bite teaches nothing (short tests of 2026-12-29: twice the catches among walls and 4 dogs, perhaps a few more bites; plan §10)
 / weaken: the same for the bars and by the blame that the flags below say
 / scramble: at every place the energy passed, all 8 ways on are drawn part of the way back to fresh random strengths, a newborn's
 PAIN: $[count flagVal "--pain"; `$flagVal "--pain"; `today]
-if[not PAIN in `today`weaken`scramble; -2 "--pain must be today, weaken or scramble"; exit 1]
-if[(PAIN=`today)&any hasFlag each ("--pain-reach";"--pain-strength";"--pain-blame";"--pain-usual"); -2 "--pain-reach, --pain-strength, --pain-blame and --pain-usual need --pain weaken or scramble"; exit 1]
+if[not PAIN in `today`none`weaken`scramble; -2 "--pain must be today, none, weaken or scramble"; exit 1]
+if[(PAIN in `today`none)&any hasFlag each ("--pain-reach";"--pain-strength";"--pain-blame";"--pain-usual"); -2 "--pain-reach, --pain-strength, --pain-blame and --pain-usual need --pain weaken or scramble"; exit 1]
 / --pain-reach N: how many bars back a hurt reaches, in reference bars of 0.1 s, the one that hurt included. The history holds 100
 PAIN_REACH: $[count flagVal "--pain-reach"; "I"$flagVal "--pain-reach"; 30i]
 if[(null PAIN_REACH)|not PAIN_REACH within 1 100i; -2 "--pain-reach must be from 1 to 100 bars"; exit 1]

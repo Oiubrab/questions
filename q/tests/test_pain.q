@@ -6,7 +6,7 @@
 if[0=count .z.x;
   no: {[f;why] r: system "(env q q/programs/cat_mouse.q --senses-from ",.t.WALLS," ",.t.SMALL,"--bars 1 --output-dir results/_test_pain/ ",f," < /dev/null 2>&1; echo $?)"; .t.ok[f," is refused, and says why";("1"~first last r)&any r like "*",why,"*"]};
   no'[("--pain hurt";"--pain-reach 20";"--pain weaken --pain-reach 101";"--pain weaken --pain-strength 0";"--pain weaken --pain-blame dog";"--pain weaken --pain-blame whole";"--pain weaken --pain-blame unusual --pain-usual 1");
-    ("today, weaken or scramble";"need --pain weaken";"from 1 to 100";"positive number";"all, unusual or whole";"needs --pain scramble";"at least 2")];
+    ("today, none, weaken or scramble";"need --pain weaken";"from 1 to 100";"positive number";"all, unusual or whole";"needs --pain scramble";"at least 2")];
   said: system "(env q q/tests/test_pain.q --senses-from ",.t.WALLS," ",.t.SMALL,"--pain weaken --pain-blame unusual --output-dir results/_test_pain/ < /dev/null 2>&1; echo $?)";
   -1 (-1_said); exit max (.t.fails>0i;"I"$last said)];
 {system "l q/modules/brain/",x,".q"} each ("trinary";"directions";"synapses";"modular";"scaling";"brain";"brain_engine";"wire";"watch";"together";"signal";"card";"trace";"home");
@@ -47,5 +47,6 @@ g: after[`scramble;`all;n#.syn.MIN_STRENGTH];
 PAIN_STRENGTH: 0.5; g: after[`scramble;`whole;s0]; PAIN_STRENGTH: 1f; rr: raze (64*real)+\:til 64;
 .t.ok["whole: every way of every brain, by about a tenth";(asc[`long$rr]~where not g=s0)&all (g rr) within `int$50000*0.9 0.906];
 g: after[`today;`all;s0]; .t.eq["today: the last 20 bars, as before";g A,B,C;`int$50000*(1%CATCH_MULT) xexp 20 10 10f*e A,B,C];
+.t.eq["none: a bite teaches nothing";after[`none;`all;s0];s0];
 noLearning: 1b; .t.eq["a brain that doesn't learn isn't hurt";after[`weaken;`all;s0];s0];
 .t.done[];

@@ -338,6 +338,7 @@ slotsBack:{[b;n] j: (bNow-b)+1i+til n; `int$(histIdx-j where j<=HISTORY_SIZE) mo
 / W.5 dog: touching it punishes the last 20 bars' routes (inverse of the catch boost)
 brainOnBitten:{[m]
   if[not FEELING=`off; hurtSince+: BITE_HURTS; :()];
+  if[PAIN=`none; :()];
   if[(not noLearning)&not PAIN=`today; :brainHurt m`bar];
   if[not noLearning;
     / each route weakened once, by as much as it was used (slot after slot, a bite took a deep brain 90 ms); no weight falls below the floor

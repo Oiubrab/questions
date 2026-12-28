@@ -238,6 +238,18 @@ A score above 1 is possible since the brain sets its own speed: the scripted cat
 - **What it learned carries over:** the climber is ahead of newborns at levels 1, 2, 3, 5 and 6.
 - **When walls go again** it catches 88% [83, 96] of what it did in the open before, over the next 2,000 bars.
 - **It keeps to a line of its own among walls** (0.33 bits, the planner 0.14), and that is gone once there is a dog.
-- **Bites:** more than the small brain at every level with a dog, and more than the reflex cat with one. Nothing teaches it about dogs yet (`pain`).
+- **Bites:** more than the small brain at every level with a dog, and more than the reflex cat with one. Nothing teaches it about dogs yet (§11).
 - **In the dark nothing stays:** no energy is left after one move.
 - **Not measured:** the other changes undone again, and legs turned back.
+
+## 11. The lesson from a bite, and a feeling brain (2026-12-29, short form)
+
+8 cats (1111–1118) an arm, 4.5 minutes in all, signs only; full tables in the [pain plan](../plans/completed/PAIN_PLAN.md) §10. Per 1,000 moves:
+
+| | Catches after 4 dogs come | Bites | Catches in the hardest world of a climb (6 walls, 3 mice, 4 dogs) | Bites |
+|---|--:|--:|--:|--:|
+| Today's cat | 12 | 46 | 18 | 47 |
+| No lesson from a bite | 29 | 56 | 37 | 55 |
+| Small feeling brain, untaught | 21 | 43 | 15 | 48 |
+
+**Today's lesson from a bite does harm:** without it +17 ± 14 and +19 ± 7 catches (95%, pairs of cats). In the open field and among walls without a dog the first two are the same cat, move for move.

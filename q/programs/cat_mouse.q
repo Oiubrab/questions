@@ -59,7 +59,7 @@
 /                         (default 8; 0: not judged)
 /   --relief N            the first free move after a hit strengthens what pulled along the wall or off it, by N reinforce calls
 /                         (4; 0: none, as before 2026-12-26)
-/   --pain today|weaken|scramble  what a bite does to the routes that led to it (pain plan): weaken those of the last 2 seconds (today, default), or of
+/   --pain today|none|weaken|scramble  what a bite does to the routes that led to it (pain plan): weaken those of the last 2 seconds (today, default), nothing (none), or those of
 /                         --pain-reach; or draw every way on from the places they passed part of the way back to a newborn's strengths
 /   --pain-reach N        with weaken and scramble: tenths of a second a hurt reaches back (default 30, most 100)
 /   --pain-strength S     ... how much a use takes away, in what a meal gives one (default 1)
