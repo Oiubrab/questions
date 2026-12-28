@@ -1,4 +1,5 @@
 # Plan: a brain that can unlearn, and that stays alive inside
+> **Tests take 5 minutes at most** (user, 2026-12-28; CLAUDE.md, "The 5-minute limit on tests"). This overrides every number of seeds, cats, run lengths and times written below: cut a test to fit. A longer one only at the end of this plan, to gather data on how effective it is (rarely, and on the user's yes), or when the user says yes to that test.
 
 > **Status (2026-12-26): planned, not started** (branch `relearn`). The predictions in §6 were written before any run of this plan. Tick a task only when its acceptance check passes, with the date, and add to the progress log (§10). The decisions in §8 belong to the user.
 

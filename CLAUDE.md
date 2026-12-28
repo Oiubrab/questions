@@ -1,4 +1,13 @@
 # CLAUDE.md — ForWhoseAdvantage / Questions
+## The 5-minute limit on tests (user, 2026-12-28; it overrides every longer test written anywhere in this repo)
+- **Every test finishes within 5 minutes.** The 5 minutes run from launch to answer and take in the whole batch: every arm, seed and rerun, and every batch run one after another to answer the same question.
+- **Exception 1, the end of a plan,** to gather data on how effective the finished work is. This is rare, not a routine closing step: say what it adds that a short test can't show and how long it takes, and start it on the user's yes.
+- **Exception 2, the user says yes to a longer test.** That yes covers that one test.
+- **While building:** one test of about 30 seconds, look, change something. A few of these, about a minute and a half in all.
+- **Before starting:** estimate the time, and cut cats, lengths, arms and worlds until it fits, keeping the changes halfway through a life.
+- **While running:** stop at 5 minutes, or as soon as the answer is known.
+- **Afterwards:** report a short test as a sign, then move on. When an idea fails, try a new one.
+- **Why:** the project is building something that has never been done, so it lives on trying new ideas quickly, and hours of testing stop that. The first 5 minutes usually show what the hours would. The full fundamental experiments (about an hour an arm) and their short form (about 7 minutes) are both over this limit.
 
 > **North star: build a general system that learns, where structure, strategy and creativity emerge from energy moving through the brain** (user, 2026-12-26). **The simple goal that drives it is catching the mouse:** the cat learns to head towards it, and to find it when it can't see it. Keep improving the simple goal, and keep the greater one in view: the mouse is there so that complexity and understanding can grow. **Judge every change by the two fundamental experiments** ([FUNDAMENTAL_EXPERIMENTS.md](researchNotes/FUNDAMENTAL_EXPERIMENTS.md); user, 2026-12-26: they "should be run for everything that we do here"): (1) **rising complexity**, more walls, mice and dogs step by step; (2) **conditions that change halfway through a life**, its own body included (legs turned: does it unlearn?). They show whether the cat copes with a complex world, finds strategies, and changes them when its world changes; a catch rate in one fixed world can't. In both, look at both goals: catches and aim (the open-world measures are in the [revival plan](plans/completed/REVIVAL_PLAN.md) §0, the hidden-mouse measures in the obstacles plan §3), and whether strategies form, settle and vary and activity lives in the brain (measures in the [credit-trace plan](plans/completed/CREDIT_TRACE_PLAN.md) §0). Where the two disagree, show the user both. Prefer simple, general rules of learning over rules that steer the cat's moves. The lab, the theory and the speed work are means to these goals, not ends in themselves.
 >
@@ -11,7 +20,7 @@ Defined in [FUNDAMENTAL_EXPERIMENTS.md](researchNotes/FUNDAMENTAL_EXPERIMENTS.md
 1. **Rising complexity:** the same brain in worlds with more walls, more mice and more dogs, one step at a time. The result is the curve over the levels.
 2. **Changing conditions:** halfway through a cat's life walls move, a dog comes or goes, mice become few, or its own legs are turned, so that what it knew is wrong (`STAGES=body`, added 2026-12-26). The result is how hard it is hit, how fast it adapts, and whether its strategy changes.
 
-- **Every plan** has a task that runs both, with its predictions written first, and is completed once both are reported. A plan written before 2026-12-26 gets that task when it is started.
+- **Every plan** has a task that runs both, with its predictions written first, and is completed once both are reported. Cut them to the 5-minute limit. A plan written before 2026-12-26 gets that task when it is started.
 - **Other tests** (open field, guard worlds, probes) explain a result; these two decide it.
 - **State (2026-12-26): built, and run on the default brain.** `scripts/experiments/fundamental.sh TAG` runs both for any set of arms (about 30 minutes an arm). The reference: score 0.71 in the open field, 0.37 with 6 walls, 0.06 once there is a dog.
 
@@ -90,7 +99,7 @@ scripts/experiments/relearn_experiment.sh 16 TAG                               #
 q q/programs/analysis/policy_ceiling.q results/ARM < /dev/null             # weights-only predicted alignment (cheap screen)
 scripts/lab/lab_sweep.sh s3                                             # named lab sweep → results/lab/s3/report.txt
 godot --path godot -- --replay results/seed42                       # watch a finished run again, move for move
-scripts/experiments/latency_experiment.sh 16 TAG                    # how fast can the world go before the brain hunts worse? (~50 min, quiet machine)
+scripts/experiments/latency_experiment.sh 16 TAG                    # how fast can the world go before the brain hunts worse? (~50 min, quiet machine: over the 5-minute limit)
 godot --path godot                                                  # the live game: Start launches the q brain (or F5 in the Godot editor)
 godot --headless --path godot -- --run-for 10000 --seed 1 --speed 4  # the same game without a window (--run-for counts moves, 50 a second) → results/godot/seed1/; exit 1 on failure
 scripts/godot/run_tests.sh                                          # the Godot world's tests (~5 s); must pass
@@ -176,7 +185,7 @@ Synapses everywhere: `syns[r][c]` = 8×8 int (inDir × outDir), init 25–1000, 
 | Whose energy led to which output (`.trace`), and who a move's lesson and a wall's pain reach; the one reward for a catch | `test_trace.q`, `test_catch_reward.q` |
 | Other reward or decay rules | no unit test yet. Measure behaviour with a paired multi-seed experiment (see `scripts/experiments/META_EXPERIMENT_README.md`). |
 
-Learning behaviour varies hugely by seed: never draw conclusions from single runs or a few seeds.
+Learning behaviour varies hugely by seed: never draw conclusions from single runs or a few seeds. A test inside the 5-minute limit gives a sign: report it as a sign, not as a measured effect.
 
 ## Tooling
 
