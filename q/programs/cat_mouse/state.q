@@ -123,6 +123,11 @@ HUNT_BLOCK: 64                          / bars counted together (brain_side.q, h
 huntSums: (`long$())!()
 huntNow: (64*ROWS*COLS)#0i               / how often each route was used so far in the block that is running
 huntNew: ()                             / ... and those routes, each bar's new ones
+/ How often each route is usually used (--pain-blame unusual): a sum over all bars in which a bar counts USUAL_GROW times as much as the one before
+/ it, so that nothing has to be faded; usualAll: the same sum for a route used in every bar. USUAL_MOST: from there the numbers start again, smaller
+USUAL_ON: (not PAIN=`today)&PAIN_BLAME=`unusual
+usualSum: ($[USUAL_ON; 64*ROWS*COLS; 0])#0f; usualNow: 1f; usualAll: 0f
+USUAL_GROW: 1%1-1%PAIN_USUAL*TIME_STRETCH; USUAL_MOST: 1e100
 eventLate: 0i; eventsLost: 0i   / the longest delay (bars) of any event, and events too old to credit
 
 brainPressure: 0.0

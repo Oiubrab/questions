@@ -58,6 +58,13 @@
 /                         (default 8; 0: not judged)
 /   --relief N            the first free move after a hit strengthens what pulled along the wall or off it, by N reinforce calls
 /                         (4; 0: none, as before 2026-12-26)
+/   --pain today|weaken|scramble  what a bite does to the routes that led to it (pain plan): weaken those of the last 2 seconds (today, default), or of
+/                         --pain-reach; or draw every way on from the places they passed part of the way back to a newborn's strengths
+/   --pain-reach N        with weaken and scramble: tenths of a second a hurt reaches back (default 30, most 100)
+/   --pain-strength S     ... how much a use takes away, in what a meal gives one (default 1)
+/   --pain-blame all|unusual|whole   ... which routes: every one used, by how often (default); by how much more often than usual; or scramble the whole
+/                         brain, every way as if used once
+/   --pain-usual N        ... with unusual: what is usual is the average over about N tenths of a second (default 1000)
 /   --credit own|wall|shared  who learns from a move: each output from its own direction to the mouse, and from a wall only
 /                         what went into it (own, default); only the second (wall); every route used in the bar (shared)
 /   --catch-reward one|legacy  one reward for every route of the hunt, its reach and strength set by the reward brain

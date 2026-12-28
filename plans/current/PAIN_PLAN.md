@@ -1,6 +1,6 @@
 # Plan: a pain brain beside the reward brain
 
-> **Status (2026-12-28): planned, not started** (branch `pain`). Nothing is built. The predictions in §6 were written before any run. Start it once `brain-sizes` is in `main`, and merge `main` first: this plan is about that branch's default brain (100 × 204), and the notes it cites are there. Tick a task only when its acceptance check passes, with the date, and add to the progress log (§10). Decisions in §8 belong to the user.
+> **Status (2026-12-28): started** (branch `pain`; `main` merged in). A.1 is done, A.2 next. The predictions in §6 were written before any run. Start it once `brain-sizes` is in `main`, and merge `main` first: this plan is about that branch's default brain (100 × 204), and the notes it cites are there. Tick a task only when its acceptance check passes, with the date, and add to the progress log (§10). Decisions in §8 belong to the user.
 
 ## 0. Goal
 
@@ -142,7 +142,7 @@ I'm least sure of PN2, because of §1.6. PN5 is the one I'd most like to be wron
 ## 7. Tasks
 
 **Stage A: does pain teach?** (bites only, fixed numbers)
-- [ ] **A.1 One lesson for a hurt,** behind flags: `--pain today|weaken|scramble`, `--pain-reach` (30 bars), `--pain-strength`, `--pain-blame all|unusual`. Scrambling needs an operation of its own on the graphics card. *Accept:* `today` is byte-identical to the default; card and q agree bit for bit; on made-up routes, `unusual` gives an everyday route under a tenth of the blame of one used only before the hurt; no strength leaves its range; the added time is under 1 ms a move (median) on the card.
+- [x] (2026-12-28) **A.1 One lesson for a hurt,** behind flags: `--pain today|weaken|scramble`, `--pain-reach` (30 bars), `--pain-strength`, `--pain-blame all|unusual`. Scrambling needs an operation of its own on the graphics card. *Accept:* `today` is byte-identical to the default; card and q agree bit for bit; on made-up routes, `unusual` gives an everyday route under a tenth of the blame of one used only before the hurt; no strength leaves its range; the added time is under 1 ms a move (median) on the card.
 - [ ] **A.2 Follow the blame.** On recorded bites: how much of it lands on routes that carried the dog's light, for each kind of blame? *Accept:* a table; if `unusual` doesn't put at least twice the share there that `all` does, say so before A.3 is run.
 - [ ] **A.3 The screen:** today, weaken, scramble, each with `all` and `unusual`, and the whole-brain scramble once. 8 cats, `b6m3d1` and the open field. *Accept:* PN1, PN3 and PN7 scored, with bites by quarter of life.
 - [ ] **A.4 The best one or two on 16 fresh cats.** *Accept:* PN2 scored. Then show the user (decision 1). **If nothing teaches, stop here and bring that to the user,** with A.2's answer to why.
@@ -182,3 +182,6 @@ I'm least sure of PN2, because of §1.6. PN5 is the one I'd most like to be wron
 ## 10. Progress log
 
 - **2026-12-28.** Written at the user's request. §1.2 to §1.4 and the scale in §2 were counted from lives already recorded for the brain-sizes plan (`world_ticks.csv`, 16 cats a world); no cat was raised and no code was changed.
+- **2026-12-28, A.1.** `--pain today|weaken|scramble` with `--pain-reach` (30), `--pain-strength` (1), `--pain-blame all|unusual|whole` and `--pain-usual` (1,000 bars: how long "usually" is). `whole` is §3.2's whole-brain form: every way as if used once, so strength 0.5 is about a tenth of the way back. A use takes from a strong route as much when it is scrambled as when it is weakened (× 0.82 at strength 1), so the two can be compared; less in rows whose choices matter little, as before. "Usually" is a sum in which each bar counts a little more than the one before, so nothing has to be faded; a newborn's average is right from its first bar.
+  - *Checks:* the twelve golden digests are unchanged (`today` is the default byte for byte); card and q agree bit for bit on whole lives with each kind of pain (`test_home.q`) and on the new operation (`.card.blend`, `test_card.q`); the made-up routes are in `test_pain.q`: one used in every bar gets under a tenth of the blame of one used only before the hurt, and so does one used every other bar. Full q and Godot suites pass.
+  - *Time* (card, one cat, 1,500 moves among 6 walls, 3 mice and a dog, medians): thinking 5.6 ms and learning 1.4 ms a move today, 5.7 and 1.2 with weakening of what was unusual. A bite takes 10 ms to learn from by weakening, as today, and 27 to 55 ms by scrambling, which in real time (20 ms a move) is up to two moves' delay, 15 times in 1,000 moves. A scrambled brain also uses more routes, so its ordinary moves took longer (6.8 and 4.9 ms): that is the life it leads, not the lesson.

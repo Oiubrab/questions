@@ -174,6 +174,7 @@ brainLearn:{[bar]
   hist[histIdx]: $[watching; .syn.emptySparseUsage[]; prim`su];
   if[USE_BARS>0; useLog,: enlist .trace.within0[TRACE_SHAPE;CENTRAL_TOP;DIR_TOP;.syn.usageIndices prim`su]; if[USE_BARS<count useLog; useLog:: 1_useLog]];
   if[CATCH_REWARD=`one; hunt,: enlist .syn.usageIndices hist histIdx; huntAt:: bar; if[HUNT_MAX<count hunt; hunt:: 1_hunt]; huntSum bar];
+  if[USUAL_ON&not watching; usualBar .syn.usageIndices hist histIdx];
   histIdx+:1i;
   if[histIdx>=HISTORY_SIZE; histIdx:: 0i];
   }
@@ -276,15 +277,35 @@ huntUses:{[led;b;far]
 
 / history slots of bar b and the bars before it, TIME_STRETCH*CATCH_WINDOW in all (fewer when b is so old that they are overwritten).
 / j is slots back from the write head (1 = current bar); q's mod is floored
-boostSlots:{[b] j: (bNow-b)+1i+til TIME_STRETCH*CATCH_WINDOW; `int$(histIdx-j where j<=HISTORY_SIZE) mod HISTORY_SIZE}
+boostSlots:{[b] slotsBack[b;TIME_STRETCH*CATCH_WINDOW]}
+slotsBack:{[b;n] j: (bNow-b)+1i+til n; `int$(histIdx-j where j<=HISTORY_SIZE) mod HISTORY_SIZE}
 
 / W.5 dog: touching it punishes the last 20 bars' routes (inverse of the catch boost)
 brainOnBitten:{[m]
+  if[(not noLearning)&not PAIN=`today; :brainHurt m`bar];
   if[not noLearning;
     / each route weakened once, by as much as it was used (slot after slot, a bite took a deep brain 90 ms); no weight falls below the floor
     uses: huntCount .syn.usageIndices each hist boostSlots m`bar; idx: where uses>0;
     if[count idx; prim[`syns]: .syn.times[prim`syns;idx;(1f%CATCH_MULT) xexp uses[idx]*$[DEPTH_ACTIVE; depthER .syn.rowOf[prim`syns;idx]; 1f];.syn.MIN_STRENGTH;.syn.MAX_STRENGTH]]];
   }
+
+/ ---- WHAT A HURT TEACHES (pain plan §3; --pain weaken or scramble), at the end of bar b ----
+/ Blame: for each route, how often it was used in the PAIN_REACH bars up to b; or how much more often than usual; or 1 for every route
+usualBar:{[u] usualSum[u]+: usualNow; usualAll+: usualNow; usualNow*: USUAL_GROW;
+  if[usualNow>USUAL_MOST; usualSum%: usualNow; usualAll%: usualNow; usualNow:: 1f];}
+blameOf:{[b]
+  slots: slotsBack[b;TIME_STRETCH*PAIN_REACH]; uses: huntCount .syn.usageIndices each hist slots; idx: where uses>0; c: `float$uses idx;
+  if[PAIN_BLAME=`unusual; c-: (count slots)*usualSum[idx]%usualAll; k: where c>0f; idx@: k; c@: k];
+  (idx;c)}
+/ Each use to blame takes away what PAIN_STRENGTH meals give a use, less in rows whose choices matter little (Phase D), as a meal does
+brainHurt:{[b]
+  much: {[idx;c] (1f%CATCH_MULT) xexp PAIN_STRENGTH*c*$[DEPTH_ACTIVE; depthER .syn.rowOf[prim`syns;idx]; 1f]};
+  if[PAIN=`weaken; r: blameOf b; if[count r 0; prim[`syns]: .syn.times[prim`syns;r 0;much . r;.syn.MIN_STRENGTH;.syn.MAX_STRENGTH]]; :()];
+  / scramble: a place the energy passed is a cell and a way in; it has the blame of all its ways on, and all 8 are drawn back
+  st: $[PAIN_BLAME=`whole; raze (8*asc raze SYNC_NET`groups)+\:til 8; [r: blameOf b; c: @[(8*ROWS*COLS)#0f;(r 0) div 8;+;r 1]; where c>0f]];
+  if[0=count st; :()];
+  f: much[8*st;$[PAIN_BLAME=`whole; 1f; c st]]; f: raze 8#'f;
+  prim[`syns]: .syn.blend[prim`syns;raze (8*st)+\:til 8;f;(1f-f)*.syn.newborn count f;.syn.MIN_STRENGTH;.syn.MAX_STRENGTH];}
 
 / The body moved: the move judged by the world. mice: the way to every mouse in sight, in slots, none before another; cos, sin,
 / dot, dist: the move and the nearest mouse, for the counts and for worlds that don't say mice; blocked: a wall stopped it, wall: which way that lay
@@ -512,4 +533,5 @@ BRAIN_NAMES: `TIME_STRETCH`bGoal`fleeNow`bVisible`bestDist`epochCatches`epochTow
   `watching`neverLearns`bNow`recAction`recVisible`recGoal`eventLate`eventsLost`jSu`jAction`jVisible`jGoal,
   `barsSinceProgress`cosReward`totalMoves`movesTowards`movesAway`movesPerp`PROGRESS_INTERVAL`adaptThresh,
   `THRESH_MAX`THRESH_MIN`lastRewDir`momStreak`numEpochs`HIDDEN_REWARD`pgUpdate`rpe`rBar`PG_ETA`RPE_RATE`PUNISH_CALLS`WALL_PUNISH`WALL_PAIN`WALL_CREDIT`PULL_CREDIT`PULL_BASELINE`ROUND`EYE_ADAPT`ADAPT_TURN`RECEPTOR_CELLS`recPulls`bJudged`RELIEF`PULL_AWAY`LACKING`LACK_MIN`PULL_COST`PULL_GAIN`unitsGone`LET_GO`LET_GO_GAIN`recGone`barGone`recAside`barAside`jGone`hurtBar`hurtWall,
-  `SPEED_LEN`SPEED_TOP`ROWS`SPEED_LEVELS`speedOut`pace`PACES`SPEED_ON`SPEED_GAIN`SPEED_STEPS`SPEED_TRACE`NET_SIZES`recForce`bSteer`bPace`recSteer`jTaught`STEER_LESSON`jTraced`jOn`moveOut`moveAngle`MOVE_SHARE`MOVE_DIRS
+  `SPEED_LEN`SPEED_TOP`ROWS`SPEED_LEVELS`speedOut`pace`PACES`SPEED_ON`SPEED_GAIN`SPEED_STEPS`SPEED_TRACE`NET_SIZES`recForce`bSteer`bPace`recSteer`jTaught`STEER_LESSON`jTraced`jOn`moveOut`moveAngle`MOVE_SHARE`MOVE_DIRS,
+  `PAIN`PAIN_REACH`PAIN_STRENGTH`PAIN_BLAME`USUAL_ON`USUAL_GROW`USUAL_MOST`usualSum`usualNow`usualAll`SYNC_NET

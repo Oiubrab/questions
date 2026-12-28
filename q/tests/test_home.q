@@ -15,8 +15,14 @@ if[count why; -1 "  SKIPPED: ",why; .t.done[]];
 
 lives: (("walls, three mice, a dog";"--senses-from ",.t.WALLS);("rooms, touch, a hidden mouse, a dog";"--senses-from ",.t.ROOMS," --bars 250");
   ("worlds that switch";"--senses-from ",.t.RELEARN," --bars 200");("a taller brain";"--senses-from ",.t.ROOMS," --central-rows 9 --bars 120");
-  ("older rules of learning";"--senses-from ",.t.ROOMS," --meta-when always --catch-reward legacy --credit shared --relief 0 --wall-pain net --bars 200"));
-{[i;what;flags] a: life[(string i),"q";flags]; c: life[(string i),"c";flags," --card central"]; e: life[(string i),"a";flags," --card all"];
+  ("older rules of learning";"--senses-from ",.t.ROOMS," --meta-when always --catch-reward legacy --credit shared --relief 0 --wall-pain net --bars 200");
+  ("bites that weaken what was unusual";"--senses-from ",.t.WALLS," --pain weaken --pain-blame unusual");("bites that scramble";"--senses-from ",.t.WALLS," --pain scramble");
+  ("bites that scramble the whole brain";"--senses-from ",.t.WALLS," --pain scramble --pain-blame whole --pain-strength 0.5"));
+/ (the three homes of a life side by side)
+three:{[names;flags] ds: dir,/:names,\:"/";
+  system raze[{"env q q/programs/cat_mouse.q ",.t.small[x],x," --output-dir ",y," < /dev/null > /dev/null 2>&1 & "}'[flags;ds]],"wait";
+  {f: string first k where (k: key hsym `$x) like "weights_seed*.bin"; get hsym `$x,f} each ds}
+{[i;what;flags] r: three[string[i],/:"qca";flags,/:("";" --card central";" --card all")]; a: r 0; c: r 1; e: r 2;
   .t.ok[what,": the central brain on the card, the others in q";a~c]; .t.ok[what,": all on the card";a~e]}'[til count lives;lives[;0];lives[;1]];
 / a life goes on where it was: saved from the card, loaded in q, and the other way round
 w: dir,"0a/weights_seed7.bin";

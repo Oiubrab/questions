@@ -11,7 +11,7 @@ KNOWN_FLAGS: ("--seed";"--bars";"--output-dir";"--load-weights";
               "--raw-dot-reward";"--sat-edges";"--log-state";"--log-use";"--wall-credit";"--pull-credit";"--pull-baseline";"--cone-columns";"--eye-adapt";"--watch-cells";"--watch-pictures";"--central-rows";"--central-cols";"--sight-rows";"--sight-cols";"--touch-rows";"--touch-cols";"--speed-rows";"--speed-cols";"--output-brains";"--pace-cells";"--direction-rows";"--direction-cols";"--direction-outputs";"--whiskers";"--touch-outputs";"--reward-inputs";"--reward-outputs";"--central-outputs";"--speed-outputs";"--reward-rows";"--reward-cols";"--no-touch";"--meta-entry";"--meta-when";"--eyes";"--receptors";"--eye-outputs";"--let-go";"--drain";
               "--two-timescale";"--tau-fast";"--tau-slow";
               "--catch-reward";"--hunt-memory";"--move-reward";"--credit";
-              "--punish-calls";"--wall-punish";"--wall-pain";"--relief";"--pull-away";"--lacking";"--pull-cost";"--pull-gain";"--let-go-gain";"--steer-lesson";"--strategic-gate";"--floor";"--decay-mult";"--sight-decay-mult";"--steps-per-bar";"--speed-brain";"--speed-gain";"--separation-margin";"--hebb-margin";"--catch-ref";
+              "--punish-calls";"--wall-punish";"--wall-pain";"--relief";"--pain";"--pain-reach";"--pain-strength";"--pain-blame";"--pain-usual";"--pull-away";"--lacking";"--pull-cost";"--pull-gain";"--let-go-gain";"--steer-lesson";"--strategic-gate";"--floor";"--decay-mult";"--sight-decay-mult";"--steps-per-bar";"--speed-brain";"--speed-gain";"--separation-margin";"--hebb-margin";"--catch-ref";
               "--depth-scaling";"--depth-gamma";"--depth-update";"--depth-sweeps";"--lesson-steps";"--timing-log";
               "--record-senses";"--senses-from";"--external-world";"--port";"--connect-timeout-s";"--goodbye-s";"--time-stretch";
               "--card";"--card-from";"--move-directions")
@@ -321,6 +321,29 @@ if[(CATCH_REWARD=`one) & hasFlag "--strategic-gate"; -2 "--strategic-gate belong
 / --hunt-memory N: the longest hunt remembered, in reference bars of 0.1 s (default 600: a minute). A longer one keeps its end
 HUNT_MEMORY: $[count flagVal "--hunt-memory"; "I"$flagVal "--hunt-memory"; 600i]
 if[(null HUNT_MEMORY)|HUNT_MEMORY<1i; -2 "--hunt-memory must be a positive number of bars"; exit 1]
+/ --pain: what a hurt does to the routes that led to it (pain plan, Stage A; the user, 2026-12-28: it "either directly reduces the weights for the last 30
+/ bars that got it to that position, or ... just scrambles everything, so you're back to square one"). Only bites hurt this way so far; walls have their own lesson
+/ today (default): a bite weakens every route used in the last CATCH_WINDOW (20) bars, once for each use, by what a meal gives a use
+/ weaken: the same for the bars and by the blame that the flags below say
+/ scramble: at every place the energy passed, all 8 ways on are drawn part of the way back to fresh random strengths, a newborn's
+PAIN: $[count flagVal "--pain"; `$flagVal "--pain"; `today]
+if[not PAIN in `today`weaken`scramble; -2 "--pain must be today, weaken or scramble"; exit 1]
+if[(PAIN=`today)&any hasFlag each ("--pain-reach";"--pain-strength";"--pain-blame";"--pain-usual"); -2 "--pain-reach, --pain-strength, --pain-blame and --pain-usual need --pain weaken or scramble"; exit 1]
+/ --pain-reach N: how many bars back a hurt reaches, in reference bars of 0.1 s, the one that hurt included. The history holds 100
+PAIN_REACH: $[count flagVal "--pain-reach"; "I"$flagVal "--pain-reach"; 30i]
+if[(null PAIN_REACH)|not PAIN_REACH within 1 100i; -2 "--pain-reach must be from 1 to 100 bars"; exit 1]
+/ --pain-strength S: a use to blame takes from a route what S meals give a use (weaken: weight / CATCH_MULT^S; scramble: the part 1 - 1/CATCH_MULT^S of
+/ the way back, so that both take as much from a strong route)
+PAIN_STRENGTH: $[count flagVal "--pain-strength"; "F"$flagVal "--pain-strength"; 1f]
+if[(null PAIN_STRENGTH)|PAIN_STRENGTH<=0f; -2 "--pain-strength must be a positive number"; exit 1]
+/ --pain-blame: who is to blame. all: every route, by how often it was used in those bars. unusual: by how much more often than it usually is, so that what the
+/ cat does all day gets nearly none, and what only happens before a hurt all of it. whole (scramble only): every way in the whole brain, as if used once
+PAIN_BLAME: $[count flagVal "--pain-blame"; `$flagVal "--pain-blame"; `all]
+if[not PAIN_BLAME in `all`unusual`whole; -2 "--pain-blame must be all, unusual or whole"; exit 1]
+if[(PAIN_BLAME=`whole)&not PAIN=`scramble; -2 "--pain-blame whole needs --pain scramble"; exit 1]
+/ --pain-usual N: "usually" is a route's average use over about the last N reference bars, the latest counting most
+PAIN_USUAL: $[count flagVal "--pain-usual"; "I"$flagVal "--pain-usual"; 1000i]
+if[(null PAIN_USUAL)|PAIN_USUAL<2i; -2 "--pain-usual must be at least 2 bars"; exit 1]
 / --move-reward off: no reward or punishment for the direction of a move; catches, bites and walls still teach
 MOVE_REWARD: $[count flagVal "--move-reward"; `$flagVal "--move-reward"; `on]
 if[not MOVE_REWARD in `on`off; -2 "--move-reward must be on or off"; exit 1]
