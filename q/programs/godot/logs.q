@@ -75,7 +75,9 @@ worldSummary: `seed`bars`catches`totalMoves`towards`away`perp`meanPressure`meanA
   avg (T`blocked) where moved; $[any T`caught; `float$med 1_deltas 0,1+where T`caught; 0n];
   opt "mouse-step"; opt "field-size"; `int$opt "mice"; opt "evasive"; opt "distractor"; `int$sum T`bitten; $[0f<x: opt "layout-every-s"; `int$R*x; 0Ni])
 / of the Godot world only: how finely time was cut, and how it ran
-gameSummary: `tickRate`stretch`speed`lockstep`mouseMoves`dogs`conditions!(opt "tick-rate";F;opt "speed";opt "lockstep";`$opt "mouse-moves";`int$(opt "dogs")|`int$opt "distractor";`$ssr[conditionBars;",";"|"])
+/ what someone changed by hand while it ran: "tick:condition|..." (the game's E)
+changedAt: $[`changes in key run; {(string `long$x 0),":",x 1} each run`changes; ()]
+gameSummary: (`tickRate`stretch`speed`lockstep`mouseMoves`dogs`conditions!(opt "tick-rate";F;opt "speed";opt "lockstep";`$opt "mouse-moves";`int$(opt "dogs")|`int$opt "distractor";`$ssr[conditionBars;",";"|"])),enlist[`changes]!enlist `$"|" sv changedAt
 summary: enlist worldSummary,gameSummary
 if[(policy in `brain`tape) & has "brain_summary.csv";
   / the brain's half goes in as it stands, column by column
@@ -85,7 +87,7 @@ if[not policy in `brain`tape; summary: update noLearning:1b from summary]
 saveCsv["summary.csv";summary];
 
 / ---- world_log.csv ----
-if[(not (opt "world")~"none")|(count opt "blink")|(not policy in `brain`person`tape)|(1<opt "mice")|(opt "evasive")|(opt "distractor")|(0<opt "dogs")|0<count opt "conditions";
+if[(not (opt "world")~"none")|(count opt "blink")|(not policy in `brain`person`tape)|(1<opt "mice")|(opt "evasive")|(opt "distractor")|(0<opt "dogs")|(0<count opt "conditions")|0<count changedAt;
   saveCsv["world_log.csv";select bar:tick, visible, sinceSeen, moved:0i<dist, blocked, alignment, caught from T]]
 
 / ---- relearn_log.csv, switches.csv ----

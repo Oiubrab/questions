@@ -152,7 +152,7 @@ propagate:{[shape;br;syns;su;inc0;inc1;out]
 / from inside: labels are 1 + the way back, and 7 is south. One that came from above would be 2.)
 / -------------------------------------------------------------------
 copyInputToTopRow:{[inp;inOff;br;inc0]
-  bc: `int$inOff+til count inp;          / brain columns
+  bc: `int$$[0>type inOff; inOff+til count inp; inOff];          / brain columns: side by side from inOff on, or the ones it lists
   active: where (bc>=0i) & inp>0i;       / active input positions
   if[0=count active; :(br;inc0)];
   activeCols: bc[active];
@@ -173,6 +173,8 @@ copyInputToTopRow:{[inp;inOff;br;inc0]
 / 5-10, and 10 or more full (cell 4; ~50 catches per 1,000 bars).
 / -------------------------------------------------------------------
 SAT_EDGES: 0.5 2 5 10f
+/ The edges for a reward brain of n columns: those of 5 columns are points on a curve (in logs), and others are read off it, first and last alike
+edgesFor:{[n] x: 3*(til n-1)%n-2; i: 2&`long$floor x; l: log 0.5 2 5 10f; exp l[i]+(x-i)*l[i+1]-l i}
 satietyCell:{[s] 1i+`int$SAT_EDGES bin s}
 satietyInput:{[s;len] v: `int$len#0i; v[satietyCell s]: 1i; v}
 

@@ -6,9 +6,9 @@
 \l q/tests/harness.q
 / the brain's parts read their flags from the command line, so the test runs itself again with some
 if[0=count .z.x;
-  said: system "env q q/tests/test_reward_energy.q --senses-from ",.t.OPEN," --output-dir results/_test_reward/ --credit shared --meta-when idle --pull-away 0 --let-go-gain 0 --speed-gain 0 --relief 0 < /dev/null 2>&1; echo $?";
+  said: system "env q q/tests/test_reward_energy.q ",.t.SMALL,"--senses-from ",.t.OPEN," --output-dir results/_test_reward/ --credit shared --meta-when idle --pull-away 0 --let-go-gain 0 --speed-gain 0 --relief 0 < /dev/null 2>&1; echo $?";
   -1 (-1_said); exit "I"$last said];
-{system "l q/modules/brain/",x,".q"} each ("trinary";"directions";"synapses";"modular";"scaling";"brain";"brain_engine";"wire";"watch";"trace";"kernel");
+{system "l q/modules/brain/",x,".q"} each ("trinary";"directions";"synapses";"modular";"scaling";"brain";"brain_engine";"wire";"watch";"together";"signal";"card";"trace";"home");
 {system "l q/programs/cat_mouse/",x,".q"} each ("config";"params";"state";"brain_side");
 
 -1 "test_reward_energy";
@@ -29,12 +29,14 @@ enter:{[nR;v] r: .brain.applyThrottledMetaInput[`int$v;.brain.metaOff[nR;5];0f;(
 / ---- 500 bars with nothing in sight: what enters the reward brain leaves it, and moves the cat ----
 blank: .t.blank;
 moves: {[b] m: brainBar[b;blank]; (m`dist;sum metaBr`out;sum raze metaBr`br)} each `int$1+til 500;
-.t.eq["the reward brain passes on every unit it is given";(sum moves[;1])+last moves[;2];500i];
-.t.ok["the cat moves in at least 9 of 10 bars without seeing anything";450<=sum 0<moves[;0]];
+/ (an output carries two units a bar, no more: once in a while a third one is lost)
+.t.ok["the reward brain passes on the units it is given";((sum moves[;1])+last moves[;2]) within 495 500];
+/ its one unit a bar says either which way or how fast (--output-brains own): most often which way
+.t.ok["the cat moves in more than half of the bars without seeing anything";250<sum 0<moves[;0]];
 
 / ---- a wall hurts ---- (with the whole bar sharing the lesson; which routes it reaches by default: test_trace.q)
 flat:{x}; used: prim`su;
-b0: 500i; w0: flat prim`syns; s0: prim`syns;
+b0: 500i; w0: .syn.flat prim`syns; s0: .syn.flat prim`syns;
 judge:{[c;bl] system "S 9"; prim[`syns]: s0; recVisible:: HISTORY_SIZE#1b; brainOnJudged .t.judged[b0;`cos`dot`sin`blocked!(c;c;0f;bl)]; r: flat prim`syns; prim[`syns]: s0; (r;w0)}
 up:{sum x[0]>x 1}; down:{sum x[0]<x 1};
 .t.ok["a free move straight at the mouse is rewarded";(0<up judge[1f;0b])&0=down judge[1f;0b]];

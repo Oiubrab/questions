@@ -57,28 +57,52 @@
 / the recordings were made again with the two-eyed cat, and the digests of older brains went with it (last in commit 2d69ca2).
 / Updated 2026-12-27 (bug fix): a bite's punishment stops at the weight floor. Only the recordings with a dog changed. Verified
 / first: with the floor taken out of applySparseScale and applySparseScaleR again, every digest is the one of before.
+/ Updated 2026-12-27 (brain-sizes plan S.6): all neurons act at once (.sync) in place of one after another in C; every digest changed by design. Verified
+/ first: on three recordings the new default is byte-identical to the brain that 16 fresh pairs compared with the old one (no clear difference: plan §9).
 / Run from repo root: q q/tests/test_golden.q
+/ Updated 2026-12-27 again (brain-sizes plan S.7): a bite weakens each route once, by as much as it was used in the last 20 bars, not bar after bar:
+/ it rounds once. The same day (S.9) a lesson became as large at every depth as in today's brain: only the 6-row brain changed; it has its old digest with --lesson-steps bar.
+/ Of the bites: only the recordings with a dog changed. Checked at 7 bites, on the same weights: no weight differs by more than 3, or 1%.
+/ Updated 2026-12-27 (bug fix, brain-sizes plan's log): at a wall a route is judged by where its energy went on balance; one that led both into the wall and
+/ away from it was hurt once and then strengthened four times. Only recordings with walls changed. Verified first: --wall-credit union gives every digest of before.
+/ Updated 2026-12-27 (brain-sizes plan S.6c and S.8): every output has a brain of its own, a direction brain beside the speed brain (18 steps, 20 rows), and
+/ with a mouse in sight a route learns the mean of what its pulls say. Every digest changed. Verified first: --output-brains series --pull-credit sum
+/ gives every digest of before (MORE_FLAGS below).
+/ 2026-12-28: the default brain has 100 central rows and 48 receptors an eye (the user's decision). These digests stay those of the small one, which is asked for by its
+/ rows (.t.SMALL): only sizes changed, no rule. That today's brain is the same on the card and in q is test_home.q's and test_card.q's
+/ The same day, later (the user: "make the most effective brain the default"): colours apart in the sight brains, and pulls judged against an average one. The small brain asks
+/ for the older ways too (.t.SMALL) and keeps its digests; the last three below are today's brain with 5 rows. Verified first: the older ways, asked for, give every digest of before
 
+\l q/load.q
 \l q/tests/harness.q
 
 -1 "test_golden";
 dir: "results/_test_golden/";
+APART: "--central-rows 5 --cone-columns 4 --pull-baseline on"
 / digest of the final state of a brain given `flags` on the recording `tape`; every run in a folder of its own
-digestOf:{[name;tape;flags]
-  d: dir,ssr[name;"[ ,]";"_"],"/"; .t.run "--senses-from ",.t.FIX,tape,".tape ",flags," --output-dir ",d;
+/ (what it is; its tape; its flags; the digest)
+cases: (
+  ("the small brain in the open";"golden_seed42";"";"4dfb0a7339f7e78870cc59689e09da31");
+  ("walls, three mice, a dog";"walls_seed7";"";"41e7aed852477a805af7713964d704f3");
+  ("rooms, touch, a hidden mouse, a dog";"rooms_seed34";"";"5c5f0c9164bf8167598970e9c62b57ec");
+  ("worlds that switch, two mice that flee";"relearn_seed5";"";"70de02a9c64f9d763ca025e464f49c6a");
+  ("a speed brain that is never taught";"rooms_seed34";"--speed-gain 0";"0d94dc6346861e2fba14aff049825a4f");
+  ("a taller central brain";"rooms_seed34";"--central-rows 6";"fa42599fe92d3f73736c615d422a6b16");
+  ("stretched time";"rooms_seed34";"--time-stretch 5";"c736d495a604782409c0aadaaf99eb7e");
+  ("older rules of learning";"rooms_seed34";"--meta-when always --catch-reward legacy --credit shared --relief 0";"98e8012a8dc647b1b9ca3d99ebc7f258");
+  ("older rules, without Phase D";"golden_seed42";"--depth-scaling off --punish-calls legacy --floor 25 --decay-mult 1 --catch-reward legacy";"a3d20575feb6d84d532b669818378e86");
+  ("today's ways in 5 rows, in the open";"golden_seed42";APART;"4f3a499d3eba8ab0bcdba5110d4b0a1f");
+  ("... walls, three mice, a dog";"walls_seed7";APART;"0f818c7da79ec55a2882139c1d92b24e");
+  ("... rooms, touch, a hidden mouse, a dog";"rooms_seed34";APART;"d76a0bbcdbbb0a287f7b09576612cdd6"));
+/ all lives at once, each in a directory of its own
+MORE: getenv `MORE_FLAGS       / flags for every life, to look for the digests of before: MORE_FLAGS="--output-brains series" q q/tests/test_golden.q
+system raze[{[k;c] "env q q/programs/cat_mouse.q --senses-from ",.t.FIX,c[1],".tape ",.t.small[c 2],c[2]," ",MORE," --output-dir ",dir,(string k)," > /dev/null 2>&1 < /dev/null & "}'[til count cases;cases]],"wait";
+digestOf:{[k]
+  d: dir,(string k),"/";
   f: string first k where (k: key hsym `$d) like "weights_seed*.bin";
-  raze string md5 "c"$-8! get hsym `$d,f}
-check:{[name;tape;flags;want] .t.eq[name,": ",tape," ",flags;digestOf[name;tape;flags];want]}
-
-check["the default brain";"golden_seed42";"";"319e68cb7bd630dc71004537d400b0a2"];
-check["walls, three mice, a dog";"walls_seed7";"";"98f4f6f092993fba96398763c6217ed9"];
-check["rooms, touch, a hidden mouse, a dog";"rooms_seed34";"";"a806ed09e178c0fa5d7e57e988e40c11"];
-check["worlds that switch, two mice that flee";"relearn_seed5";"";"da041e401a4c4465460859a527017c0b"];
-check["a speed brain that is never taught";"rooms_seed34";"--speed-gain 0";"fce1cc9861187f43eba2269d7297cd6f"];
-check["a taller central brain";"rooms_seed34";"--central-rows 6";"3fd845856dca750d104f2f87784931cb"];
-check["stretched time";"rooms_seed34";"--time-stretch 5";"57059467be127549983fb030f2db1a65"];
-/ the rules of before the credit-trace and vision plans, as far as flags still give them
-check["older rules of learning";"rooms_seed34";"--meta-when always --catch-reward legacy --credit shared --relief 0";"021d7826ad2c156ad78850209da878a0"];
-check["older rules, without Phase D";"golden_seed42";"--depth-scaling off --punish-calls legacy --floor 25 --decay-mult 1 --catch-reward legacy";"a5ae80542b47dd920492d7550fe36333"];
+  w: get hsym `$d,f; nR: count w 0; nC: count first w 0;
+  w[8]: .syn.sparseHistToDense[.syn.sparseUsage each w 8;nR;nC];      / as the file held it until 2026-12-27: the digests are of that
+  raze string md5 "c"$-8!w}
+{[k;c] .t.eq[c[0],": ",c[1]," ",c 2;digestOf k;c 3]}'[til count cases;cases];
 system "rm -rf ",dir;
 .t.done[];

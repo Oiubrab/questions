@@ -99,8 +99,8 @@ func _draw() -> void:
 	# whiskers, where there are walls to feel: those that touch one, and the way that was barred
 	if not v["walls"].is_empty():
 		for g: Vector2 in _copies(c, 6.0 * k):
-			for i in 8:
-				var dir := Vector2.from_angle(i * TAU / 8)
+			for i in v["touch"].size():
+				var dir := Vector2.from_angle(i * TAU / v["touch"].size())
 				var barred: bool = v["blockedDir"] == i
 				draw_line(g, g + dir * v["whisker"] * k, Hud.BAD if barred else Color(Hud.TOUCH, 0.9 if v["touch"][i] else 0.12), 3.0 if barred else 2.0, true)
 

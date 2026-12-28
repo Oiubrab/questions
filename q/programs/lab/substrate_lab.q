@@ -11,7 +11,7 @@
 /   --temp T          route randomness: 1 current, <1 sharper, 0 strongest route
 /   --hebb N          strengthening per route use (0 = no learning)
 /   --sink 0|1        bottom-row outputter absorbs energy (current brain: 1)
-/   --order rowmajor|random  neuron processing order per step
+/   --order rowmajor|random|together  neuron processing order per step
 /   --decay N         apply synapse decay every N steps (0 = never; the cat applies it every 60)
 /   --fill P          starting pressure: each cell gets 0/1/2 units, mean 2P
 /   --steps N  --sample N  --seed N  --out DIR

@@ -26,9 +26,9 @@ given: (`$2_'first each words)!{$[1<count x; x 1; ""]} each words
 get0:{[n] $[(`$n) in key given; given `$n; defaultOf n]}
 RATE: "F"$get0 "brain-rate"; TICK: "F"$get0 "tick-rate"
 DEFAULT_BARS: "20000"            / as params.q MAX_BARS
-/ world seconds a second when a brain plays in real time and no --speed is given: 4 is the fastest measured at which the
-/ brain of every size tried still answers all but every tick (1.01 to 1.04 ticks a move; researchNotes/LATENCY_RESULTS.md)
-DEFAULT_SPEED: enlist "4"
+/ world seconds a second when a brain plays in real time and no --speed is given: 1 is the fastest at which today's brain answers
+/ all but every tick (researchNotes/BRAIN_SIZES.md §5). That of before 2026-12-28 keeps up at 4 (researchNotes/LATENCY_RESULTS.md)
+DEFAULT_SPEED: enlist "1"
 barsOf:{[x] b: "F"$x; if[(null b)|b<=0f; die "Not a number of bars: ",x]; b}
 secs:{[x] string barsOf[x]%RATE}
 ticks:{[x] string `long$TICK*barsOf[x]%RATE}
@@ -43,6 +43,7 @@ SAME: `seed`world`mice`evasive`distractor,`$("see-through";"mouse-step";"field-s
 toGame:{[f;v]
   s: string f;
   $[f=`$"output-dir"; ("--out-dir";v);
+    f=`receptors; ("--eye-receptors";v);                    / the brain is told by the game how many its eyes have
     f=`$"load-weights"; ("--weights";v);
     f=`bars; ("--run-for";ticks v);
     f=`policy; ("--controller";v);

@@ -1,0 +1,49 @@
+! Trial for the brain sizes plan (S.0, 2026-12-27): q calls CUDA Fortran, with no C between them. It only doubles numbers.
+! Build and run, in this folder:
+!   nvfortran -O3 -cuda -gpu=cc89 -fPIC -shared -o hello.so hello.cuf && q hello.q < /dev/null
+! q calls this directly. A q list is a header of 16 bytes (its length is in bytes 9 to 16), then the data
+module hello
+  use iso_c_binding
+  use cudafor
+  implicit none
+  interface
+    function ktn(t, n) bind(c) result(k)          ! q's own: make a new list
+      import :: c_int, c_long_long, c_ptr
+      integer(c_int), value :: t
+      integer(c_long_long), value :: n
+      type(c_ptr) :: k
+    end function
+  end interface
+contains
+  attributes(global) subroutine twice(x, n)       ! runs on the card, one copy for each number
+    integer(c_int) :: x(*)
+    integer(c_int), value :: n
+    integer :: i
+    i = (blockidx%x - 1)*blockdim%x + threadidx%x
+    if (i <= n) x(i) = 2*x(i)
+  end subroutine
+
+  subroutine numbers(k, x)                        ! the numbers inside a q list, as a Fortran array
+    type(c_ptr), intent(in) :: k
+    integer(c_int), pointer, intent(out) :: x(:)
+    integer(c_long_long), pointer :: head(:)
+    integer(c_int), pointer :: all(:)
+    call c_f_pointer(k, head, [2])
+    call c_f_pointer(k, all, [head(2) + 4])
+    x => all(5:)
+  end subroutine
+
+  function gputwice(k) bind(c) result(r)
+    type(c_ptr), value :: k
+    type(c_ptr) :: r
+    integer(c_int), pointer :: x(:), y(:)
+    integer(c_int), device, allocatable :: d(:)
+    integer :: n
+    call numbers(k, x); n = size(x)
+    allocate(d(n)); d = x                         ! to the card
+    call twice<<<(n + 255)/256, 256>>>(d, n)
+    r = ktn(6, int(n, c_long_long)); call numbers(r, y)
+    y = d                                         ! and back
+    deallocate(d)
+  end function
+end module

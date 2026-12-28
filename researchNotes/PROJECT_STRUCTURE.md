@@ -15,18 +15,25 @@
 │   │   │   │                    #          satiety (meta input), additive internal input,
 │   │   │   │                    #          drain
 │   │   │   ├── brain_engine.q   # .engine — initSystem (state dict), runCycle
-│   │   │   ├── steer.q          # .steer — which outputs a person's key asks for (the routes to them: q/kernel/think.c)
+│   │   │   ├── together.q       # .sync — all neurons at once : the reference in q
+│   │   │   ├── card.q           # .card — brains on the graphics card; builds and calls q/card/card.cuf (CUDA Fortran)
+│   │   │   ├── home.q           # .home — where each brain lives, q or the card; lessons, decay and thinking go through it
+│   │   │   ├── signal.q         # .signal — how much a choice in each row matters, in q and on the card alike
+│   │   │   ├── steer.q          # .steer — which outputs a person's key asks for (the routes to them: .sync.lead)
 │   │   │   ├── wire.q           # .wire — the messages between world and brain as JSON (sense tape, WebSocket)
-│   │   │   ├── watch.q          # .watch — copies what the brain holds at every step, for the game's brain view
+│   │   │   ├── watch.q          # .watch — copies what the brain holds, as much as the screen can show, for the game's brain view
 │   │   │   └── modular.q        # .mod — modular brain: split/stack the sight, touch and central brains, transfers
 │   │   ├── analysis/            # Used by the analysis programs only; the brain doesn't load them
 │   │   │   ├── theory.q         # .theory — absorbing-chain maths (chain, policy, stats)
 │   │   │   ├── arms.q           # .arm — an experiment arm's run directories (s<id>/ holding a given file), rows of a log per bar
 │   │   │   ├── relearn.q        # .relearn — re-learning schedules: parsing, switch metrics (G.4)
+│   │   │   ├── room.q           # .room — how much of the central brain is used, and how far apart its ways are (--log-use)
 │   │   │   └── strategy.q       # .strat — measures of strategy from what a cat sensed and did: plan, variety, habits and how far apart they are
 │   │   └── lab/
 │   │       └── substrate.q      # .sub — lab-only configurable copy of propagation (wrap, bias,
 │   │                            #        temperature, order, hebb, sink); not in load.q
+│   ├── card/
+│   │   └── card.cuf             # The graphics card's part of the brain, in CUDA Fortran; card.q builds card.so from it on first use (gitignored)
 │   ├── programs/                # Things you run: q q/programs/<path>.q [args] < /dev/null
 │   │   ├── cat_mouse.q          # The entry point: flag documentation; hands the run to the Godot world, or loads the brain
 │   │   ├── cat_mouse/           # The parts, loaded in this order (all run state is global, so they share variables)
@@ -47,6 +54,7 @@
 │   │   │   ├── target_report.q  # §0 target: last-epoch alignment per seed, seeds ≥ 0.7, paired CIs (catch-rate plan)
 │   │   │   ├── world_report.q   # Obstacle-world report: catches, visibility, behaviour while the mouse is hidden
 │   │   │   ├── relearn_report.q # Re-learning speed report: every switch metric, ratios, savings (G.4)
+│   │   │   ├── room_report.q    # Is a brain's room used? Traffic, carry, ways apart (scripts/probes/room.sh)
 │   │   │   ├── policy_ceiling.q # Weights-only predicted alignment vs measured, per arm (G.R0; brains from before the two eyes)
 │   │   │   ├── structure.q      # I.1/I.3: carry-over and dominant-route loops from saved weights (brains from before the two eyes)
 │   │   │   ├── decode.q         # I.2: decode the last-seen slice from logged brain states (--log-state)
@@ -82,6 +90,13 @@
 │       ├── test_socket.q        # The brain over its WebSocket equals the tape replay; how runs end
 │       ├── test_flags_brain.q   # Flags of the brain: internal input, ties, two timescales, modular brain, probes
 │       ├── test_flags_learning.q # Flags of learning: catch-rate rules, derived constants, Phase D
+│       ├── test_together.q      # All neurons at once: nobody above 2, energy kept, fair places; the pictures for the brain view
+│       ├── test_card.q          # The graphics card against q, bit for bit
+│       ├── test_home.q          # The same life wherever the brains live, and without a card
+│       ├── test_signal.q        # How much a choice in each row matters
+│       ├── test_directions_out.q # More than 8 ways out of the central brain
+│       ├── test_sizes.q         # Every brain's rows and columns as settings, and every refusal
+│       ├── test_room.q          # .room on traffic whose answer is known
 │       └── test_weights.q       # Save/load round trip, output files, reward flags
 ├── scripts/                     # Shell drivers. All cd to the repo root themselves
 │   ├── run_trials.sh            # Run many brain ids in parallel → results/<label>/s<id>/ (the building block)
@@ -96,6 +111,8 @@
 │   ├── probes/
 │   │   ├── walls.py, corners.py # What the cat does at walls and beside corners, from finished runs
 │   │   ├── pace.gd, pace_sweep.zsh # What choosing a pace is worth: scripted cats without a brain
+│   │   ├── brain_speed.sh       # How long a move takes at each size, and whether that keeps up with the game
+│   │   ├── room.sh              # Raises cats, then lives with --log-use and room_report.q: is the room used?
 │   │   ├── school.py, recognise.py # Scenes for q/programs/lab/school.q and recognise.q, and the report of the second
 │   │   ├── ideal_reader.py, read_shapes.c # What two eyes could tell apart at best, without a brain or with the best one of this kind
 │   │   └── trace_depth.sh       # Energy-lineage probe at depths 3, 6, 9 (CREDIT_ASSIGNMENT.md; brains from before the two eyes)
@@ -117,6 +134,7 @@
 │   │   ├── hud.gd               # The panels, header buttons and focus view
 │   │   ├── brain_view.gd        # The brain beside the game: matrices, input and output vectors, slow motion
 │   │   ├── timeline.gd          # A replay's timeline: go anywhere, jump to the next catch, hidden mouse, blocked move …
+│   │   ├── changer.gd           # The panel (E) that changes mice, dogs and walls while a run goes on
 │   │   ├── field_camera.gd      # Zoom, look around, follow the cat across the wrapped edges
 │   │   └── field_view.gd        # The field: animated animals, walls, trails, sight, whiskers, where a hidden mouse was last seen
 │   └── tests/                   # run_tests.gd (rules), run_worlds_tests.gd (walls, dog, scripts ...), run_sim_tests.gd (real brains, replay), play_window.gd (real window)
@@ -146,7 +164,7 @@
 
 ## Module load order
 
-`load.q` and `cat_mouse.q` both load, from `q/modules/brain/`: `trinary → directions → synapses → scaling → brain → brain_engine`; `cat_mouse.q` also loads `modular`, `wire` and `watch`. The analysis programs load `analysis/arms` (and `analysis/theory` where needed); the lab loads `lab/substrate`. Every module uses the `\d .namespace` … `\d .` pattern. Paths are relative, so **run everything from the repository root.**
+`load.q` and `cat_mouse.q` both load, from `q/modules/brain/`: `trinary → directions → synapses → scaling → brain → brain_engine`; what else each loads is listed at the end of `cat_mouse.q` (`MODULES`) and in `load.q`. The analysis programs load `analysis/arms` (and `analysis/theory` where needed); the lab loads `lab/substrate`. Every module uses the `\d .namespace` … `\d .` pattern. Paths are relative, so **run everything from the repository root.**
 
 ## Results layout
 
@@ -158,7 +176,7 @@ weights_seed<N>.bin  weights_seed<N>.bin#      # full state for --load-weights (
 relearn_log.csv  switches.csv                   # with --relearn-schedule
 world_log.csv                                   # with --world, --blink, --policy, --mice, --evasive, --distractor, --dogs or --conditions
 state_log.bin                                   # with --log-state (I.2)
-run.json  moves.csv                             # Godot world: settings and machine, every move made (the world tape, for --replay)
+run.json  moves.csv                             # Godot world: settings, machine and what was changed by hand (E), every move made (the world tape, for --replay)
 world_ticks.csv  timing.csv  brain_log.csv      # Godot world: the world at every tick; how fast the brain answered; its per-move log
 brain_frames.jsonl                              # Godot world with --record-brain: what every brain held at every step
 ```

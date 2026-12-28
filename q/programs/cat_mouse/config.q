@@ -8,12 +8,13 @@
 args: .z.x
 KNOWN_FLAGS: ("--seed";"--bars";"--output-dir";"--load-weights";
               "--meta-only";"--no-direct-rewards";"--no-meta-rewards";"--ablate-meta";"--no-learning";"--cos-reward";"--reward-scale";"--pg-update";"--pg-eta";"--rpe";"--rpe-rate";"--hebb";"--weight-ratio";"--wiring";"--hidden-reward";
-              "--raw-dot-reward";"--sat-edges";"--log-state";"--central-rows";"--no-touch";"--meta-entry";"--meta-when";"--eyes";"--receptors";"--eye-outputs";"--let-go";"--drain";
+              "--raw-dot-reward";"--sat-edges";"--log-state";"--log-use";"--wall-credit";"--pull-credit";"--pull-baseline";"--cone-columns";"--eye-adapt";"--watch-cells";"--watch-pictures";"--central-rows";"--central-cols";"--sight-rows";"--sight-cols";"--touch-rows";"--touch-cols";"--speed-rows";"--speed-cols";"--output-brains";"--pace-cells";"--direction-rows";"--direction-cols";"--direction-outputs";"--whiskers";"--touch-outputs";"--reward-inputs";"--reward-outputs";"--central-outputs";"--speed-outputs";"--reward-rows";"--reward-cols";"--no-touch";"--meta-entry";"--meta-when";"--eyes";"--receptors";"--eye-outputs";"--let-go";"--drain";
               "--two-timescale";"--tau-fast";"--tau-slow";
               "--catch-reward";"--hunt-memory";"--move-reward";"--credit";
-              "--punish-calls";"--wall-punish";"--wall-pain";"--relief";"--pull-away";"--lacking";"--pull-cost";"--pull-gain";"--let-go-gain";"--steer-lesson";"--strategic-gate";"--floor";"--decay-mult";"--steps-per-bar";"--speed-brain";"--speed-gain";"--separation-margin";"--hebb-margin";"--catch-ref";
-              "--depth-scaling";"--depth-gamma";"--depth-update";"--timing-log";
-              "--record-senses";"--senses-from";"--external-world";"--port";"--connect-timeout-s";"--time-stretch")
+              "--punish-calls";"--wall-punish";"--wall-pain";"--relief";"--pull-away";"--lacking";"--pull-cost";"--pull-gain";"--let-go-gain";"--steer-lesson";"--strategic-gate";"--floor";"--decay-mult";"--sight-decay-mult";"--steps-per-bar";"--speed-brain";"--speed-gain";"--separation-margin";"--hebb-margin";"--catch-ref";
+              "--depth-scaling";"--depth-gamma";"--depth-update";"--depth-sweeps";"--lesson-steps";"--timing-log";
+              "--record-senses";"--senses-from";"--external-world";"--port";"--connect-timeout-s";"--goodbye-s";"--time-stretch";
+              "--card";"--card-from";"--move-directions")
 / Removed on 2026-12-26 with the input in which the world named one mouse and one dog for the brain, and tagged the dog
 GONE_FLAGS: ("--single-brain";"--efference";"--lesion";"--steer";"--random-tie";"--dog-lesson")
 if[count g: args inter GONE_FLAGS; -2 "Removed on 2026-12-26 with the named input (--eyes 0): ",", " sv g; exit 1]
@@ -36,6 +37,8 @@ PORT: $[count flagVal "--port"; "I"$flagVal "--port"; 5100i]
 if[(null PORT)|not PORT within 0 65535i; -2 "--port must be a port number (1-65535), or 0 for any free one"; exit 1]
 / a brain nobody connects to leaves, so a world that dies while starting doesn't leave one behind
 CONNECT_TIMEOUT_S: $[count flagVal "--connect-timeout-s"; "I"$flagVal "--connect-timeout-s"; 120i]
+GOODBYE_S: $[count flagVal "--goodbye-s"; "I"$flagVal "--goodbye-s"; 10i]
+if[(null GOODBYE_S)|GOODBYE_S<0i; -2 "--goodbye-s must be a number of seconds, 0 or more"; exit 1]
 if[(null CONNECT_TIMEOUT_S)|CONNECT_TIMEOUT_S<0i; -2 "--connect-timeout-s must be 0 (wait for ever) or a number of seconds"; exit 1]
 / --time-stretch F: the world asks for F times as many moves in the same time as the brain's constants were found with
 / (10 a second). Every window counted in moves grows by F, so it spans the same time; nothing else changes (viewer plan §10.3)
@@ -87,20 +90,61 @@ SPEED_GAIN: $[count flagVal "--speed-gain"; "F"$flagVal "--speed-gain"; 4f]
 if[(null SPEED_GAIN)|SPEED_GAIN<0f; -2 "--speed-gain must be 0 or a positive number"; exit 1]
 / I.2 probe
 logState: hasFlag "--log-state"
+/ --log-use N: which of the central brain's routes each of the last N bars used (use_log.bin; brain-sizes plan S.10; q/modules/analysis/room.q)
+USE_BARS: $[count flagVal "--log-use"; "J"$flagVal "--log-use"; 0]
+if[(hasFlag "--log-use")&(null USE_BARS)|USE_BARS<1; -2 "--log-use must be a positive number of bars"; exit 1]
+/ --watch-cells N, --watch-pictures N: how much of a large brain the brain view is sent (.watch.plan)
+if[hasFlag "--watch-cells"; .watch.MOST: "J"$flagVal "--watch-cells"]
+if[hasFlag "--watch-pictures"; .watch.LEAST: "J"$flagVal "--watch-pictures"]
+if[any {(null x)|x<1} each .watch.MOST,.watch.LEAST; -2 "--watch-cells and --watch-pictures must be positive whole numbers"; exit 1]
 / Viewer plan §4.1: each bar's compute time (wall clock, microseconds) to timing_log.csv; reads the clock only
 timingLog: hasFlag "--timing-log"
-/ O.4: satiety scale edges between the 5 meta input cells (starving .. full)
+/ Every brain's size (brain-sizes plan S.13). Rows as given here; the columns that a brain needs for what enters and leaves it are worked out in
+/ params.q, and more can be given, never fewer. least: a brain needs two rows, one to
+/ come in by and one to leave by
+sizeOf:{[flag;default;least;why] v: $[count s: flagVal flag; "I"$s; default];
+  if[(hasFlag flag)&(null v)|v<least; -2 flag," must be a whole number, at least ",(string least),": ",why; exit 1]; v}
+TWO: "energy comes in by the first row and leaves by the last"
+SIGHT_ROWS: sizeOf["--sight-rows";3i;2i;TWO]; TOUCH_ROWS: sizeOf["--touch-rows";3i;2i;TWO]; SPEED_ROWS: sizeOf["--speed-rows";3i;2i;TWO]
+META_ROWS: sizeOf["--reward-rows";3i;2i;TWO]
+/ A brain for every output (brain-sizes plan S.6c; user, 2026-12-27: "They should get brains of their own", because "the decision to do a thing can be
+/ smaller than figuring out how to execute that thing"). --output-brains own (default) | series. own: the central brain has output cells for each
+/ thing the cat decides, side by side in each of its 8 directions: --pace-cells N of them (default 1) enter the speed brain, the others a direction brain,
+/ whose outputs say which way. series: the central brain's outputs say which way themselves, and all of them then enter the speed brain (as until 2026-12-27)
+if[not any flagVal["--output-brains"]~/:("";"own";"series"); -2 "--output-brains must be own or series"; exit 1]
+OWN_OUTPUTS: not "series"~flagVal "--output-brains"
+if[(not OWN_OUTPUTS)&any hasFlag each ("--pace-cells";"--direction-rows";"--direction-cols";"--direction-outputs");
+  -2 "--pace-cells and the direction brain's sizes need --output-brains own"; exit 1]
+PACE_CELLS: sizeOf["--pace-cells";1i;1i;"something has to say how fast"]
+DIR_ROWS: $[OWN_OUTPUTS; sizeOf["--direction-rows";3i;2i;TWO]; 0i]
+/ How many cells enter a brain and how many leave it can be chosen too (user, 2026-12-27: "I want to be able to choose how big your input vector is and your
+/ output vector is for each of the brains"). What leaves one brain enters the next, so those are one number: --eye-outputs, --touch-outputs and --reward-outputs
+/ make up what enters the central brain, --central-outputs what enters the direction brain and, with --pace-cells, the speed brain. What comes from
+/ outside: --receptors, --whiskers, --reward-inputs. A brain has a column for each cell on its longer edge; the shorter edge's are spread out evenly among them
+META_COLS: sizeOf["--reward-cols";5i;3i;"a level for starving, one for full and one between"]
+META_IN_LEN: sizeOf["--reward-inputs";META_COLS;3i;"a level for starving, one for full and one between"]
+META_OUT_LEN: sizeOf["--reward-outputs";META_COLS;2i;"the first says how far back a meal teaches, the second how strongly"]
+if[(hasFlag "--reward-cols")&META_COLS<META_IN_LEN|META_OUT_LEN; -2 "--reward-cols must be at least ",(string META_IN_LEN|META_OUT_LEN),": a column for each level of hunger or for each output, whichever are more"; exit 1]
+if[not hasFlag "--reward-cols"; META_COLS: META_IN_LEN|META_OUT_LEN]
+/ O.4: satiety scale edges between the reward brain's input cells (starving .. full), one level a cell. For other than 5 levels
+/ they are read off the same curve (.brain.edgesFor)
+if[not META_IN_LEN=5i; .brain.SAT_EDGES: .brain.edgesFor META_IN_LEN]
 if[count flagVal "--sat-edges";
   .brain.SAT_EDGES: "F"$"," vs flagVal "--sat-edges";
-  if[(4<>count .brain.SAT_EDGES)|(any null .brain.SAT_EDGES)|(any .brain.SAT_EDGES<=0f)|any 0>=1_deltas .brain.SAT_EDGES;
-    -2 "--sat-edges must be 4 increasing positive numbers"; exit 1]]
+  if[((META_IN_LEN-1)<>count .brain.SAT_EDGES)|(any null .brain.SAT_EDGES)|(any .brain.SAT_EDGES<=0f)|any 0>=1_deltas .brain.SAT_EDGES;
+    -2 "--sat-edges must be ",(string META_IN_LEN-1)," increasing positive numbers, one fewer than the levels of hunger that enter the reward brain"; exit 1]]
 / Eyes (vision plan E.2, V.B1; the user, 2026-12-26: "it should have 2 vision inputs and outputs and brains that then come into the
 / central brain", and they "report what they're seeing"). --eyes N: 2 (default) or 1, each with a sight brain of its own. They
 / report everything in view by one rule. Nothing names a mouse or a dog, tags it or picks one out: "categorization of objects
 / outside of the perception of the brain shouldn't exist hard-coded into the system" (user, 2026-12-26). A tape's eyes are its own.
 / --receptors N: directions an eye tells apart, all round. Each has RECEPTOR_CELLS cells: red, green and blue cones, for narrow
-/ things and for wide ones. --eye-outputs N: outputs of each sight brain, 8 or a multiple. The game says how many eyes and receptors it has
+/ things and for wide ones. --eye-outputs N: outputs of each sight brain, 8 or a multiple (default: one for each cone, or for each receptor if a cone has only one
+/ column, --cone-columns 1). The game says how many eyes and receptors it has
 RECEPTOR_CELLS: 6i
+/ Today's sizes (the user, 2026-12-28: "make the default ... whatever the most effective brain configuration was"; researchNotes/BRAIN_SIZES.md): 100 central
+/ rows, 16 directions an eye, and a place of its own for every colour all the way into the central brain (researchNotes/WHY_THESE_RESULTS.md §3). The brains before:
+/ --receptors 48 --cone-columns 1 --pull-baseline off (for some hours that day), and --central-rows 5 --receptors 16 --cone-columns 1 --pull-baseline off (until then)
+DEFAULT_RECEPTORS: 16i; DEFAULT_CENTRAL_ROWS: 100i; DEFAULT_CONE_COLS: 4i
 / --let-go on (default) | off: beside each output of a sight brain one that leads nowhere, so that the cat can see a thing without being
 / pushed by it. Which energy goes that way is learned, like every other route (vision plan)
 if[not any flagVal["--let-go"]~/:("";"on";"off"); -2 "--let-go must be on or off"; exit 1]
@@ -114,13 +158,39 @@ seen0: $[fromTape; first tapeMsgs where `senses=tapeMsgs@\:`t; ()]
 EYES: $[count flagVal "--eyes"; "I"$flagVal "--eyes"; fromTape; eyesOf seen0; 2i]
 if[not EYES in 1 2i; -2 "The brain needs one or two eyes (--eyes 1 or 2)",$[fromTape; ": tapes from before 2026-12-26 have a named mouse and dog instead"; ""]; exit 1]
 if[fromTape; if[not EYES=eyesOf seen0; -2 "--eyes ",(string EYES),": the tape was recorded with ",string eyesOf seen0; exit 1]]
-RECEPTORS: $[count flagVal "--receptors"; "I"$flagVal "--receptors"; fromTape; `int$(count seen0`left) div RECEPTOR_CELLS; 16i]
-EYE_OUTPUTS: $[count flagVal "--eye-outputs"; "I"$flagVal "--eye-outputs"; 16i]
+RECEPTORS: $[count flagVal "--receptors"; "I"$flagVal "--receptors"; fromTape; `int$(count seen0`left) div RECEPTOR_CELLS; DEFAULT_RECEPTORS]
+/ --cone-columns N: columns of its eye's brain that each cone has to itself (default 4). Light spreads some 2 columns on its way down 3 rows, so that the
+/ light of neighbouring cones takes the same routes, and what is learned of one is done to the other (researchNotes/THEORY.md §13.3)
+/ --eye-adapt N: an eye that adapts (brain-sizes plan F.9; the user, 2026-12-28: walking near a wall "it's not going to overload your senses any more than it
+/ would standing away from a wall"). Each kind of cone in an eye sends at most N units a move, all its receptors together: when more is lit, the N are
+/ spread evenly over all of it, by turns. One rule for everything in view; nothing says what a thing is. 0 (default): every receptor sends all it sees
+EYE_ADAPT: sizeOf["--eye-adapt";0i;0i;"0 is an eye that doesn't adapt"]
+CONE_COLS: sizeOf["--cone-columns";DEFAULT_CONE_COLS;1i;"a cone has to enter somewhere"]
+EYE_OUTPUTS: $[count flagVal "--eye-outputs"; "I"$flagVal "--eye-outputs"; RECEPTORS*$[CONE_COLS>1; RECEPTOR_CELLS; 1i]]       / (with one column a cone has no room beside it to let go)
 if[(null EYE_OUTPUTS)|(EYE_OUTPUTS<8i)|0<>EYE_OUTPUTS mod 8i; -2 "--eye-outputs must be 8 or a multiple of it"; exit 1]
-if[(null RECEPTORS)|(RECEPTORS<EYE_OUTPUTS)|0<>RECEPTORS mod EYE_OUTPUTS; -2 "--receptors must be --eye-outputs or a multiple of it"; exit 1]
+/ More outputs than receptors: --eye-outputs may go up to one for each cone, 6 a receptor, so that a colour still has a place of its own when it enters the central brain
+if[(null RECEPTORS)|0<>(RECEPTORS*RECEPTOR_CELLS) mod EYE_OUTPUTS; -2 "--receptors must be --eye-outputs or a multiple of it; or --eye-outputs a multiple of --receptors, up to 6 for each"; exit 1]
+if[(EYE_OUTPUTS>RECEPTORS)&0<>EYE_OUTPUTS mod RECEPTORS; -2 "--eye-outputs must be as many for each receptor"; exit 1]
+if[LET_GO&2>(CONE_COLS*RECEPTORS*RECEPTOR_CELLS) div EYE_OUTPUTS; -2 "so many --eye-outputs leave no column for letting go: --cone-columns 2 or more, or --let-go off"; exit 1]
+/ --whiskers N: ways the cat feels for walls, evenly all round (the game says how many it has; a tape's are its own). --touch-outputs N: of the touch brain
+IN_LEN: $[count flagVal "--whiskers"; "I"$flagVal "--whiskers"; fromTape; `int$count seen0`whiskers; 8i]
+if[(null IN_LEN)|(IN_LEN<8i)|0<>IN_LEN mod 8i; -2 "--whiskers must be 8 or a multiple of it"; exit 1]
+if[fromTape; if[not IN_LEN=count seen0`whiskers; -2 "--whiskers ",(string IN_LEN),": the tape was recorded with ",string count seen0`whiskers; exit 1]]
+/ outputs: so many for each of the 8 directions
+eightsOf:{[flag;default;least;why] v: sizeOf[flag;default;least;why]; if[0<>v mod 8i; -2 flag," must be 8 or a multiple of it: as many for each of the 8 directions"; exit 1]; v}
+TOUCH_OUTS: eightsOf["--touch-outputs";8i;8i;"one for each of 8 directions"]
 / Modular brain (obstacles plan W.4, user 2026-11-02): sight, touch and reward brains feed a central brain
-SENSE_ROWS: 3i
+SENSE_ROWS: (EYES#SIGHT_ROWS),TOUCH_ROWS       / of each sense's brain: the eyes, then touch
 / Null unless given: params.q then makes it as tall as what enters at its side needs
+/ --card auto|none|central|all: which brains live on the graphics card (.card); the others live in q (.home); auto: all or none, by size
+ON_CARD: $[count flagVal "--card"; `$flagVal "--card"; `auto]
+if[not ON_CARD in `auto`none`central`all; -2 "--card must be auto, none, central or all"; exit 1]
+/ --card auto: brains of this many cells or more think on the card. Below, q is about as fast, and many small brains can run side by side
+CARD_FROM: $[count flagVal "--card-from"; "J"$flagVal "--card-from"; 2000]
+if[(null CARD_FROM)|CARD_FROM<0; -2 "--card-from must be a whole number of cells"; exit 1]
+/ --move-directions N|all (brain-sizes plan S.6b; user, 2026-12-27: "we can add more than 8 directional output cells"): how many ways the central brain's
+/ output cells pull the cat, evenly round the circle. 8: the cells of one eighth all pull the same way; all: each cell has a way of its own
+MOVE_DIRS: $[count flagVal "--move-directions"; $["all"~flagVal "--move-directions"; 0i; "I"$flagVal "--move-directions"]; 8i]
 CENTRAL_ROWS: $[count flagVal "--central-rows"; "I"$flagVal "--central-rows"; 0Ni]
 if[(hasFlag "--central-rows") & null CENTRAL_ROWS; -2 "--central-rows must be a whole number"; exit 1]
 noTouch: hasFlag "--no-touch"
@@ -162,6 +232,11 @@ WEIGHT_RATIO: (`float$.syn.MAX_STRENGTH)%.syn.MIN_STRENGTH
 DECAY_MULT: $[count flagVal "--decay-mult"; "F"$flagVal "--decay-mult"; 0n]
 if[(hasFlag "--decay-mult") & (null DECAY_MULT)|(DECAY_MULT<0f)|DECAY_MULT>1f%1f-.syn.DECAY_LO; -2 "--decay-mult must be from 0 to ",string 1f%1f-.syn.DECAY_LO; exit 1]
 if[twoTS & hasFlag "--decay-mult"; -2 "--decay-mult doesn't apply with --two-timescale (it relaxes towards the slow memory instead)"; exit 1]
+/ --sight-decay-mult D: the same for the sight brains alone (brain-sizes plan F.10; the user, 2026-12-28: "a bit slower in that site brain ... it's more about
+/ developing a long-term understanding of patterns within its input"). Default: --decay-mult, like every other brain
+SIGHT_DECAY: $[count flagVal "--sight-decay-mult"; "F"$flagVal "--sight-decay-mult"; 0n]
+if[(hasFlag "--sight-decay-mult") & (null SIGHT_DECAY)|(SIGHT_DECAY<0f)|SIGHT_DECAY>1f%1f-.syn.DECAY_LO; -2 "--sight-decay-mult must be from 0 to ",string 1f%1f-.syn.DECAY_LO; exit 1]
+if[twoTS & hasFlag "--sight-decay-mult"; -2 "--sight-decay-mult doesn't apply with --two-timescale (it relaxes towards the slow memory instead)"; exit 1]
 / Catch-rate plan: punishment and the strategic gate (CATCH_RATE_ANALYSIS.md §3.1: a wrong route only falls if its
 / punishment beats the reinforcement every used route gets, nP > C).
 / --punish-calls N: neutral and bad moves both get N punish calls, from bar 1 (default 4 since 2026-11-08: 4 x 0.21 beats
@@ -191,6 +266,20 @@ if[(null RELIEF)|RELIEF<0i; -2 "--relief must be 0 or a positive integer"; exit 
 / needs a free move first, and a cat whose every move goes into the wall never makes one (vision plan)
 PULL_AWAY: $[count flagVal "--pull-away"; "I"$flagVal "--pull-away"; 4i]
 if[(null PULL_AWAY)|PULL_AWAY<0i; -2 "--pull-away must be 0 or a positive integer"; exit 1]
+/ --wall-credit: whose fault a hit is, when a route's energy went several ways. lean (default since 2026-12-27): what counts is where it went on
+/ balance, unit by unit: a route that led only into the wall gets the whole pain, one that led only away all of --pull-away, one that led both
+/ ways as much of either as it leaned that way. union: one unit into the wall is enough for the whole pain and one away for all of --pull-away.
+/ In a brain 100 rows deep two routes in three near the top led both ways, so pushing against a wall strengthened what had caused it
+WALL_CREDIT: $[count flagVal "--wall-credit"; `$flagVal "--wall-credit"; `lean]
+if[not WALL_CREDIT in `lean`union; -2 "--wall-credit must be lean or union"; exit 1]
+/ --pull-credit: the same question for what a move teaches with a mouse in sight. sum: a route gets what each of its pulls says, added up.
+/ lean (default): their mean, by the units each carried. Deep in a big brain most routes serve several pulls, and a sum let them learn faster than the rest
+PULL_CREDIT: $[count flagVal "--pull-credit"; `$flagVal "--pull-credit"; `lean]
+if[not PULL_CREDIT in `lean`sum; -2 "--pull-credit must be lean or sum"; exit 1]
+/ --pull-baseline on (default since 2026-12-28) | off: what a pull is worth is how much better it points than a pull in any direction would on average. A pull is judged by the
+/ mouse it points to best; with one mouse a random pull is worth 0 so, with three 0.61, and then nearly every pull is praised (researchNotes/THEORY.md §13.4)
+if[not any flagVal["--pull-baseline"]~/:("";"on";"off"); -2 "--pull-baseline must be on or off"; exit 1]
+PULL_BASELINE: not "off"~flagVal "--pull-baseline"
 / --lacking L: how far a pull is judged by what the move still lacked (vision plan). 0: only by its own direction to the mouse. 1: by
 / how much more it pointed towards the mouse than the whole move did, so a pull that is always there and says nothing about the
 / mouse is unlearned instead of drowning the ones that do, and a move that was right teaches nothing
@@ -260,6 +349,10 @@ if[(not "derived"~flagVal "--hebb") & (null .brain.HEBB)|.brain.HEBB<=0i; -2 "--
 / Phase R margins and references (CONSTANT_SCALING.md §8). --steps-per-bar overrides the derived steps per bar.
 STEPS_ARG: $[count flagVal "--steps-per-bar"; "I"$flagVal "--steps-per-bar"; 0Ni]
 if[(hasFlag "--steps-per-bar") & (null STEPS_ARG)|STEPS_ARG<1i; -2 "--steps-per-bar must be a positive integer"; exit 1]
+/ --lesson-steps N|bar: how large a lesson is, as in a brain of N steps a bar (default .scale.LESSON_STEPS, whatever the depth); bar: of this
+/ brain's own steps, as until 2026-12-27
+LESSON_ARG: $["bar"~flagVal "--lesson-steps"; 0i; hasFlag "--lesson-steps"; "I"$flagVal "--lesson-steps"; .scale.LESSON_STEPS]
+if[(null LESSON_ARG)|(LESSON_ARG<1i)&not "bar"~flagVal "--lesson-steps"; -2 "--lesson-steps must be a positive integer, or bar"; exit 1]
 SEP_MARGIN: $[count flagVal "--separation-margin"; "F"$flagVal "--separation-margin"; 1.1]     / punishment >= margin x common mode
 HEBB_MARGIN: $[count flagVal "--hebb-margin"; "F"$flagVal "--hebb-margin"; 1.5]              / ln(1+h/floor) = margin x n P
 CATCH_REF: $[count flagVal "--catch-ref"; "F"$flagVal "--catch-ref"; 0.1265]   / catches per bar of the scripted reactive cat, open world
@@ -280,6 +373,9 @@ if[(null DEPTH_GAMMA)|DEPTH_GAMMA<0f; -2 "--depth-gamma must be a non-negative n
 / 100 bars: weights change little in 100 bars; a measurement costs about 0.03 s at 9 central rows (6% of the run)
 DEPTH_UPDATE: $[count flagVal "--depth-update"; "I"$flagVal "--depth-update"; 100i*TIME_STRETCH]
 if[(null DEPTH_UPDATE)|DEPTH_UPDATE<1i; -2 "--depth-update must be a positive integer (bars)"; exit 1]
+/ --depth-sweeps: the most steps of the energy that a measurement follows (.signal). 0: 1,200, or 20 moves' worth of steps when that is more
+DEPTH_SWEEPS: $[count flagVal "--depth-sweeps"; "J"$flagVal "--depth-sweeps"; 0]
+if[(null DEPTH_SWEEPS)|DEPTH_SWEEPS<0; -2 "--depth-sweeps must be a positive whole number"; exit 1]
 .brain.hebbEnabled: not noLearning
 outputDir: flagVal "--output-dir"
 if[0=count outputDir; outputDir: "results/seed",string userSeed]

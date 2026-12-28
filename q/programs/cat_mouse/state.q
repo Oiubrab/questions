@@ -6,9 +6,9 @@
 / INITIALIZE BRAIN SYSTEMS
 / ================================================================
 / Primary side: the stacked brains (params.q). The columns beside the narrower ones are padding, at the floor from the start
-prim: .engine.initSystem[ROWS;COLS;IN_LEN;MOVE_LEN;IN_OFF;OUT_OFF]
+prim: .engine.initSystem[ROWS;COLS;IN_LEN;MOVE_LEN;IN_OFF;CENTRAL_OFF]
 prim[`su]: .syn.emptySparseUsage[]
-prim[`syns]: raze {[syns;b] .mod.pad[COLS;8 8#.syn.MIN_STRENGTH;b[2]#/:syns b[0]+til b 1]}[prim`syns] each BLOCKS,enlist SPEED_BLOCK
+prim[`syns]: raze {[syns;b] .mod.pad[COLS;8 8#.syn.MIN_STRENGTH;b[2]#/:syns b[0]+til b 1]}[prim`syns] each ALL_BLOCKS
 
 / Meta-brain (3x5)
 metaBr: .engine.initSystem[META_ROWS;META_COLS;META_IN_LEN;META_OUT_LEN;META_IN_OFF;META_OUT_OFF]
@@ -34,6 +34,7 @@ catchCount: 0i                   / number of valid entries in buffer
 / ================================================================
 / Format (written by SAVE BINARY WEIGHTS at the end of a run):
 /   (prim syns; meta syns; prim br; prim inc0; prim inc1; meta br; meta inc0; meta inc1; hist; histIdx)
+/ hist: for each bar the numbers of the routes used (.syn.indexOf); until 2026-12-27 a mask of rows x columns x 8 x 8, which still loads
 / Old Fortran .bin files are a different format and are not supported.
 / Not restored: catch timestamps, so rateCounter starts at 0 on a warm start.
 / dims: shape of a nested list, following first elements (atom -> empty)
@@ -41,21 +42,22 @@ dims:{$[0>type x; `long$(); (count x),.z.s first x]}
 if[loadWeights;
   show "Loading weights from: ",weightFile;
   w: get hsym `$weightFile;
-  denseHistShape: .syn.initHist[HISTORY_SIZE;ROWS;COLS];
   expect: (prim`syns; metaBr`syns; prim`br; prim`inc0; prim`inc1;
-           metaBr`br; metaBr`inc0; metaBr`inc1; denseHistShape; histIdx);
+           metaBr`br; metaBr`inc0; metaBr`inc1);
   / 11 components: the 11th is the G.R5 slow memory M (only written with --two-timescale)
   if[not (count w) in 10 11; -2 "Weight file must have 10 or 11 components"; exit 1];
-  / a brain saved at another --time-stretch: its history covers another number of bars, so it starts with an empty one
-  if[(1_dims w 8)~1_dims denseHistShape; if[not count[w 8]=HISTORY_SIZE;
-    show "Note: the saved history has ",(string count w 8)," bars, this run keeps ",(string HISTORY_SIZE),": starting with an empty one";
-    w[8]: denseHistShape; w[9]: 0i]];
-  if[not (dims each 10#w)~dims each expect;
-    -2 "Weight file shape mismatch: got ",(.Q.s1 dims each w),", want ",.Q.s1 dims each expect;
+  shapes: (dims each 8#w)~dims each expect;
+  if[0h=type first w 8; shapes: shapes & (1_dims w 8)~(`long$ROWS;`long$COLS;8;8); w[8]: .syn.usageIndices each .syn.denseHistToSparse w 8];
+  if[not shapes & (64*ROWS*COLS)>max -1,raze w 8;
+    -2 "Weight file shape mismatch: got ",(.Q.s1 dims each 8#w),", want ",.Q.s1 dims each expect;
     exit 1];
+  / a brain saved at another --time-stretch: its history covers another number of bars, so it starts with an empty one
+  if[not count[w 8]=HISTORY_SIZE;
+    show "Note: the saved history has ",(string count w 8)," bars, this run keeps ",(string HISTORY_SIZE),": starting with an empty one";
+    w[8]: HISTORY_SIZE#enlist `int$(); w[9]: 0i];
   prim[`syns`br`inc0`inc1]: w 0 2 3 4;
   metaBr[`syns`br`inc0`inc1]: w 1 5 6 7;
-  hist: .syn.denseHistToSparse w 8; histIdx: w 9;
+  hist: .syn.sparseUsage each w 8; histIdx: w 9;
   if[(11=count w) & not twoTS; show "Note: the weights file holds a slow memory (G.R5); ignored without --two-timescale"];
   show "Loaded warm state; primary brain energy: ",string sum raze prim`br]
 / G.R5 slow memory: log-weights, flat in the order of raze raze raze syns. Starts at the initial (or
@@ -63,6 +65,14 @@ if[loadWeights;
 if[twoTS; slowM: $[loadWeights; $[11=count w; w 10; log `float$raze raze raze prim`syns]; log `float$raze raze raze prim`syns]]
 / The weights are kept flat from here on (.syn.flat); the files and the brain view get them nested
 .syn.COLS: COLS; prim[`syns]: .syn.flat prim`syns
+/ ... and they move to where each brain lives (.home); prim`syns only stands for them
+if[ON_CARD=`auto; ON_CARD: $[CARD_FROM<=count raze SYNC_NET`groups; `all; `none]];
+if[not ON_CARD=`none; why: @[{.card.start[]; ""};0;{x}]; if[count why; -1 "The brain thinks in q, on the processor (slow for a big one): ",why; ON_CARD: `none]];
+if[(ON_CARD=`all)&not null SIGHT_DECAY; -2 "--sight-decay-mult works for sight brains in q: add --card central or --card none"; exit 1]
+prim[`syns]: @[.home.start[SYNC_NET;;(`none`central`all!(`long$();enlist 1;0 1 2)) ON_CARD];prim`syns;{-2 x; exit 1}];
+-1 "The brain's home: ",(`none`central`all!("q, on the processor";"the central brain on the graphics card, the others in q";"the graphics card")) ON_CARD;
+/ How much of all that the brain view gets to see (--watch-cells, --watch-pictures)
+.watch.plan[ROWS*COLS;STEPS_PER_BAR];
 / ================================================================
 / ANTI-OSCILLATION STATE
 / ================================================================
@@ -77,13 +87,15 @@ barsSinceProgress: 0i; PROGRESS_INTERVAL: 50i*TIME_STRETCH
 / TRACKING COUNTERS
 / ================================================================
 / Per-bar records are appended to, not sized from the run's length: with an external world the run may have no set length
-barMicros: `float$()   / --timing-log: each bar's wall-clock time
+barMicros: hearMicros: `float$()   / --timing-log: each bar's wall-clock time, from the senses to the move; and what it learned from the events after it
 / The brain's copy of what this bar's senses said (brain_side.q), and whether a catch is waiting for the judged move
 moveDist: 0f                                  / the pace of the last move; 0: it went nowhere
+moveOut: `int$MOVE_DIRS#0i                      / the units that left the central brain by each of its ways in this bar (prim`out: by eighths)
 speedOut: `int$SPEED_STEPS#0i                   / the units that left the speed brain by each pace in this bar
 pace: 1f                                      / what the speed brain last said
 bGoal: 1f; bVisible: 1b; bAte: 0b
 satCells: `int$()
+useLog: ()        / --log-use: the routes of the last USE_BARS bars, one list a bar
 / --log-state: the brain state at the end of every bar (I.2)
 if[logState; stBr: (); stInc: (); stVis: `boolean$()]
 movesTowards: 0i; movesAway: 0i; movesPerp: 0i; totalMoves: 0i
@@ -99,12 +111,18 @@ watching: 0b; neverLearns: noLearning   / a person has the cat (brainOnLearning)
 recAction: HISTORY_SIZE#0i; recVisible: HISTORY_SIZE#0b; recGoal: HISTORY_SIZE#1f
 recHeading: HISTORY_SIZE#0f                           / where the cat was sent, in slots ...
 recForce: HISTORY_SIZE#0i                             / ... and the units in the fullest output slot (0 to 2)
+recPulls: HISTORY_SIZE#enlist MOVE_DIRS#0i               / ... and all of them, by the direction they pulled in
 recSteer: HISTORY_SIZE#-1i; bSteer: -1i; bPace: 1f; jTaught: 0b      / the direction a person held in that bar (-1: nobody steered), and their pace
 recGone: HISTORY_SIZE#0i; barGone: 0i                 / units the eyes let go in that bar (--let-go)
+recAside: HISTORY_SIZE#0i; barAside: 0i               / units that left the central brain for the speed brain, by cells of their own (--output-brains own)
 recReach: HISTORY_SIZE#0i; recMag: HISTORY_SIZE#0i   / the reward brain's first two outputs: how far back, how strongly
 / The hunt: the routes used in every bar since the last meal (synapse indices, a list a bar), the latest huntAt last.
 / Not saved with the weights: a cat that is loaded starts a new hunt
 hunt: (); huntAt: 0i
+HUNT_BLOCK: 64                          / bars counted together (brain_side.q, huntSum): any size gives the same; this one costs about the least
+huntSums: (`long$())!()
+huntNow: (64*ROWS*COLS)#0i               / how often each route was used so far in the block that is running
+huntNew: ()                             / ... and those routes, each bar's new ones
 eventLate: 0i; eventsLost: 0i   / the longest delay (bars) of any event, and events too old to credit
 
 brainPressure: 0.0
@@ -115,8 +133,12 @@ brainPressure: 0.0
 DEPTH_ACTIVE: DEPTH_ON & not noLearning
 depthA: ROWS#1f; depthLamR: ROWS#REWARD_SCALE; depthER: ROWS#1f
 depthLog: ()
+if[DEPTH_ACTIVE;
+  .home.measure[.signal.plan[SYNC_NET;BLOCKS;SCALE_NET`per;SCALE_NET`ins];$[DEPTH_SWEEPS=0; 1200|20*STEPS_PER_BAR; DEPTH_SWEEPS];DEPTH_UPDATE]]
 
 / The brain's own per-bar log (brain_log.csv). heading: where it sent the cat, in slots; outs: the units in each output slot; moveDist: the pace; paces: the units the speed brain sent to each pace, slow to fast
 brainLog: flip `bar`tick`satCell`rateCounter`brainEnergy`outEnergy`outAction`moveDist`pressure`heading`outs`paces!
   (`int$();`int$();`int$();`int$();`int$();`int$();`int$();`float$();`float$();`float$();();())
+jOn: ()                         / ... as (routes; slots; for each slot, a flag for each route)
+jTraced: ()                     / the judged move's pulls, once they have been traced
 hurtBar: 0Wi; hurtWall: 0n      / the last move that a wall stopped, and which way the wall lay (--relief)

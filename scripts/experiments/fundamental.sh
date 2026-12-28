@@ -91,16 +91,18 @@ missing=0; while read -r d rest; do [[ -f $d/summary.csv ]] || missing=$((missin
 (( missing == 0 )) || { print -u2 "$missing runs failed"; exit 1 }
 if [[ " $STAGES " == *" dark "* ]]; then
   : > $todo; tapes=$OUT/dark/tapes; mkdir -p $tapes
-  for l in $LEVELS; do
-    [[ -f $tapes/$l.dark ]] && continue
-    q q/programs/cat_mouse.q --lockstep --tick-rate 10 --seed ${${=IDS}[1]} --conditions $l:$((LIT + DARK)) --record-senses $tapes/$l.tape --output-dir $tapes/$l/ < /dev/null > $tapes/$l.txt 2>&1 &&
-      q q/programs/analysis/dark_tape.q $tapes/$l.tape $tapes/$l.dark $LIT < /dev/null || { print -u2 "no tape of $l"; exit 1 }
-  done
-  for arm in "${(@s:;:)ARMS}"; do for l in $LEVELS; do for id in ${=IDS}; do
+  # a brain can only live through senses like its own: a tape for each kind of eyes and whiskers among the arms (default ones: no suffix)
+  sensesOf() { senses=(); local w=(${=1}) i; for ((i = 1; i <= $#w; i++)); do [[ $w[i] == (--eyes|--receptors|--whiskers) ]] && senses+=($w[i] $w[i+1]); done; kind=${${(j::)senses}//--/_} }
+  for arm in "${(@s:;:)ARMS}"; do sensesOf "${arm#*=}"; for l in $LEVELS; do
+    t=$tapes/$l$kind; [[ -f $t.dark ]] && continue
+    q q/programs/cat_mouse.q --lockstep --tick-rate 10 --seed ${${=IDS}[1]} --conditions $l:$((LIT + DARK)) $senses --record-senses $t.tape --output-dir $t/ < /dev/null > $t.txt 2>&1 &&
+      q q/programs/analysis/dark_tape.q $t.tape $t.dark $LIT < /dev/null || { print -u2 "no tape of $l$kind"; exit 1 }
+  done; done
+  for arm in "${(@s:;:)ARMS}"; do sensesOf "${arm#*=}"; for l in $LEVELS; do for id in ${=IDS}; do
     d=$OUT/dark/${arm%%=*}/$l/s$id w=$OUT/${arm%%=*}/$l/s$id/weights_seed$id.bin
-    [[ -f $w && ! -f $d/brain_log.csv ]] && print -r -- "$d ${arm#*=} --seed $id --senses-from $tapes/$l.dark --load-weights $w --no-learning --meta-entry none" >> $todo
+    [[ -f $w && ! -f $d/brain_log.csv ]] && print -r -- "$d ${arm#*=} --seed $id --senses-from $tapes/$l$kind.dark --load-weights $w --no-learning --meta-entry none" >> $todo
   done; done; done
-  xargs -r -P $JOBS -L 1 zsh -c $one one < $todo
+  xargs -r -P $JOBS -L 1 zsh -c $one one < $todo || { print -u2 "some of the lives in the dark failed"; exit 1 }
 fi
 [[ ${REPORT:-yes} == yes ]] || exit 0
 q q/programs/analysis/fundamental_report.q $OUT -s 4 < /dev/null > $OUT/report.txt 2>&1 || { tail -5 $OUT/report.txt; exit 1 }

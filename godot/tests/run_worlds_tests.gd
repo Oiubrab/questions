@@ -24,6 +24,7 @@ func _init() -> void:
 	animals()
 	pack()
 	changing()
+	by_hand()
 	any_way()
 	any_pace()
 	relearning()
@@ -461,6 +462,51 @@ func changing() -> void:
 		other.apply(0, 2)
 	ok("the walls depend on the seed alone", other.walls.rects == seen[1]["rects"] and make({"world": "random"}).walls.rects == seen[1]["rects"]
 		and make({"conditions": "b6m1d0:1", "seed": 2}).walls.rects != seen[1]["rects"])
+
+
+## Conditions that someone changes while the world goes on (the game's E).
+func by_hand() -> void:
+	for name: String in ["b6m3d1", "b6m3d1w2", "roomsm1d0", "pillarsm2d2", "b0m1d0"]:
+		ok("a condition's name says all of it: %s" % name, World.condition_name(World.read_condition(name)) == name)
+	ok("no mouse, or an unknown world, can't be read", World.read_condition("b1m0d0").is_empty() and World.read_condition("mazem1d0").is_empty())
+	for begun: Array in [[{}, "b0m1d0"], [{"world": "rooms", "mice": 2}, "roomsm2d0"], [{"world": "random", "blocks": 5, "dogs": 1}, "b5m1d1"], [{"conditions": "b3m1d0:9"}, "b3m1d0"]]:
+		ok("what a world begins as: %s" % [begun], make(begun[0]).now()["name"] == begun[1])
+	var w := make({"mouse-moves": "organic"})
+	for i in 5:
+		w.advance()
+		w.apply(0, 1)
+	var cat := Vector2(w.cat_x, w.cat_y)
+	var mouse := w.mice[0]
+	w.order({"mice": 2})
+	w.order({"dogs": 1})
+	ok("changes add up, and nothing happens before the next tick", w.soon()["name"] == "b0m2d1" and w.now()["name"] == "b0m1d0" and w.mice.size() == 1)
+	w.advance()
+	ok("then they are there; the cat and the first mouse live on", w.mice.size() == 2 and w.dogs.size() == 1 and w.mice[0] == mouse and Vector2(w.cat_x, w.cat_y) == cat)
+	var rects := []
+	for to: Array in [[{"world": "random", "blocks": 6}, 6], [{"layout": 1}, 6], [{"world": "pillars"}, -1], [{"world": "rooms"}, -1], [{"world": "none"}, 0]]:
+		w.order(to[0])
+		w.advance()
+		w.apply(0, 1)
+		ok("walls changed by hand: %s" % [to[0]], (w.walls.rects.size() == to[1] or to[1] < 0 and not w.walls.rects.is_empty()) and not w.walls.rects in rects and w.mice.size() == 2)
+		ok("... and nobody is in them", not w.walls.inside(w.cat_x, w.cat_y, 0) and (w.mice + w.dogs).all(func(a: World.Animal) -> bool: return not w.walls.inside(a.x, a.y, 0)))
+		rects.append(w.walls.rects)
+	var planned := make({"conditions": "b0m1d0:1,b0m3d0:1"})      # 10 ticks each
+	planned.order({"dogs": 1})
+	for i in 10:
+		planned.advance()
+	ok("a schedule goes on after a change by hand, which lasts until its next one", planned.dogs.size() == 1 and planned.mice.size() == 1)
+	planned.advance()
+	ok("... and then it is as planned", planned.dogs.is_empty() and planned.mice.size() == 3)
+	var drawn := make({"world": "random", "blocks": 4, "layout-every-s": 1.0})
+	drawn.advance()
+	drawn.order({"mice": 2})
+	for i in 11:
+		drawn.advance()
+	ok("walls that are drawn again and again still are when a mouse is added", drawn.layouts > 1 and drawn.walls.rects == drawn._walls_of(drawn.now()).rects)
+	drawn.order({"layout": 9})
+	for i in 25:
+		drawn.advance()
+	ok("... and walls put there by hand stay", drawn.now()["layout"] == 9 and drawn.walls.rects == drawn._walls_of(drawn.now()).rects)
 
 
 ## The cat can go any way, not only the eight (credit-trace plan §2d).

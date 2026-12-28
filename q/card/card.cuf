@@ -1,0 +1,823 @@
+! Brains that live on the graphics card (.card; brain-sizes plan S.2). q calls these functions through q/modules/brain/card.q, which
+! also builds this file. The rule is .sync's (q/modules/brain/together.q: choose, claim, settle), and so are the random numbers:
+! test_card.q wants the same brain from both, bit for bit. Only whole numbers are used, but for the factor of a lesson.
+! A brain is a network, or the part of one that lives here. A place is a cell, the one that is always full, or an output (q's numbers + 1).
+! Kernels are queued one behind the other, and the processor only waits when it reads something back.
+module sheets
+  use cudafor
+  implicit none
+  integer(8), parameter :: P = 2147483647_8              ! .sync.P: 2^31 - 1
+  integer, parameter :: BLOCK = 256                      ! threads in a block; more or fewer changes the speed only
+  integer, parameter :: MOST = 16                        ! brains at the same time
+  integer, parameter :: FINE = 4096, FAR = 1073741823    ! .sync's: parts of a cost; no way there
+  type brain
+    logical :: alive = .false.
+    integer :: n = 0, whole = 0, places = 0, outs = 0, columns = 0  ! cells here, and in the whole animal; places; outputs; columns of `given` there is room for
+    integer, device, allocatable :: w(:,:,:)             ! weights: way out, way in, cell
+    integer, device, allocatable :: e(:), a(:), b(:)     ! energy and ways in (places)
+    integer, device, allocatable :: to(:,:), from(:,:)   ! the 8 places around a cell; for each place, the cell each way leads here from (0: none)
+    integer, device, allocatable :: salt(:), group(:), feeder(:), label(:), place(:)   ! for each cell; feeder: the output that leads into it (0: none)
+    integer, device, allocatable :: way(:), rest(:), let(:), in1(:), in2(:)  ! a step's notes: chosen way, its random rest, let in?, who came
+    integer(1), device, allocatable :: marked(:), given(:,:)                 ! route used in this move?; units each output let go, by round
+    integer, device, allocatable :: used(:), lost(:), luck(:)
+    integer, device, allocatable :: film(:,:,:)          ! energy and first way in after every round, for the brain view
+    integer, device, allocatable :: count(:)             ! how many routes are in `used`
+    ! how much a choice matters (.signal): work that is shared out over many moves
+    integer :: swept = 0, at = 1                         ! sweeps asked for in this measurement; which half of h and x it began with
+    integer, device, allocatable :: go(:,:), quiet(:)    ! the state each way out of a cell leads to; quiet: is something still changing?, the sweep that was the last (0: none yet)
+    real(4), device, allocatable :: p(:,:,:), h(:,:,:), x(:,:,:), x0(:,:), through(:,:), counts(:,:)
+    ! steering (.sync.lead): where each way leads (state, output or nowhere); its cost, by way out and way in; the cost of the best route from every state, by step
+    logical :: led = .false.
+    integer :: states = 0, room = 0                      ! states, outputs and nowhere; rounds there is room for
+    integer :: crossings = 1                             ! how many brains a steered unit may cross into (.sync.exits)
+    integer, device, allocatable :: exits(:,:), price(:,:,:), best(:,:)
+  end type
+contains
+  attributes(host,device) subroutine split(x, q, r)      ! x = q*P + r, without dividing
+    integer(8), value :: x
+    integer(8) :: q, r, more
+    q = ishft(x, -31); r = q + iand(x, P)
+    more = ishft(r, -31); q = q + more; r = more + iand(r, P)
+    if (r >= P) then; q = q + 1; r = r - P; end if
+  end subroutine
+  attributes(host,device) integer(8) function fifth(x)   ! x^5 mod P
+    integer(8), value :: x
+    integer(8) :: q, y, z
+    call split(x*x, q, y); call split(y*y, q, z); call split(x*z, q, y); fifth = y
+  end function
+  attributes(device) logical function works(group, first, groups, steps, k, now)
+    integer, value :: group, first, groups, steps, k     ! is this group at work in round k (from 0), and at which step (from 0)?
+    integer :: now
+    now = k - (group - first)
+    works = group >= first .and. group < first + groups .and. now >= 0 .and. now < steps
+  end function
+
+  attributes(device) integer function cost(x)            ! -log2 x, in parts of FINE (.sync.cost)
+    real(8), value :: x
+    cost = FAR; if (x > 0) cost = floor(0.5_8 - FINE*(log(x)/log(2._8)))
+  end function
+  ! 1. choose: a way for one unit of each neuron, among places with room as the step begins. led: somebody steers
+  attributes(global) subroutine choose(n, w, e, a, b, to, salt, group, way, rest, let, luck, bias, first, groups, steps, k, led, states, crossings, exits, best)
+    integer, value :: n, first, groups, steps, k, states, crossings
+    logical, value :: led
+    integer, device :: exits(n,8), best(states,0:*)
+    integer :: on, near, score, m2
+    integer, device :: w(8,8,*), e(*), a(*), b(*), to(8,*), salt(*), group(*), way(*), rest(*), let(*), luck(*)
+    integer(8), device :: bias(8)
+    integer :: i, j, d1, d2, now, m
+    integer(8) :: v(8), total, x, pick, r, upto
+    i = (blockidx%x - 1)*blockdim%x + threadidx%x
+    if (i > n) return
+    way(i) = 0; let(i) = 0
+    if (e(i) == 0) return
+    if (a(i) == 0) return
+    if (.not. works(group(i), first, groups, steps, k, now)) return
+    d1 = a(i); d2 = d1; if (e(i) == 2 .and. b(i) > 0) d2 = b(i)      ! both ways in count; with one, it counts twice
+    total = 0; near = FAR; m2 = 0
+    do j = 1, 8
+      v(j) = 0
+      if (e(to(j,i)) < 2) v(j) = bias(j)*(int(w(j,d1,i), 8) + w(j,d2,i))
+      if (led) then
+        on = best(exits(i,j), now + 1 + min(group(i), crossings))           ! the round after this one
+        if (on >= FAR) then
+          if (group(i) > 0 .and. to(j,i) > n + 1) v(j) = 0           ! by no other output
+        else if (v(j) > 0) then
+          score = on + cost(real(v(j), 8)); if (score < near) then; near = score; m2 = j; end if
+        end if
+      end if
+      total = total + v(j)
+    end do
+    if (total == 0) return
+    x = int(salt(i), 8) + luck(now + 1); if (x >= P) x = x - P
+    call split(total*fifth(x), pick, r)
+    upto = 0; m = 0
+    do j = 1, 8
+      upto = upto + v(j)
+      if (m == 0 .and. upto > pick) m = j
+    end do
+    if (m2 > 0) m = m2
+    way(i) = m; rest(i) = r
+  end subroutine
+
+  ! 2. claim: each place lets in no more than it has room for, those with the smallest rest first
+  attributes(global) subroutine claim(places, n, e, from, way, rest, let, in1, in2, given, outs, k)
+    integer, value :: places, n, outs, k
+    integer, device :: e(*), from(8,*), way(*), rest(*), let(*), in1(*), in2(*)
+    integer(1), device :: given(outs,*)
+    integer :: t, j, s, r1, r2, j1, j2, room
+    t = (blockidx%x - 1)*blockdim%x + threadidx%x
+    if (t > places) return
+    j1 = 0; j2 = 0; r1 = 0; r2 = 0; room = 2 - e(t)
+    if (room > 0) then
+      do j = 8, 1, -1                                    ! (from the first cell on, as q sorts them, should two rests be the same)
+        s = from(j,t)
+        if (s == 0) cycle
+        if (way(s) /= j) cycle
+        if (j1 == 0 .or. rest(s) < r1) then
+          j2 = j1; r2 = r1; j1 = j; r1 = rest(s)
+        else if (j2 == 0 .or. rest(s) < r2) then
+          j2 = j; r2 = rest(s)
+        end if
+      end do
+      if (room == 1) j2 = 0
+      if (j1 > 0) let(from(j1,t)) = 1
+      if (j2 > 0) let(from(j2,t)) = 1
+    end if
+    if (t <= n) then
+      in1(t) = 0; in2(t) = 0
+      if (j1 > 0) in1(t) = 9 - j1                        ! known by the way back
+      if (j2 > 0) in2(t) = 9 - j2
+    else if (t > n + 1 .and. j1 > 0) then                ! (the outputs of a brain that isn't here keep what q put in)
+      given(t - n - 1, k + 2) = merge(1, 0, j1 > 0) + merge(1, 0, j2 > 0)
+    end if
+  end subroutine
+
+  ! 3. settle: who was let in moves, and the route it took grows. Then the units come in that outputs above let go in round k
+  attributes(global) subroutine settle(n, w, e, a, b, way, let, in1, in2, group, feeder, label, given, outs, marked, used, count, lost, &
+                                       hebb, top, first, groups, k, picture, film)
+    integer, value :: n, outs, hebb, top, first, groups, k
+    integer, value :: picture                            ! this round's place among the pictures, from 1; 0: none is asked for
+    integer, device :: film(n,2,*)
+    integer, device :: w(8,8,*), e(*), a(*), b(*), way(*), let(*), in1(*), in2(*), group(*), feeder(*), label(*), used(*), count(*), lost(*)
+    integer(1), device :: given(outs,*), marked(*)
+    integer :: i, j, d, m, route, units, was
+    i = (blockidx%x - 1)*blockdim%x + threadidx%x
+    if (i > n) return
+    if (k >= 0) then
+      if (let(i) == 1) then
+        do m = 1, 2
+          if (m == 2 .and. .not. (e(i) == 2 .and. b(i) > 0)) exit
+          j = way(i); d = a(i); if (m == 2) d = b(i)
+          w(j,d,i) = min(top, w(j,d,i) + hebb)
+          route = 64*(i - 1) + 8*(d - 1) + j
+          if (marked(route) == 0) then
+            marked(route) = 1; was = atomicadd(count(1), 1); used(was + 1) = route - 1
+          end if
+        end do
+        e(i) = e(i) - 1; b(i) = 0; if (e(i) == 0) a(i) = 0
+      end if
+      if (in1(i) > 0) then
+        if (e(i) == 0) then; a(i) = in1(i); else; b(i) = in1(i); end if
+        e(i) = e(i) + 1
+      end if
+      if (in2(i) > 0) then
+        b(i) = in2(i); e(i) = e(i) + 1
+      end if
+    end if
+    if (picture > 0) then                          ! a picture of the round, for the brain view: before the next step's units come in
+      film(i,1,picture) = e(i); film(i,2,picture) = a(i)
+    end if
+    if (feeder(i) > 0 .and. group(i) >= first .and. group(i) < first + groups) then
+      units = given(feeder(i), k + 2)
+      do m = 1, units
+        if (e(i) == 2) then
+          was = atomicadd(lost(1 + (k + 1 - (group(i) - first))), 1); cycle
+        end if
+        if (e(i) == 0) then; a(i) = label(i); else; b(i) = label(i); end if
+        e(i) = e(i) + 1
+      end do
+    end if
+  end subroutine
+
+  ! steering: what each way costs, by the weights the move begins with
+  attributes(global) subroutine prices(n, w, to, bias, price)
+    integer, value :: n
+    integer, device :: w(8,8,*), to(8,*), price(n,8,8)
+    integer(8), device :: bias(8)
+    integer(8) :: v(8), total
+    integer :: i, j, d
+    i = (blockidx%x - 1)*blockdim%x + threadidx%x
+    if (i > n) return
+    do d = 1, 8
+      total = 0
+      do j = 1, 8
+        v(j) = 0; if (to(j,i) /= n + 1) v(j) = bias(j)*w(j,d,i)
+        total = total + v(j)
+      end do
+      do j = 1, 8; price(i,j,d) = cost(real(v(j), 8)/real(max(total, 1_8), 8)); end do
+    end do
+  end subroutine
+  ! ... and the best route from each state in round k, from those of the round after it. The senses run one round behind the brain that they feed, as in
+  ! `think`, so that all states follow one rule (.sync.lead)
+  attributes(global) subroutine nearest(n, states, exits, price, best, k)
+    integer, value :: n, states, k
+    integer, device :: exits(n,8), price(n,8,8), best(states,0:*)
+    integer :: i, j, d, on(8), least
+    i = (blockidx%x - 1)*blockdim%x + threadidx%x
+    if (i > n) return
+    do j = 1, 8; on(j) = best(exits(i,j), k + 1); end do
+    do d = 1, 8
+      least = FAR
+      do j = 1, 8
+        if (price(i,j,d) < FAR .and. on(j) < FAR) least = min(least, price(i,j,d) + on(j))
+      end do
+      best(i + n*(d - 1), k) = least
+    end do
+  end subroutine
+  ! what doesn't change on the way: beyond the last round (0, that of the senses' first step, to `last`) nobody gets anywhere; an output costs nothing or can't be had
+  attributes(global) subroutine edges(n, states, last, open, best)
+    integer, value :: n, states, last
+    integer, device :: open(*), best(states,0:*)
+    integer :: i, t
+    i = (blockidx%x - 1)*blockdim%x + threadidx%x
+    if (i > states) return
+    if (i <= 8*n) then
+      best(i, last) = FAR
+    else
+      do t = 0, last
+        if (i == states) then; best(i,t) = FAR; else; best(i,t) = open(i - 8*n); end if
+      end do
+    end if
+  end subroutine
+
+  ! after a move: the routes it used are unmarked, and get their numbers in the whole animal
+  attributes(global) subroutine unmark(m, marked, used, place)
+    integer, value :: m
+    integer, device :: place(*)
+    integer(1), device :: marked(*)
+    integer, device :: used(*)
+    integer :: i
+    i = (blockidx%x - 1)*blockdim%x + threadidx%x
+    if (i > m) return
+    marked(used(i) + 1) = 0; used(i) = 64*place(used(i)/64 + 1) + iand(used(i), 63)
+  end subroutine
+
+  ! a lesson: route r(i) becomes its weight times f(i), rounded (halves up, as q does), within bounds. Each route once in a list
+  attributes(global) subroutine change(m, w, r, f, low, top)
+    integer, value :: m, low, top
+    integer, device :: w(*), r(*)
+    real(8), device :: f(*)
+    integer :: i
+    i = (blockidx%x - 1)*blockdim%x + threadidx%x
+    if (i <= m) w(r(i) + 1) = int(max(real(low, 8), min(real(top, 8), aint(w(r(i) + 1)*f(i) + 0.5_8))))
+  end subroutine
+
+  ! decay (.sync.faded): each weight keeps lo + span x a random share of itself, in parts of 2^24. a, b: .sync.SALTS; s: this time's number;
+  ! place: each cell's number in the whole animal, of which there are m: a route's random share doesn't depend on where it lives
+  attributes(global) subroutine fade(n, m, w, place, a, b, s, lo, span, low)
+    integer, value :: n, m, low
+    integer, device :: place(*)
+    integer(8), value :: a, b, s, lo, span
+    integer, device :: w(*)
+    integer(8) :: x, q, r
+    integer :: i, c, new
+    i = (blockidx%x - 1)*blockdim%x + threadidx%x
+    if (i > 64*n) return
+    c = (i - 1)/64
+    call split(a + m + 64_8*place(c + 1) + (i - 1 - 64*c), q, r); call split(b + fifth(r), q, r); x = fifth(r) + s; if (x >= P) x = x - P
+    call split(span*x, q, r)
+    new = ishft(w(i)*(lo + q) + 8388608_8, -24); w(i) = max(low, new)
+  end subroutine
+
+  ! ---- how much a choice matters (q/modules/brain/signal.q says what is what). In every sum the order is q's, so that the last bit is the same too.
+  ! In every array the cells come first, because threads side by side then read side by side (NVIDIA's best practices, 10.2.1): state (cell i, way in d) is number
+  ! i + n*(d-1), and behind them all come the 8 ends and nowhere.
+  ! In single precision: this card does double at a sixty-fourth of its speed ----
+  ! each way's share of a state's energy: of the brain as it is now, whatever happens to its weights while this goes on
+  attributes(global) subroutine odds(n, w, to, group, bias, p)
+    integer, value :: n
+    integer, device :: w(8,8,*), to(8,*), group(*)
+    integer(8), device :: bias(8)
+    real(4), device :: p(n,8,8)
+    integer(8) :: v(8), total
+    integer :: i, j, d
+    i = (blockidx%x - 1)*blockdim%x + threadidx%x
+    if (i > n) return
+    do d = 1, 8
+      total = 0
+      do j = 1, 8
+        v(j) = 0
+        if (to(j,i) /= n + 1 .and. group(i) < 2) v(j) = bias(j)*w(j,d,i)
+        total = total + v(j)
+      end do
+      do j = 1, 8; p(i,j,d) = real(real(v(j), 8)/real(max(total, 1_8), 8), 4); end do
+    end do
+  end subroutine
+  ! the chances of every state, from those of the states it leads to
+  attributes(global) subroutine back(n, p, go, h, new, quiet, still, look)
+    integer, value :: n
+    logical, value :: look
+    real(4), value :: still
+    integer, device :: go(n,8), quiet(2)
+    real(4), device :: p(n,8,8), h(8*n+9,8), new(8*n+9,8)
+    real(4) :: near(8,8), t
+    integer :: i, j, d, k, s
+    logical :: moves
+    i = (blockidx%x - 1)*blockdim%x + threadidx%x
+    if (i > n) return
+    if (quiet(2) > 0) return
+    do j = 1, 8; do k = 1, 8; near(k,j) = h(go(i,j),k); end do; end do
+    moves = .false.
+    do d = 1, 8
+      s = i + n*(d - 1)
+      do k = 1, 8
+        t = 0
+        do j = 1, 8; t = t + p(i,j,d)*near(k,j); end do
+        if (look) moves = moves .or. abs(t - h(s,k)) >= still
+        new(s,k) = t
+      end do
+    end do
+    if (moves) quiet(1) = 1
+  end subroutine
+  ! how often states are passed: what goes out of each cell by each way ...
+  attributes(global) subroutine leave(n, p, x, through, quiet)
+    integer, value :: n
+    integer, device :: quiet(2)
+    real(4), device :: p(n,8,8), x(n,8), through(n,8)
+    real(4) :: t
+    integer :: i, j, d
+    i = (blockidx%x - 1)*blockdim%x + threadidx%x
+    if (i > n) return
+    if (quiet(2) > 0) return
+    do j = 1, 8
+      t = 0
+      do d = 1, 8; t = t + p(i,j,d)*x(i,d); end do
+      through(i,j) = t
+    end do
+  end subroutine
+  ! ... is what comes in at the next ones, and at the central brain's entries what the senses' outputs let go; and x0 comes from outside
+  attributes(global) subroutine arrive(n, through, from, group, feeder, label, x0, x, new, quiet, still, look)
+    integer, value :: n
+    logical, value :: look
+    real(4), value :: still
+    integer, device :: from(8,*), group(*), feeder(*), label(*), quiet(2)
+    real(4), device :: through(n,8), x0(n,8), x(n,8), new(n,8)
+    real(4) :: t, more
+    integer :: i, j, d, s
+    i = (blockidx%x - 1)*blockdim%x + threadidx%x
+    if (i > n) return
+    if (quiet(2) > 0) return
+    do d = 1, 8
+      s = from(9 - d,i); t = 0; if (s > 0) t = through(s,9 - d)
+      if (feeder(i) > 0 .and. group(i) < 2 .and. label(i) == d) then
+        more = 0
+        do j = 1, 8
+          s = from(j,n + 1 + feeder(i)); if (s > 0) more = more + through(s,j)
+        end do
+        t = t + more
+      end if
+      t = x0(i,d) + t; new(i,d) = t
+      if (look .and. abs(t - x(i,d)) >= still*max(1._4, t)) quiet(1) = 1
+    end do
+  end subroutine
+  ! was sweep k the last?
+  attributes(global) subroutine enough(quiet, k)
+    integer, value :: k
+    integer, device :: quiet(2)
+    if (quiet(2) == 0 .and. quiet(1) == 0) quiet(2) = k
+    quiet(1) = 0
+  end subroutine
+  ! the outcome for each cell: how much the ends of two of its ways differ on average, and how often it is passed
+  attributes(global) subroutine differ(n, h, go, to, group, bias, x, counts)
+    integer, value :: n
+    integer, device :: go(n,8), to(8,*), group(*)
+    integer(8), device :: bias(8)
+    real(4), device :: h(8*n+9,8), x(n,8), counts(n,2)
+    real(4) :: near(8,8), t, much
+    integer(8) :: w, all
+    integer :: i, j, l, k
+    i = (blockidx%x - 1)*blockdim%x + threadidx%x
+    if (i > n) return
+    do j = 1, 8; do k = 1, 8; near(k,j) = h(go(i,j),k); end do; end do
+    all = 0; much = 0
+    do j = 1, 7; do l = j + 1, 8
+      w = 0; if (to(j,i) /= n + 1 .and. to(l,i) /= n + 1 .and. group(i) < 2) w = bias(j)*bias(l)
+      t = 0
+      do k = 1, 8; t = t + abs(near(k,j) - near(k,l)); end do
+      much = much + real(w, 4)*(0.5_4*t); all = all + w
+    end do; end do
+    counts(i,1) = much/real(max(all, 1_8), 4)
+    t = 0
+    do k = 1, 8; t = t + x(i,k); end do
+    counts(i,2) = t
+  end subroutine
+
+  integer function blocks(n)
+    integer, intent(in) :: n
+    blocks = (n + BLOCK - 1)/BLOCK
+  end function
+end module
+
+! What q calls. A q list is 16 bytes (its length in the last 8), then the data. ktn makes a new one, krr an error
+module door
+  use iso_c_binding
+  use sheets
+  implicit none
+  type(brain), target :: all(MOST)
+  character(kind=c_char), target, save :: told(120)
+  interface
+    function ktn(t, n) bind(c) result(k)
+      import :: c_int, c_long_long, c_ptr
+      integer(c_int), value :: t
+      integer(c_long_long), value :: n
+      type(c_ptr) :: k
+    end function
+    function krr(s) bind(c) result(k)
+      import :: c_ptr
+      type(c_ptr), value :: s
+      type(c_ptr) :: k
+    end function
+  end interface
+contains
+  function length(k) result(n)
+    type(c_ptr), intent(in) :: k
+    integer :: n
+    integer(c_long_long), pointer :: head(:)
+    call c_f_pointer(k, head, [2]); n = head(2)
+  end function
+  function past_head(k) result(d)
+    type(c_ptr), intent(in) :: k
+    type(c_ptr) :: d
+    d = transfer(transfer(k, 0_c_intptr_t) + 16_c_intptr_t, d)
+  end function
+  function ints(k) result(x)
+    type(c_ptr), intent(in) :: k
+    integer, pointer :: x(:)
+    call c_f_pointer(past_head(k), x, [length(k)])
+  end function
+  function longs(k) result(x)
+    type(c_ptr), intent(in) :: k
+    integer(8), pointer :: x(:)
+    call c_f_pointer(past_head(k), x, [length(k)])
+  end function
+  function reals(k) result(x)
+    type(c_ptr), intent(in) :: k
+    real(8), pointer :: x(:)
+    call c_f_pointer(past_head(k), x, [length(k)])
+  end function
+  function singles(k) result(x)
+    type(c_ptr), intent(in) :: k
+    real(4), pointer :: x(:)
+    call c_f_pointer(past_head(k), x, [length(k)])
+  end function
+  function bytes(k) result(x)
+    type(c_ptr), intent(in) :: k
+    integer(1), pointer :: x(:)
+    call c_f_pointer(past_head(k), x, [length(k)])
+  end function
+  function lists(k) result(x)
+    type(c_ptr), intent(in) :: k
+    type(c_ptr), pointer :: x(:)
+    call c_f_pointer(past_head(k), x, [length(k)])
+  end function
+  function sorry(why) result(k)
+    character(*), intent(in) :: why
+    type(c_ptr) :: k
+    integer :: i
+    do i = 1, len(why); told(i) = why(i:i); end do
+    told(len(why) + 1) = c_null_char; k = krr(c_loc(told))
+  end function
+  function new_ints(n) result(k)
+    integer, intent(in) :: n
+    type(c_ptr) :: k
+    k = ktn(6_c_int, int(n, c_long_long))
+  end function
+
+  ! how many cards there are. To be asked first: anything else without a card ends the process
+  function card_count(k) bind(c) result(r)
+    type(c_ptr), value :: k
+    type(c_ptr) :: r
+    integer, pointer :: v(:)
+    integer :: many, ierr
+    ierr = cudaGetDeviceCount(many); if (ierr /= 0) many = 0
+    r = new_ints(1); v => ints(r); v(1) = many
+  end function
+
+  ! a brain from q: (cells, outputs, cells of the whole animal); to; from; (salt; group; feeder; label; place); weights. Gives its number
+  function card_put(size, to, from, cells, w) bind(c) result(r)
+    type(c_ptr), value :: size, to, from, cells, w
+    type(c_ptr) :: r
+    type(c_ptr), pointer :: c(:)
+    integer, pointer :: x(:), t(:), f(:), v(:)
+    integer :: h, n, ierr
+    h = 1
+    do while (h <= MOST)
+      if (.not. all(h)%alive) exit
+      h = h + 1
+    end do
+    if (h > MOST) then; r = sorry("card: too many brains"); return; end if
+    x => ints(size); n = x(1); t => ints(to); f => ints(from); v => ints(w); c => lists(cells)
+    associate (g => all(h))
+      g%n = n; g%outs = x(2); g%whole = x(3); g%places = n + 1 + g%outs; g%columns = 0
+      allocate(g%w(8,8,n), g%e(g%places), g%a(g%places), g%b(g%places), g%to(8,n), g%from(8,g%places), g%salt(n), g%group(n), g%feeder(n), g%label(n), g%place(n), &
+               g%exits(n,8), g%best(1,0:0), &
+               g%way(n), g%rest(n), g%let(n), g%in1(n), g%in2(n), g%marked(64*n), g%used(64*n), g%count(1), stat=ierr)
+      if (ierr /= 0) then; call drop(h); r = sorry("card: no room for this brain"); return; end if
+      g%w = reshape(v, [8,8,n]); g%to = reshape(t, [8,n]); g%from = reshape(f, [8,g%places])
+      v => ints(c(1)); g%salt = v; v => ints(c(2)); g%group = v; v => ints(c(3)); g%feeder = v; v => ints(c(4)); g%label = v; v => ints(c(5)); g%place = v
+      g%e = 0; g%a = 0; g%b = 0; g%e(n + 1) = 2; g%marked = 0_1; g%alive = .true.
+    end associate
+    r = new_ints(1); v => ints(r); v(1) = h
+  end function
+  subroutine drop(h)
+    integer, intent(in) :: h
+    integer :: ierr
+    associate (g => all(h))
+      g%alive = .false.
+      if (allocated(g%w)) deallocate(g%w, stat=ierr)
+      if (allocated(g%e)) deallocate(g%e, stat=ierr)
+      if (allocated(g%a)) deallocate(g%a, stat=ierr)
+      if (allocated(g%b)) deallocate(g%b, stat=ierr)
+      if (allocated(g%to)) deallocate(g%to, stat=ierr)
+      if (allocated(g%from)) deallocate(g%from, stat=ierr)
+      if (allocated(g%salt)) deallocate(g%salt, stat=ierr)
+      if (allocated(g%group)) deallocate(g%group, stat=ierr)
+      if (allocated(g%feeder)) deallocate(g%feeder, stat=ierr)
+      if (allocated(g%label)) deallocate(g%label, stat=ierr)
+      if (allocated(g%place)) deallocate(g%place, stat=ierr)
+      if (allocated(g%way)) deallocate(g%way, stat=ierr)
+      if (allocated(g%rest)) deallocate(g%rest, stat=ierr)
+      if (allocated(g%let)) deallocate(g%let, stat=ierr)
+      if (allocated(g%in1)) deallocate(g%in1, stat=ierr)
+      if (allocated(g%in2)) deallocate(g%in2, stat=ierr)
+      if (allocated(g%marked)) deallocate(g%marked, stat=ierr)
+      if (allocated(g%used)) deallocate(g%used, stat=ierr)
+      if (allocated(g%count)) deallocate(g%count, stat=ierr)
+      if (allocated(g%given)) deallocate(g%given, stat=ierr)
+      if (allocated(g%lost)) deallocate(g%lost, stat=ierr)
+      if (allocated(g%luck)) deallocate(g%luck, stat=ierr)
+      if (allocated(g%film)) deallocate(g%film, stat=ierr)
+      if (allocated(g%exits)) deallocate(g%exits, stat=ierr)
+      if (allocated(g%price)) deallocate(g%price, stat=ierr)
+      if (allocated(g%best)) deallocate(g%best, stat=ierr)
+      g%led = .false.; g%room = 0
+      if (allocated(g%go)) deallocate(g%go, g%quiet, g%p, g%h, g%x, g%x0, g%through, g%counts, stat=ierr)
+    end associate
+  end subroutine
+  function card_free(k) bind(c) result(r)
+    type(c_ptr), value :: k
+    type(c_ptr) :: r
+    integer, pointer :: x(:)
+    x => ints(k); call drop(x(1)); r = new_ints(0)
+  end function
+
+  ! the energy and the ways in of the cells: set, or (with empty lists) left as they are
+  function card_lay(k, e, a, b) bind(c) result(r)
+    type(c_ptr), value :: k, e, a, b
+    type(c_ptr) :: r
+    integer, pointer :: x(:), v(:)
+    x => ints(k)
+    associate (g => all(x(1)))
+      v => ints(e); g%e(1:g%n) = v; v => ints(a); g%a(1:g%n) = v; v => ints(b); g%b(1:g%n) = v
+    end associate
+    r = new_ints(0)
+  end function
+  ! (brain, what): 0 its weights, 1 energy, 2 and 3 the ways in
+  function card_get(k) bind(c) result(r)
+    type(c_ptr), value :: k
+    type(c_ptr) :: r
+    integer, pointer :: x(:), v(:)
+    integer, pointer :: v3(:,:,:)
+    x => ints(k)
+    associate (g => all(x(1)))
+      if (x(2) == 0) then
+        r = new_ints(64*g%n); call c_f_pointer(past_head(r), v3, [8,8,g%n]); v3 = g%w
+      else
+        r = new_ints(g%n); v => ints(r)
+        if (x(2) == 1) v = g%e(1:g%n)
+        if (x(2) == 2) v = g%a(1:g%n)
+        if (x(2) == 3) v = g%b(1:g%n)
+      end if
+    end associate
+  end function
+
+  ! steps of some of its groups (.sync.move). how: brain, steps, reinforcement, highest weight, first group, groups, how many pictures, and the rounds they are
+  ! wanted after (from 0, rising); bias in hundredths;
+  ! luck: a number for each step; came: units that each output (of a group that isn't here) let go, step after step, or empty
+  ! Gives (routes used; units each output let go, round after round; units lost, by step; energy and ways in, picture by picture)
+  function card_think(how, bias8, luck, came) bind(c) result(r)
+    type(c_ptr), value :: how, bias8, luck, came
+    type(c_ptr) :: r
+    type(c_ptr), pointer :: out(:)
+    integer, pointer :: h(:), v(:), l(:)
+    integer(8), pointer :: q(:)
+    integer(1), pointer :: c2(:,:)
+    integer, pointer :: f3(:,:,:)
+    integer(8), device :: bias(8)
+    integer :: rounds, k, n, m, nb, pb, got(1), ierr, pictures, picture
+    h => ints(how); q => longs(bias8); l => ints(luck); bias = q
+    associate (g => all(h(1)))
+      n = g%n; rounds = h(2) + h(6) - 1; nb = blocks(n); pb = blocks(g%places)
+      if (g%columns < rounds + 1) then
+        if (allocated(g%given)) deallocate(g%given, g%lost, g%luck)
+        allocate(g%given(g%outs, rounds + 1), g%lost(rounds + 1), g%luck(rounds + 1), stat=ierr); g%columns = rounds + 1
+        if (ierr /= 0) then; g%columns = 0; r = sorry("card: no room to think"); return; end if
+      end if
+      pictures = h(7); picture = 0
+      if (allocated(g%film)) deallocate(g%film)
+      allocate(g%film(n, 2, pictures))
+      g%given = 0_1; g%lost = 0; g%count = 0; g%luck(1:h(2)) = l
+      if (length(came) > 0) then
+        call c_f_pointer(past_head(came), c2, [g%outs, h(2)]); g%given(:, 1:h(2)) = c2
+      end if
+      do k = -1, rounds - 1                              ! (round -1: only what came for the first step goes in)
+        if (k >= 0) then
+          call choose<<<nb,BLOCK>>>(n, g%w, g%e, g%a, g%b, g%to, g%salt, g%group, g%way, g%rest, g%let, g%luck, bias, h(5), h(6), h(2), k, &
+                                    g%led, g%states, g%crossings, g%exits, g%best)
+          call claim<<<pb,BLOCK>>>(g%places, n, g%e, g%from, g%way, g%rest, g%let, g%in1, g%in2, g%given, g%outs, k)
+        end if
+        m = 0
+        if (picture < pictures) then
+          if (h(8 + picture) == k) then; picture = picture + 1; m = picture; end if
+        end if
+        call settle<<<nb,BLOCK>>>(n, g%w, g%e, g%a, g%b, g%way, g%let, g%in1, g%in2, g%group, g%feeder, g%label, g%given, g%outs, &
+                                  g%marked, g%used, g%count, g%lost, h(3), h(4), h(5), h(6), k, m, g%film)
+      end do
+      got = g%count; m = got(1)
+      r = ktn(0_c_int, 4_c_long_long); out => lists(r)
+      if (m > 0) call unmark<<<blocks(m),BLOCK>>>(m, g%marked, g%used, g%place)
+      out(1) = new_ints(m); v => ints(out(1)); if (m > 0) v = g%used(1:m)
+      out(2) = ktn(4_c_int, int(g%outs, c_long_long)*rounds); call c_f_pointer(past_head(out(2)), c2, [g%outs, rounds]); c2 = g%given(:, 2:rounds + 1)
+      out(4) = new_ints(2*n*pictures)
+      if (pictures > 0) then
+        call c_f_pointer(past_head(out(4)), f3, [n, 2, pictures]); f3 = g%film
+      end if
+      out(3) = new_ints(rounds + 1); v => ints(out(3)); v = g%lost(1:rounds + 1)
+    end associate
+  end function
+
+  ! Which of a bar's routes led to which exit (.trace.pulls): on the processor, because it is a chain of small steps. Going back from the
+  ! exits, each route is followed once for each exit. size: exits, states; from, into: the state (from 0) each route leaves and leads to
+  ! (none: -1); out: the exit it leads to (none: -1). Gives a byte for each exit and route: did it lead there?
+  function card_reach(size, from, into, out) bind(c) result(r)
+    type(c_ptr), value :: size, from, into, out
+    type(c_ptr) :: r
+    integer, pointer :: h(:), f(:), t(:), x(:)
+    integer(1), pointer :: on(:,:)
+    integer, allocatable :: first(:), next(:), todo(:)
+    integer :: m, i, j, e, left
+    h => ints(size); f => ints(from); t => ints(into); x => ints(out); m = size1(f)
+    r = ktn(4_c_int, int(m, c_long_long)*h(1)); call c_f_pointer(past_head(r), on, [m, h(1)]); on = 0_1
+    allocate(first(0:h(2)), next(m), todo(m)); first = 0
+    do i = 1, m                                          ! the routes that lead into each state, as chains
+      if (t(i) >= 0) then; next(i) = first(t(i)); first(t(i)) = i; end if
+    end do
+    do e = 1, h(1)
+      left = 0
+      do i = 1, m
+        if (x(i) == e - 1) then; left = left + 1; todo(left) = i; on(i,e) = 1; end if
+      end do
+      do while (left > 0)
+        i = todo(left); left = left - 1; j = first(f(i))
+        do while (j > 0)
+          if (on(j,e) == 0) then; on(j,e) = 1; left = left + 1; todo(left) = j; end if
+          j = next(j)
+        end do
+      end do
+    end do
+  end function
+  integer function size1(v)
+    integer, intent(in) :: v(:)
+    size1 = size(v)
+  end function
+
+  ! decay. how: brain, lowest weight; numbers: the salts, this time's random number, lo and span in parts of 2^24
+  function card_fade(how, numbers) bind(c) result(r)
+    type(c_ptr), value :: how, numbers
+    type(c_ptr) :: r
+    integer, pointer :: h(:)
+    integer(8), pointer :: q(:)
+    h => ints(how); q => longs(numbers)
+    associate (g => all(h(1)))
+      call fade<<<blocks(64*g%n),BLOCK>>>(g%n, g%whole, g%w, g%place, q(1), q(2), q(3), q(4), q(5), h(2))
+    end associate
+    r = new_ints(0)
+  end function
+  ! all weights anew
+  function card_set(k, w) bind(c) result(r)
+    type(c_ptr), value :: k, w
+    type(c_ptr) :: r
+    integer, pointer :: x(:), v3(:,:,:)
+    x => ints(k)
+    call c_f_pointer(past_head(w), v3, [8,8,all(x(1))%n]); all(x(1))%w = v3
+    r = new_ints(0)
+  end function
+
+  ! a lesson. how: brain, lowest and highest weight; routes, each once; a factor for each
+  function card_amend(how, routes, factors) bind(c) result(r)
+    type(c_ptr), value :: how, routes, factors
+    type(c_ptr) :: r
+    integer, pointer :: h(:), v(:)
+    real(8), pointer :: f(:)
+    integer, device, allocatable :: dr(:)
+    real(8), device, allocatable :: df(:)
+    integer :: m
+    h => ints(how); v => ints(routes); f => reals(factors); m = size(v)
+    if (m > 0) then
+      allocate(dr(m), df(m)); dr = v; df = f
+      call change<<<blocks(m),BLOCK>>>(m, all(h(1))%w, dr, df, h(2), h(3))
+      deallocate(dr, df)
+    end if
+    r = new_ints(0)
+  end function
+
+  ! How much a choice matters: get ready. go: the state each way leads to (.signal.plan, by places here); in0, x0: where the senses' units start, and
+  ! how much there
+  function card_ready(k, go, in0, x0) bind(c) result(r)
+    type(c_ptr), value :: k, go, in0, x0
+    type(c_ptr) :: r
+    integer, pointer :: b(:), i(:), t(:,:)
+    real(4), pointer :: f(:)
+    real(4), allocatable :: ends(:,:), start(:)
+    integer :: n, j, ierr
+    b => ints(k); i => ints(in0); f => singles(x0)
+    associate (g => all(b(1)))
+      n = g%n; call c_f_pointer(past_head(go), t, [n,8])
+      if (.not. allocated(g%go)) then
+        allocate(g%go(n,8), g%quiet(2), g%p(n,8,8), g%h(8*n+9,8,2), g%x(n,8,2), g%x0(n,8), g%through(n,8), g%counts(n,2), stat=ierr)
+        if (ierr /= 0) then; r = sorry("card: no room to weigh choices"); return; end if
+      end if
+      allocate(ends(9,8), start(8*n)); ends = 0; do j = 1, 8; ends(j,j) = 1; end do
+      start = 0; start(i + 1) = f
+      g%go = t; g%h = 0; g%h(8*n+1:8*n+9, :, 1) = ends; g%h(8*n+1:8*n+9, :, 2) = ends
+      g%x0 = reshape(start, [n,8]); g%x(:,:,1) = reshape(start, [n,8]); g%swept = 0; g%at = 1
+    end associate
+    r = new_ints(0)
+  end function
+  ! begin, with the brain as it is now, and with the last answer
+  function card_weigh(k, bias8) bind(c) result(r)
+    type(c_ptr), value :: k, bias8
+    type(c_ptr) :: r
+    integer, pointer :: b(:)
+    integer(8), pointer :: q(:)
+    integer(8), device :: bias(8)
+    b => ints(k); q => longs(bias8); bias = q
+    associate (g => all(b(1)))
+      call odds<<<blocks(g%n),BLOCK>>>(g%n, g%w, g%to, g%group, bias, g%p); g%swept = 0; g%quiet = 0
+    end associate
+    r = new_ints(0)
+  end function
+  ! some more sweeps, looking every so many whether they are done. Doesn't wait for them
+  function card_sweep(how, still) bind(c) result(r)
+    type(c_ptr), value :: how, still
+    type(c_ptr) :: r
+    integer, pointer :: b(:)
+    real(4), pointer :: f(:)
+    integer :: n, i, old, new, nb
+    logical :: look
+    b => ints(how); f => singles(still)
+    associate (g => all(b(1)))
+      n = g%n; nb = blocks(n)
+      do i = g%swept + 1, g%swept + b(2)
+        new = 1 + mod(g%at - 1 + i, 2); old = 3 - new; look = mod(i, b(3)) == 0
+        call back<<<nb,BLOCK>>>(n, g%p, g%go, g%h(1,1,old), g%h(1,1,new), g%quiet, f(1), look)
+        call leave<<<nb,BLOCK>>>(n, g%p, g%x(1,1,old), g%through, g%quiet)
+        call arrive<<<nb,BLOCK>>>(n, g%through, g%from, g%group, g%feeder, g%label, g%x0, g%x(1,1,old), g%x(1,1,new), g%quiet, f(1), look)
+        if (look) call enough<<<1,1>>>(g%quiet, i)
+      end do
+      g%swept = g%swept + b(2)
+    end associate
+    r = new_ints(0)
+  end function
+  ! the outcome: (for each cell how much its choice matters, then for each how often it is passed; sweeps)
+  function card_weighed(k, bias8) bind(c) result(r)
+    type(c_ptr), value :: k, bias8
+    type(c_ptr) :: r
+    type(c_ptr), pointer :: out(:)
+    integer, pointer :: b(:), v(:)
+    integer(8), pointer :: q(:)
+    real(4), pointer :: f(:,:)
+    integer(8), device :: bias(8)
+    integer :: n, done(2), i
+    b => ints(k); q => longs(bias8); bias = q
+    associate (g => all(b(1)))
+      n = g%n; done = g%quiet; i = merge(done(2), g%swept, done(2) > 0); g%at = 1 + mod(g%at - 1 + i, 2)   ! (the next one begins here)
+      call differ<<<blocks(n),BLOCK>>>(n, g%h(1,1,g%at), g%go, g%to, g%group, bias, g%x(1,1,g%at), g%counts)
+      r = ktn(0_c_int, 2_c_long_long); out => lists(r)
+      out(1) = ktn(8_c_int, 2_c_long_long*n); call c_f_pointer(past_head(out(1)), f, [n,2]); f = g%counts
+      out(2) = new_ints(1); v => ints(out(2)); v(1) = i
+    end associate
+  end function
+
+  ! steering. how: brain, steps of the coming move (0: nobody steers any more); exits: where each way leads, or empty when that was said before;
+  ! open: for each output here, 0 or FAR
+  function card_lead(how, exits, open, bias8) bind(c) result(r)
+    type(c_ptr), value :: how, exits, open, bias8
+    type(c_ptr) :: r
+    integer, pointer :: h(:), v(:), t(:,:)
+    integer(8), pointer :: q(:)
+    integer(8), device :: bias(8)
+    integer, device, allocatable :: gate(:)
+    integer :: n, k, nb, ierr, last
+    h => ints(how); r = new_ints(0)
+    associate (g => all(h(1)))
+      n = g%n; g%crossings = h(3); last = h(2) + h(3); g%led = h(2) > 0; if (.not. g%led) return
+      v => ints(open); q => longs(bias8); bias = q; nb = blocks(n); g%states = 8*n + g%outs + 1
+      if (length(exits) > 0) then
+        call c_f_pointer(past_head(exits), t, [n,8]); g%exits = t
+      end if
+      if (.not. allocated(g%price)) allocate(g%price(n,8,8), stat=ierr)
+      if (g%room < last) then
+        deallocate(g%best); allocate(g%best(g%states,0:last), stat=ierr); g%room = last
+        if (ierr /= 0) then; g%room = 0; g%led = .false.; allocate(g%best(1,0:0)); r = sorry("card: no room to steer a brain of this size"); return; end if
+      end if
+      allocate(gate(g%outs)); gate = v
+      call edges<<<blocks(g%states),BLOCK>>>(n, g%states, last, gate, g%best)
+      call prices<<<nb,BLOCK>>>(n, g%w, g%to, bias, g%price)
+      do k = last - 1, 0, -1
+        call nearest<<<nb,BLOCK>>>(n, g%states, g%exits, g%price, g%best, k)
+      end do
+      deallocate(gate)
+    end associate
+  end function
+end module

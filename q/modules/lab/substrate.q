@@ -19,7 +19,8 @@
 /   hebb           strengthening added to a route each time it's used (current 1000i; 0 = none)
 /   sink           1b: bottom row can pass energy into the outputter (current behaviour)
 /   outOff outLen  outputter position under the bottom row
-/   order          `rowmajor (current) or `random processing order each step
+/   order          `rowmajor (the brain's, until the brain-sizes plan) or `random processing order each step, or `together: all
+/                  neurons at once (.sync, q/modules/brain/together.q)
 defaults:`nR`nC`wrap`bias`temp`hebb`sink`outOff`outLen`order!
   (6i;12i;0b;.dirs.vBias;1f;1000i;1b;2i;8i;`rowmajor)
 
@@ -106,8 +107,20 @@ step:{[cfg;acc;idx]
 
   (br;syns;su;inc0;inc1;out)}
 
+/ One step of all neurons at once. A temperature changes the weights before the choice, as in step; they stay whole numbers (.sync)
+SHARP: 1000000        / the likeliest route's share, when a temperature makes the others smaller
+sharp:{[temp;w] $[1f=temp; w; 0f=temp; (w>0)*(til 8)=\:(flip w)?'max w; `long$SHARP*(w%\:1|max w) xexp 1%temp]}
+together:{[cfg;acc]
+  nR: `long$cfg`nR; nC: `long$cfg`nC; n: nR*nC; o: `long$cfg`outOff; out: `long$cfg`outLen;
+  T: .sync.around[nR;nC;cfg`wrap;$[cfg`sink;@[nC#-1;o+til out;:;til out];nC#-1];0;nC;n;n+1];
+  .sync.lay[`n`nb`nC!(n;1;out);raze raze raze acc 1;raze each acc 0 3 4];
+  used: first .sync.step[T;.sync.percent cfg`bias;.sync.salt til n;n#0;`long$cfg`hebb;sharp cfg`temp;1?.sync.P;where 0<n#.sync.E];
+  grid: {[nR;nC;x] (nR;nC)#`int$x}[nR;nC];
+  (grid n#.sync.E; (nR;nC;8;8)#.sync.W; (nR;nC;8;8)#@[raze raze raze acc 2;used;:;1b]; grid n#.sync.A; grid n#.sync.B; (acc 5)+`int$out#(n+1)_.sync.E)}
+
 / One propagation step over the neurons active at its start. acc as in step.
 propagate:{[cfg;acc]
+  if[`together=cfg`order; :together[cfg;acc]];
   idx: where 0i < raze acc 0;
   if[0=count idx; :acc];
   if[`random=cfg`order; idx: neg[count idx]?idx];
