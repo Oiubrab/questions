@@ -11,7 +11,7 @@ KNOWN_FLAGS: ("--seed";"--bars";"--output-dir";"--load-weights";
               "--raw-dot-reward";"--sat-edges";"--log-state";"--log-use";"--wall-credit";"--pull-credit";"--pull-baseline";"--cone-columns";"--eye-adapt";"--watch-cells";"--watch-pictures";"--central-rows";"--central-cols";"--sight-rows";"--sight-cols";"--touch-rows";"--touch-cols";"--speed-rows";"--speed-cols";"--output-brains";"--pace-cells";"--direction-rows";"--direction-cols";"--direction-outputs";"--whiskers";"--touch-outputs";"--reward-inputs";"--reward-outputs";"--central-outputs";"--speed-outputs";"--reward-rows";"--reward-cols";"--no-touch";"--meta-entry";"--meta-when";"--eyes";"--receptors";"--eye-outputs";"--let-go";"--drain";
               "--two-timescale";"--tau-fast";"--tau-slow";
               "--catch-reward";"--hunt-memory";"--move-reward";"--credit";
-              "--punish-calls";"--wall-punish";"--wall-pain";"--relief";"--pain";"--pain-reach";"--pain-strength";"--pain-blame";"--pain-usual";"--feeling";"--feeling-reach";"--feeling-gain";"--bite-hurts";"--hit-hurts";"--ache-fades";"--feeling-blame";"--feeling-brain";"--feeling-rows";"--feeling-pull";"--third-eye-unit";"--danger-range";"--growth-bars";"--pull-away";"--lacking";"--pull-cost";"--pull-gain";"--let-go-gain";"--steer-lesson";"--strategic-gate";"--floor";"--decay-mult";"--sight-decay-mult";"--steps-per-bar";"--speed-brain";"--speed-gain";"--separation-margin";"--hebb-margin";"--catch-ref";
+              "--punish-calls";"--wall-punish";"--wall-pain";"--relief";"--pain";"--pain-reach";"--pain-strength";"--pain-blame";"--pain-usual";"--feeling";"--feeling-reach";"--feeling-gain";"--bite-hurts";"--hit-hurts";"--ache-fades";"--feeling-blame";"--feeling-brain";"--feeling-rows";"--feeling-pull";"--feeling-hebb";"--third-eye-unit";"--danger-range";"--growth-bars";"--pull-away";"--lacking";"--pull-cost";"--pull-gain";"--let-go-gain";"--steer-lesson";"--strategic-gate";"--floor";"--decay-mult";"--sight-decay-mult";"--steps-per-bar";"--speed-brain";"--speed-gain";"--separation-margin";"--hebb-margin";"--catch-ref";
               "--depth-scaling";"--depth-gamma";"--depth-update";"--depth-sweeps";"--lesson-steps";"--timing-log";
               "--record-senses";"--senses-from";"--external-world";"--port";"--connect-timeout-s";"--goodbye-s";"--time-stretch";
               "--card";"--card-from";"--move-directions")
@@ -351,7 +351,7 @@ if[(null PAIN_USUAL)|PAIN_USUAL<2i; -2 "--pain-usual must be at least 2 bars"; e
 / What is dangerous, and how near it is, only the brain may find out
 FEELING: $[count flagVal "--feeling"; `$flagVal "--feeling"; `off]
 if[not FEELING in `off`told; -2 "--feeling must be off or told"; exit 1]
-if[(FEELING=`off)&any hasFlag each ("--feeling-reach";"--feeling-gain";"--bite-hurts";"--hit-hurts";"--ache-fades";"--feeling-blame";"--feeling-brain";"--feeling-rows";"--feeling-pull";"--third-eye-unit";"--danger-range";"--growth-bars"); -2 "--feeling-reach, --feeling-gain, --bite-hurts, --hit-hurts, --ache-fades, --feeling-blame, --feeling-brain, --feeling-rows, --feeling-pull, --third-eye-unit, --danger-range and --growth-bars need --feeling told"; exit 1]
+if[(FEELING=`off)&any hasFlag each ("--feeling-reach";"--feeling-gain";"--bite-hurts";"--hit-hurts";"--ache-fades";"--feeling-blame";"--feeling-brain";"--feeling-rows";"--feeling-pull";"--feeling-hebb";"--third-eye-unit";"--danger-range";"--growth-bars"); -2 "--feeling-reach, --feeling-gain, --bite-hurts, --hit-hurts, --ache-fades, --feeling-blame, --feeling-brain, --feeling-rows, --feeling-pull, --feeling-hebb, --third-eye-unit, --danger-range and --growth-bars need --feeling told"; exit 1]
 if[(not FEELING=`off)&hasFlag "--pain"; -2 "--pain is the bite's own rule: --feeling takes its place"; exit 1]
 / --feeling-reach N: a feeling teaches the routes of the last N reference bars (0.1 s)
 FEEL_REACH: $[count flagVal "--feeling-reach"; "I"$flagVal "--feeling-reach"; 5i]
@@ -384,6 +384,9 @@ if[(null FEEL_ROWS)|FEEL_ROWS<1i; -2 "--feeling-rows must be a positive number";
 / --feeling-pull P: a unit that leaves it counts as much as P x danger units of the big brain's
 FEEL_PULL: $[count flagVal "--feeling-pull"; "F"$flagVal "--feeling-pull"; 4f]
 if[(null FEEL_PULL)|FEEL_PULL<0f; -2 "--feeling-pull must be 0 or a positive number"; exit 1]
+/ --feeling-hebb N: what a use alone adds to one of its routes (the big brain's: --hebb). It has few lessons, so habit has to weigh little beside them
+FEEL_HEBB: $[count flagVal "--feeling-hebb"; "I"$flagVal "--feeling-hebb"; 100i]
+if[(null FEEL_HEBB)|FEEL_HEBB<1i; -2 "--feeling-hebb must be a positive number"; exit 1]
 / --third-eye-unit N: so much more light of one colour in one direction, of both eyes together, is a unit for it; two units at most
 EYE3_UNIT: $[count flagVal "--third-eye-unit"; "I"$flagVal "--third-eye-unit"; 3i]
 if[(null EYE3_UNIT)|EYE3_UNIT<1i; -2 "--third-eye-unit must be a positive number"; exit 1]

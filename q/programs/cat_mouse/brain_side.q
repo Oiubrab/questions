@@ -70,8 +70,9 @@ roundInput:{[now] looksRound:: enlist[now],looksRound; looksRound:: (count[looks
 feelThink:{[inp]
   feelBr[`su]: .syn.emptySparseUsage[]; feelOut:: FEEL_COLS#0;
   if[(danger=0f)|0=sum inp; :()];
-  feelBr[`inp]: inp; n: 0;
-  while[(n<FEEL_STEPS)&(n=0)|0<sum raze feelBr`br; feelBr:: .engine.runCycle feelBr; feelOut+: feelBr`out; n+: 1];}
+  feelBr[`inp]: inp; n: 0; habit: .brain.HEBB; .brain.HEBB:: FEEL_HEBB;
+  while[(n<FEEL_STEPS)&(n=0)|0<sum raze feelBr`br; feelBr:: .engine.runCycle feelBr; feelOut+: feelBr`out; n+: 1];
+  .brain.HEBB:: habit;}
 feelLed:{[way]
   us: `long$.syn.usageIndices feelBr`su; if[(null way)|0=count us; :(`long$();`float$())];
   p: .trace.split[FEEL_SHAPE;us]; if[0=count p 0; :(`long$();`float$())];
@@ -585,4 +586,4 @@ BRAIN_NAMES: `TIME_STRETCH`bGoal`fleeNow`bVisible`bestDist`epochCatches`epochTow
   `THRESH_MAX`THRESH_MIN`lastRewDir`momStreak`numEpochs`HIDDEN_REWARD`pgUpdate`rpe`rBar`PG_ETA`RPE_RATE`PUNISH_CALLS`WALL_PUNISH`WALL_PAIN`WALL_CREDIT`PULL_CREDIT`PULL_BASELINE`ROUND`EYE_ADAPT`ADAPT_TURN`RECEPTOR_CELLS`recPulls`bJudged`RELIEF`PULL_AWAY`LACKING`LACK_MIN`PULL_COST`PULL_GAIN`unitsGone`LET_GO`LET_GO_GAIN`recGone`barGone`recAside`barAside`jGone`hurtBar`hurtWall,
   `SPEED_LEN`SPEED_TOP`ROWS`SPEED_LEVELS`speedOut`pace`PACES`SPEED_ON`SPEED_GAIN`SPEED_STEPS`SPEED_TRACE`NET_SIZES`recForce`bSteer`bPace`recSteer`jTaught`STEER_LESSON`jTraced`jOn`moveOut`moveAngle`MOVE_SHARE`MOVE_DIRS,
   `PAIN`PAIN_REACH`PAIN_STRENGTH`PAIN_BLAME`USUAL_ON`USUAL_GROW`USUAL_MOST`usualSum`usualNow`usualAll`SYNC_NET,
-  `FEELING`FEEL_REACH`FEEL_GAIN`FEEL_BLAME`FEEL_BRAIN`FEEL_PULL`FEEL_STEPS`FEEL_COLS`FEEL_WAYS`FEEL_SHAPE`FEEL_USUAL_RATE`EYE3_UNIT`feelBr`looksRound`feelOut`feltUsual`recLed`BITE_HURTS`HIT_HURTS`ACHE_FADES`DANGER_RANGE`GROWTH_BARS`RECEPTOR_COLOURS`looks`danger`hurtSince`ache`feelings`feelLog
+  `FEELING`FEEL_REACH`FEEL_GAIN`FEEL_BLAME`FEEL_BRAIN`FEEL_PULL`FEEL_HEBB`FEEL_STEPS`FEEL_COLS`FEEL_WAYS`FEEL_SHAPE`FEEL_USUAL_RATE`EYE3_UNIT`feelBr`looksRound`feelOut`feltUsual`recLed`BITE_HURTS`HIT_HURTS`ACHE_FADES`DANGER_RANGE`GROWTH_BARS`RECEPTOR_COLOURS`looks`danger`hurtSince`ache`feelings`feelLog

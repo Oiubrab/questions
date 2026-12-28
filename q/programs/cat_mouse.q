@@ -72,7 +72,7 @@
 /   --ache-fades N        ... an ache of 1 is gone in so many tenths of a second (default 10); while it eases, that is pleasure
 /   --feeling-blame way|all   ... teaches a route by how far it pulled the way the cat then went (default), or every route alike
 /   --feeling-brain on    ... teaches a small brain of its own, fed by the third eye, that pulls the cat beside the big one in danger; the big one isn't taught (default off)
-/   --feeling-rows N --feeling-pull P --third-eye-unit N   ... its rows (6), how hard a unit of it pulls in full danger (4), light that makes a unit for it (3)
+/   --feeling-rows N --feeling-pull P --third-eye-unit N   ... its rows (6), how hard a unit of it pulls in full danger (4), --feeling-hebb N what a use adds (100), light that makes a unit for it (3)
 /   --danger-range R      ... with told: danger is 0 from R units off and 1 at touching (default 5)     --growth-bars N   the third eye's and touch's "a moment ago" (default 3)
 /   --credit own|wall|shared  who learns from a move: each output from its own direction to the mouse, and from a wall only
 /                         what went into it (own, default); only the second (wall); every route used in the bar (shared)
