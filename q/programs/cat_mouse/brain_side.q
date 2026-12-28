@@ -46,12 +46,30 @@ brainBar:{[bar;s]
   metaBr[`su]: .syn.emptySparseUsage[];
 
   who: .wire.LATER[`senses],(`steer`pace inter key s)#s; bSteer:: `int$who`steer; bPace:: who`pace;     / (nobody steers unless the senses say so)
+  if[not FEELING=`off; brainFeel[bar;s]];
   brainSense s;
   brainThink bar;
   brainLearn bar;
   move: brainAct bar;
   if[DEPTH_ACTIVE; .home.sweep[]];
   move}
+
+/ ---- A FEELING (pain plan §2): danger falling is pleasure, danger rising or a hurt is pain ----
+/ The third eye, simpler than the other two and wired to nothing but this: how much of each colour is in view, all round, and how much the whiskers feel, by one
+/ rule for all; and how much more of each than GROWTH_BARS ago. It sees what they see (left, right: the same view)
+RECEPTOR_COLOURS: 3
+thirdEye:{[s] w: s`whiskers; if[s[`blocked]>=0i; w[s`blocked]: .trinary.HIGH]; e: s[`left],s`right; `float$(sum each flip (0N;RECEPTOR_COLOURS)#e),sum w}
+growth:{[now] looks:: enlist[now],looks; looks:: (count[looks]&1+TIME_STRETCH*GROWTH_BARS)#looks; now-last looks}
+/ Each feeling belongs to the moves just before it: the routes of a bar learn once, when all FEEL_REACH feelings that followed it are in, from their sum
+brainFeel:{[bar;s]
+  now: thirdEye s; grows: growth now;
+  d: 1f&now[1]%DANGER_FULL;                         / (told: green)
+  f: ((d^danger)-d)-hurtSince; danger:: d; hurtSince:: 0f;
+  n: TIME_STRETCH*FEEL_REACH; feelings:: f,feelings; feelings:: (n&count feelings)#feelings;
+  feelLog,: enlist (bar;d;f),now,grows;
+  if[noLearning|(bar<=n)|0f=t: FEEL_GAIN*sum feelings; :()];
+  us: `long$.syn.usageIndices hist .syn.histSlot[histIdx;bar;bar-n;HISTORY_SIZE];
+  if[count us; .watch.lesson[$[t>0f;`reinforce;`punish];1i|`int$abs t]; teach[us;count[us]#t;1b]];}
 
 / ---- what every sense reports enters the top row of its own brain in the stack ----
 / Each cell of an eye reports how strongly one kind of cone sees whatever is in front of it. Nothing says what the thing is
@@ -282,6 +300,7 @@ slotsBack:{[b;n] j: (bNow-b)+1i+til n; `int$(histIdx-j where j<=HISTORY_SIZE) mo
 
 / W.5 dog: touching it punishes the last 20 bars' routes (inverse of the catch boost)
 brainOnBitten:{[m]
+  if[not FEELING=`off; hurtSince+: BITE_HURTS; :()];
   if[(not noLearning)&not PAIN=`today; :brainHurt m`bar];
   if[not noLearning;
     / each route weakened once, by as much as it was used (slot after slot, a bite took a deep brain 90 ms); no weight falls below the floor
@@ -322,6 +341,7 @@ brainOnJudged:{[j]
   / wall stopped is punished like a wrong one, whether or not the mouse is in sight, and is never rewarded for its
   / direction. Brushing a wall costs nothing. Without this a push into a wall trains the next one: every used route
   / gains a little (Hebb), and the blocked whisker lights the input above that same direction.
+  if[j[`blocked]&not FEELING=`off; hurtSince+: HIT_HURTS*pace];
   hurts: j[`blocked] & WALL_PUNISH>0i;
   if[hurts & (not noLearning) & (not noDirectRewards) & (CREDIT=`own) & WALL_CREDIT=`lean;
     .watch.lesson[`wall;WALL_PUNISH]; if[PULL_AWAY>0i; .watch.lesson[`reinforce;PULL_AWAY]];
@@ -534,4 +554,5 @@ BRAIN_NAMES: `TIME_STRETCH`bGoal`fleeNow`bVisible`bestDist`epochCatches`epochTow
   `barsSinceProgress`cosReward`totalMoves`movesTowards`movesAway`movesPerp`PROGRESS_INTERVAL`adaptThresh,
   `THRESH_MAX`THRESH_MIN`lastRewDir`momStreak`numEpochs`HIDDEN_REWARD`pgUpdate`rpe`rBar`PG_ETA`RPE_RATE`PUNISH_CALLS`WALL_PUNISH`WALL_PAIN`WALL_CREDIT`PULL_CREDIT`PULL_BASELINE`ROUND`EYE_ADAPT`ADAPT_TURN`RECEPTOR_CELLS`recPulls`bJudged`RELIEF`PULL_AWAY`LACKING`LACK_MIN`PULL_COST`PULL_GAIN`unitsGone`LET_GO`LET_GO_GAIN`recGone`barGone`recAside`barAside`jGone`hurtBar`hurtWall,
   `SPEED_LEN`SPEED_TOP`ROWS`SPEED_LEVELS`speedOut`pace`PACES`SPEED_ON`SPEED_GAIN`SPEED_STEPS`SPEED_TRACE`NET_SIZES`recForce`bSteer`bPace`recSteer`jTaught`STEER_LESSON`jTraced`jOn`moveOut`moveAngle`MOVE_SHARE`MOVE_DIRS,
-  `PAIN`PAIN_REACH`PAIN_STRENGTH`PAIN_BLAME`USUAL_ON`USUAL_GROW`USUAL_MOST`usualSum`usualNow`usualAll`SYNC_NET
+  `PAIN`PAIN_REACH`PAIN_STRENGTH`PAIN_BLAME`USUAL_ON`USUAL_GROW`USUAL_MOST`usualSum`usualNow`usualAll`SYNC_NET,
+  `FEELING`FEEL_REACH`FEEL_GAIN`BITE_HURTS`HIT_HURTS`DANGER_FULL`GROWTH_BARS`RECEPTOR_COLOURS`looks`danger`hurtSince`feelings`feelLog

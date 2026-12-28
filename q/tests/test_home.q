@@ -17,7 +17,8 @@ lives: (("walls, three mice, a dog";"--senses-from ",.t.WALLS);("rooms, touch, a
   ("worlds that switch";"--senses-from ",.t.RELEARN," --bars 200");("a taller brain";"--senses-from ",.t.ROOMS," --central-rows 9 --bars 120");
   ("older rules of learning";"--senses-from ",.t.ROOMS," --meta-when always --catch-reward legacy --credit shared --relief 0 --wall-pain net --bars 200");
   ("bites that weaken what was unusual";"--senses-from ",.t.WALLS," --pain weaken --pain-blame unusual");("bites that scramble";"--senses-from ",.t.WALLS," --pain scramble");
-  ("bites that scramble the whole brain";"--senses-from ",.t.WALLS," --pain scramble --pain-blame whole --pain-strength 0.5"));
+  ("bites that scramble the whole brain";"--senses-from ",.t.WALLS," --pain scramble --pain-blame whole --pain-strength 0.5");
+  ("pain and pleasure";"--senses-from ",.t.WALLS," --feeling told"));
 / (the three homes of a life side by side)
 three:{[names;flags] ds: dir,/:names,\:"/";
   system raze[{"env q q/programs/cat_mouse.q ",.t.small[x],x," --output-dir ",y," < /dev/null > /dev/null 2>&1 & "}'[flags;ds]],"wait";

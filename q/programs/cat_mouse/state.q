@@ -128,6 +128,8 @@ huntNew: ()                             / ... and those routes, each bar's new o
 USUAL_ON: (not PAIN=`today)&PAIN_BLAME=`unusual
 usualSum: ($[USUAL_ON; 64*ROWS*COLS; 0])#0f; usualNow: 1f; usualAll: 0f
 USUAL_GROW: 1%1-1%PAIN_USUAL*TIME_STRETCH; USUAL_MOST: 1e100
+/ The third eye and the feeling (--feeling): what it saw in the last bars, latest first; danger a bar ago; hurts since then; the feelings of the last FEEL_REACH bars, latest first
+looks: (); danger: 0n; hurtSince: 0f; feelings: `float$(); feelLog: ()
 eventLate: 0i; eventsLost: 0i   / the longest delay (bars) of any event, and events too old to credit
 
 brainPressure: 0.0

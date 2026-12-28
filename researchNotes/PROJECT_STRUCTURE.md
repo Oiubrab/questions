@@ -100,6 +100,7 @@
 │       ├── test_sizes.q         # Every brain's rows and columns as settings, and every refusal
 │       ├── test_room.q          # .room on traffic whose answer is known
 │       ├── test_pain.q          # What a bite does with --pain weaken or scramble, and who gets the blame
+│       ├── test_feeling.q       # Pain and pleasure: the third eye, what is felt, and whom it teaches (--feeling)
 │       └── test_weights.q       # Save/load round trip, output files, reward flags
 ├── scripts/                     # Shell drivers. All cd to the repo root themselves
 │   ├── run_trials.sh            # Run many brain ids in parallel → results/<label>/s<id>/ (the building block)

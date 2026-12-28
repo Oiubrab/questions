@@ -1,6 +1,6 @@
 # Plan: a feeling brain, for pain and pleasure
 
-> **Status (2026-12-28): started, and rewritten the same day on a new idea of the user's** (branch `pain`; `main` merged in). It began as a pain brain; that version is in commit `beb009b`. Stage A is done and is why the course changed. **Next: B.1.** The predictions in §6 were written before any run of what they are about. Tick a task only when its acceptance check passes, with the date, and add to the progress log (§10). Decisions in §8 belong to the user.
+> **Status (2026-12-28): started, and rewritten the same day on a new idea of the user's** (branch `pain`; `main` merged in). It began as a pain brain; that version is in commit `beb009b`. Stage A is done and is why the course changed. **B.1 is done; B.2 is next.** The predictions in §6 were written before any run of what they are about. Tick a task only when its acceptance check passes, with the date, and add to the progress log (§10). Decisions in §8 belong to the user.
 
 ## 0. Goal
 
@@ -42,7 +42,7 @@ It isn't for want of seeing it: the dog was in sight 3 moves before 99% of bites
 - **Many more lessons.** Moments when danger comes and goes without a bite are nearly three times as many as those with one (32 against 12 in 1,000 moves, by §1.4's learner).
 - **The aim can come from repetition.** Ordinary hunting happens as often while danger rises as while it falls, so pain and pleasure cancel for it. What makes danger fall is there when it falls. No single lesson has to find the culprit. *This is the plan's main bet, and it isn't tested yet.*
 
-### 1.4 Danger can be learned from a very coarse look
+### 1.4 Danger can be learned from a very simple look
 Checked on the 8 recorded lives with a simple learner, not our brain ([danger.py](../../scripts/probes/danger.py)). It sees how much of each colour is in view and how many whiskers touch, with no directions, and is told only when the cat was hurt. Hurt within the next 5 moves, second half of life:
 
 | | Half of the moves it judged safest | Tenth it judged most dangerous |
@@ -72,15 +72,19 @@ Two parts, one below the other, as the senses' brains sit above the central brai
 
 | | Front part: what is danger? | Lower part: what to make of it |
 |---|---|---|
-| Input | the coarse look, §2.1 | the feeling, §2.3: left pleasure, middle neutral, right pain |
+| Input | the third eye and touch, §2.1 | the feeling, §2.3: left pleasure, middle neutral, right pain |
 | Size, all settings | 3 rows × 32 columns | 3 × 5, like the reward brain; more levels if B.3 asks for it |
 | Output | danger or calm, one of each under neighbouring columns | how far back a lesson reaches, how strong it is; all outputs also enter the central brain |
 | Learns from | hurts: did one follow within 5 moves? | its own feeling, as the reward brain does: routes gain on the pleasure side and lose on the pain side |
 
 Three rows because this part should keep its inputs apart (THEORY §13.3: light spreads about 2 columns in 3 rows).
 
-### 2.1 The coarse look
-A small sense beside the normal eyes, which stay as they are. For each of the three colours, over everything in view: how much there is (3 cells), how fast it grows (2) and how fast it shrinks (2). The same 7 for the whiskers: 28 inputs. One rule for all; no directions, no names. Growth is taken over 0.3 seconds. The brain works it out from what the eyes already send, so the world sends nothing new and recorded lives can be used.
+### 2.1 The third eye
+The user (2026-12-28): "build a third very simple sight brain that has its own input … spiders have eyes. One wonders if each of those eyes are specialized to do certain things and connect up to different parts of the system. … Maybe we have a three-eyed cat. … Very simple eye that just … is wired straight into this meta brain."
+
+It sits beside the two normal eyes, which stay as they are, and its only way in is the feeling brain. For each of the three colours, over everything in view: how much there is (3 cells), how fast it grows (2) and how fast it shrinks (2). The same 7 for the whiskers: 28 inputs. One rule for all; no directions, no names. Growth is taken over 0.3 seconds. For now it is worked out from the same view the two eyes get, as if it sat between them, so the world sends nothing new and recorded lives can be used. An eye of its own in the game, with its own place on the head, can follow if it earns it.
+
+**The two sight brains may talk to the feeling brain as well.** The user: "there should probably be some kind of communication between the sight brains that are already there and this meta brain." Tested on its own once the third eye works (C.4), so that we know what each connection is worth.
 
 ### 2.2 Danger is learned
 The user saw the choice: code outside the brain that knows where the dog is, "which seems like a cheat", or a feed from sight that the brain has to interpret. This is the second. **The only thing built in is that a hurt hurts.** A route in the front part that was used up to 5 moves before a hurt is strengthened if it led to "danger" and weakened if it led to "calm"; without a hurt, the reverse, each less what is average, so that a sight that says nothing is taught nothing. Danger is the share of its energy that leaves by "danger", from 0 to 1.
@@ -90,7 +94,7 @@ The user saw the choice: code outside the brain that knows where the dog is, "wh
 
 Above 0 is pleasure and enters on the left, around 0 is neutral, below 0 is pain and enters on the right.
 
-- **A hurt:** a bite counts 4, running into a wall counts the pace it was run into, 0.25 to 2, so a hard hit hurts more. Brushing along a wall counts nothing.
+- **A hurt,** where danger from none to all is 1: a bite counts 0.5, running into a wall 0.125 at pace 1, so 0.03 to 0.25, and a hard hit hurts more. Brushing along a wall counts nothing. First guesses, all settings.
 - **Approaching costs what escaping earns.** The user's first version gave pleasure for being close to the dog without being bitten. A cat could then learn to hover beside it, or to step in and out. With this rule any trip into danger and out again adds up to nothing, less what it hurt. This holds for the feeling; the lower part's choice of reach and strength can unbalance it, so it is measured (§5).
 - **After a bite** danger falls from high up, so there is some pleasure in getting away. Together with the bite itself the sum is still pain.
 
@@ -103,7 +107,7 @@ By cells of its own on the left edge, a row for each output; the reward brain ha
 ## 3. Rules this has to keep
 
 - **Kinds of things are the brain's business** (the user, 2026-12-26). Kept: colours, sizes, changes and touch are reported by one rule. The yardstick in B.2 breaks it on purpose; it is a test setting and can never become the default.
-- **The eyes go on reporting everything.** Kept: the coarse look is an addition.
+- **The eyes go on reporting everything.** Kept: the third eye is an addition.
 - **"A wall hurts only what went into it, and moving along it or off it costs nothing"** (the user, 2026-12-26). A hard hit that hurts the routes of the last few moves goes against this. See decision 2.
 
 ## 4. Order of work, and why
@@ -146,8 +150,8 @@ I'm least sure of F1, because of §1.6, and the whole plan rests on it. F6 is th
 - [x] (2026-12-28) **A.3, A.4 dropped, not run:** they would have compared forms of a lesson whose aim A.2 had shown to be poor.
 
 **Stage B: does the feeling teach?**
-- [ ] **B.1 The coarse look and the feeling,** in the brain's own code, from what the eyes and whiskers send; hurts as an amount. A lesson from a feeling (§2.4) with fixed reach and strength, on the card. *Accept:* made-up scenes give the right growth, also when time is cut finer (`--time-stretch`); a trip into danger and back adds up to 0; with it off, the default byte for byte; card and q agree; under 1 ms a move more (median).
-- [ ] **B.2 Can the cat use it at all?** The yardstick: danger told, not learned, as a fixed sum of how much green there is and how fast it grows. Three arms on 8 cats: today, reach 3, reach 10. *Accept:* F1 scored, on 16 fresh cats if the screen is promising. **If even this teaches nothing, stop and show the user:** the central brain can't turn the feeling into an escape, and `relearn` comes first.
+- [x] (2026-12-28) **B.1 The third eye and the feeling,** in the brain's own code, from what the eyes and whiskers send; hurts as an amount. A lesson from a feeling (§2.4) with fixed reach and strength, on the card. *Accept:* made-up scenes give the right growth, also when time is cut finer (`--time-stretch`); a trip into danger and back adds up to 0; with it off, the default byte for byte; card and q agree; under 1 ms a move more (median).
+- [ ] **B.2 Can the cat use it at all?** The yardstick: danger told, not learned, as how much of the view is green: the feeling is its change, so growing hurts and shrinking pleases. Arms on 8 cats: today, and reach 3 and 10, each with a weak and a strong lesson; and a cat that learns nothing from a bite, not even by the old rule. Walls don't count yet. *Accept:* F1 scored, on 16 fresh cats if the screen is promising. **If even this teaches nothing, stop and show the user:** the central brain can't turn the feeling into an escape, and `relearn` comes first.
 - [ ] **B.3 The front part learns danger,** tried on the recorded lives, without new cats: 3 × 32, and one smaller and one larger. *Accept:* F2 scored for bites and hits; what it learned about each input as a table; a new one never exposed to a dog says nothing about dogs.
 - [ ] **B.4 Learned danger, fixed reach and strength,** in a living cat. *Accept:* F3 and F5 scored on 16 fresh cats.
 - [ ] **B.5 Which half does the work?** Pain alone, pleasure alone, both; and scrambling in place of weakening, once. *Accept:* F4 scored. Then show the user (decision 1).
@@ -156,6 +160,8 @@ I'm least sure of F1, because of §1.6, and the whole plan rests on it. F6 is th
 - [ ] **C.1 The brain,** built from the reward brain's parts, sizes as settings on the command line and the start panel, saved with the weights, drawn in the brain view. *Accept:* the full test suites; energy conserved; off, the default byte for byte; weight files from before load, with a newborn feeling brain.
 - [ ] **C.2 Does it say anything?** Is every reach and strength used, does it say something else in pain than in pleasure, does a grown one differ from a newborn? *Accept:* the three answers. Where one is no, decision 4 before going on.
 - [ ] **C.3 In charge,** and with its energy in the central brain or not: against B.4's fixed numbers and today, 16 fresh cats. *Accept:* F6 and F7 scored.
+
+- [ ] **C.4 The sight brains talk to it too:** their outputs reach the front part beside the third eye. Third eye alone, sight brains alone, both. *Accept:* how well each learns danger (B.3's measure), then bites and catches of the best against C.3.
 
 **Stage D: walls**
 - [ ] **D.1** Three ways among 6 walls: the exact lesson alone; with the feeling beside it; the feeling in its place. *Accept:* catches and moves into walls for each. The user chooses (decision 2).
@@ -181,7 +187,7 @@ I'm least sure of F1, because of §1.6, and the whole plan rests on it. F6 is th
 - **Danger that is learned moves while it teaches.** As the cat learns to avoid the dog, bites get rarer and danger is unlearned, then bites return. Watch bites and danger over life for such waves.
 - **Fear of everything.** A cat that does nothing isn't hurt. Hence catches and standing still beside every count of bites.
 - **Mice grow in view too,** just before a meal. Meals follow, not hurts, so they should come to mean nothing; B.3's table shows whether they do.
-- **`relearn`:** §1.6. **`training-wheels`:** its louder reward brain and decision 4 are the same work; whichever comes first builds it for both. **`memory`:** the coarse look remembers 0.3 seconds, no more.
+- **`relearn`:** §1.6. **`training-wheels`:** its louder reward brain and decision 4 are the same work; whichever comes first builds it for both. **`memory`:** the third eye remembers 0.3 seconds, no more.
 
 ## 10. Progress log
 
@@ -204,3 +210,9 @@ I'm least sure of F1, because of §1.6, and the whole plan rests on it. F6 is th
   - PN7 for bites alone holds by construction: without a dog nothing bites, and an open-field life with scrambling on ended bit for bit like today's (one cat, 1,000 moves). A.3 needn't raise cats there.
   - A.1's note on rows: in grown brains a row learns at 0.6 to 1.0 of the full rate (squared for bites: 0.4 to 1), the eyes nearly fully, so the bite's lesson isn't lost on the way up.
 - **2026-12-28, the new course.** The user: not a pain brain but one for pain and pleasure, aware of the world through a simple feed from sight, and "a system that rewards escape from danger … as much as there is something that punishes getting into trouble". Before the rewrite the recorded lives were asked whether danger can be learned from hurts alone (`scripts/probes/danger.py`, §1.4): yes, moderately for the dog, by how fast it grows in view, and well for walls, by touch. The plan was rewritten around that. Dropped with the old version: A.3 and A.4, the old Stages B to D and predictions PN1 to PN7. None of those predictions was tested, except that PN2's reason fell with A.2.
+- **2026-12-28, the third eye.** The user saw that the plan's extra look at the world wasn't what they had asked for, which was to connect the sight brains there are; then chose to try it all the same, as a third eye wired straight into this brain. The other connection is C.4.
+- **2026-12-28, B.1.** `--feeling told` with `--feeling-reach` (3 bars of 0.1 s), `--feeling-gain` (16), `--bite-hurts` (0.5), `--hit-hurts` (0.125), `--danger-full` (24 green units) and `--growth-bars` (3). It takes the place of the bite's old rule.
+  - *How it teaches:* a bar's routes learn once, when all the feelings of the next 3 bars are in, from their sum. It comes to the same as a lesson at every move for the last 3, costs a third, and what cancels out never touches the weights.
+  - *Checks* (`test_feeling.q`, also with time cut 5 times finer): growth is right; a trip into danger and out adds up to 0, in what is felt and in what is taught; a bite reaches the 3 moves before it and no other. Golden digests unchanged; card and q agree (`test_home.q`); all suites pass. Time: 0.7 ms a move more (median, one cat).
+  - What the third eye sees and its growth are worked out and logged (`feeling_log.csv`), but `told` uses only the amount of green. The cells it will feed the front part by come with B.3, when the recorded lives can say which are needed.
+  - *A control added to B.2:* on one cat (1101, 1,500 moves) taking the bite's old lesson away and putting nothing in its place gave 45 catches against 19. One cat proves nothing, but without that arm the feeling could get the credit for it.
