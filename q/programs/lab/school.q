@@ -2,7 +2,7 @@
 / world would judge the move. Prints, for each EVERY bars, the progress a move makes towards the mouse (its cosine x its length,
 / 1 for a whole move straight at it), then for the last EVERY: the share of bars with a move, the aim of those, units out and let go
 EVERY: 1000
-{system "l q/modules/brain/",x,".q"} each ("trinary";"directions";"synapses";"modular";"scaling";"brain";"brain_engine";"wire";"watch";"trace";"kernel");
+{system "l q/modules/brain/",x,".q"} each ("trinary";"directions";"synapses";"modular";"scaling";"brain";"brain_engine";"wire";"watch";"together";"signal";"card";"trace";"home");
 {system "l q/programs/cat_mouse/",x,".q"} each ("config";"params";"state";"brain_side");
 mouse: {[l] "F"$last ": " vs -1_l} each 1_read0 hsym `$flagVal "--senses-from";
 progress: aim: `float$(); units: gone: `int$();

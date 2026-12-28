@@ -42,6 +42,10 @@
 / Rewards that follow the energy (credit-trace plan, since 2026-12-26):
 /   --wall-pain rows|full|net   how that is measured out: less in rows whose choices don't matter yet, the same in every row,
 /                         or that on top of what the same use has just added (config.q)
+/   --wall-credit lean|union   a route whose energy went both into the wall and away from it is judged by the balance, unit by unit (default),
+/                         or gets the whole pain and the whole of --pull-away (until 2026-12-27)
+/   --pull-credit lean|sum     with a mouse in sight, a route learns the mean of what its pulls say, by the units each carried (default), or their
+/                         sum (until 2026-12-27)
 /   --pull-away N         in a move that a wall stopped, what pulled away from it is strengthened by N reinforce calls (default 4)
 /   --lacking L           0 to 1: judge each pull by how much more it pointed to the mouse than the whole move did (0: only by its own direction)
 /   --pull-cost C         0 to 1: judge each pull by its cosine to the mouse less C, in proportion, so that one that is right by chance fades
@@ -58,6 +62,7 @@
 /                         what went into it (own, default); only the second (wall); every route used in the bar (shared)
 /   --catch-reward one|legacy  one reward for every route of the hunt, its reach and strength set by the reward brain
 /                         (default); or the old catch boost and strategic reward
+/   --pull-baseline on|off  judge a pull by how much better it points than a random one would; matters with several mice (default on since 2026-12-28; THEORY.md §13.4)
 /   --hunt-memory N       how far back the hunt is remembered, in tenths of a second (default 600)
 /   --move-reward on|off  the lesson for each move's direction (default on; off: the catch and walls teach alone)
 /   --meta-when still|idle|always  when the reward brain's energy enters the central brain: after a move that went nowhere (still, default),
@@ -66,11 +71,12 @@
 /   --speed-gain G        how strongly a move teaches its pace, in calls for a pace at either end (default 4; 0: not at all)
 /   --strategic-gate N    (--catch-reward legacy) strategic reinforcement needs >= N catches in the last 200 bars (default 3)
 /   --floor F             weight floor (default 100; original 25; 1-999). Initial weights stay 25-1000
+/   --sight-decay-mult D  the same for the sight brains alone (default: as the others; in q only: --card central or none)
 /   --decay-mult D        scale the primary brain's decay loss by D (derived; 0.5 for today's brain; original 1; not with
 /                         --two-timescale). The meta-brain's decay is unchanged
 / Phase R (since 2026-11-08; researchNotes/CONSTANT_SCALING.md): steps per bar, punish calls and the decay multiplier (and hebb,
 / with --hebb derived) are DERIVED from the brain's configuration at start-up (q/modules/brain/scaling.q) unless their own flag
-/ is given. Today's brain gives 15 / 1 / x0.5 (hebb 111); --central-rows 6 gives 16 / 1 (hebb 119). They're printed and recorded.
+/ is given. Today's brain gives 236 / 1 / x0.5 (hebb 111), one of 5 rows (--central-rows 5) 17 / 1, with 6 rows 19 / 1. They're printed and recorded.
 /   --steps-per-bar S     propagation steps per bar (derived: a bar passes the share of an untrained input's energy
 /                         that the tested brain passes in 12 steps)
 /   --separation-margin M punish calls: the fewest with n x P >= M x common mode (default 1.1)
@@ -84,23 +90,56 @@
 /   --depth-scaling on|off  on (default); off restores the Phase R behaviour exactly
 /   --depth-gamma G       gamma (default 1, derived: drift against diffusion; 0 scales only the undirected boosts)
 /   --depth-update N      bars between measurements (default 100)
+/   --lesson-steps N|bar  a lesson is as large as in a brain of N steps a bar (default 15, at every depth); bar: grows with this brain's own
+/   --depth-sweeps N      a measurement follows the energy for at most N steps, shared out over the moves until the next one
+/                         (.signal; default 0: 1,200, or 20 moves' worth of steps when that is more)
+/   --move-directions N|all  the ways the central brain's output cells pull the cat, evenly round the circle: all, one for each (default), or 8 or a multiple of it
+/                         output cell (brain-sizes plan S.6b)
+/   --card auto|none|central|all  where the brain thinks. all: on the graphics card; central: only the central brain; none:
+/                         in q; auto (default): on the card from --card-from cells on. The same life gives the same brain anywhere. Without a
+/                         card or nvfortran the run says so and goes on in q
+/   --card-from N         (default 2000 cells; today's brain has about 13,000, the small one 1,000)
 /   --wiring W            output slot -> move direction: angle (default; slot s -> direction at 45s degrees,
 /                         the vision slices' order), grid (the original NW N NE W E SW S SE)
 /                         or random (a fixed permutation per seed). REVIVAL_PLAN.md §7 decision 6
 / Brain architecture (default since 2026-11-02, the user's design): separate sight, touch and reward
 / brains feed a central brain, whose output moves the cat (q/modules/brain/modular.q).
-/   --central-rows N      rows of the central brain (default 5, which is also the least: one for each output of the reward brain,
+/   Every brain's size (brain-sizes plan S.13). Rows and columns are at least what enters and leaves the brain needs, or the run says why not:
+/   --sight-rows N --touch-rows N --speed-rows N --reward-rows N   (default 3 each, least 2)
+/   --sight-cols N          of each eye's brain (default and least: 6 x --cone-columns for each of --receptors, and 4 more)
+/   --touch-cols N          (default and least 12)   --speed-cols N   (default and least: what enters it from the central brain, 8 whiskers, the stomach, 4 more)
+/   --output-brains own|series   own (default): a direction brain says which way and a speed brain how fast, each fed by output cells of its own along the
+/                         central brain's bottom edge. series: the central brain says which way itself, and all of it then enters the speed brain (until 2026-12-27)
+/   --pace-cells N        of each direction's output cells, how many enter the speed brain (default 1); the others enter the direction brain
+/   --direction-rows N    (default 3, least 2)   --direction-outputs N   (default: as many as enter it; a multiple of 8)   --direction-cols N   (default and least:
+/                         the more of the two, and 4)
+/   --central-cols N        (default and least: a column for each output of the senses or for each of its own, whichever are more, and 4 more); the spare ones are
+/                         shared out to both sides
+/   How many cells enter a brain and how many leave it (each a multiple of 8, but for the reward and the speed brain's). What leaves one brain enters the next:
+/   --receptors N (6 cells each) and --eye-outputs N   of each sight brain        --whiskers N (default 8) and --touch-outputs N (default 8)   of touch
+/   --central-outputs N     of the central brain (default: as many as enter it from the senses, eye and touch outputs together); all but the pace cells enter the direction brain
+/   --reward-inputs N (levels of hunger, default 5, least 3) and --reward-outputs N (default 5, least 2; the central brain needs a row for each)
+/   --speed-outputs N       of the speed brain (default and most: its columns; least 8)
+/   --reward-cols N         (default and least: the more of --reward-inputs and --reward-outputs). Given alone, it has so many levels of hunger and outputs too
+/   --central-rows N      rows of the central brain (default 100; least 5, one for each output of the reward brain,
 /                         or 2 with --meta-entry none). It is as wide as all that enters it: a cell for each output of each sense
 /   --eyes N              2 (default) or 1: each reports all it sees, by receptors all round, and has a sight brain of its own. From a tape: its own
 /   --receptors N         directions an eye tells apart (default 16), each with 6 cells: 3 kinds of cone, for narrow and for wide things
-/   --eye-outputs N       outputs of each sight brain: 8 or a multiple (default 16), each with an entry cell of its own in the centre
+/   --eye-outputs N       outputs of each sight brain: 8 or a multiple (default and most: one for each cone, 6 a receptor; one a receptor with --cone-columns 1), each with an entry cell of its own in the centre
+/   --eye-adapt N         each kind of cone in an eye sends at most N units a move, spread over all it sees, by turns (default 0: no limit)
+/   --cone-columns N      columns each cone has to itself in its eye's brain (default 4): more of them keep colours apart (THEORY.md §13.3). The brain of before 2026-12-28:
+/                         --central-rows 5 --receptors 16 --cone-columns 1 --pull-baseline off
 /   --drain on|off        above a tenth full, the brain loses a little energy each bar (default on)
 /   --no-touch            the touch brain gets no input (ablation; it is silent anyway without walls)
 /   --meta-entry E        where the reward brain's output enters: right (the central brain's right
 /                         column, a row for each output; default) or none (it only sets how a catch is rewarded)
 / Structure probe (obstacles plan I.2):
 /   --log-state           save each bar's brain state, and whether a mouse was in sight (state_log.bin; I.2)
-/   --timing-log          write each bar's wall-clock compute time in microseconds to timing_log.csv (viewer plan §4.1);
+/   --log-use N           save which of the central brain's routes each of the last N bars used (use_log.bin; analysis/room_report.q)
+/   --watch-cells N       brain view: the most cells a bar's pictures show together (default 40000: every step of a small brain, a few of a large one)
+/   --watch-pictures N    ... but at least so many pictures of a bar (default 4); if that is too much, only some bars are shown
+/   --timing-log          write each bar's wall-clock compute time in microseconds to timing_log.csv (viewer plan §4.1): from the senses to the
+/                         move (micros), and learning from the events that followed, the judged move above all (hearMicros);
 /                         reads the clock only, so the run is unchanged
 / World and brain (viewer plan; researchNotes/BRAIN_WORLD_INTERFACE.md):
 /   --record-senses FILE  write every message the brain takes from the world to FILE (the sense tape: JSON, one a line),
@@ -113,6 +152,7 @@
 /                         Works with --record-senses. Writes the brain's files only
 /   --port N              the port it connects to, on this machine only (default 5100; 0: any free one, which it prints)
 /   --connect-timeout-s N leave if no world has connected after N seconds (default 120; 0 waits for ever)
+/   --goodbye-s N         at the end, with its files saved, wait up to N seconds for the world to read the last messages and hang up (default 10)
 /   --time-stretch F      the world outside asks for F times as many moves a second as the brain's constants were found
 /                         with (10): windows counted in moves (rate, history, lookback, catch boost) grow by F, so they
 /                         span the same time. The Godot game sets it from its tick rate (default 1; viewer plan §10.3)
@@ -159,7 +199,7 @@ inGodot: not any .z.x in ("--external-world";"--senses-from")
 if[inGodot; part "godot_run"];
 
 / Otherwise, load all modules first
-MODULES: "brain/",/:("trinary";"directions";"synapses";"modular";"scaling";"brain";"brain_engine";"wire";"watch";"trace";"kernel";"steer")
+MODULES: "brain/",/:("trinary";"directions";"synapses";"modular";"scaling";"brain";"brain_engine";"wire";"watch";"together";"signal";"card";"trace";"home";"steer")
 if[not inGodot; {system "l q/modules/",x,".q"} each MODULES];
 
 / ================================================================

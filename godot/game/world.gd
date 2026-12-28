@@ -71,7 +71,9 @@ var _seed: int
 var tick := 0
 var walls: Walls
 var layouts := 0          # random layouts drawn so far
-var condition := {}       # the conditions it is under now (parse_conditions); empty without a schedule of them
+var condition := {}       # the conditions it is under now (read_condition); empty without a schedule of them, until someone changes something
+var ordered := {}         # changes made by hand, or on a replay's tape: tick -> the condition from that tick on
+var _block := 0           # which of the scheduled conditions it is
 var cat_x: float
 var cat_y: float
 var mice: Array[Animal] = []
@@ -110,8 +112,8 @@ var vision := -1          # the slice it is seen in; -1 when it can't be
 var since_seen := 0       # ticks
 var seen_at := Vector2.ZERO    # where it was last seen (for the screen; the brain is never told)
 var dog_vision := -1
-var touch: Array[int] = [0, 0, 0, 0, 0, 0, 0, 0]
-var blocked_dir := -1     # the direction the last move was stopped in
+var touch: Array[int] = []      # what each whisker feels: 1 where a wall is
+var blocked_dir := -1     # the whisker that points where the last move was stopped
 var relearn := "A"        # the re-learning world it is now
 var legs := 0
 var eyes := 0
@@ -164,6 +166,7 @@ func _init(cfg: Dictionary) -> void:
 	_paint.seed = hash([cfg["seed"], "colours"])
 	see_through = cfg["see-through"]
 	whisker = cfg["whisker"]
+	touch.resize(cfg["whiskers"])
 	var blink := parse_blink(cfg["blink"])
 	if blink.size() == 2:
 		blink_on = maxi(1, roundi(blink[0] * tick_rate))
@@ -186,10 +189,10 @@ func _init(cfg: Dictionary) -> void:
 	var n_mice: int = cfg["mice"]
 	var n_dogs := maxi(cfg["dogs"], int(cfg["distractor"]))
 	if not conditions.is_empty():
-		condition = conditions[0][0]
+		condition = conditions[0][0].duplicate()
 		n_mice = condition["mice"]
 		n_dogs = condition["dogs"]
-		walls = _layout(condition["blocks"], condition["layout"])
+		walls = _walls_of(condition)
 	elif cfg["world"] == "random":
 		_new_layout()
 	else:
@@ -227,20 +230,60 @@ static func parse_schedule(text: String) -> Array:
 	return out
 
 
-## "b0m1d0:1000,b6m3d1w1:500" -> [[{name, blocks, mice, dogs, layout}, 1000.0], ...], seconds each: b blocks of wall, m mice,
-## d dogs, and w which of the seed's random layouts (0 if it isn't said). Fewer blocks of a layout are its first ones, so
-## b10 is b6 with four more. Empty for none, or if it can't be read.
+## "b0m1d0:1000,b6m3d1w1:500" -> [[a condition, 1000.0], ...], seconds each. Empty for none, or if it can't be read.
 static func parse_conditions(text: String) -> Array:
-	var form := RegEx.create_from_string("^b(\\d+)m(\\d+)d(\\d+)(?:w(\\d+))?$")
 	var out := []
 	for b in text.split(",", false):
 		var p := b.split(":")
-		var c := form.search(p[0])
-		if p.size() != 2 or c == null or c.get_string(2).to_int() < 1 or not p[1].is_valid_float() or p[1].to_float() <= 0:
+		var c := read_condition(p[0])
+		if p.size() != 2 or c.is_empty() or not p[1].is_valid_float() or p[1].to_float() <= 0:
 			return []
-		out.append([{"name": p[0], "blocks": c.get_string(1).to_int(), "mice": c.get_string(2).to_int(),
-			"dogs": c.get_string(3).to_int(), "layout": c.get_string(4).to_int()}, p[1].to_float()])
+		out.append([c, p[1].to_float()])
 	return out
+
+
+## "b6m3d1w1" -> {name, world, blocks, mice, dogs, layout}: b blocks of wall, m mice, d dogs, and w which of the seed's random layouts
+## (0 if it isn't said). Fewer blocks of a layout are its first ones, so b10 is b6 with four more. Or a world with walls of its own in
+## place of the blocks: "roomsm1d0". Empty if it can't be read.
+static func read_condition(text: String) -> Dictionary:
+	var c := RegEx.create_from_string("^(?:b(\\d+)|(pillars|wall|rooms))m(\\d+)d(\\d+)(?:w(\\d+))?$").search(text)
+	if c == null or c.get_string(3).to_int() < 1:
+		return {}
+	return {"name": text, "world": "random" if c.get_string(2) == "" else c.get_string(2), "blocks": c.get_string(1).to_int(), "mice": c.get_string(3).to_int(),
+		"dogs": c.get_string(4).to_int(), "layout": c.get_string(5).to_int()}
+
+
+static func condition_name(c: Dictionary) -> String:
+	return "%sm%dd%d%s" % ["b%d" % c["blocks"] if c["world"] == "random" else c["world"], c["mice"], c["dogs"], "w%d" % c["layout"] if c["world"] == "random" and c["layout"] > 0 else ""]
+
+
+## The conditions as they are, whatever they came from: a schedule, a hand, or the settings the world began with.
+func now() -> Dictionary:
+	if not condition.is_empty():
+		return condition.duplicate()
+	var kind: String = _cfg["world"]
+	var c := {"world": "random" if kind == "none" else kind, "blocks": blocks if kind == "random" else 0, "mice": mice.size(), "dogs": dogs.size(), "layout": maxi(0, layouts - 1)}
+	c["name"] = condition_name(c)
+	return c
+
+
+## ... and as they will be when the next tick has come, with what was asked for since the last one.
+func soon() -> Dictionary:
+	return ordered[tick + 1].duplicate() if ordered.has(tick + 1) else now()
+
+
+## Someone changes the conditions by hand ({"mice": 3}, {"world": "rooms"} ...), from the next tick on. It stays so until a schedule's next change.
+func order(what: Dictionary) -> void:
+	var c := soon()
+	c.merge(what, true)
+	if c["world"] == "none":
+		c["world"] = "random"
+		c["blocks"] = 0
+	if c["world"] != "random":      # its walls are always the same
+		c["blocks"] = 0
+		c["layout"] = 0
+	c["name"] = condition_name(c)
+	ordered[tick + 1] = c
 
 
 func distance() -> float:
@@ -260,15 +303,23 @@ func advance() -> void:
 				eyes = RELEARN[relearn][1]
 				goal = RELEARN[relearn][2]
 			break
-	for b: Array in conditions:
-		if tick <= b[1]:
-			if b[0] != condition:
-				_change(b[0])
-			break
+	if not conditions.is_empty():
+		var is_in := conditions.find_custom(func(b: Array) -> bool: return tick <= b[1])
+		if is_in > _block:
+			_block = is_in
+			_change(conditions[is_in][0].duplicate())
+	if ordered.has(tick):
+		var walls_were := walls
+		_change(ordered[tick])
+		if walls != walls_were:
+			layout_every = 0      # walls put there by hand stay
 	satiety *= satiety_decay
 	dist_before = distance()
 	if layout_every > 0 and tick > 1 and (tick - 1) % layout_every == 0:
 		_new_layout()
+		if not condition.is_empty():      # (someone changed the animals: what is said of the walls has to stay true)
+			condition["layout"] = layouts - 1
+			condition["name"] = condition_name(condition)
 		_out_of_the_walls()
 	for m in mice:
 		_live(m)
@@ -294,7 +345,7 @@ func advance() -> void:
 	else:
 		dog_vision = -1
 	if not walls.rects.is_empty():
-		touch = walls.whiskers(cat_x, cat_y, whisker)
+		touch = walls.whiskers(cat_x, cat_y, whisker, touch.size())
 	_look()
 
 
@@ -352,9 +403,10 @@ func _colour_walls() -> void:
 ## The conditions change. Nobody tells the cat: it finds other walls, other mice or dogs, and lives on where it was (unless a
 ## wall now stands there). Mice and dogs that stay are where they were, too.
 func _change(to: Dictionary) -> void:
-	if to["blocks"] != condition["blocks"] or to["layout"] != condition["layout"]:
-		walls = _layout(to["blocks"], to["layout"])
-		touch = [0, 0, 0, 0, 0, 0, 0, 0]      # (with no walls left, nothing would clear it)
+	var from := now()
+	if ["world", "blocks", "layout"].any(func(k: String) -> bool: return to[k] != from[k]):
+		walls = _walls_of(to)
+		touch.fill(0)      # (with no walls left, nothing would clear it)
 		_out_of_the_walls()
 	condition = to
 	_so_many(to["mice"], to["dogs"])
@@ -508,7 +560,7 @@ func apply(dir: float, pace: float, own_legs := true) -> Dictionary:
 		dir = fposmod(dir + legs, 8.0)
 	if pace > 0.0:
 		facing = dir * TAU / 8
-	var near_dir := posmod(roundi(dir), 8)     # the whisker that feels a wall this way
+	var near_dir := posmod(roundi(dir), 8)
 	var dx: float
 	var dy: float
 	if dir == near_dir:
@@ -537,7 +589,7 @@ func apply(dir: float, pace: float, own_legs := true) -> Dictionary:
 		# which side of the mouse the move went: positive when it turned on from the mouse in angle order
 		judged["sin"] = (to_x * dy - to_y * dx) / (to_len * sqrt(dx * dx + dy * dy))
 		judged["dot"] = (dx * to_x + dy * to_y) / to_len
-	blocked_dir = near_dir if blocked else -1
+	blocked_dir = posmod(roundi(dir * touch.size() / 8.0), touch.size()) if blocked else -1
 	dx *= free
 	dy *= free
 	var made := sqrt(dx * dx + dy * dy)
@@ -608,6 +660,10 @@ func _clear(size: float) -> float:
 func _new_layout() -> void:
 	walls = _layout(blocks, layouts)
 	layouts += 1
+
+
+func _walls_of(c: Dictionary) -> Walls:
+	return _layout(c["blocks"], c["layout"]) if c["world"] == "random" else Walls.new(field, Walls.layout(c["world"], field))
 
 
 ## The first n blocks of this seed's random layout number `which`.

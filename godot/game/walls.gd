@@ -107,11 +107,11 @@ func sees(px: float, py: float, dx: float, dy: float) -> bool:
 	return hit(px, py, dx, dy) >= 1.0
 
 
-## Which of the 8 directions have a wall closer than this.
-func whiskers(px: float, py: float, length: float) -> Array[int]:
+## Which of n directions, evenly all round from the east on, have a wall closer than this.
+func whiskers(px: float, py: float, length: float, n := 8) -> Array[int]:
 	var out: Array[int] = []
-	for d in 8:
-		out.append(int(hit(px, py, length * cos(d * TAU / 8), length * sin(d * TAU / 8)) < 1.0))
+	for d in n:
+		out.append(int(hit(px, py, length * cos(d * TAU / n), length * sin(d * TAU / n)) < 1.0))
 	return out
 
 

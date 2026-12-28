@@ -86,7 +86,7 @@ Sc: .syn.applySparseLookbackScaleR[W9;HU;1.1;eR]
 .t.eq["strategic: the last row (index 6911: row 8, col 11) uses its own exponent";Sc[8;11;7;7];`int$W9[8;11;7;7]*1.1 xexp 2*eR 8];
 / networks of any brains (whole eyes): the energy let run gives what the matrices give, on the brain of one named mouse
 W: 20; tops: (0 3 12 7;3 3 12 6;6 5 20 0)
-NW: .scale.net[.kernel.shape[W;tops;(`int$2+til 8;`int$2+til 8;`int$2+til 16);.mod.entry[2i;8i;2i] each 0 1;2];2;(2+til 8;2+til 8)]
+NW: .scale.net[.mod.shape[W;tops;(`int$2+til 8;`int$2+til 8;`int$2+til 16);.mod.entry[2i;8i;2i] each 0 1;2];2;(2+til 8;2+til 8)]
 GM: `modular`senseRows`centRows`nC`inOff`inLen`outOff`outLen`centCols`senses!(1b;3;5;12;2;8;2;8;20;2)
 .t.near["network: exit share by step";.scale.netCdf[NW;.dirs.vBias;60];.scale.exitCdf[GM;.dirs.vBias;60];1e-9];
 system "S 11"; ws: .syn.init[11;W]; ws: `int$(`float$ws) xexp 1.5     / uneven, like a brain that has learned
@@ -96,4 +96,15 @@ sN: .scale.netSignal[NW;ws;.dirs.vBias]; sO: .scale.rowSignal[GM;ws;.dirs.vBias;
 .t.ok["... of the central rows";all 0.01>abs (sN-sO) 6+til 5];
 .t.ok["... and roughly of touch's, weighted now by where its energy goes";all 0.1>abs (sN-sO) 3 4 5];
 
+/ the start-up search (netUntil) counts a cell's eight untrained states as one and stops when it knows; the longhand of before, state by state:
+longhand: {[n;bias;T]
+  nC: n`nC; p: {[nC;bias;q] .scale.shares[nC;q;bias;8#enlist q[`ns]#1f]}[nC;bias] each n`parts; nb: count p; eyes: nb-2;
+  xs: {[n;eyes;k] @[(n[`parts;k;`ns])#0f;6+8*n[`ins] k;:;1f%eyes*count n[`ins] k]}[n;eyes] each til eyes; xc: n[`parts;nb-1;`ns]#0f; e: ();
+  do[T;
+    r: .scale.onward[nC]'[eyes#n`parts;eyes#p;xs]; xs: r[;0]; away: sum {[n;r;k] sum r[k;1] where n[`e;k]<0}[n;r] each til eyes;
+    k: 0; while[k<eyes; m: where (0<r[k;1])&n[`e;k]>=0; xc: @[xc;(8*n[`e;k] m)+n[`b;k;3]-1;+;r[k;1] m]; k+:1];
+    q: .scale.onward[nC;last n`parts;last p;xc]; xc: q 0; e,: away+sum q 1];
+  sums e}
+.t.near["exit share by step, a cell as one state: as state by state";.scale.netCdf[NW;.dirs.vBias;80];longhand[NW;.dirs.vBias;80];1e-12];
+.t.ok["it stops at the step that reaches the share asked for";{[F] a: .scale.netUntil[NW;.dirs.vBias;400;F]; b: .scale.netCdf[NW;.dirs.vBias;400]; (count[a]=.scale.steps[b;F])&(a~count[a]#b)&.scale.steps[a;F]=count a} each 0.1 0.5993827 0.9];
 .t.done[];

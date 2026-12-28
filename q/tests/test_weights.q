@@ -12,6 +12,11 @@ wb: get hsym `$dir,"b/weights_seed5.bin";
 wf: get hsym `$dir,"frozen/weights_seed5.bin";
 .t.eq["weights file has 10 components";count wa;10];
 .t.ok["round trip reproduces saved state";wa~wb];
+/ until 2026-12-27 the file held the history as masks: such a file still loads, and gives the same life
+old: @[wa;8;{[u;w] shape: `int$(count w;count first w;8;8); shape#@[prd[shape]#0b;u;:;1b]}[;wa 0] each]; (hsym `$dir,"old.bin") set old;
+more: {[f;to] run "--seed 6 --bars 40 --load-weights ",f," --output-dir ",dir,to; get hsym `$dir,to,"/weights_seed6.bin"};
+.t.ok["a file from before loads and lives on the same";more[dir,"old.bin";"fromOld"]~more[dir,"a/weights_seed5.bin";"fromNew"]];
+.t.ok["(the masks were not empty)";0<sum raze/[old 8]];
 .t.ok["no-learning preserves primary synapses";(wi 0)~(wf 0)];
 .t.ok["no-learning preserves meta synapses";(wi 1)~(wf 1)];
 .t.ok["normal run changes primary synapses";not (wi 0)~(wa 0)];

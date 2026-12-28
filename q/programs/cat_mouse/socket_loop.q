@@ -16,24 +16,35 @@
 world: 0Ni        / the world's connection, once it has said hello
 bar: 0i
 say:{[m] neg[world] .wire.encode m}
-sayRoutes:{[] say .watch.routes[bar;.syn.nested[prim`syns;ROWS;COLS];metaBr`syns]}
-/ write the brain's files and leave; `code` is the exit status
-finish:{[code] if[(.watch.on) & not null world; sayRoutes[]; neg[world][]]; world:: 0Ni; part "brain_outputs"; exit code}
+sayRoutes:{[] say .watch.routes[bar;.syn.flat prim`syns;.syn.flat metaBr`syns]}
+/ Write the brain's files and leave; `code` is the exit status. The last map, if somebody watches, and then stop are the last things the world
+/ hears. The brain leaves when the world hangs up: a world that was busy when the brain hung up first lost what it hadn't read yet
+leaving: 0b
+finish:{[code]
+  if[null world; part "brain_outputs"; exit code];
+  if[.watch.on; sayRoutes[]];
+  say `t`v!(`stop;.wire.VERSION); neg[world][];
+  leaving:: 1b; part "brain_outputs";
+  .z.wc: {[c;h] if[h=world; exit c]}[code];
+  leaveBy:: .z.p+`timespan$1000000000*GOODBYE_S;
+  .z.ts: {[c;x] if[.z.p>leaveBy; -1 "The world didn't hang up within ",(string GOODBYE_S)," s"; exit c]}[code];
+  system "t 100"}
 
 onHello:{[m]
   world:: .z.w;
   -1 "The world connected";
   say `t`v`brain!(`hello;.wire.VERSION;`seed`architecture`senseRows`senseCols`centralRows`centralCols`cols`stepsPerBar`wiring`learning`bars`satEdges`grid!
-    (userSeed;`modular;SENSE_ROWS;SENSE_COLS;CENTRAL_ROWS;CENTRAL_COLS;COLS;STEPS_PER_BAR;wiringAngle;not noLearning;MAX_BARS_ARG;.brain.SAT_EDGES;
-     `inOff`inLen`outOff`outLen`moveLen`sightCols`touchCols`rewardRows`rewardCols`rewardEntry`rewardInto`eyes`speedRows`speedCols`speedTop`speedEntry`paces`senses!(IN_OFF;IN_LEN;OUT_OFF;OUT_LEN;MOVE_LEN;SIGHT_COLS;TOUCH_COLS;META_ROWS;META_COLS;META_ENTRY;.brain.metaRows[CENTRAL_ROWS;META_INPUT_OFFSET;META_COLS];EYES;SPEED_ROWS;SPEED_COLS;SPEED_TOP;SPEED_ENTRY;PACES;
+    (userSeed;`modular;TOUCH_ROWS;SENSE_COLS;CENTRAL_ROWS;CENTRAL_COLS;COLS;STEPS_PER_BAR;wiringAngle;not noLearning;MAX_BARS_ARG;.brain.SAT_EDGES;
+     `inOff`inLen`outOff`outLen`moveLen`sightCols`touchCols`rewardRows`rewardCols`rewardIns`rewardOuts`speedOuts`rewardEntry`rewardInto`eyes`speedRows`speedCols`speedTop`speedEntry`paces`centralOuts`centralOutWays`paceLen`moveDirs`directionRows`directionCols`directionTop`directionEntry`directionOuts`senses!(IN_OFF;IN_LEN;CENTRAL_OFF;OUT_LEN;MOVE_LEN;SIGHT_COLS;TOUCH_COLS;META_ROWS;META_COLS;META_IN_OFF+til META_IN_LEN;META_OUT_OFF+til META_OUT_LEN;SPEED_OUTS;META_ENTRY;.brain.metaRows[CENTRAL_ROWS;META_INPUT_OFFSET;META_OUT_LEN];EYES;SPEED_ROWS;SPEED_COLS;SPEED_TOP;SPEED_ENTRY;PACES;CENTRAL_OUTS;`int$CENTRAL_EIGHTH;PACE_LEN;MOVE_DIRS;DIR_ROWS;DIR_COLS;DIR_TOP;$[OWN_OUTPUTS;DIR_ENTRY;`int$()];$[OWN_OUTPUTS;DIR_COLUMNS;`int$()];
      / each sense brain, where it is in the stack, and which columns its cells enter and leave by
-     {[k] `rows`cols`top`inLen`outs`entry!(SENSE_ROWS;SENSE_WIDTHS k;SENSE_TOPS k;$[k<EYES;SIGHT_LEN;8i];OUTS k;ENTRY k)} each til SENSE_BRAINS)));
+     {[k] `rows`cols`top`ins`inLen`outs`entry!(SENSE_ROWS k;SENSE_WIDTHS k;SENSE_TOPS k;IN_COLS k;count IN_COLS k;OUTS k;ENTRY k)} each til SENSE_BRAINS)));
   say `t`v!(`ready;.wire.VERSION)}
 
 onSenses:{[s]
   if[bar>=MAX_BARS_ARG|0Wi*null MAX_BARS_ARG;
-    -1 "Bar limit reached (",(string bar),")"; say `t`v!(`stop;.wire.VERSION); neg[world][]; finish 0];
+    -1 "Bar limit reached (",(string bar),")"; :finish 0];
   bar+:1i;
+  .watch.look bar;
   barT0: .z.p;
   m: takeSenses[bar;s];
   us: 1e-3*`long$.z.p-barT0;
@@ -41,15 +52,16 @@ onSenses:{[s]
   say m,`fromTick`brainUs!(s`tick;us);
   if[timingLog; barMicros,: us];
   / after the move, so that watching never delays it
-  if[.watch.on; say .watch.message[`bar`out`rewardOut`slot`made`heading`dist`scope`magnitude!(bar;prim`out;metaBr`out;outAction;`int$where 0<prim`out;heading;moveDist;temporalScope;magnitude);((prim`su) 1;(metaBr`su) 1)];
-    if[$[0<.watch.every; 0i=bar mod .watch.every; 0b]; sayRoutes[]]];
+  / (a large brain is shown in some of the bars only: .watch.plan)
+  if[.watch.showing; say .watch.message[`bar`out`rewardOut`slot`made`heading`dist`scope`magnitude!(bar;prim`out;metaBr`out;outAction;`int$where 0<prim`out;heading;moveDist;temporalScope;magnitude);((prim`su) 1;(metaBr`su) 1)];
+    if[$[0<.watch.every; 0=bar mod .watch.every*.watch.gap; 0b]; sayRoutes[]]];
   if[0i=bar mod 1000i; -1 "Progress: ",string bar]}
 
 onMessage:{[x]
   t: `$.wire.parse0[x]`t;
   if[t=`hello; if[not null world; '"a second hello"]; :onHello x];
   if[not .z.w=world; '"the first message must be hello"];
-  if[t=`stop; -1 "The world stopped the run after ",(string bar)," bars"; finish 0];
+  if[t=`stop; -1 "The world stopped the run after ",(string bar)," bars"; :finish 0];
   m: .wire.decode x;
   / not senses and not events: these never reach the brain
   if[t=`watch; .watch.on: m`on; .watch.every: m`every; .watch.lessons: (); if[.watch.on; sayRoutes[]]; :()];
@@ -57,11 +69,12 @@ onMessage:{[x]
   $[t=`senses; onSenses m; hear m]}
 
 .z.ws:{[x]
+  if[leaving; :()];
   if[(not null world) & not .z.w=world; -2 "A second world tried to connect; refused"; hclose .z.w; :()];
   .Q.trp[onMessage;x;{[e;bt]
     -2 "The run ended on an error: ",e,"\n",.Q.sbt bt;
     neg[.z.w] .j.j `t`v`why!(`error;.wire.VERSION;e); neg[.z.w][]; exit 1}]}
-.z.wc:{[h] if[h=world; -2 "The world disconnected without a stop, after ",(string bar)," bars; saving what the brain learned"; finish 1]}
+.z.wc:{[h] if[h=world; -2 "The world disconnected without a stop, after ",(string bar)," bars; saving what the brain learned"; world:: 0Ni; finish 1]}
 / the port is for the world only: no q commands from other processes
 .z.pg:.z.ps:{[x] '"this port only speaks to the world (WebSocket)"}
 .z.ph:{[x] .h.hn["404 Not Found";`txt;"this port only speaks to the world (WebSocket)"]}

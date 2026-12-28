@@ -9,5 +9,8 @@
 \l q/modules/brain/scaling.q
 \l q/modules/brain/brain.q
 \l q/modules/brain/brain_engine.q
-\l q/modules/brain/kernel.q
+\l q/modules/brain/together.q
+\l q/modules/brain/signal.q
+\l q/modules/brain/card.q
+\l q/modules/brain/home.q
 \l q/modules/brain/steer.q

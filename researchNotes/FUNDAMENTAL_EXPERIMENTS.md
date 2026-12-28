@@ -1,6 +1,6 @@
 # The two fundamental experiments
 
-**Every plan runs both, and every change to the brain is judged by them** (user, 2026-12-26). A plain catch rate in one fixed world is the wrong test to rely on. The user: "Those experiments will then show not just some simplistic, can the cat catch the mouse, but can the cat deal with complex environments, come up with strategies, and also change its strategy based on that changing environment. These are two fundamental … experiments that should be run for everything that we do here."
+**Every plan runs both** (user, 2026-12-26). **Testing is proportionate to the work** (user, 2026-12-28): after a small change they are offered and run on a yes, and **changing conditions is the more important of the two**. A plain catch rate in one fixed world is the wrong test to rely on. The user: "Those experiments will then show not just some simplistic, can the cat catch the mouse, but can the cat deal with complex environments, come up with strategies, and also change its strategy based on that changing environment. These are two fundamental … experiments that should be run for everything that we do here."
 
 > **State (2026-12-26): built, and run on the default brain** (§4 how to run them, §5 the reference). Built as task C.13 of `CREDIT_TRACE_PLAN.md` (branch `credit-trace`).
 
@@ -85,6 +85,8 @@ ARMS="today=;noMeta=--ablate-meta" scripts/experiments/fundamental.sh TAG  # any
 - **The strategy measures** are in `q/modules/analysis/strategy.q`. Checked on scripted cats with a blinking mouse: the persisting cat has a plan of 1.38 bits and the planner 0.58 in the open field; the reactive and random cats have none.
 
 ## 5. Results
+
+> **For today's brain see §10.** §5 to §9 are of earlier brains.
 
 ### 5.1 The reference: the default brain of 2026-12-26
 
@@ -197,3 +199,44 @@ A score above 1 is possible since the brain sets its own speed: the scripted cat
 - **B1 held:** the weights are byte-identical without a dog (seed 65, in the open field and with 6 walls and 3 mice).
 - **B2 held, narrowly:** score +0.01 [−0.01, 0.02], bites +1.6 [−0.0, 3.3] per 1,000 bars. A bite teaches less now, so slightly more bites are possible; 12 short lives can't settle it. Whether bites should teach more strongly is a question for a plan, to be answered with a setting and not by breaking the floor.
 - **B3 held.** When walls come the score goes from 1.35 to 0.04, then 0.12 once settled. With its legs reversed: 145 catches, then 0.4, and aim −0.19.
+
+## 9. The big central brain (2026-12-27)
+
+108 × 100 beside today's 44 × 5, 16 pairs (seeds 667–682), half a life 4,000 moves: [BRAIN_SIZES.md](BRAIN_SIZES.md) §2. It scores higher in the open field and with 6 walls, the same with 3 mice and a dog, settles higher when walls come, and unlearns worse. Today's brain in these runs is the one with the direction brain; it scores 1.51, 0.15 and 0.02 at the three levels.
+
+## 10. The reference since 2026-12-28: every stage, the default brain and the small one
+
+**The numbers to compare a new brain with.** The default brain (central brain 204 × 100, colours apart, judged against an average pull) beside the small one of 44 × 5 (`--central-rows 5 --receptors 16 --cone-columns 1 --pull-baseline off`). 16 cats, seeds 683–698, lives of 8,000 bars scored on the second half, changes after 4,000 bars, 2,000 bars a level for the climber; `results/fe_default/report.txt` (walls that go again: `results/fe_back`). Predictions E1 to E10 are in the [brain-sizes plan](../plans/completed/BRAIN_SIZES_PLAN.md), Stage G.
+
+| Level | Default: catches | Small | Reflex | Planner | Default: bites | Small | Reflex | Moves into walls | Plan (bits) |
+|---|---|---|---|---|---|---|---|---|---|
+| 0: open | 163.0 [157.1, 168.0] | 156.3 | 85.6 | 107.0 | | | | 0 | 0.17 |
+| 1: 3 blocks | 79.0 [70.8, 87.3] | 34.2 | 66.6 | 105.9 | | | | 0.06 | 0.25 |
+| 2: 6 blocks | 45.5 [40.8, 50.2] | 20.9 | 53.8 | 103.3 | | | | 0.10 | 0.33 |
+| 3: and 3 mice | 48.9 [40.5, 55.1] | 7.0 | 92.3 | 135.5 | | | | 0.09 | 0.18 |
+| 4: and a dog | 43.7 [40.2, 47.1] | 5.8 | 92.5 | 137.4 | 15.1 | 10.1 | 12.6 | 0.09 | 0.01 |
+| 5: and 2 dogs | 30.4 [24.9, 35.4] | 5.3 | 94.1 | 136.3 | 27.5 | 19.9 | 23.8 | 0.20 | 0.01 |
+| 6: 10 blocks | 29.1 [24.6, 34.0] | 5.3 | 82.3 | 131.2 | 23.6 | 15.9 | 23.6 | 0.27 | 0.01 |
+
+| Change (default brain, scores: 1 is the planner) | Before | Just after | Settled | Cats raised there |
+|---|---|---|---|---|
+| Walls come | 1.48 | 0.12 | 0.39 | 0.36 |
+| Walls move | 0.36 | 0.40 | 0.38 | 0.39 |
+| A dog comes | 0.36 | 0.25 | 0.26 | 0.27 |
+| The dog leaves | 0.27 | 0.37 | 0.41 | 0.36 |
+| Mice become few | 0.36 | 0.39 | 0.35 | 0.36 |
+
+| Its legs turned | Won back, default | Small |
+|---|---|---|
+| A quarter | 50% [45, 55] | 63% [59, 66] |
+| Reversed | 0% | 0% |
+
+- **It holds up as the world gets harder.** The small brain is all but lost from 3 mice on; the default keeps two thirds of its 6-wall catches in the hardest world. It is ahead at every level with walls (every interval clear of 0) and level with it in the open.
+- **It still trails the reflex cat** from 6 walls on: about half its catches with several mice, a third at the top.
+- **It copes with every change to its world,** and settles where cats raised there are. Walls that move and mice that become few cost it nothing.
+- **What it learned carries over:** the climber is ahead of newborns at levels 1, 2, 3, 5 and 6.
+- **When walls go again** it catches 88% [83, 96] of what it did in the open before, over the next 2,000 bars.
+- **It keeps to a line of its own among walls** (0.33 bits, the planner 0.14), and that is gone once there is a dog.
+- **Bites:** more than the small brain at every level with a dog, and more than the reflex cat with one. Nothing teaches it about dogs yet (`pain`).
+- **In the dark nothing stays:** no energy is left after one move.
+- **Not measured:** the other changes undone again, and legs turned back.

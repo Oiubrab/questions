@@ -34,7 +34,9 @@ brainBar:{[bar;s]
   / in proportion: directed rewards x a^gamma, strategic and catch boost x a^(1+gamma); Hebb unchanged. As the rows
   / below a row become decisive its a rises, so learning climbs from the output upwards.
   if[DEPTH_ACTIVE & 0i=(bar-1i) mod DEPTH_UPDATE;
-    depthA:: .scale.netSignal[SCALE_NET;prim`syns;.dirs.vBias],SPEED_ROWS#1f;      / (the speed brain is no part of which way: it learns at the full rate)
+    / (the brain as it was at the last update, measured since then a little after every move. Only a newborn's first one is waited for)
+    if[bar=1i; .home.weigh[]]; a: .home.weighed[]; .home.weigh[];
+    depthA:: a,(ROWS-count a)#1f;      / (the brains behind the central one learn at the full rate)
     depthLamR:: REWARD_SCALE*depthA xexp DEPTH_GAMMA;
     depthER:: depthA xexp 1f+DEPTH_GAMMA;
     depthLog,: enlist (`float$bar),depthA];
@@ -47,30 +49,38 @@ brainBar:{[bar;s]
   brainSense s;
   brainThink bar;
   brainLearn bar;
-  brainAct bar}
+  move: brainAct bar;
+  if[DEPTH_ACTIVE; .home.sweep[]];
+  move}
 
 / ---- what every sense reports enters the top row of its own brain in the stack ----
 / Each cell of an eye reports how strongly one kind of cone sees whatever is in front of it. Nothing says what the thing is
+/ An eye that adapts (--eye-adapt): each kind of cone sends EYE_ADAPT units at most. Its lit units are counted off all round the eye and every (n/EYE_ADAPT)th is
+/ sent, starting a golden section further each move so that they take turns
+ADAPT_TURN: (-1+sqrt 5)%2
+adaptCone:{[turn;lit] n: sum lit; $[n<=EYE_ADAPT; lit; `int$1_deltas (floor[n*turn]+EYE_ADAPT*0,sums `long$lit) div n]}
+adaptEye:{[tick;eye] raze flip adaptCone[(tick*ADAPT_TURN) mod 1f] each flip RECEPTOR_CELLS cut eye}
 brainSense:{[s]
-  tin: `int$8#0i;
+  tin: IN_LEN#0i;
   if[not noTouch; tin: s`whiskers; if[s[`blocked]>=0i; tin[s`blocked]: .trinary.HIGH]];
   inps: (EYES#s`left`right),enlist tin;
-  if[not (`int$count each inps)~(EYES#SIGHT_LEN),8i; '"brainSense: this brain has ",(string EYES)," eyes of ",(string SIGHT_LEN)," cells; the world sent ",", " sv string count each inps];
+  if[not (`int$count each inps)~(EYES#SIGHT_LEN),IN_LEN; '"brainSense: this brain has ",(string EYES)," eyes of ",(string SIGHT_LEN)," cells and ",(string IN_LEN)," whiskers; the world sent ",", " sv string count each inps];
+  if[0<EYE_ADAPT; inps: @[inps;til EYES;adaptEye s`tick]];
   k: 0; while[k<SENSE_BRAINS;
-    r: SENSE_TOPS k; r0: .brain.copyInputToTopRow[inps k;IN_OFF;enlist prim[`br] r;enlist prim[`inc0] r];
+    r: SENSE_TOPS k; r0: .brain.copyInputToTopRow[inps k;IN_COLS k;enlist prim[`br] r;enlist prim[`inc0] r];
     prim[`br;r]: first r0 0; prim[`inc0;r]: first r0 1; k+:1];
   / whiskers and stomach enter the speed brain too, beside what will leave the central brain in this bar
-  r0: .brain.copyInputToTopRow[tin,metaBr`inp;IN_OFF+MOVE_LEN;enlist prim[`br] SPEED_TOP;enlist prim[`inc0] SPEED_TOP];
+  r0: .brain.copyInputToTopRow[tin,metaBr`inp;IN_OFF+PACE_LEN;enlist prim[`br] SPEED_TOP;enlist prim[`inc0] SPEED_TOP];
   prim[`br;SPEED_TOP]: first r0 0; prim[`inc0;SPEED_TOP]: first r0 1;
   / the reward brain pushes the cat when nothing else moved it (--meta-when)
   idle: not any 0<raze inps;
   if[(META_ENTRY=`right) & $[META_WHEN=`always; 1b; META_WHEN=`idle; idle; moveDist=0f];
-    rs: (SENSE_BRAINS*SENSE_ROWS)+til CENTRAL_ROWS;
+    rs: CENTRAL_TOP+til CENTRAL_ROWS;
     r0: .brain.applyThrottledMetaInput[sideMetaInp;META_INPUT_OFFSET;brainPressure;CENTRAL_COLS#/:prim[`br] rs;CENTRAL_COLS#/:prim[`inc0] rs];
     prim[`br;rs]: .mod.pad[COLS;0i;r0 0]; prim[`inc0;rs]: .mod.pad[COLS;0i;r0 1]];
-  if[.watch.on; .watch.start (raze -1_inps;tin;metaBr`inp)]}
+  if[.watch.showing; .watch.start (raze -1_inps;tin;metaBr`inp)]}
 
-/ ---- propagation: STEPS_PER_BAR steps of every brain, in C (.kernel), then pressure and drain ----
+/ ---- propagation: STEPS_PER_BAR steps of every brain, all neurons at once (.sync; .home knows where), then pressure and drain ----
 / The reward brain runs beside it, in q: what it says is heard in the next bar anyway. It keeps its own clock, META_STEPS_PER_BAR
 / cycles a bar spread over the primary steps, and its outputs are merged after each cycle (researchNotes/CREDIT_ASSIGNMENT.md §2)
 brainThink:{[bar]
@@ -79,16 +89,17 @@ brainThink:{[bar]
     metaStep: `int$META_OUT_LEN#0i;
     do[META_SCHED step; metaBr:: .engine.runCycle metaBr; metaStep: .trinary.HIGH & metaStep + metaBr`out];
     accMetaOut: .trinary.HIGH & accMetaOut + metaStep;     / every unit counts (two by one output in different steps counted as one until 2026-12-26)
-    if[.watch.on; metaFrames,: enlist (metaBr`br;metaBr`inc0;metaStep)];
+    if[.watch.showing; metaFrames,: enlist (metaBr`br;metaBr`inc0;metaStep)];
     step+:1i];
   / a person steers: every unit that can still leave in this bar goes to the output of their direction, and on to that of their pace
-  goal: $[bSteer<0i; `long$(); .steer.goals[NET;(SENSE_BRAINS+0 1)!((SENSES*wiringAngle?bSteer)+til SENSES;SPEED_LEVELS .steer.nearest[PACES;bPace])]];
-  r: .kernel.steered[NET;prim`syns;prim`br`inc0`inc1;STEPS_PER_BAR;.watch.on;goal];
-  prim[`syns`br`inc0`inc1]: 4#r; prim[`su]: (1b;r 4); prim[`out]: .mod.fold[SENSES;MOVE_LEN#r[5] SENSE_BRAINS];
-  speedOut:: `int$sum each (r[5] SENSE_BRAINS+1) @/:SPEED_LEVELS;
-  unitsLost+: r 6; unitsGone+: barGone:: r 8;
-  if[.watch.on; {[f;m] o: COLS cut f 2; .watch.lost: f 3;
-    .watch.step[f 0;f 1;m 0;m 1;(raze EYE_OUTPUTS#/:EYES#o;OUT_LEN#o EYES;.mod.fold[SENSES;MOVE_LEN#o SENSE_BRAINS];m 2;SPEED_COLS#o SENSE_BRAINS+1;MOVE_LEN#o SENSE_BRAINS)]}'[r 7;metaFrames]];
+  goal: $[bSteer<0i; `long$(); .steer.goals[NET;(WAY_BRAIN,PACE_BRAIN)!((q*wiringAngle?bSteer)+til q: MOVE_LEN div 8i;SPEED_LEVELS .steer.nearest[PACES;bPace])]];
+  r: (enlist (::)),.home.think[raze each prim`br`inc0`inc1;STEPS_PER_BAR;$[.watch.showing;.watch.at;0b];goal]; r[1 2 3]: (0N;`long$COLS)#/:r 1 2 3; r[5]: COLS cut r 5;
+  prim[`br`inc0`inc1]: r 1 2 3; prim[`su]: (1b;r 4); prim[`out]: .mod.fold[MOVE_LEN div 8i;MOVE_LEN#r[5] WAY_BRAIN]; moveOut:: .mod.fold[MOVE_SHARE;MOVE_LEN#r[5] WAY_BRAIN];
+  speedOut:: `int$sum each (r[5] PACE_BRAIN) @/:SPEED_LEVELS;
+  unitsLost+: r 6; unitsGone+: barGone:: r 8; barAside:: $[OWN_OUTPUTS; `int$sum neg[PACE_LEN]#CENTRAL_LEN#r[5] SENSE_BRAINS; 0i];
+  / what left the reward brain is summed up from picture to picture too
+  if[.watch.showing; metaFrames: (metaFrames .watch.at)[;0 1],'enlist each sum each (0,1+-1_.watch.at) cut metaFrames[;2]; {[f;m] o: COLS cut f 2; .watch.lost: f 3;
+    .watch.step[f 0;f 1;m 0;m 1;(raze EYE_OUTPUTS#/:EYES#o;TOUCH_OUTS#o EYES;byDirection o SENSE_BRAINS;m 2;SPEED_LEN#o PACE_BRAIN;neg[PACE_LEN]#CENTRAL_LEN#o SENSE_BRAINS;$[OWN_OUTPUTS; WAY_LEN#o SENSE_BRAINS; `int$()];$[OWN_OUTPUTS; .mod.fold[MOVE_SHARE;MOVE_LEN#o WAY_BRAIN]; `int$()])]}'[r 7;metaFrames]];
   metaBr[`out]: accMetaOut;
   sideMetaInp:: $[ablateMeta; `int$META_INPUT_MAP_LEN#0i; accMetaOut];
   / pressure: energy in what the brains can hold (the padding beside the narrower ones holds nothing)
@@ -96,6 +107,9 @@ brainThink:{[bar]
   if[DRAIN & brainPressure>0.1; prim[`br`inc0`inc1]: .brain.drain[0.15 & brainPressure*0.3;prim`br;prim`inc0;prim`inc1]];
   if[0i=bar mod 1000i; show "BAR ",(string bar)," | ENERGY INSIDE: ",(string sum raze prim`br)," (",(string `int$100*brainPressure),"% full), units lost so far: ",(string unitsLost)," | reward brain ",(string sum raze metaBr`br)," | rate=",string rateCounter];
   }
+
+/ What left the central brain (o: by output), by the direction each output belongs to
+byDirection:{[o] @[8#0i;CENTRAL_EIGHTH;+;CENTRAL_LEN#o]}
 
 / ---- the bar's own learning: strategic reinforcement, the reward brain's reward, decay, history ----
 brainLearn:{[bar]
@@ -138,10 +152,12 @@ brainLearn:{[bar]
   / reaches the primary brain (cross-flow, strategic scope and magnitude), so routes that help the
   / cat eat are the ones that survive. This is the meta-brain's only reward.
   if[not noLearning;
-    $[satCell=4i; [metaBr[`syns]: .syn.applySparseReinforceN[metaBr`syns;metaBr`su;META_REWARD_STEPS;2i]];
-      satCell=3i; [metaBr[`syns]: .syn.applySparseReinforce[metaBr`syns;metaBr`su;META_REWARD_STEPS]];
-      satCell=1i; [metaBr[`syns]: .syn.applySparsePunish[metaBr`syns;metaBr`su;META_REWARD_STEPS]];
-      satCell=0i; [metaBr[`syns]: .syn.applySparsePunishN[metaBr`syns;metaBr`su;META_REWARD_STEPS;2i]];
+    / full (1): 2, starving (-1): -2, half way: 1 and -1, the middle: nothing, however many levels there are between
+    full: -1+2*satCell%META_IN_LEN-1; calls: `int$(signum full)*floor 0.5+2*abs full;
+    $[calls=2i; [metaBr[`syns]: .syn.applySparseReinforceN[metaBr`syns;metaBr`su;META_REWARD_STEPS;2i]];
+      calls=1i; [metaBr[`syns]: .syn.applySparseReinforce[metaBr`syns;metaBr`su;META_REWARD_STEPS]];
+      calls=-1i; [metaBr[`syns]: .syn.applySparsePunish[metaBr`syns;metaBr`su;META_REWARD_STEPS]];
+      calls=-2i; [metaBr[`syns]: .syn.applySparsePunishN[metaBr`syns;metaBr`su;META_REWARD_STEPS;2i]];
       0]];
 
   / ---- DECAY (every 5 bars) ----
@@ -156,7 +172,8 @@ brainLearn:{[bar]
 
   / ---- STORE SYNAPSE USAGE IN HISTORY BUFFER ----
   hist[histIdx]: $[watching; .syn.emptySparseUsage[]; prim`su];
-  if[CATCH_REWARD=`one; hunt,: enlist .syn.usageIndices hist histIdx; huntAt:: bar; if[HUNT_MAX<count hunt; hunt:: 1_hunt]];
+  if[USE_BARS>0; useLog,: enlist .trace.within0[TRACE_SHAPE;CENTRAL_TOP;DIR_TOP;.syn.usageIndices prim`su]; if[USE_BARS<count useLog; useLog:: 1_useLog]];
+  if[CATCH_REWARD=`one; hunt,: enlist .syn.usageIndices hist histIdx; huntAt:: bar; if[HUNT_MAX<count hunt; hunt:: 1_hunt]; huntSum bar];
   histIdx+:1i;
   if[histIdx>=HISTORY_SIZE; histIdx:: 0i];
   }
@@ -164,9 +181,10 @@ brainLearn:{[bar]
 / ---- the output: which way and how fast, as a move message ----
 brainAct:{[bar]
   / All energy that reached the central brain's outputs says which way: each slot pulls its way by its units, and the cat goes
-  / where they pull together. Pulls that cancel leave it where it is. outAction: the slot nearest to that heading, for the logs
-  heading:: .dirs.heading[prim`out;wiringAngle];
+  / where they pull together (moveAngle: 8 ways, or one for each output cell). Pulls that cancel leave it where it is. outAction: the slot nearest to that heading, for the logs
+  heading:: .dirs.heading[moveOut;moveAngle];
   still: null heading;
+  if[(bSteer>=0i)&(not still)&MOVE_DIRS>8i; heading:: `float$bSteer];     / (a person's way exactly: the energy went to the outputs around it)
   heading:: 0f^heading;
   outAction:: `int$wiringAngle?`int$(floor 0.5+heading) mod 8;
   / All that left the speed brain says how fast: the average of its outputs' paces. In a bar in which nothing left it, as before
@@ -177,7 +195,7 @@ brainAct:{[bar]
   outEnergy::   `int$sum prim`out;
   if[logState; stBr,: enlist raze prim`br; stInc,: enlist raze prim`inc0; stVis,: bVisible];    / I.2
   / what this bar did and saw, kept beside its routes in the history buffer: the world may judge the move bars later
-  recAction[i: .syn.histSlot[histIdx;bar+1i;bar;HISTORY_SIZE]]: outAction; recHeading[i]: heading; recForce[i]: .trinary.HIGH & max prim`out; recGone[i]: barGone; recSteer[i]: bSteer;
+  recAction[i: .syn.histSlot[histIdx;bar+1i;bar;HISTORY_SIZE]]: outAction; recHeading[i]: heading; recForce[i]: .trinary.HIGH & max prim`out; recGone[i]: barGone; recAside[i]: barAside; recPulls[i]: moveOut; recSteer[i]: bSteer;
   recVisible[i]: bVisible; recGoal[i]: bGoal;
   / dir is in angle order, after the output wiring (the identity for --wiring angle)
   / steer: whose move it is, so that the world never takes a person's move for the brain's or the reverse
@@ -232,13 +250,29 @@ brainFeast:{[b]
   i: first boostSlots b;
   far: `long$ceiling n*HUNT_SHARE recReach i;
   .watch.lesson[`catch;far];
-  uses: HUNT_USES&count each group raze neg[far]#led;
-  if[0=count uses; :()];
-  flat: .syn.flat prim`syns; idx: key uses;
-  scale: CATCH_MULT xexp (value uses)*(recMag i)*$[DEPTH_ACTIVE; depthER .syn.rowOf[prim`syns;idx]; 1f];
-  flat[idx]: .syn.MAX_STRENGTH & `int$(`float$.syn.MAX_STRENGTH) & flat[idx]*scale;
-  prim[`syns]: .syn.asWas[prim`syns;flat];
+  uses: HUNT_USES&huntUses[led;b;far];
+  if[0=count idx: where uses>0; :()];
+  uses@: idx;
+  scale: CATCH_MULT xexp uses*(recMag i)*$[DEPTH_ACTIVE; depthER .syn.rowOf[prim`syns;idx]; 1f];
+  prim[`syns]: .syn.times[prim`syns;idx;scale;.syn.NO_LOW;.syn.MAX_STRENGTH];
   }
+
+/ How often each route was used in the last `far` bars of a hunt that ended with bar b (led: its bars' routes). A deep brain uses 20,000
+/ routes a move, and a hunt can last thousands of moves, so whole blocks of HUNT_BLOCK bars are counted once, when they are complete (huntSum),
+/ and only added up here. sums: block (bar div HUNT_BLOCK) -> (routes; how often)
+huntCount:{[us] @[(64*ROWS*COLS)#0i;raze us;+;1i]}
+huntSum:{[bar]
+  u: last hunt; huntNew,: enlist u where 0i=huntNow u; huntNow[u]+:1i;                              / (bar by bar: all at the end of the block, it took a deep brain as long as three moves)
+  if[0<>(bar+1) mod HUNT_BLOCK; :()];
+  i: raze huntNew; huntNew:: (); c: huntNow i; huntNow[i]:: 0i;
+  if[HUNT_BLOCK>count hunt; :()];                               / a meal in between: the block isn't one hunt's
+  huntSums[bar div HUNT_BLOCK]:: (i;c);
+  k: key huntSums; huntSums:: (k where k<ceiling (1+bar-count hunt)%HUNT_BLOCK) _ huntSums;}      / (blocks that have left the hunt)
+huntUses:{[led;b;far]
+  bars: (1+b-far)+til far; k: bars div HUNT_BLOCK; n: count each group k;
+  whole: (where n=HUNT_BLOCK) inter key huntSums;
+  c: huntCount (neg[far]#led) where not k in whole;
+  {[c;s] @[c;s 0;+;s 1]}/[c;huntSums whole]}
 
 / history slots of bar b and the bars before it, TIME_STRETCH*CATCH_WINDOW in all (fewer when b is so old that they are overwritten).
 / j is slots back from the write head (1 = current bar); q's mod is floored
@@ -247,16 +281,17 @@ boostSlots:{[b] j: (bNow-b)+1i+til TIME_STRETCH*CATCH_WINDOW; `int$(histIdx-j wh
 / W.5 dog: touching it punishes the last 20 bars' routes (inverse of the catch boost)
 brainOnBitten:{[m]
   if[not noLearning;
-    prim[`syns]: ({[histBuf;syns;i] u: histBuf[i];
-      $[DEPTH_ACTIVE; .syn.applySparseScaleR[syns;u;1f%CATCH_MULT;depthER]; .syn.applySparseScale[syns;u;1f%CATCH_MULT]]}[hist]/)[prim`syns;boostSlots m`bar]];
+    / each route weakened once, by as much as it was used (slot after slot, a bite took a deep brain 90 ms); no weight falls below the floor
+    uses: huntCount .syn.usageIndices each hist boostSlots m`bar; idx: where uses>0;
+    if[count idx; prim[`syns]: .syn.times[prim`syns;idx;(1f%CATCH_MULT) xexp uses[idx]*$[DEPTH_ACTIVE; depthER .syn.rowOf[prim`syns;idx]; 1f];.syn.MIN_STRENGTH;.syn.MAX_STRENGTH]]];
   }
 
 / The body moved: the move judged by the world. mice: the way to every mouse in sight, in slots, none before another; cos, sin,
 / dot, dist: the move and the nearest mouse, for the counts and for worlds that don't say mice; blocked: a wall stopped it, wall: which way that lay
 brainOnJudged:{[j]
   / the judged bar: its routes, action, and what it saw (the current bar's when the world answers before the next bar)
-  i: first boostSlots j`bar;
-  jSu:: hist i; jAction:: recAction i; jVisible:: recVisible i; jGoal:: recGoal i;
+  i: first boostSlots bJudged:: j`bar;
+  jSu:: hist i; jTraced:: (); jAction:: recAction i; jVisible:: recVisible i; jGoal:: recGoal i;
   / A person chose this move: with --steer-lesson person nobody marks its direction, its pace or what was let go. Walls, meals and
   / use teach as ever (the user, 2026-12-26: the player is the teacher)
   jTaught:: (STEER_LESSON=`person)&0i<=recSteer i;
@@ -267,7 +302,14 @@ brainOnJudged:{[j]
   / direction. Brushing a wall costs nothing. Without this a push into a wall trains the next one: every used route
   / gains a little (Hebb), and the blocked whisker lights the input above that same direction.
   hurts: j[`blocked] & WALL_PUNISH>0i;
-  if[hurts & (not noLearning) & not noDirectRewards;
+  if[hurts & (not noLearning) & (not noDirectRewards) & (CREDIT=`own) & WALL_CREDIT=`lean;
+    .watch.lesson[`wall;WALL_PUNISH]; if[PULL_AWAY>0i; .watch.lesson[`reinforce;PULL_AWAY]];
+    c: cosTurn pullWays[]-recHeading[i]^j`wall;
+    x: lean[i;?[0.001<abs c;neg c;0f]];                          / -1: all its energy went into the wall; 1: all of it away; along it: 0
+    if[WALL_PAIN=`net; k: (jOn 0) where x<0f; prim[`syns]: .syn.asWas[prim`syns;@[.syn.flat prim`syns;k;{.syn.MIN_STRENGTH|x-.brain.HEBB}]]];
+    teach[jOn 0;x*?[x<0f;WALL_PUNISH;PULL_AWAY];WALL_PAIN=`rows];
+    hurtBar:: j`bar; hurtWall:: recHeading[i]^j`wall];
+  if[hurts & (not noLearning) & (not noDirectRewards) & (CREDIT=`shared)|WALL_CREDIT=`union;
     .watch.lesson[`wall;WALL_PUNISH];
     / the pulls that went into the wall are hurt; one that pulled along it or off it is spared. A world that doesn't say where
     / the wall is (tapes from before 2026-12-26): it lies the way the cat was sent
@@ -280,8 +322,10 @@ brainOnJudged:{[j]
     lastRewDir:: NO_DIR; momStreak:: 0i];
   if[(RELIEF>0i) & (not hurts) & (not noLearning) & (j[`bar]-hurtBar) within 1,TIME_STRETCH;
     hurtBar:: 0Wi;
+    lean1: (CREDIT=`own)&WALL_CREDIT=`lean;
+    if[lean1; .watch.lesson[`reinforce;RELIEF]; jPulls[]; teach[jOn 0;RELIEF*0f|lean[i;?[0.001<cosTurn pullWays[]-hurtWall;-1f;1f]];1b]];
     ps: jPulls[]; free: raze value ((key ps) where 0.001>=cosTurn (key ps)-hurtWall)#ps;
-    if[count free; .watch.lesson[`reinforce;RELIEF]; reinforceRoutes[.syn.sparseUsage free;RELIEF]]];
+    if[(not lean1)&count free; .watch.lesson[`reinforce;RELIEF]; reinforceRoutes[.syn.sparseUsage free;RELIEF]]];
   if[not null j`cos; brainDirect[j;hurts]];
   if[(SPEED_GAIN>0f)&(not jTaught)&(not noLearning)&(not noDirectRewards)&MOVE_REWARD=`on; brainPace[j;hurts;i]];
   if[(LET_GO_GAIN>0f)&(not jTaught)&LET_GO&(not noLearning)&(not noDirectRewards)&jVisible&MOVE_REWARD=`on;
@@ -289,15 +333,43 @@ brainOnJudged:{[j]
     blame: 1f&(.trinary.HIGH-recForce i)%1|recGone i;
     if[(blame>0f)&0<recGone i; jPulls[];
       if[count jGone; .watch.lesson[`punish;1i];
-        prim[`syns]: .syn.applySparsePunishNR[prim`syns;.syn.sparseUsage jGone;STEPS_PER_BAR;1i;LET_GO_GAIN*blame*$[DEPTH_ACTIVE; depthLamR; (count prim`br)#REWARD_SCALE]]]]];
+        prim[`syns]: .syn.applySparsePunishNR[prim`syns;.syn.sparseUsage jGone;LESSON_STEPS;1i;LET_GO_GAIN*blame*$[DEPTH_ACTIVE; depthLamR; (count prim`br)#REWARD_SCALE]]]]];
   }
 
 / The cosine of a turn of x slots (45 degrees each)
 cosTurn:{[x] cos x*0.25*acos -1}
+/ (worked out once for each judged move, however many lessons ask)
 / The judged bar's pulls: direction (in slots, after the wiring) -> the routes whose energy pulled that way
-jPulls:{[] p: .trace.pulls[TRACE_SHAPE;.trace.within0[TRACE_SHAPE;0;SPEED_TOP;.syn.usageIndices jSu]]; jGone:: p .trace.GONE; p: (enlist .trace.GONE) _ p; (wiringAngle key p)!value p}
-punishRoutes:{[su;n] prim[`syns]: $[DEPTH_ACTIVE; .syn.applySparsePunishNR[prim`syns;su;STEPS_PER_BAR;n;depthLamR];
-  .syn.applySparsePunishNL[prim`syns;su;STEPS_PER_BAR;n;REWARD_SCALE]];}
+jPulls:{[] if[count jTraced; :jTraced 0]; us: `long$.trace.within0[TRACE_SHAPE;0;SPEED_TOP;.syn.usageIndices jSu]; jOn:: (enlist us),.trace.split[TRACE_SHAPE;us]; p: (jOn 1)!us where each jOn 2; jGone:: p .trace.GONE; p: (.trace.GONE,.trace.ASIDE) _ p; p: (moveAngle key p)!value p; jTraced:: enlist p; p}
+/ The directions of the judged bar's pulls, in slots, in the order of jOn 1 (without what was let go)
+pullWays:{[] jPulls[]; moveAngle (jOn 1) except .trace.GONE,.trace.ASIDE}
+/ Where each route's energy (jOn 0) went, on balance. says: a number for each pull; for each route: their sum over the pulls it led to, each
+/ counted by the units that left there, over the sum of their sizes: from -1 (only to pulls below 0) to 1 (only to pulls above 0)
+lean:{[i;says] k: where (jOn 1)<.trace.GONE; if[0=count k; :count[jOn 0]#0f];
+  w: ((jOn 2) k)*`float$1i|recPulls[i] (jOn 1) k; (sum w*says)%1e-9|sum w*abs says}
+/ The units that left by exits ks of the judged bar (slot i of the history): the ways, or aside
+unitsBy:{[i;ks] (recPulls[i],recAside i) ks&MOVE_DIRS}
+/ Lessons of any size at once: routes idx get calls c, above 0 to strengthen and below 0 to weaken, each with the random part that many calls
+/ would have. rows: less where a row's choices don't matter yet (Phase D)
+teach:{[idx;c;rows]
+  k: where c<>0f; if[0=count k; :()]; idx@: k; c@: k; a: abs c;
+  up: log .syn.REINF_MULT%.syn.STEP_MULT xexp LESSON_STEPS; down: log .syn.PUNISH_MULT*.syn.STEP_MULT xexp LESSON_STEPS;
+  says: (a*?[c>0f;up;down])+(sqrt a)*log 0.9+0.2*(count k)?1f;
+  prim[`syns]: .syn.times[prim`syns;idx;exp says*$[rows&DEPTH_ACTIVE; depthLamR .syn.rowOf[prim`syns;idx]; REWARD_SCALE];.syn.MIN_STRENGTH;.syn.MAX_STRENGTH];}
+
+/ All pulls of the judged move learn in one lesson : ns: how many calls each pull's routes get, in the order of jPulls, below 0
+/ to weaken them. A route that served several pulls gets the sum of what they say (in logs, as the calls themselves add up), and one random
+/ part as wide as that many calls' would be. With more than 8 ways (--move-directions) the outputs of one eighth speak as one. Pull after pull, a deep brain's 20,000 routes were gone through once for each direction
+/ (ns: ... and last that of the energy that went aside, if any did)
+pullLessons:{[ns]
+  if[PULL_CREDIT=`lean; k: where (jOn 1)<>.trace.GONE; w: ((jOn 2) k)*`float$1i|unitsBy[first boostSlots bJudged;(jOn 1) k]; :teach[jOn 0;(sum w*ns)%1e-9|sum w;1b]];
+  k: where (jOn 1)<>.trace.GONE; on: (jOn 2) k; up: log .syn.REINF_MULT%.syn.STEP_MULT xexp LESSON_STEPS; down: neg log .syn.PUNISH_MULT*.syn.STEP_MULT xexp LESSON_STEPS;
+  if[MOVE_DIRS>8i; e: ((jOn 1) k) div MOVE_DIRS div 8i; on: on%1|(sum each on group e) e];     / outputs of one eighth: their mean, or a route above them all would learn five times as fast as with 8 ways
+  calls: sum abs[ns]*on; i: where calls>0; if[0=count i; :()];
+  idx: (jOn 0) i; says: (sum (ns*?[ns>0;up;down])*on) i; wobble: (sqrt calls i)*log 0.9+0.2*(count i)?1f;
+  prim[`syns]: .syn.times[prim`syns;idx;exp (says+wobble)*$[DEPTH_ACTIVE; depthLamR .syn.rowOf[prim`syns;idx]; REWARD_SCALE];.syn.MIN_STRENGTH;.syn.MAX_STRENGTH];}
+punishRoutes:{[su;n] prim[`syns]: $[DEPTH_ACTIVE; .syn.applySparsePunishNR[prim`syns;su;LESSON_STEPS;n;depthLamR];
+  .syn.applySparsePunishNL[prim`syns;su;LESSON_STEPS;n;REWARD_SCALE]];}
 / What a wall does to the routes that went into it (--wall-pain)
 hurtRoutes:{[su;n]
   if[WALL_PAIN=`rows; :punishRoutes[su;n]];
@@ -305,22 +377,26 @@ hurtRoutes:{[su;n]
     flat: .syn.flat prim`syns; idx: .syn.usageIndices su;
     flat[idx]: .syn.MIN_STRENGTH | flat[idx]-.brain.HEBB;       / what this use has just added
     prim[`syns]: .syn.asWas[prim`syns;flat]];
-  prim[`syns]: .syn.applySparsePunishNL[prim`syns;su;STEPS_PER_BAR;n;REWARD_SCALE];}
-reinforceRoutes:{[su;n] prim[`syns]: $[DEPTH_ACTIVE; .syn.applySparseReinforceNR[prim`syns;su;STEPS_PER_BAR;n;depthLamR];
-  .syn.applySparseReinforceNL[prim`syns;su;STEPS_PER_BAR;n;REWARD_SCALE]];}
+  prim[`syns]: .syn.applySparsePunishNL[prim`syns;su;LESSON_STEPS;n;REWARD_SCALE];}
+reinforceRoutes:{[su;n] prim[`syns]: $[DEPTH_ACTIVE; .syn.applySparseReinforceNR[prim`syns;su;LESSON_STEPS;n;depthLamR];
+  .syn.applySparseReinforceNL[prim`syns;su;LESSON_STEPS;n;REWARD_SCALE]];}
 / The ways to the mice in sight, in slots (a world that doesn't send them: to the one its cosine was measured against)
 waysTo:{[j;i] $[count j`mice; j`mice; (null j`cos)|null j`sin; `float$(); enlist recHeading[i]-(.dirs.atan2[j`sin;j`cos])%0.25*acos -1]}
 / How well each heading x (in slots) points to a mouse: the cosine to the one it points to best. Going for any mouse is as good as for another
 best:{[ways;x] max each cosTurn x-\:ways}
+ROUND: 0.125*til 64                        / directions all round, in slots
 / --credit own: each pull learns from its own direction, to whichever mouse in sight it points to best
 brainOwn:{[j;i]
   ways: waysTo[j;i]; if[0=count ways; :()];
-  ps: jPulls[]; if[0=count ps; :()];
+  ps: jPulls[]; if[(0=count ps)&not .trace.ASIDE in jOn 1; :()];
   g: jGoal*best[ways;key ps];
+  if[PULL_BASELINE; g-: jGoal*avg best[ways;ROUND]];             / how good a pull in any direction would be, on average
   g-: LACKING*cosTurn (key ps)-recHeading i;
   if[not null PULL_COST;
-    n: `int$PULL_GAIN*g-PULL_COST;
-    :{[su;n] su: .syn.sparseUsage su; $[n>0i; [.watch.lesson[`reinforce;n]; reinforceRoutes[su;n]]; n<0i; [.watch.lesson[`punish;neg n]; punishRoutes[su;neg n]]; 0]}'[value ps;n]];
+    / Energy that left the central brain to say how fast (--output-brains own) said nothing about the way, just as a pull at right angles to the mouse does, and
+    / costs as much. Free of cost it took in all that lessons drove away from the other exits: among walls 20 units a move left there, and the cat stood still
+    n: `int$PULL_GAIN*(g,(`int$.trace.ASIDE in jOn 1)#0f)-PULL_COST;
+    {[n] $[n>0i; .watch.lesson[`reinforce;n]; n<0i; .watch.lesson[`punish;neg n]; 0]} each n; :pullLessons n];
   {[su;g] su: .syn.sparseUsage su;
     if[(LACKING>0f)&LACK_MIN>abs g; :()];
     $[g>$[LACKING>0f; 0f; adaptThresh]; [n: `int$1+3*1f&g; .watch.lesson[`reinforce;n]; reinforceRoutes[su;n]];
@@ -402,38 +478,38 @@ brainDirect:{[j;hurts]
       [reinforceCalls:`int$`float$dirMult*2.0;
        reinforceCalls+:momBonus-1i;
        .watch.lesson[`reinforce;reinforceCalls];
-       prim[`syns]: $[DEPTH_ACTIVE; .syn.applySparseReinforceNR[prim`syns;jSu;STEPS_PER_BAR;reinforceCalls;depthLamR];
-         .syn.applySparseReinforceNL[prim`syns;jSu;STEPS_PER_BAR;reinforceCalls;REWARD_SCALE]];
+       prim[`syns]: $[DEPTH_ACTIVE; .syn.applySparseReinforceNR[prim`syns;jSu;LESSON_STEPS;reinforceCalls;depthLamR];
+         .syn.applySparseReinforceNL[prim`syns;jSu;LESSON_STEPS;reinforceCalls;REWARD_SCALE]];
        lastRewDir:: jAction];
       / Bad move. --punish-calls N (catch-rate plan): N calls from bar 1, so a wrong route's punishment
       / can beat the reinforcement every used route gets (nP > C, CATCH_RATE_ANALYSIS.md §3.1)
       goalDot<-0.01;
       [punishCalls:$[null PUNISH_CALLS; `int$1.0+epochProg*2.0; PUNISH_CALLS];
        .watch.lesson[`punish;punishCalls];
-       prim[`syns]: $[DEPTH_ACTIVE; .syn.applySparsePunishNR[prim`syns;jSu;STEPS_PER_BAR;punishCalls;depthLamR];
-         .syn.applySparsePunishNL[prim`syns;jSu;STEPS_PER_BAR;punishCalls;REWARD_SCALE]];
+       prim[`syns]: $[DEPTH_ACTIVE; .syn.applySparsePunishNR[prim`syns;jSu;LESSON_STEPS;punishCalls;depthLamR];
+         .syn.applySparsePunishNL[prim`syns;jSu;LESSON_STEPS;punishCalls;REWARD_SCALE]];
        lastRewDir:: NO_DIR; momStreak:: 0i];
       / Neutral move: 1 call from bar 2,001 by default; with --punish-calls, N calls from bar 1
       (currentEpoch>0i)|not null PUNISH_CALLS;
       [.watch.lesson[`punish;$[null PUNISH_CALLS;1i;PUNISH_CALLS]];
-       prim[`syns]: $[DEPTH_ACTIVE; .syn.applySparsePunishNR[prim`syns;jSu;STEPS_PER_BAR;$[null PUNISH_CALLS;1i;PUNISH_CALLS];depthLamR];
-         .syn.applySparsePunishNL[prim`syns;jSu;STEPS_PER_BAR;$[null PUNISH_CALLS;1i;PUNISH_CALLS];REWARD_SCALE]];
+       prim[`syns]: $[DEPTH_ACTIVE; .syn.applySparsePunishNR[prim`syns;jSu;LESSON_STEPS;$[null PUNISH_CALLS;1i;PUNISH_CALLS];depthLamR];
+         .syn.applySparsePunishNL[prim`syns;jSu;LESSON_STEPS;$[null PUNISH_CALLS;1i;PUNISH_CALLS];REWARD_SCALE]];
        lastRewDir:: NO_DIR; momStreak:: 0i];
       0]];
   }
 
 / Every name the brain side owns (state and settings; test_split.q)
 BRAIN_NAMES: `TIME_STRETCH`bGoal`fleeNow`bVisible`bestDist`epochCatches`epochTowards`epochAway`epochPerp`currentEpoch,
-  `EYES`EYE_OUTPUTS`SIGHT_LEN`SENSE_BRAINS`SENSE_TOPS`CENTRAL_COLS`NET`SCALE_NET`unitsLost`DRAIN`catchesThisEpoch`towardsEpoch`awayEpoch`perpEpoch`rateCounter`catchTs`catchCount`RATE_WINDOW`satCell`satCells,
+  `EYES`EYE_OUTPUTS`SIGHT_LEN`SENSE_BRAINS`SENSE_TOPS`CENTRAL_COLS`NET`unitsLost`DRAIN`catchesThisEpoch`towardsEpoch`awayEpoch`perpEpoch`rateCounter`catchTs`catchCount`RATE_WINDOW`satCell`satCells,
   `metaBr`META_IN_LEN`DEPTH_ACTIVE`DEPTH_UPDATE`depthA`prim`depthLamR`REWARD_SCALE`DEPTH_GAMMA,
-  `depthER`depthLog`SENSE_ROWS`COLS`SENSES`MOVE_LEN`IN_OFF`OUT_LEN`CENTRAL_ROWS`noTouch,
-  `META_ENTRY`META_WHEN`sideMetaInp`META_INPUT_OFFSET`brainPressure`STEPS_PER_BAR,
+  `depthER`depthLog`CENTRAL_TOP`DIR_TOP`IN_COLS`IN_LEN`TOUCH_OUTS`COLS`ROWS`MOVE_LEN`PACE_LEN`WAY_LEN`CENTRAL_LEN`CENTRAL_EIGHTH`OWN_OUTPUTS`WAY_BRAIN`PACE_BRAIN`IN_OFF`CENTRAL_ROWS`noTouch,
+  `META_ENTRY`META_WHEN`sideMetaInp`META_INPUT_OFFSET`brainPressure`STEPS_PER_BAR`LESSON_STEPS,
   `META_OUT_LEN`META_SCHED`ablateMeta`META_INPUT_MAP_LEN,
-  `temporalScope`magnitude`CATCH_REWARD`HUNT_SHARE`HUNT_USES`HUNT_MAX`hunt`huntAt`recReach`recMag`recHeading`CREDIT`TRACE_SHAPE`MOVE_REWARD`STRAT_SCOPE_MIN`STRAT_SCOPE_MAX`STRAT_SCOPE_PER_OUT`STRAT_MAG_MIN,
+  `temporalScope`magnitude`CATCH_REWARD`HUNT_SHARE`HUNT_USES`HUNT_MAX`hunt`huntAt`huntSums`huntNow`huntNew`HUNT_BLOCK`recReach`recMag`recHeading`CREDIT`TRACE_SHAPE`MOVE_REWARD`STRAT_SCOPE_MIN`STRAT_SCOPE_MAX`STRAT_SCOPE_PER_OUT`STRAT_MAG_MIN,
   `noLearning`noDirectRewards`STRAT_GATE`noMetaRewards`HISTORY_SIZE`STRAT_MULT`histIdx`hist`META_REWARD_STEPS,
-  `twoTS`slowM`TAU_FAST`TAU_SLOW`PRIM_DECAY`outAction`heading`NO_DIR`moveDist`brainEnergy`outEnergy`logState,
+  `twoTS`slowM`TAU_FAST`TAU_SLOW`PRIM_DECAY`outAction`heading`NO_DIR`moveDist`brainEnergy`outEnergy`logState`USE_BARS`useLog,
   `stBr`stInc`stVis`wiringAngle`bAte`catchHead`MAX_CATCHES_IN_WINDOW`CATCH_MULT`CATCH_WINDOW,
   `watching`neverLearns`bNow`recAction`recVisible`recGoal`eventLate`eventsLost`jSu`jAction`jVisible`jGoal,
   `barsSinceProgress`cosReward`totalMoves`movesTowards`movesAway`movesPerp`PROGRESS_INTERVAL`adaptThresh,
-  `THRESH_MAX`THRESH_MIN`lastRewDir`momStreak`numEpochs`HIDDEN_REWARD`pgUpdate`rpe`rBar`PG_ETA`RPE_RATE`PUNISH_CALLS`WALL_PUNISH`WALL_PAIN`RELIEF`PULL_AWAY`LACKING`LACK_MIN`PULL_COST`PULL_GAIN`unitsGone`LET_GO`LET_GO_GAIN`recGone`barGone`jGone`hurtBar`hurtWall,
-  `SPEED_ROWS`SPEED_COLS`SPEED_TOP`ROWS`SPEED_LEVELS`speedOut`pace`PACES`SPEED_ON`SPEED_GAIN`SPEED_STEPS`SPEED_TRACE`NET_SIZES`recForce`bSteer`bPace`recSteer`jTaught`STEER_LESSON
+  `THRESH_MAX`THRESH_MIN`lastRewDir`momStreak`numEpochs`HIDDEN_REWARD`pgUpdate`rpe`rBar`PG_ETA`RPE_RATE`PUNISH_CALLS`WALL_PUNISH`WALL_PAIN`WALL_CREDIT`PULL_CREDIT`PULL_BASELINE`ROUND`EYE_ADAPT`ADAPT_TURN`RECEPTOR_CELLS`recPulls`bJudged`RELIEF`PULL_AWAY`LACKING`LACK_MIN`PULL_COST`PULL_GAIN`unitsGone`LET_GO`LET_GO_GAIN`recGone`barGone`recAside`barAside`jGone`hurtBar`hurtWall,
+  `SPEED_LEN`SPEED_TOP`ROWS`SPEED_LEVELS`speedOut`pace`PACES`SPEED_ON`SPEED_GAIN`SPEED_STEPS`SPEED_TRACE`NET_SIZES`recForce`bSteer`bPace`recSteer`jTaught`STEER_LESSON`jTraced`jOn`moveOut`moveAngle`MOVE_SHARE`MOVE_DIRS

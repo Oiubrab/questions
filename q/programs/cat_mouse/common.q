@@ -18,7 +18,7 @@ show "Unconditional usage reinforcement (hebb): ",string .brain.HEBB
 if[fromTape; show "World: none; the senses come from ",tapeFile," (recorded with: ",(tapeHead`flags),")"]
 if[external; show "World: external, over WebSocket on port ",$[PORT=0i; "(any free one)"; string PORT]]
 show "Hidden reward: ",string HIDDEN_REWARD
-show "Brain: ",(string EYES)," eyes of ",(string RECEPTORS)," receptors, a sight brain of 3x",(string SIGHT_WIDTH)," each, touch 3x12",$[noTouch; ", no input"; ""],", central ",(string CENTRAL_ROWS),"x",(string CENTRAL_COLS),", speed ",(string SPEED_ROWS),"x",(string SPEED_COLS),$[SPEED_ON; ""; " (not listened to: pace 1)"],"; reward brain enters ",string META_ENTRY
+show "Brain: ",(string EYES)," eyes of ",(string RECEPTORS)," receptors, a sight brain of ",(string SIGHT_ROWS),"x",(string SIGHT_WIDTH)," each, touch ",(string TOUCH_ROWS),"x",(string SENSE_COLS),$[noTouch; ", no input"; ""],", central ",(string CENTRAL_ROWS),"x",(string CENTRAL_COLS),", speed ",(string SPEED_ROWS),"x",(string SPEED_COLS),$[SPEED_ON; ""; " (not listened to: pace 1)"],$[OWN_OUTPUTS; ", direction ",(string DIR_ROWS),"x",(string DIR_COLS)," (",(string WAY_LEN)," cells in, ",(string DIR_OUTS)," out; ",(string PACE_LEN)," into the speed brain)"; ", no direction brain"],"; reward brain enters ",string META_ENTRY
 show "Output wiring: ",(string WIRING)," (slot -> direction ",(" " sv string wiringPerm),")"
 show "Weight cap (ratio x floor): ",(string .syn.MAX_STRENGTH)," (ratio ",(string WEIGHT_RATIO),")"
 show "Policy-gradient direct reward: ",(string pgUpdate),$[pgUpdate; " (eta ",(string PG_ETA),"; rpe ",(string rpe),$[rpe; ", rate ",string RPE_RATE; ""],")"; ""]
@@ -33,7 +33,8 @@ if[recording;
 / Everything the world says reaches the brain through these two: senses (a bar follows) and events
 takeSenses:{[bar;s]
   if[recording; tapeH .wire.encode s];
-  m: brainBar[bar;s];
+  hearMicros,: 0f; m: brainBar[bar;s];
   brainLog,: (bar;s`tick;satCell;rateCounter;brainEnergy;outEnergy;outAction;moveDist;`float$brainPressure;heading;" " sv string prim`out;" " sv string speedOut);
   m}
-hear:{[m] if[recording; tapeH .wire.encode m]; brainHear m}
+/ (--timing-log: what it learns from an event counts towards the bar it was heard in)
+hear:{[m] t0: .z.p; if[recording; tapeH .wire.encode m]; brainHear m; if[timingLog&0<count hearMicros; hearMicros[-1+count hearMicros]+: 1e-3*`long$.z.p-t0];}
