@@ -1,139 +1,175 @@
-# Plan: evolve the setup (a population of learners, selected for catching mice)
-> **Tests take 5 minutes at most** (user, 2026-12-28; CLAUDE.md, "The 5-minute limit on tests"). This overrides every number of seeds, cats, run lengths and times written below: cut a test to fit. A longer one only at the end of this plan, to gather data on how effective it is (rarely, and on the user's yes), or when the user says yes to that test.
+# Plan: evolution. Cats that die, and kittens born with instincts
+> **Tests take 5 minutes at most** (user, 2026-12-28; CLAUDE.md, "The 5-minute limit on tests"): the whole batch, a whole search included. A longer one only at the end of this plan, to gather data on how effective it is (rarely, and on the user's yes), or when the user says yes to that test.
 
-**Status (2026-11-07):** written, not started. Waiting on the user's decisions in §5. Nothing has been run for this plan; every number below that is not cited is an estimate, and task E3 replaces it with a measurement.
-
-**Why it exists.** The user (2026-11-07): "considering the amount of variables and things that can change in the system, I wonder whether … it might be useful to apply an evolutionary process to find the best mice catching setup … we set off a bunch of different models with different brain sizes, different return to equivalent probability rates, different reinforcement rates, etc, and just run them all against each other in different tests and then pick one that works, then spawn a bunch of that to test, etc. … this would mirror nature more closely." Asked to write it as a future plan for now.
-
-**How to use this document:** the same rules as the other plans. Tasks are checkboxes (`[ ]` not started, `[~]` partly done, `[x]` done and verified). Tick only after the acceptance check passes, with the date. Every session appends to the Progress Log (§8). Decisions in §5 belong to the user. Claims need ≥ 16 paired seeds **on seeds the search never saw** (§2.4).
-
----
+> **Status (2026-12-29): rewritten, not started.** The first version (2026-11-07: `git show 0e2d69d:plans/current/EVOLUTION_PLAN.md`) searched for better settings and scored catches. This one lets cats die, and passes on what a cat is born knowing. The old search for settings is Stage D here. It starts once the `pain` plan is merged, because it builds on that plan's parts (§1.3). The predictions in §6 were written before any run. Tick a task only when its acceptance check passes, with the date, and add to the progress log (§10). Decisions in §8 belong to the user.
 
 ## 0. Goal
 
-A search that finds settings (and later structure) under which the cat **learns to head towards the mouse, and finds it when it can't see it**, better than today's defaults, without anyone hand-tuning one value at a time.
+Cats live, die, and have kittens. The kittens of those that lived longest are born with their parent's instincts, slightly changed. Over the generations the cats are born knowing how to stay alive, and learn the rest in their own lives.
 
-It earns its place in two ways, and both count:
-- **a better setup**, confirmed on fresh seeds against the current defaults (§3, E5);
-- **knowledge**: which values matter, which don't, and which interact. Hand sweeps have tuned one value at a time; they cannot see interactions.
+The user:
 
-**What it does not do:** change the user's design principles (revival plan §2). Those are fixed; the search runs inside them (§2.1). It also does not touch the default until the user agrees to adopt a result (§5, decision 6).
+> "Animals are born with instincts. And currently our animal is not born with any instincts. We're just setting up some very basic reward systems and hoping it figures it out." (2026-12-28)
 
-## 1. What the earlier work says about the idea
+> "The cat should probably die, and that'll set up the evolution … plan. Because if we set that up now, then that will kind of lead into the evolution … plan, and that might actually get us somewhere." (2026-12-29)
 
-- **Many values have only had one-at-a-time sweeps.** Reward scale has a plateau (0.1–0.5 all beat 1; 0.1 vs 0.25 indistinguishable), hebb 250 beat 1000 on a pre-registered confirmation, narrowing the weight ratio only hurt, a 6-row central brain is worse than 3 (revival plan §6, obstacles plan §6). Re-tuning those alone is unlikely to give much. The unexplored part is **interactions**, and the roughly 200 values that are hard-coded and never swept (`PARAMETERS_PLAN.md` (branch `parameters`) §1: reinforce ×1.2, punish ×0.8, per-step 0.95, the decay factor and period, steps per bar, the strategic factor, the meta-brain's size …).
-- **The three blockers are structural** ([OBSTACLES_RESULTS.md](../../researchNotes/OBSTACLES_RESULTS.md) §1): no memory, getting stuck where it can't see, and input that can't tell things apart. A search over *numbers* can tune a learner; it cannot invent a memory. It could find one only if the genome includes structure (a clock, sizes, where the reward brain enters, later vision and substrate options). Hence the levels in §2.1.
-- **Results vary hugely by seed.** An n = 3 dry run once gave a spurious +87.5% with a CI of −19…+42 (revival plan §1). A search that picks the best of hundreds of genomes will find lucky ones. This is the main technical risk, and §2.3–2.4 are built around it.
-- **Pretraining hurt** on held-out layouts (a fresh brain beat pretrained ones by 28–42%). That argues for evolving the *learner* and starting each life from a fresh brain, not inheriting weights (§2.2).
-- **Cost.** Sixteen parallel 20,000-bar runs from scratch took 781 s on the 16-core machine ([OPTIMIZATION_NOTES.md](../../researchNotes/OPTIMIZATION_NOTES.md)): about 40 ms a bar with every core busy. Acquisition takes a median of roughly 540–1,200 bars (revival plan §0, §6), so a short run still sees most of the learning. A bigger brain or a busier one costs more per bar.
-- **Tooling that exists:** `scripts/run_trials.sh` (parallel seeds), the `summary.csv` columns (`catches`, `meanAlignment`, `alignVisible`, `alignHidden`, `acquisitionTime`, `blockedFrac`), `world_report.q` and the scripted `--policy` baselines (random = 0, planner = 1), `compare.q` (paired bootstrap), and `policy_ceiling.q` (alignment predicted from weights alone, a possible cheap screen).
+> "It's way more important to survive than it is to eat. Survival is immediate. Food is a non-immediate necessity." (2026-12-29)
 
-## 2. Design
+> "It might be … useful to apply an evolutionary process … we set off a bunch of different models … then spawn a bunch of that to test … this would mirror nature more closely." (2026-11-07)
 
-### 2.1 The genome: what evolves, in levels
+Done when:
+1. **Evolved kittens live longer than unevolved ones:** at least half as long again, on worlds no ancestor ever met.
+2. **They do it by running from the dog** (0.5 or more, where 1 is straight away; the best taught cat reached 0.24), not by hiding or standing still.
+3. **They still hunt:** with no dog near they catch at least nine tenths of what an unevolved cat does.
+4. **Nobody told them:** no line of code says what a dog is, where it is, or that it is dangerous.
+5. **We know whether it was selection:** the same machinery with parents picked at random gains clearly less.
 
-Every gene is one line in a **genome spec file** (`config/evo_genome.conf`, data, not code): name, how it is set (a `cat_mouse.q` flag, or `--set name=value` once PARAMETERS_PLAN P1 exists), type, range, scale (linear or log) and default. A genome is turned into a flag list; the run itself is the normal `cat_mouse.q`.
+## 1. What is already known
 
-| Level | Genes | Needs |
+### 1.1 Nothing the cat is taught makes it run
+Three things were tried in the `pain` plan (its §10), and each failed for a reason we know:
+- **A bite as a lesson:** too rare, and only about a fifth of the blame lands on what saw green, let alone the dog.
+- **The big brain with a good teacher:** energy can't get from "dog in the east" to "go west" in a brain that wide (THEORY.md §13.2), so there is no route to strengthen.
+- **The small feeling brain:** it has the routes, but lessons, a teacher's too, take it no further than 0.4 in the bench. What it sees would allow 0.8. Each thing it sees settles on one favourite way, walls and mice too, which say nothing about the dog.
+
+### 1.2 Why selection may do better
+- **It judges the whole cat, not one pull.** A lesson asks of each pull "did you agree?" and ends with a favourite way for everything. A life asks only "did all of it together keep you alive?", so being silent about walls is rewarded as soon as it helps.
+- **It is small enough.** The small brain tells apart 24 things (3 colours × 8 directions) and can answer each with 8 ways or silence: 216 numbers.
+- **The room is there.** In the 4-dog world a cat led by the teacher was bitten 9 times in 1,000 moves, one left alone 47 to 59 times.
+
+### 1.3 What exists already
+- **Death:** `--bites-to-die N`; `run.json` has `died` and `ticks`.
+- **The small feeling brain:** `--feeling-brain on`, with exits that lead nowhere (`--feeling-quiet`). Its eye reports what is more than usual, of every colour and all round.
+- **The measures:** bites, catches, walls (`pain_report.q`), and `dogWay` in `world_ticks.csv`, from which running away is worked out.
+- **The perfect parent to compare with:** `--teacher instincts`.
+
+### 1.4 What it costs, measured 2026-12-29
+Whole lives with 6 walls, 3 mice and 4 dogs, until the tenth bite:
+
+| Big brain | Lives at once | Time | A life | Length of life, moves |
+|---|--:|--:|--:|--:|
+| 5 rows, no graphics card | 16 | 4.3 s | 0.3 s | 211 ± 39 (spread between cats) |
+| today's, 100 rows, on the card | 8 | 11.7 s | 1.5 s | 204 ± 69 |
+
+So 16 families of 4 cats are about 17 seconds a generation, and **15 generations fit into 5 minutes** with the 5-row brain. Longer lives cost more, so a search slows down as it succeeds.
+
+## 2. How it works
+
+### 2.1 A life, and how it ends
+- **Bitten too often:** 10 bites (`--bites-to-die`).
+- **Starved:** no meal for too long; new, first guess 300 moves (an ordinary cat eats about every 30).
+- **Old age:** a limit, so that a good cat doesn't stop the search; first guess 2,000 moves.
+
+**How long it lived is the only score.** No weighing of catches against bites: a cat that hides starves, one that hunts beside the dog is bitten to death, and the balance is found rather than chosen. This is the user's "survival is immediate, food is a non-immediate necessity" as a rule of the world.
+
+### 2.2 What is inherited
+**Inherited, the instincts:** the small brain at birth. For each of the 24 things it can see: what share goes which of the 8 ways, and what share is silent. Later also how loud it is, and what its whiskers tell it (Stage C).
+
+**Not inherited:** the big brain. Every kitten starts with a newborn one and learns to hunt in its own life. When brains were handed on after training (2026-11), fresh ones beat them by 28 to 42% on new layouts.
+
+**No told danger.** In the `pain` plan the small brain spoke only when the world said something dangerous was near. That was a test setting, and here it goes: the small brain always has its say, and has to be born silent about what doesn't matter.
+
+### 2.3 A generation
+1. 16 families, each with one set of instincts. The first are all neutral (every way equally likely), each slightly changed.
+2. 4 kittens of each live and die, all families in the same 4 worlds, so that they are compared on the same luck.
+3. The 4 families that lived longest stay and are tested again next time; a lucky one doesn't stay long.
+4. They have 12 new families: two parents mixed thing by thing (everything about "green in the east" from one of them), then small random changes.
+5. New worlds every generation.
+
+Every number is a setting. The search has a random stream of its own, so it can be repeated exactly.
+
+### 2.4 Staying honest
+- **A control without selection:** the same, with parents drawn at random. It shows how much "progress" is luck.
+- **A score isn't proof.** The best of many always looks better than it is. What counts is the winner on worlds nobody has lived in.
+- **Look at how they live,** not only how long: running away, still, walls, catches with no dog near.
+
+## 3. Rules this has to keep
+
+- **Sorting things into kinds is left to the brain** (CLAUDE.md). An instinct against green would come from selection, not from our code, so the rule holds. But it would be tied to the dog being green: decision 3.
+- **Usage alone goes on strengthening routes,** energy is conserved, and what a cat learns in its life stays its own.
+- **The base senses stay** as they are.
+- **The living rewards** (meals, walls) stay for now. If instincts do their work, fewer of them are needed: that is the `training-wheels` plan's question.
+
+## 4. Order of work, and why
+
+1. **A, a life that can be inherited.** Starving, instincts that can be written down and given at birth, the marks to compare with.
+2. **B, a first search,** 5 minutes. Then look, change something, again.
+3. **C, more to inherit,** if B works: whiskers, loudness, learning on top of instinct.
+4. **D, the settings,** the first version's idea: brain sizes, learning rates, how fast routes fade. Later, because one-at-a-time sweeps found mostly plateaus.
+5. **E, the verdict.**
+
+## 5. How it is tested
+
+- **Search world:** 6 walls, 3 mice, 4 dogs (`b6m3d4`), 5-row big brain, lockstep at 10 moves a second, and `--pain none`: today's lesson from a bite does harm (`pain` plan §10, 2026-12-29: about half the catches). Its seeds: from 10,001 on, never used elsewhere.
+- **Check:** the winner against unevolved kittens and against cats without a small brain, 16 fresh pairs (741–756), in the search world and in worlds never searched in: one dog, no walls, no dog at all.
+- **Then with today's 100-row brain:** do instincts found with the small one carry over?
+- **Both fundamental experiments** ([FUNDAMENTAL_EXPERIMENTS.md](../../researchNotes/FUNDAMENTAL_EXPERIMENTS.md)), cut to 5 minutes, changing conditions first. Instincts are fixed at birth, so a world that changes is their hardest test.
+
+## 6. Predictions (2026-12-29, before any run)
+
+| | Prediction | Wrong if |
 |---|---|---|
-| **1. Existing flags** | `--hebb` (log, must stay > 0), `--reward-scale` (log), `--weight-ratio` (log, ≥ 40), `--central-rows` (integer, 2–5), `--sat-edges` (four sorted values), `--meta-entry` (`right` or `top`; `none` is known to cost 75–85% in walled worlds) | nothing: can start now |
-| **2. All model parameters** | the learning-rule factors, decay factor and period, steps per bar, strategic factor and scopes, catch-rate window, history depth, strength floor and initial range, the meta-brain's size, the sight and touch brains' rows | PARAMETERS_PLAN P1 (so a parameter is settable by name); brain sizes also need the sense-brain rows (`SENSE_ROWS`, now a literal 3) and the meta size made settable. Columns can't simply grow: 12 = 8 directions plus the input and output margins |
-| **3. Structure** | clock on/off, period and cell (`METRONOME_PLAN.md` (branch `metronome`)), touch on/off, vision options (`VISION_PLAN.md` (branch `vision`)), substrate rule settings from the lab (`.sub`: route temperature, direction bias, wrap) | those plans |
+| EV1 | One 5-minute search makes lives in the search world at least a quarter longer than unevolved ones, on fresh seeds | the interval includes no gain |
+| EV2 | Parents drawn at random gain less than half of that | as much |
+| EV3 | The evolved cat runs from the dog at 0.4 or more | under 0.24, the taught cat's |
+| EV4 | It becomes silent about walls and mice: most of blue and red leaves without a pull | it doesn't, and it lives longer all the same |
+| EV5 | Instincts carry over to the 100-row brain: at least half of the gain | less |
+| EV6 | Letting the small brain go on learning during life makes it worse, for §1.1's reason | better |
+| EV7 | Where the dog leaves for good halfway through, the evolved cat hunts as well as an unevolved one | clearly worse |
 
-**"Return to equivalent probability rates"** is read here as the rates at which weights relax back towards the floor: the decay factor and its period, and the weight-ratio cap. *To confirm (§5, decision 7).*
+I'm least sure of EV1: 64 lives a generation are few for 216 numbers. If it fails, the first thing to try is fewer numbers: one rule for all 8 directions, turned round, which makes 27.
 
-**Fixed, never evolved** (user-stated principles and invariants): the unconditional per-use reinforcement stays on (hebb's lower bound is above 0; the "don't remove it" rule in CLAUDE.md), energy conservation, the modular brain with a satiety reward brain, and the harmful options (efference copy, random spontaneous activity). Ranges are chosen so no genome can switch these off. A gene that makes the flag parser abort is a spec bug, caught by E1.
+## 7. Tasks
 
-### 2.2 Darwinian, not Lamarckian
+**Stage A: a life that can be inherited**
+- [ ] **A.0** Merge `main` (with `pain` in it).
+- [ ] **A.1 Starving and old age,** `--starve-after` and the run's length, with the cause of death in `run.json`. *Accept:* tests for each; off, the default byte for byte; a replay dies at the same move.
+- [ ] **A.2 The small brain without told danger:** its own flag, its pull always counted. *Accept:* the world's `gap` isn't read; energy conserved.
+- [ ] **A.3 Instincts on paper:** a file of 24 × 9 shares, and a small brain built from it at birth (`--born-with FILE`). *Accept:* what leaves a newborn matches the file within 0.05 for each share; saving a grown one and loading it gives the same brain.
+- [ ] **A.4 The marks:** how long four kinds of cat live in the search world: neutral instincts, no small brain, the teacher all life long, and instincts written by hand (straight away from green, silent about the rest; a test mark, never a default). One batch, about a minute. *Accept:* the four numbers and their spread in §10. **If the hand-written one doesn't live clearly longer, stop and show the user:** then this brain can't be saved by instincts of this form.
 
-Each individual **starts from a fresh brain** and learns during its own life. Selection acts on how well that learning goes (speed and level), and only the genome is passed on, not the learned weights. This is what nature does, and it fits the goal ("the cat must actually learn"): what we want is a good *learner*. Inheriting weights is a later arm (§5, decision 1) and the pretraining result is a warning against making it the default.
+**Stage B: the first search**
+- [ ] **B.1 The search:** `q/programs/evo/evolve.q` for families, mixing and changes, a zsh script for the lives. *Accept:* the same seed gives the same search; a life that fails is reported and never counted as a short one; every number a flag; an interrupted search goes on.
+- [ ] **B.2 One search of 5 minutes.** *Accept:* length of life by generation, and the winner's instincts drawn as a picture: 24 things, which way each pushes.
+- [ ] **B.3 The control without selection,** 5 minutes. *Accept:* EV2 scored.
+- [ ] **B.4 The winner on fresh worlds.** *Accept:* EV1, EV3, EV4 scored. Show the user, with a replay to watch.
 
-### 2.3 Fitness
+**Stage C: more to inherit**
+- [ ] **C.1** In today's 100-row brain. *Accept:* EV5 scored.
+- [ ] **C.2** Does learning on top of instinct help? *Accept:* EV6 scored.
+- [ ] **C.3** Whiskers as 8 more things it feels, so that a fleeing cat can be born knowing what to do at a wall. *Accept:* moves into walls with a dog near, before and after.
+- [ ] **C.4** In the game: the start panel offers "born with instincts", the brain view draws the small brain. *Accept:* Godot tests; the user watches one.
 
-- **Per world:** catches per 1,000 bars over the whole run (so both fast learning and a high plateau count), averaged over the generation's seeds, then scaled to the 0 = random cat, 1 = planner score used in OBSTACLES_RESULTS §1. The two baselines per world are computed once in E2 and stored (learning off, cheap).
-- **Fitness:** the mean score over the **training worlds**. Proposed: open, blink 20:20, pillars: the visible chase, the hidden mouse without walls, and walls.
-- **Held-out worlds** (rooms, wall with doors, random layouts, and the other blinks) are never used for selection. They are the check that the winner learned something general, not the three training layouts.
-- **Recorded, not selected on:** `alignVisible`, `alignHidden`, `acquisitionTime`, `blockedFrac`, and the north-star count (seeds with alignment ≥ 0.7). Whether alignment should be selected on is §5, decision 3.
-- **"Against each other":** all individuals in a generation run the **same seeds** (common random numbers), so their scores are paired and their differences are less noisy. That is the head-to-head. Competition between cats in one world adds nothing here unless the environment is co-evolved (§7).
+**Stage D: the settings**
+- [ ] **D.1** The same search over a handful of existing flags (`--hebb`, `--reward-scale`, `--decay-mult`, `--central-rows`, `--feeling-pull`), alone and together with the instincts. *Accept:* which moved and which stayed, over 3 searches from different starts.
 
-### 2.4 Keeping the search honest (noise, luck, overfitting)
+**Stage E: the verdict**
+- [ ] **E.1 Both fundamental experiments.** *Accept:* changing conditions reported first; EV7 and all others scored; goals 1 to 5 each marked.
+- [ ] **E.2 Write it up;** the default follows decision 5.
 
-1. **Fresh seeds every generation.** A genome can't adapt to specific mice and layouts.
-2. **Elites are re-evaluated** on each new seed set, so a lucky score can't persist. A genome's fitness is its mean over all the generations it survives.
-3. **A null control (E4):** the same machinery with selection replaced by random choice. It measures how much "improvement" noise alone produces, and the winner's-curse gap (score at selection minus score on fresh seeds).
-4. **Independent repeats:** at least 3 searches from different random starts. If they land in the same region, the landscape is informative; if not, it is flat or noise, and that is a result too.
-5. **Confirmation on seeds never used in any search**, 16 or more, paired against the current default, in all 9 worlds (E5), with predictions written down **before** it is run (see the stage-order note in memory: no looking at results before the plan and the predictions exist).
-6. **Short runs are a proxy.** A fast learner can plateau lower. The search runs short (§2.5); the finalists are re-run at 10,000–20,000 bars before they count.
-7. **~45 paired tests are already reported** (OBSTACLES_RESULTS §6), so a borderline CI is weak. Only effects that are large and repeat on fresh seeds are claimed.
+## 8. Decisions for the user
 
-### 2.5 The algorithm and the budget
+*Settled on 2026-12-29:* death decides who has kittens; the small brain is inherited; the big brain starts fresh.
 
-A **(μ + λ) evolution strategy with elitism**, the simplest thing that does what the user describes:
-1. Start from a population of random genomes **plus the current default** (the control that must be beaten).
-2. Evaluate everyone (§2.3). Rank. Keep the top μ.
-3. Spawn λ children: pick two parents by rank (tournament), cross over gene by gene, and mutate (Gaussian in log space for log genes, a bounded step for integers, a flip for categories). The mutation size shrinks over generations or is itself a gene (self-adaptation). Children are clamped to the spec ranges.
-4. Repeat for G generations or until the best genome has not improved for several generations.
+1. **Can a cat starve?** Without it, a cat that hides from everything lives longest. **Recommendation:** yes, slowly: ten times an ordinary gap between meals.
+2. **Do bites heal?** So that one bite a day isn't the same as ten in a row. **Recommendation:** not at first; one rule less to explain a result by.
+3. **Does the dog always have its colour?** If it does, "run from green" is the easiest instinct and useless against a red dog. If colours change from life to life, only something more general can evolve, such as "run from what grows", and it will be harder to find. **Recommendation:** its own colour first, to see whether evolution works at all; then changing colours.
+4. **How long may a search run?** 5 minutes are about 15 generations. **Recommendation:** stay within that until B.4 shows a gain; then ask for one longer search, with its time.
+5. **When does it become the default?** **Recommendation:** when goals 1 to 3 hold with today's brain. "Born with nothing" stays a choice, as the honest comparison for learning.
 
-All the search's own settings (population size, μ, λ, mutation size, generations, seeds per genome, bars per run, training worlds, the search seed) are flags or environment variables with defaults documented at the top of the script, in line with the no-hard-coded-values rule. The search has its **own seeded random stream**, separate from the simulation's, so a search is reproducible.
+## 9. Risks and overlaps
 
-Rough size, to be measured in E3: population 32, 4 seeds, 2,000 bars, one training world = 128 runs, 8 batches on 16 cores at about 80 s ≈ **10 minutes a generation**; 30 generations ≈ 5 hours; three training worlds, about three times that. Successive halving (screen everyone on a cheap setting, give only the top half the full one) is the first lever if it is too slow. The search takes every core while it runs.
+- **Luck passes for progress.** §2.4.
+- **Too few lives for so many numbers.** §6, last paragraph.
+- **Instincts too stiff.** A cat born to run may never learn when it needn't. Goal 3 and EV7 watch for it.
+- **A trick of the world instead of an instinct,** such as living in a corner that dogs can't reach. Watch the winner; the check in other worlds shows it too.
+- **`pain`** (closed 2026-12-29): its unfinished tasks on danger the brain learns for itself, and on the sight brains feeding the small one (its B.3 to B.5 and C.4), are replaced by this plan if evolution works, and come back if it doesn't. Saving and drawing the small brain, left undone there, are A.3 and C.4 here.
+- **`training-wheels`:** a nursery with lessons, and a brain saved after it. That passes on what one cat learned; this passes on only what selection kept. The two can be joined later.
+- **`relearn`:** a big brain whose energy can reach every direction would make the small one's special position less needed.
+- **`parameters`:** Stage D gets wider once every value has a name.
+- **`offload`:** more computing power means more lives.
 
-Each generation writes `results/evo/LABEL/genNN/` with the genomes, per-world scores, seeds and the flag lines used, so any individual can be reproduced with one `cat_mouse.q` command.
+## 10. Progress log
 
-## 3. Tasks
-
-- [ ] **E0 Decisions** (§5).
-- [ ] **E1 Genome library.** `q/modules/evo/evo.q` (`.evo`): read the spec, sample, clamp, mutate, cross over, genome → flag list, with its own RNG. Tests in `q/tests/test_evo.q`.
-  *Accept:* tests for bounds (10,000 random and mutated genomes all in range), determinism (same search seed, same population), and sortedness of `--sat-edges`; **every gene at its lower and its upper bound is accepted by `cat_mouse.q`** (a 20-bar run each); the default genome produces exactly the default flags; no tunable literal in the code (§2.5); `q/tests/run_all.sh` passes.
-- [ ] **E2 Fitness harness and baselines.** `q/programs/evo/evaluate.q` (or a script on `run_trials.sh`): run one genome on a seed list and world list, read the results, return the per-world scores. Failed or timed-out runs score worst and are logged, never silently dropped. Compute and store the random and planner baselines per training and held-out world.
-  *Accept:* the default genome, evaluated twice on the same seeds, gives byte-identical fitness; it equals a hand-run `cat_mouse.q` with the same flags (so the genome → flags step is lossless); the baselines reproduce the 0 and 1 in OBSTACLES_RESULTS §1 within the paired CI.
-- [ ] **E3 Calibrate noise and cost** (measurement only; no search). On the default genome and a few spread-out random genomes: the seed-to-seed spread of the fitness per world; how many seeds keep the ranking of genomes stable between two fresh seed sets; time per run at 2,000, 5,000 and 10,000 bars; whether `policy_ceiling.q` or a 2,000-bar score ranks genomes like a 10,000-bar score (rank correlation).
-  *Accept:* a table in §6, and the population, seeds and bars of the search chosen from it and written into §6 **before E4 starts**.
-- [ ] **E4 Pilot search, Level 1 genes.** At least 3 independent searches, plus the null control (§2.4, 3). Training worlds as decided.
-  *Accept:* each search's log shows fitness by generation; the default genome's rank is recorded each generation; the winner's-curse gap is measured; the null control's improvement is reported next to the real one.
-- [ ] **E5 Confirm.** The best 1–3 genomes from E4 (and the default) on **fresh seeds, ≥ 16, 10,000–20,000 bars, all 9 worlds**, paired with `compare.q`. Write the predictions first: which worlds should improve, which should not move, and what would count as no result.
-  *Accept:* a results table with CIs, in §6. A genome is *better* only if its total score improves with a CI excluding 0, **no world is significantly worse**, open-world alignment is not significantly lower, and held-out worlds are no worse than the training ones.
-- [ ] **E6 What the search learned.** Which genes moved from their defaults and which stayed; the spread of each gene across the 3 repeats; one-at-a-time sweeps of each gene around the winner; pairs of genes that must move together. Feed the findings back into the revival plan §6 or OBSTACLES_RESULTS as notes.
-  *Accept:* a short `researchNotes/EVOLUTION_RESULTS.md` (the pattern OBSTACLES_RESULTS set), with the verdicts.
-- [ ] **E7 Widen to Level 2** (after PARAMETERS_PLAN P1; brain sizes need the sense-brain rows and meta size made settable). Repeat E3–E5 with the larger genome. Watch `brainEnergy`: the CLAUDE.md warning on resizing the meta-brain applies to every size gene.
-- [ ] **E8 Structure genes, Level 3** (after the clock, vision and 3D plans). The test the user's idea is best placed for: does the search find *a memory*? Include the hidden-mouse worlds with high weight and look at carry-over (`structure.q`, `decode.q`).
-- [ ] **E9 Adopt.** Only if the user agrees (§5, decision 6) and E5 passes: the winner becomes the default; update the golden digest, the revival plan §2, BAR_STRUCTURE.md, the README flag table and CLAUDE.md status.
-
-## 4. Risks
-
-- **Selecting on luck.** Mitigated by §2.4; the null control quantifies what is left.
-- **No headroom.** The sweeps already show plateaus. A null result at Level 1 is plausible and still useful (E6 says which values are flat). Level 2–3 is where the unexplored part is.
-- **Overfit to the three training worlds.** The held-out worlds and E5 are the guard.
-- **Short-run bias** towards quick learners with a lower ceiling (§2.4, 6).
-- **Cost.** It uses every core for hours, and a bigger-brain gene raises the cost per run. A per-run time limit and successive halving are the defences.
-- **A moving target.** Any change to the default code (the clock, vision, the parameter refactor) changes the fitness landscape; results hold for the code state they were run on, and a search is repeated after such a change if its winner is to be adopted.
-- **Degenerate winners:** a genome that scores by freezing, or by exploiting a world's geometry. The recorded measures (move share, blocked fraction, alignment) and the held-out worlds are how that shows up.
-- **It can't supply what the model lacks.** If the three blockers are structural, Levels 1–2 won't solve them; only Level 3 might.
-
-## 5. Decisions for the user
-
-1. **Darwinian or Lamarckian?** (a) Each life starts fresh; only the genome is inherited. (b) Offspring also inherit weights. **Recommendation: (a)** as the main line (§2.2); (b) as one arm later, knowing the pretraining result.
-2. **Where to start: which genome level, and in what order?** Level 1 needs nothing and tests the whole machinery on a few values. Level 2 is the real prize but waits for PARAMETERS_PLAN P1. **Recommendation:** E1–E5 on Level 1 now as the pilot, then Level 2 after the parameters plan's registry exists; Level 3 with the plans it depends on.
-3. **What to select on.** (a) The mean normalised catch score over the training worlds; (b) a Pareto front of several measures (catch score, open alignment, hidden-mouse score); (c) alignment, the stated north star. **Recommendation: (a)**, with alignment recorded and checked at confirmation: catches are comparable across worlds and less noisy, and alignment is not the right measure in walled worlds. Also: the training worlds (proposed open, blink 20:20, pillars; the rest held out).
-4. **Compute budget.** A pilot of roughly the §2.5 size (about 5 hours a search, three repeats and a null control, before E5), or smaller or larger? E3 gives the real numbers; this asks how many core-hours you want to spend.
-5. **What "against each other" means.** (a) All individuals run the same seeds and are ranked on the scores (§2.3). (b) Head-to-head or co-evolved environments (for example an evolving mouse: `--evasive`, the dog). **Recommendation: (a);** (b) as a later extension.
-6. **Adoption.** A winner becomes the default only after E5 passes **and you agree**, and the golden digest is updated as in every earlier adoption. **Recommendation:** as stated.
-7. **"Return to equivalent probability rates".** Read here as the decay factor and period and the weight-ratio cap (the rates weights fall back towards the floor). Is that what you meant, or something else (for example the reinforcement probabilities, or the drain rates, which never engage today)?
-
-## 6. Results
-
-None yet.
-
-## 7. Later ideas (not tasks)
-
-- **Co-evolve the world:** an evolving mouse (evasive) or dog, so the cats face a moving difficulty (decision 5b).
-- **Niches:** keep separate sub-populations per world, and breed across them, so specialists in rooms and in blink don't lose to a generalist early.
-- **Novelty or quality-diversity search (MAP-Elites)** over behaviour measures (move share when hidden, blocked fraction, carry-over), to find *different* ways to catch, not only the best one.
-- **Evolving the rules, not the numbers** (the substrate lab's settings and beyond), which is where the 3D plan's research lives.
-
-## 8. Progress Log
-
-### 2026-11-07 — plan written
-- The user asked for an evolutionary search over the setup (brain sizes, decay rates, reinforcement rates and so on) as a future plan.
-- Written: a (μ + λ) strategy over a genome of flags and, later, named parameters and structure; fresh brains each life; fitness paired on shared seeds; guards against luck and overfitting (fresh seeds each generation, re-evaluated elites, a null control, held-out worlds, a pre-registered confirmation).
-- Nothing built or run. Waiting on §5.
+- **2026-11-07.** First version, at the user's request: a search over settings, scored by catches. Never started.
+- **2026-12-29.** Rewritten at the user's request around death and inherited instincts. Kept from the first version: fresh big brains, shared seeds, re-tested winners, the control without selection, and the settings as Stage D. Dropped: fitness from catches in three worlds, 20,000-move runs in nine worlds, and searches of several hours, which predate the 5-minute limit. §1.4 was measured on 24 lives; nothing else has been run.
