@@ -381,7 +381,7 @@ func _run() -> void:
 	if _ticks_log == null or _moves_log == null:
 		_end("failed", "cannot write logs in " + out_dir)
 		return
-	_ticks_log.store_line("tick,mouseX,mouseY,catX,catY,vision,visible,sinceSeen,driver,moves,dist,alignment,blocked,caught,bitten,satiety,goal,world,dogVision,touch,dogGap,wallGap")
+	_ticks_log.store_line("tick,mouseX,mouseY,catX,catY,vision,visible,sinceSeen,driver,moves,dist,alignment,blocked,caught,bitten,satiety,goal,world,dogVision,touch,dogGap,wallGap,dogWay")
 	_moves_log.store_line("bar,fromTick,appliedTick,driver,dir,dist,alignment,caught,roundTripUs,brainUs,cosine")
 	if cfg["controller"] == "brain" and not _start_brain():
 		return
@@ -506,10 +506,10 @@ func _log_tick(moves: int) -> void:
 	_tick_open = false
 	if _ticks_log == null:
 		return
-	_ticks_log.store_line("%d,%.4f,%.4f,%.4f,%.4f,%d,%d,%d,%s,%d,%s,%s,%d,%d,%d,%.4f,%d,%s,%d,%s,%s,%s" % [world.tick, world.mouse_x, world.mouse_y,
+	_ticks_log.store_line("%d,%.4f,%.4f,%.4f,%.4f,%d,%d,%d,%s,%d,%s,%s,%d,%d,%d,%.4f,%d,%s,%d,%s,%s,%s,%s" % [world.tick, world.mouse_x, world.mouse_y,
 		world.cat_x, world.cat_y, world.vision, int(world.visible), world.since_seen, _driver(), moves, _pace_text(_done["dist"]),
 		"%.6f" % (_done["align"] / _done["aligned"]) if _done["aligned"] > 0 else "", int(_done["blocked"]), int(_done["caught"]), int(_done["bitten"]),
-		world.satiety, world.goal, world.condition.get("name", world.relearn), world.dog_vision, "".join(world.touch), _gap_text(world.dog_gap), _gap_text(world.wall_gap)])
+		world.satiety, world.goal, world.condition.get("name", world.relearn), world.dog_vision, "".join(world.touch), _gap_text(world.dog_gap), _gap_text(world.wall_gap), "" if is_nan(world.dog_way) else "%.3f" % world.dog_way])
 
 
 ## A distance as the log writes it: empty where there is nothing to be distant from.

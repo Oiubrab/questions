@@ -114,6 +114,7 @@ var seen_at := Vector2.ZERO    # where it was last seen (for the screen; the bra
 var dog_vision := -1
 var dog_gap := INF        # how far the cat's edge is from that of the nearest dog in sight, and from the nearest wall (INF: none)
 var wall_gap := INF
+var dog_way := NAN        # which way that dog is: 0 east, 2 south ... (for the logs; the brain is never told)
 var touch: Array[int] = []      # what each whisker feels: 1 where a wall is
 var blocked_dir := -1     # the whisker that points where the last move was stopped
 var relearn := "A"        # the re-learning world it is now
@@ -349,11 +350,15 @@ func advance() -> void:
 	if not walls.rects.is_empty():
 		touch = walls.whiskers(cat_x, cat_y, whisker, touch.size())
 	dog_gap = INF
+	dog_way = NAN
 	for d in dogs:
 		dx = Geo.delta(cat_x, d.x, field)
 		dy = Geo.delta(cat_y, d.y, field)
 		if in_view(dx, dy, d.size):
-			dog_gap = minf(dog_gap, maxf(0.0, sqrt(dx * dx + dy * dy) - cat_size - d.size))
+			var gap := maxf(0.0, sqrt(dx * dx + dy * dy) - cat_size - d.size)
+			if gap < dog_gap:
+				dog_gap = gap
+				dog_way = fposmod(atan2(dy, dx) / (TAU / 8), 8.0)
 	wall_gap = maxf(0.0, walls.distance(cat_x, cat_y) - cat_size)
 	_look()
 

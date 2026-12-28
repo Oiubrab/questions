@@ -263,3 +263,17 @@ I'm least sure of F1, because of §1.6, and the whole plan rests on it. F6 is th
   - **No sign that it avoids dogs, and a reason that lies outside the brain: the warning comes too late.** In 43 to 50% of bites no dog was within 5 units at any move before, and in another quarter at one move only. The small brain is silent until then, so in half the bites it never had a say. One move before the bite a dog was within 10 units in 84 to 94%.
   - *The tests' grain does this.* They run at 10 moves a second, 5 units each at pace 1; the live game at 50, 1 unit each. The 5 units that are "very close" there are 5 moves of warning, and here a single one.
   - *Next, the user's to decide:* a range of 15 in these tests, three moves of warning, against the cats without a lesson that are on disk.
+- **2026-12-28, an earlier warning and a shorter reach.** Same 4-dog world, 8 cats, 1,500 moves, second half, per 1,000 moves, signs only. `world_ticks.csv` now has `dogWay` too, so whether the cat runs can be measured: 1 straight away from an awake dog within 15, −1 straight at it, last third of life.
+
+  | | Bites | Catches | Walls | Runs away |
+  |---|--:|--:|--:|--:|
+  | no lesson from a bite | 49 | 31 | 134 | 0.20 |
+  | range 15, reach 5 | 53 | 24 | 132 | 0.24 |
+  | range 15, reach 1 | 46 | 21 | 224 | 0.21 |
+
+  **It still doesn't learn to run**, and costs catches. What the logs of these lives say (`dog_lessons.py`, `dog_in_eye.py`):
+  - *Not strength:* the small brain could outpull the big one in 57% of those moves.
+  - *The reach mattered less than it looked.* How clearly a lesson tells a move away from one towards the dog (correlation): 0.17 at reach 5, 0.81 at reach 1. In these tests one move is 0.1 s, five of the live game's. A clearer lesson alone didn't make it run.
+  - **It is often not told where the dog is.** With a dog within 15, green grows on the dog's side in 50% of moves (range 5: 69%), and only 30% of all that enters is about the dog. That green *is there* on that side holds in 97%, but then 83% of what enters is something else.
+  - **And it can't say "nothing":** every unit that enters leaves as a pull some way, also those from walls and mice. The big brain's senses can let energy go (`--let-go`); this one can't.
+  - *Next idea, the user's to decide:* let in all the eye sees, what is there and what grows, and give the brain exits that pull nowhere, so that it can learn which colours to be silent about. That is also the first step from danger that is told to danger that is learned.
