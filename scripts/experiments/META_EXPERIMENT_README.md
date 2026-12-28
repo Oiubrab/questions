@@ -1,4 +1,5 @@
 # Running Controlled Experiments
+> **Tests take 5 minutes at most** (user, 2026-12-28; CLAUDE.md, "The 5-minute limit on tests"). The sizes and times below are longer than that: cut a test to fit. A longer one only at the end of a plan, to gather data (rarely, and on the user's yes), or when the user says yes to that test.
 
 How to test a change to the learning rules, or a hypothesis about them, without fooling yourself. All commands run from the repository root.
 

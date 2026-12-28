@@ -1,4 +1,5 @@
 # Plan: sight brains that sort before they send
+> **Tests take 5 minutes at most** (user, 2026-12-28; CLAUDE.md, "The 5-minute limit on tests"). This overrides every number of seeds, cats, run lengths and times written below: cut a test to fit. A longer one only at the end of this plan, to gather data on how effective it is (rarely, and on the user's yes), or when the user says yes to that test.
 
 > **Status (2026-12-28): planned, not started** (branch `sight-sorting`). Nothing is built. It was task F.11 of the brain-sizes plan and got a plan of its own at that plan's end. Merge `main` first: this is about the default brain of 2026-12-28 (100 × 204), and the notes cited are there once `brain-sizes` is merged. The predictions in §5 were written before any run. Decisions in §7 belong to the user.
 

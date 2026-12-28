@@ -1,4 +1,5 @@
 # The two fundamental experiments
+> **Tests take 5 minutes at most** (user, 2026-12-28; CLAUDE.md, "The 5-minute limit on tests"). The sizes and times below are longer than that: cut a test to fit. A longer one only at the end of a plan, to gather data (rarely, and on the user's yes), or when the user says yes to that test.
 
 **Every plan runs both, and every change to the brain is judged by them** (user, 2026-12-26). A plain catch rate in one fixed world is the wrong test to rely on. The user: "Those experiments will then show not just some simplistic, can the cat catch the mouse, but can the cat deal with complex environments, come up with strategies, and also change its strategy based on that changing environment. These are two fundamental … experiments that should be run for everything that we do here."
 
