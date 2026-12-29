@@ -46,8 +46,9 @@ cellsOf:{[now;then;usual;moves]
   {[u;m;a;d] r: a%0.25|u; g: d%0.25|m; raze flip 2i*`int$(r>0.5;r>1.5;r>3;g>1;g<-1)}[usual;moves]'[now;now-then]}
 / How dangerous all of it is: the chance that at least one of them hurts
 whole:{[d] 1-prd 1-0.99&d}
-/ How wrong each way was, once it is known whether a hurt followed (y): a hurt is put down to the way that was held the most dangerous; without one, every way was held too dangerous
-wrong:{[d;y] $[y; (1-d)*d>=max d; neg d]}
+/ How wrong each way was, once it is known how much what followed hurt (y: 0 nothing, 1 as much as a bite): the hurt is put down to the way that was held the most dangerous; where
+/ nothing hurt, every way was held too dangerous
+wrong:{[d;y] ?[d>=max d;y-d;(y-1)*d]}
 
 fade:{[b;keep;span] b[`sys;`syns]: .syn.applyDecayBy[b[`sys;`syns];keep;span]; b}
 

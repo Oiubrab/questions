@@ -149,14 +149,14 @@ if[(FEELING=`learned)&(DANGER_FROM in `sight`both)&not EYE_OUTPUTS=SIGHT_LEN; -2
 if[MOOD_ON&(MOOD_ENTRY=`left)&CENTRAL_ROWS<MOOD_COLS; -2 "--central-rows must be at least ",(string MOOD_COLS),": each output of the feeling's lower part enters a row of its own (--mood-entry none: they don't enter)"; exit 1]
 DANGER_KINDS: (7*DANGER_FROM in `eye`both)+6*DANGER_FROM in `sight`both; DANGER_IN: .feel.DANGER_CELLS*DANGER_KINDS; DANGER_COLS: DANGER_IN+4
 dangerBr: $[FEELING=`learned; .feel.new[DANGER_ROWS;DANGER_COLS;2+til DANGER_IN;DANGER_HEBB;FEEL_LESSON]; ()]
-dangerSaw: (); dangerUsual: dangerMoves: DANGER_KINDS#0.25; dangerSaid: (); dangerBase: 0.1; dangerHurts: `boolean$(); dangerWays: 8#0f
+dangerSaw: (); dangerUsual: dangerMoves: DANGER_KINDS#0.25; dangerSaid: (); dangerBase: 0.1; dangerHurts: `float$(); dangerWays: 8#0f
 sightSays: (8;6)#0f                       / what the sight brains said in the last bar, of each way and kind of cone
 / The lower part (--mood): ways out that say how far back and how strongly in turn, each from least to most in even steps of its logarithm; the size a feeling usually has;
 / its last routes; what left it, on its way into the central brain; and for the last bars, latest first: (the feeling x its strength; how far back it reaches)
 moodBr: $[MOOD_ON; .feel.new[MOOD_ROWS;MOOD_COLS;til MOOD_COLS;MOOD_HEBB;FEEL_LESSON]; ()]
 MOOD_ASK: (til MOOD_COLS) mod 2; MOOD_SAYS: {[ask] n: sum ask=MOOD_ASK; k: (sums ask=MOOD_ASK)-1; ?[ask=MOOD_ASK;k%1|n-1;0n]} each 0 1
 moodUsual: 0.05; moodRoutes: `long$(); moodOut: MOOD_COLS#0i; moodFelt: (); moodLog: ()
-hurtBeat: 0b                               / was there a hurt since the front part last looked?
+hurtBeat: 0f                               / the worst hurt since the front part last looked
 FEEL_FADE: 0.99 0.0075                     / what its two parts keep every fifth beat, and how much their routes lose beside (as danger_school.q)
 recBig: HISTORY_SIZE#enlist (`long$();`float$())      / ... and of the big brain's routes, when the small brain has recLed
 recLed: HISTORY_SIZE#enlist (`long$();`float$())       / ... and of each bar in the history: (its routes; how far each pulled the way the cat went, -1 to 1)

@@ -95,7 +95,7 @@ growth:{[now] looks:: enlist[now],looks; looks:: (count[looks]&1+TIME_STRETCH*GR
 roundWays:{[m] n: count m; q: n div 8; sum each q cut m ((til n)-q div 2) mod n}
 dangerSees:{[s] w: s`whiskers; if[s[`blocked]>=0i; w[s`blocked]: .trinary.HIGH];
   e: $[DANGER_FROM in `eye`both; roundWays[(0N;`long$RECEPTOR_CELLS)#`float$s[`left]+s`right],'8#`float$w; 8#enlist `float$()]; $[DANGER_FROM in `sight`both; e,'sightSays; e]}
-/ It says how dangerous each way is. Then it hears whether what it said DANGER_AHEAD beats ago was followed by a hurt (hurt: was there one since the last beat?), and each route learns by
+/ It says how dangerous each way is. Then it hears whether what it said DANGER_AHEAD beats ago was followed by a hurt, and how bad a one (hurt: the worst since the last beat), and each route learns by
 / how wrong it was about that way (.feel.wrong). The most dangerous way is how dangerous it is here
 learnedDanger:{[s;hurt]
   now: dangerSees s; dangerSaw:: enlist[now],dangerSaw; dangerSaw:: ((1+GROWTH_BARS)&count dangerSaw)#dangerSaw; then: last dangerSaw;
@@ -104,7 +104,8 @@ learnedDanger:{[s;hurt]
   dangerHurts,: hurt; dangerHurts:: (neg DANGER_AHEAD&count dangerHurts)#dangerHurts;
   dangerSaid,: enlist 1_r;
   if[DANGER_AHEAD<count dangerSaid; was: first dangerSaid; dangerSaid:: 1_dangerSaid;
-    if[not noLearning; y: any dangerHurts; dangerBase+: DANGER_FOLLOWS*y-dangerBase;
+    if[not noLearning; y: 1f&max[dangerHurts]%1e-9|BITE_HURTS;       / (as much as a bite: 1)
+      dangerBase+: DANGER_FOLLOWS*y-dangerBase;
       {[l;e] dangerBr:: .feel.give[dangerBr;l 0;e*l 1]}'[was 0;DANGER_GAIN*.feel.wrong[was 1;y]]]];
   max dangerWays}
 / Danger on one side pushes the cat to the other: units for each way, from how much more dangerous the way opposite it is than the safest
@@ -135,8 +136,8 @@ moodTeaches:{[bar]
 brainFeel:{[bar;s]
   now: thirdEye[s],feltTouch s; grows: growth now;
   beat: 0i=(bar-1i) mod TIME_STRETCH;
-  hurtBeat:: hurtBeat|hurtSince>0f;
-  d: $[FEELING=`told; toldDanger s; beat; learnedDanger[s;hurtBeat]; danger]; if[beat; hurtBeat:: 0b];
+  hurtBeat:: hurtBeat|hurtSince;
+  d: $[FEELING=`told; toldDanger s; beat; learnedDanger[s;hurtBeat]; danger]; if[beat; hurtBeat:: 0f];
   a: hurtSince|0f|ache-1%TIME_STRETCH*ACHE_FADES;       / the worst of them: a new hurt, or what is left of the old
   f: ((d^danger)-d)+ache-a; danger:: d; ache:: a; hurtSince:: 0f; fear:: d;
   f: $[FEEL_HALF=`both; f; FEEL_HALF=`pain; 0f&f; 0f|f];
