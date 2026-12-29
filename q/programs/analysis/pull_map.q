@@ -8,7 +8,7 @@
 
 if[0=count .z.x; -2 "usage: q q/programs/analysis/pull_map.q OUT.csv [brain flags]"; exit 1]
 OUT: first .z.x            / (the rest are flags, which config.q reads)
-{system "l q/modules/brain/",x,".q"} each ("trinary";"directions";"synapses";"modular";"scaling";"brain";"brain_engine";"wire";"watch";"together";"signal";"card";"trace";"home";"steer");
+{system "l q/modules/brain/",x,".q"} each ("trinary";"directions";"synapses";"modular";"scaling";"brain";"brain_engine";"wire";"watch";"together";"signal";"card";"trace";"home";"feel";"steer");
 {system "l q/programs/cat_mouse/",x,".q"} each ("config";"params";"state");
 
 g: SYNC_NET; g[`shut]: (count g`shut)#0b; x: .sync.exits g; n: x`n; m: 8*n; nb: g`nb; nC: `long$g`nC

@@ -9,7 +9,7 @@ if[0=count .z.x;
     ("today, none, weaken or scramble";"need --pain weaken";"from 1 to 100";"positive number";"all, unusual or whole";"needs --pain scramble";"at least 2")];
   said: system "(env q q/tests/test_pain.q --senses-from ",.t.WALLS," ",.t.SMALL,"--pain weaken --pain-blame unusual --output-dir results/_test_pain/ < /dev/null 2>&1; echo $?)";
   -1 (-1_said); exit max (.t.fails>0i;"I"$last said)];
-{system "l q/modules/brain/",x,".q"} each ("trinary";"directions";"synapses";"modular";"scaling";"brain";"brain_engine";"wire";"watch";"together";"signal";"card";"trace";"home");
+{system "l q/modules/brain/",x,".q"} each ("trinary";"directions";"synapses";"modular";"scaling";"brain";"brain_engine";"wire";"watch";"together";"signal";"card";"trace";"home";"feel");
 {system "l q/programs/cat_mouse/",x,".q"} each ("config";"params";"state";"brain_side");
 -1 "test_pain";
 

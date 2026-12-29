@@ -4,7 +4,7 @@
 \l q/tests/harness.q
 / ---- the whole brain, on senses recorded in the open field, with somebody steering: this file runs itself again as that brain ----
 if[count .z.x;
-  {system "l q/modules/brain/",x,".q"} each ("trinary";"directions";"synapses";"modular";"scaling";"brain";"brain_engine";"wire";"watch";"together";"signal";"card";"trace";"home";"steer");
+  {system "l q/modules/brain/",x,".q"} each ("trinary";"directions";"synapses";"modular";"scaling";"brain";"brain_engine";"wire";"watch";"together";"signal";"card";"trace";"home";"feel";"steer");
   {system "l q/programs/cat_mouse/",x,".q"} each ("config";"params";"state";"brain_side";"common");
   sen: tapeMsgs where `senses=tapeMsgs@\:`t; bar: 0i;
   / --steer-lesson mark: the key moves the body, the brain's energy goes its own way, and each pull is marked against the key

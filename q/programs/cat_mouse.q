@@ -219,7 +219,7 @@ inGodot: not any .z.x in ("--external-world";"--senses-from")
 if[inGodot; part "godot_run"];
 
 / Otherwise, load all modules first
-MODULES: "brain/",/:("trinary";"directions";"synapses";"modular";"scaling";"brain";"brain_engine";"wire";"watch";"together";"signal";"card";"trace";"home";"steer")
+MODULES: "brain/",/:("trinary";"directions";"synapses";"modular";"scaling";"brain";"brain_engine";"wire";"watch";"together";"signal";"card";"trace";"home";"feel";"steer")
 if[not inGodot; {system "l q/modules/",x,".q"} each MODULES];
 
 / ================================================================

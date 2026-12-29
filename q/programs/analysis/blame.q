@@ -23,7 +23,7 @@ if["report"~first .z.x;
   exit 0]
 
 OUT: first .z.x            / (the rest are flags, which config.q reads)
-{system "l q/modules/brain/",x,".q"} each ("trinary";"directions";"synapses";"modular";"scaling";"brain";"brain_engine";"wire";"watch";"together";"signal";"card";"trace";"home";"steer");
+{system "l q/modules/brain/",x,".q"} each ("trinary";"directions";"synapses";"modular";"scaling";"brain";"brain_engine";"wire";"watch";"together";"signal";"card";"trace";"home";"feel";"steer");
 {system "l q/programs/cat_mouse/",x,".q"} each ("config";"params";"state";"brain_side";"common");
 if[not USUAL_ON&PAIN=`weaken; -2 "blame.q needs --pain weaken --pain-blame unusual, to keep count of what is usual"; exit 1]
 PAIN: `today                                         / (the brain itself learns from a bite as it did when it was recorded)

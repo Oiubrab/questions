@@ -5,7 +5,7 @@
 flagsOf: {[f] "--external-world --seed 5 --receptors 16 ",.t.small[f],f}
 / this file runs itself again as a brain
 if[count .z.x;
-  {system "l q/modules/brain/",x,".q"} each ("trinary";"directions";"synapses";"modular";"scaling";"brain";"brain_engine";"wire";"watch";"together";"signal";"card";"trace";"home";"steer");
+  {system "l q/modules/brain/",x,".q"} each ("trinary";"directions";"synapses";"modular";"scaling";"brain";"brain_engine";"wire";"watch";"together";"signal";"card";"trace";"home";"feel";"steer");
   {system "l q/programs/cat_mouse/",x,".q"} each ("config";"params";"state";"brain_side");
   / the baseline: three mice; what a pull is worth is less by what a random one is
   -1 "@base ",.j.j {[ways] avg best[ways;ROUND]} each (enlist 1.3;0 4f;0 2 4 6f);

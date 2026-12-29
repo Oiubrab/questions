@@ -11,7 +11,7 @@ KNOWN_FLAGS: ("--seed";"--bars";"--output-dir";"--load-weights";
               "--raw-dot-reward";"--sat-edges";"--log-state";"--log-use";"--wall-credit";"--pull-credit";"--pull-baseline";"--cone-columns";"--eye-adapt";"--watch-cells";"--watch-pictures";"--central-rows";"--central-cols";"--sight-rows";"--sight-cols";"--touch-rows";"--touch-cols";"--speed-rows";"--speed-cols";"--output-brains";"--pace-cells";"--direction-rows";"--direction-cols";"--direction-outputs";"--whiskers";"--touch-outputs";"--reward-inputs";"--reward-outputs";"--central-outputs";"--speed-outputs";"--reward-rows";"--reward-cols";"--no-touch";"--meta-entry";"--meta-when";"--eyes";"--receptors";"--eye-outputs";"--let-go";"--drain";
               "--two-timescale";"--tau-fast";"--tau-slow";
               "--catch-reward";"--hunt-memory";"--move-reward";"--credit";
-              "--punish-calls";"--wall-punish";"--wall-pain";"--relief";"--pain";"--pain-reach";"--pain-strength";"--pain-blame";"--pain-usual";"--feeling";"--feeling-reach";"--feeling-gain";"--bite-hurts";"--hit-hurts";"--ache-fades";"--feeling-blame";"--feeling-brain";"--feeling-rows";"--feeling-pull";"--feeling-hebb";"--feeling-quiet";"--feeling-usual";"--feeling-cost";"--third-eye-unit";"--danger-range";"--growth-bars";"--pull-away";"--lacking";"--pull-cost";"--pull-gain";"--let-go-gain";"--steer-lesson";"--strategic-gate";"--floor";"--decay-mult";"--sight-decay-mult";"--steps-per-bar";"--speed-brain";"--speed-gain";"--separation-margin";"--hebb-margin";"--catch-ref";
+              "--punish-calls";"--wall-punish";"--wall-pain";"--relief";"--pain";"--pain-reach";"--pain-strength";"--pain-blame";"--pain-usual";"--born-with";"--feeling";"--feeling-half";"--mood";"--mood-rows";"--mood-cols";"--mood-entry";"--mood-hebb";"--mood-gain";"--mood-far";"--mood-strong";"--mood-usual";"--danger-from";"--danger-rows";"--danger-looks";"--danger-gain";"--danger-hebb";"--danger-usual";"--danger-ahead";"--danger-follows";"--danger-evidence";"--flinch";"--feeling-reach";"--feeling-gain";"--bite-hurts";"--hit-hurts";"--ache-fades";"--feeling-blame";"--feeling-brain";"--feeling-rows";"--feeling-pull";"--feeling-hebb";"--feeling-quiet";"--feeling-usual";"--feeling-cost";"--third-eye-unit";"--danger-range";"--growth-bars";"--pull-away";"--lacking";"--pull-cost";"--pull-gain";"--let-go-gain";"--steer-lesson";"--strategic-gate";"--floor";"--decay-mult";"--sight-decay-mult";"--steps-per-bar";"--speed-brain";"--speed-gain";"--separation-margin";"--hebb-margin";"--catch-ref";
               "--depth-scaling";"--depth-gamma";"--depth-update";"--depth-sweeps";"--lesson-steps";"--timing-log";
               "--record-senses";"--senses-from";"--external-world";"--port";"--connect-timeout-s";"--goodbye-s";"--time-stretch";
               "--card";"--card-from";"--move-directions")
@@ -349,11 +349,17 @@ if[(null PAIN_USUAL)|PAIN_USUAL<2i; -2 "--pain-usual must be at least 2 bars"; e
 / --feeling (pain plan, Stage B; the user, 2026-12-28: "there's pain and there's pleasure", and "a system that rewards escape from danger ... as much as there is something
 / that punishes getting into trouble"): how things are going teaches the routes of the last moves. Danger falling is pleasure and strengthens them, danger rising and
 / hurts are pain and weaken them; what goes into danger and out again adds up to nothing. It takes the place of a bite's own rule (--pain)
+/ learned: danger is what the front part of the feeling's brain has learned to expect: it sees how much of each colour is in view and how that changes, says how
+/ dangerous that is, and learns from nothing but whether a hurt followed (.feel, --danger-...)
 / off (default); told: FOR TESTS ONLY, never a default: danger is how close the nearest thing is that can hurt, a dog in sight or a wall, which the world measures.
 / What is dangerous, and how near it is, only the brain may find out
 FEELING: $[count flagVal "--feeling"; `$flagVal "--feeling"; `off]
-if[not FEELING in `off`told; -2 "--feeling must be off or told"; exit 1]
-if[(FEELING=`off)&any hasFlag each ("--feeling-reach";"--feeling-gain";"--bite-hurts";"--hit-hurts";"--ache-fades";"--feeling-blame";"--feeling-brain";"--feeling-rows";"--feeling-pull";"--feeling-hebb";"--feeling-quiet";"--feeling-usual";"--feeling-cost";"--third-eye-unit";"--danger-range";"--growth-bars"); -2 "--feeling-reach, --feeling-gain, --bite-hurts, --hit-hurts, --ache-fades, --feeling-blame, --feeling-brain, --feeling-rows, --feeling-pull, --feeling-hebb, --feeling-quiet, --feeling-usual, --feeling-cost, --third-eye-unit, --danger-range and --growth-bars need --feeling told"; exit 1]
+if[not FEELING in `off`told`learned; -2 "--feeling must be off, learned or told"; exit 1]
+FEELING_FLAGS: "--",/:" " vs "feeling-reach feeling-gain bite-hurts hit-hurts ache-fades feeling-blame feeling-brain feeling-rows feeling-pull feeling-hebb feeling-quiet feeling-usual feeling-cost third-eye-unit growth-bars feeling-half mood mood-rows mood-cols mood-entry mood-hebb mood-gain mood-far mood-strong mood-usual"
+DANGER_FLAGS: "--",/:" " vs "danger-from danger-rows danger-looks danger-gain danger-hebb danger-usual danger-ahead danger-follows danger-evidence flinch"
+if[(FEELING=`off)&any hasFlag each FEELING_FLAGS; -2 (", " sv FEELING_FLAGS where hasFlag each FEELING_FLAGS)," need --feeling learned (or told)"; exit 1]
+if[(not FEELING=`learned)&any hasFlag each DANGER_FLAGS; -2 (", " sv DANGER_FLAGS where hasFlag each DANGER_FLAGS)," need --feeling learned"; exit 1]
+if[(not FEELING=`told)&hasFlag "--danger-range"; -2 "--danger-range needs --feeling told"; exit 1]
 if[(not FEELING=`off)&hasFlag "--pain"; -2 "--pain is the bite's own rule: --feeling takes its place"; exit 1]
 / --feeling-reach N: a feeling teaches the routes of the last N reference bars (0.1 s)
 FEEL_REACH: $[count flagVal "--feeling-reach"; "I"$flagVal "--feeling-reach"; 5i]
@@ -377,7 +383,7 @@ if[not FEEL_BLAME in `way`all; -2 "--feeling-blame must be way or all"; exit 1]
 / The third eye feeds it, direction by direction (--feeling-usual). It pulls in danger alone, the harder the greater the danger
 FEEL_BRAIN: $[count flagVal "--feeling-brain"; `$flagVal "--feeling-brain"; `off]
 if[not FEEL_BRAIN in `on`off; -2 "--feeling-brain must be on or off"; exit 1]
-if[(FEEL_BRAIN=`on)&hasFlag "--feeling-blame"; -2 "--feeling-blame is about the big brain, which --feeling-brain on leaves alone"; exit 1]
+if[(FEEL_BRAIN=`on)&(not "on"~flagVal "--mood")&hasFlag "--feeling-blame"; -2 "--feeling-blame is about the big brain, which --feeling-brain on leaves alone"; exit 1]
 FEEL_BRAIN: FEEL_BRAIN=`on
 / --feeling-usual N: the third eye tells this brain what is more than usual, usual being an average over about the last N reference bars. A wall that is always there then says
 / nothing and a dog stands out (pain plan 10: simple lessons on that point away from a dog in recorded lives at 0.7, on how much there is at 0.3, 1 being straight away)
@@ -407,6 +413,40 @@ if[(null DANGER_RANGE)|DANGER_RANGE<=0f; -2 "--danger-range must be a positive n
 / --growth-bars N: the third eye and the feeling's touch report how much more there is of each than N reference bars ago
 GROWTH_BARS: $[count flagVal "--growth-bars"; "I"$flagVal "--growth-bars"; 3i]
 if[(null GROWTH_BARS)|GROWTH_BARS<1i; -2 "--growth-bars must be a positive number of bars"; exit 1]
+/ ---- the front part (--feeling learned): what is danger? Its numbers were chosen on recorded lives (danger_school.q; pain plan 10, B.3). It works once every 0.1 s, however finely time is cut
+/ a number from a flag, or its default; refused below least
+numberOf:{[flag;default;least] v: $[count s: flagVal flag; "F"$s; `float$default]; if[(null v)|v<least; -2 flag," must be a number from ",(string least)," up"; exit 1]; v}
+/ --danger-from eye|sight|both: what it sees: the third eye and the touch beside it, what leaves the two sight brains (of each kind of cone), or both
+DANGER_FROM: $[count flagVal "--danger-from"; `$flagVal "--danger-from"; `eye]
+if[not DANGER_FROM in `eye`sight`both; -2 "--danger-from must be eye, sight or both"; exit 1]
+/ --danger-rows N: its depth. --danger-looks N: how often it is shown a moment. --danger-gain G: calls for being wholly wrong about a way. --danger-hebb N: what a use adds to a route
+/ --danger-usual N: "usual" is an average over about the last N reference bars. --danger-ahead N: a hurt within N reference bars is what it has to foresee
+/ --danger-follows F: how fast it follows how often a hurt comes, a part of the difference each time. --danger-evidence E: what one cell that speaks for danger with all its units adds to the log of the odds
+DANGER_ROWS: `int$numberOf["--danger-rows";3;1]; DANGER_LOOKS: `long$numberOf["--danger-looks";1;1]; DANGER_GAIN: numberOf["--danger-gain";1;0]; DANGER_HEBB: `int$numberOf["--danger-hebb";20;1]
+DANGER_USUAL: numberOf["--danger-usual";300;1]; DANGER_AHEAD: `long$numberOf["--danger-ahead";5;1]; DANGER_FOLLOWS: numberOf["--danger-follows";0.01;0]; DANGER_EVIDENCE: numberOf["--danger-evidence";0.5;0]
+/ --flinch P: born, not learned: danger on one side pushes the cat to the other, as hard as P x (how much more dangerous that side is) units of the big brain's. What is dangerous is learned; 0: no such push
+FLINCH: numberOf["--flinch";20;0]
+/ --feeling-half both|pain|pleasure: which feelings teach (pain plan B.5)
+FEEL_HALF: $[count flagVal "--feeling-half"; `$flagVal "--feeling-half"; `both]
+if[not FEEL_HALF in `both`pain`pleasure; -2 "--feeling-half must be both, pain or pleasure"; exit 1]
+/ --born-with FILE: a newborn cat whose second meta-brain is another's: what the feeling's brains had learned when FILE was written (the weights of a run with --feeling, or
+/ danger_school.q --save). One life is too short to learn what is dangerous (pain plan 10): it takes the hurts of several
+bornWith: flagVal "--born-with"
+if[(count bornWith)&FEELING=`off; -2 "--born-with needs --feeling learned (or told)"; exit 1]
+/ ---- the lower part (--mood on; pain plan, Stage C; the user: "that metabrain controls the larger reward system of the general brain, and that metabrain is also plugged into the general brain as well") ----
+/ A feeling enters it, pleasure on the left, nothing much in the middle, pain on the right. What leaves says how far back this feeling teaches the big brain's routes and how strongly
+MOOD_ON: $[count flagVal "--mood"; `$flagVal "--mood"; `off]
+if[not MOOD_ON in `on`off; -2 "--mood must be on or off"; exit 1]
+MOOD_ON: MOOD_ON=`on
+/ --mood-rows, --mood-cols: its size. --mood-hebb N: what a use adds to a route
+MOOD_ROWS: sizeOf["--mood-rows";3i;2i;TWO]; MOOD_COLS: sizeOf["--mood-cols";5i;4i;"two that say how far back and two that say how strongly"]; MOOD_HEBB: `int$numberOf["--mood-hebb";20;1]
+/ --mood-entry left|none: all that leaves it enters the central brain too, by the left edge, a row for each output, when it feels something
+MOOD_ENTRY: $[count flagVal "--mood-entry"; `$flagVal "--mood-entry"; `left]
+if[not MOOD_ENTRY in `left`none; -2 "--mood-entry must be left or none"; exit 1]
+/ --mood-gain G: calls of the big brain's routes for a feeling of 1. --mood-far N: the farthest back it can choose, in reference bars (the nearest: 1)
+/ --mood-strong S: the strongest it can choose, times --mood-gain (the weakest: 1/S). --mood-usual N: how big a feeling usually is, over about the last N reference bars
+MOOD_GAIN: numberOf["--mood-gain";4;0]; MOOD_FAR: numberOf["--mood-far";10;1]; MOOD_STRONG: numberOf["--mood-strong";2;1]; MOOD_USUAL: numberOf["--mood-usual";100;1]
+if[MOOD_FAR>99f; -2 "--mood-far must be 99 bars at most"; exit 1]
 / --move-reward off: no reward or punishment for the direction of a move; catches, bites and walls still teach
 MOVE_REWARD: $[count flagVal "--move-reward"; `$flagVal "--move-reward"; `on]
 if[not MOVE_REWARD in `on`off; -2 "--move-reward must be on or off"; exit 1]

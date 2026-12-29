@@ -5,7 +5,7 @@
 / TEACH=n: in the first n close calls a teacher moves the cat straight away from the dog and marks each pull (--steer-lesson mark); the cat says what it would have done itself
 / Usage (repo root):  TAG=x REH=8 MOMENTS=DIR/moments1101.csv q q/programs/lab/feel_bench.q --senses-from q/tests/fixtures/walls_seed7.tape --central-rows 5 --receptors 16 --cone-columns 1
 /                       --pull-baseline off --feeling told --feeling-brain on --danger-range 15 --feeling-gain 3 --output-dir DIR/x/ < /dev/null
-{system "l q/modules/brain/",x,".q"} each ("trinary";"directions";"synapses";"modular";"scaling";"brain";"brain_engine";"wire";"watch";"together";"signal";"card";"trace";"home");
+{system "l q/modules/brain/",x,".q"} each ("trinary";"directions";"synapses";"modular";"scaling";"brain";"brain_engine";"wire";"watch";"together";"signal";"card";"trace";"home";"feel");
 {system "l q/programs/cat_mouse/",x,".q"} each ("config";"params";"state";"brain_side");
 REH: "J"$getenv`REH; TEACH: 0^"J"$getenv`TEACH; M: ("FF*";",") 0: hsym `$getenv`MOMENTS; gap: M 0; way: M 1; inps: {"I"$" " vs x} each M 2;
 / each moment: the big brain pulls 3.4 units some way; the dog comes 3 units nearer, the cat goes 5; t: how danger changed

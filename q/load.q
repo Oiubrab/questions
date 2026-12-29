@@ -13,4 +13,5 @@
 \l q/modules/brain/signal.q
 \l q/modules/brain/card.q
 \l q/modules/brain/home.q
+\l q/modules/brain/feel.q
 \l q/modules/brain/steer.q

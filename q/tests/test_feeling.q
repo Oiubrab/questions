@@ -5,10 +5,10 @@
 if[0=count .z.x;
   no: {[f;why] r: system "(env q q/programs/cat_mouse.q --senses-from ",.t.WALLS," ",.t.SMALL,"--bars 1 --output-dir results/_test_feeling/no/ ",f," < /dev/null 2>&1; echo $?)"; .t.ok[f," is refused, and says why";("1"~first last r)&any r like "*",why,"*"]};
   no'[("--feeling yes";"--feeling-reach 3";"--feeling told --pain weaken";"--feeling told --feeling-reach 0";"--feeling told --bite-hurts much";"--feeling told --danger-range 0";"--feeling told --feeling-brain maybe";"--feeling told --feeling-brain on --feeling-blame way");
-    ("off or told";"need --feeling told";"takes its place";"from 1 to 99";"0 or positive";"positive number";"on or off";"leaves alone")];
+    ("off, learned or told";"need --feeling learned";"takes its place";"from 1 to 99";"0 or positive";"positive number";"on or off";"leaves alone")];
   go: {[f] said: system "(env q q/tests/test_feeling.q --senses-from ",.t.WALLS," ",.t.SMALL,"--feeling told --output-dir results/_test_feeling/ ",f," < /dev/null 2>&1; echo $?)"; -1 (-1_said); "I"$last said};
   r: go each ("";"--time-stretch 5";"--feeling-brain on"); exit max (`int$.t.fails>0i),r];
-{system "l q/modules/brain/",x,".q"} each ("trinary";"directions";"synapses";"modular";"scaling";"brain";"brain_engine";"wire";"watch";"together";"signal";"card";"trace";"home");
+{system "l q/modules/brain/",x,".q"} each ("trinary";"directions";"synapses";"modular";"scaling";"brain";"brain_engine";"wire";"watch";"together";"signal";"card";"trace";"home";"feel");
 {system "l q/programs/cat_mouse/",x,".q"} each ("config";"params";"state";"brain_side");
 -1 "test_feeling, time cut ",(string TIME_STRETCH)," times as fine";
 
@@ -21,8 +21,8 @@ if[FEEL_BRAIN;
   roundInput eyeRound .t.blank; inp: roundInput eyeRound south;
   .t.eq["what comes in is how much more there is than usual, two units at most";inp;@[24#0i;8+2;:;2i]];
   .t.eq["... and nothing once that is usual";last {[x] roundInput eyeRound x} each (3*TIME_STRETCH*FEEL_USUAL)#enlist south;24#0i];
-  danger: 0f; feelThink inp; .t.eq["it is silent when nothing is near";sum feelOut;0];
-  danger: 1f; feelThink inp; .t.eq["all energy that came in leaves again";`long$(sum feelOut;sum raze feelBr`br);2 0];
+  fear: 0f; feelThink inp; .t.eq["it is silent when nothing is near";sum feelOut;0];
+  fear: 1f; feelThink inp; .t.eq["all energy that came in leaves again";`long$(sum feelOut;sum raze feelBr`br);2 0];
   aim: {[] o: FEEL_COLS#0; do[200; feelThink inp; o+: feelOut]; sum[o*cosTurn FEEL_WAYS-6]%sum o};       / 1: all of it north, -1: all of it south
   was: aim[]; w0: .syn.flat prim`syns;
   do[300; feelThink inp; w: .dirs.heading[`float$feelOut;FEEL_WAYS]; if[not null w; feelTeach[2f*cosTurn w-6;feelLed w]]];
@@ -73,7 +73,7 @@ push: live[long#0f;@[(long: still+7*n)#0f;at: still+til 4*n;:;HIT_HURTS]];
 fresh[]; {brainFeel[`int$1+x;scene[8*x;x;0],away 0f]} each til 4; .t.ok["what is seen makes no feeling while nothing dangerous comes nearer";all 0f=feelLog[;3]];
 / ---- whom it teaches: route 5 pulled the way the cat went, 6 against it, 7 square to it; danger came nearer ----
 FEEL_BLAME: `way; fresh[]; prim[`syns]: START; w: route 5 6 7;
-{[w;b] bNow:: `int$b; brainFeel[bNow;scene[0;0;0],away 0f|1f&(b-3)%n]; hist[histIdx]:: .syn.sparseUsage w; recLed[histIdx]: (w;1 -1 0f); histIdx:: (histIdx+1i) mod HISTORY_SIZE}[w] each 1+til 3+2*n;
+{[w;b] bNow:: `int$b; brainFeel[bNow;scene[0;0;0],away 0f|1f&(b-3)%n]; hist[histIdx]:: .syn.sparseUsage w; recBig[histIdx]: (w;1 -1 0f); histIdx:: (histIdx+1i) mod HISTORY_SIZE}[w] each 1+til 3+2*n;
 change: log (.syn.flat[prim`syns] w)%100000;
 .t.ok["pain weakens what took the cat there, strengthens what pulled against it, and leaves the rest";(change[0]<0f)&(change[1]>0f)&change[2]=0f];
 FEEL_BLAME: `all;

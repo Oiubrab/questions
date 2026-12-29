@@ -6,7 +6,7 @@
 if[0=count .z.x;
   said: system "env q q/tests/test_catch_reward.q ",.t.SMALL,"--senses-from ",.t.OPEN," --output-dir results/_test_catch/ --depth-scaling off --reward-scale 0.25 < /dev/null 2>&1; echo $?";
   -1 (-1_said); exit "I"$last said];
-{system "l q/modules/brain/",x,".q"} each ("trinary";"directions";"synapses";"modular";"scaling";"brain";"brain_engine";"wire";"watch";"together";"signal";"card";"trace";"home");
+{system "l q/modules/brain/",x,".q"} each ("trinary";"directions";"synapses";"modular";"scaling";"brain";"brain_engine";"wire";"watch";"together";"signal";"card";"trace";"home";"feel");
 {system "l q/programs/cat_mouse/",x,".q"} each ("config";"params";"state";"brain_side");
 -1 "test_catch_reward";
 

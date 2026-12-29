@@ -70,7 +70,7 @@ roundInput:{[now] more: 0f|now-usualRound; usualFrom+: 1; usualRound+: (now-usua
 / of what it led to was a pull at all
 feelThink:{[inp]
   feelBr[`su]: .syn.emptySparseUsage[]; feelOut:: FEEL_COLS#0;
-  if[(danger=0f)|0=sum inp; :()];
+  if[(fear=0f)|0=sum inp; :()];
   feelBr[`inp]: inp; n: 0; habit: .brain.HEBB; .brain.HEBB:: FEEL_HEBB;
   while[(n<FEEL_STEPS)&(n=0)|0<sum raze feelBr`br; feelBr:: .engine.runCycle feelBr; feelOut+: feelBr`out; n+: 1];
   .brain.HEBB:: habit;}
@@ -89,20 +89,67 @@ feelGive:{[c;us]
 / How near the nearest thing is that can hurt, 0 to 1, as the world measures it: a yardstick for tests, not one of the senses
 toldDanger:{[s] 0f^0f|1f-s[`gap]%DANGER_RANGE}
 growth:{[now] looks:: enlist[now],looks; looks:: (count[looks]&1+TIME_STRETCH*GROWTH_BARS)#looks; now-last looks}
+/ ---- the front part: how dangerous is this? (--feeling learned; pain plan 2.2) Nothing says what anything is: only that a hurt hurts ----
+/ It looks one way after another with the same small brain, so that what it learns about a sight in one direction holds in all
+/ What it sees of each way: the light of each kind of cone in the receptors around it, in both eyes, and what the whisker there feels; and what the sight brains said of that way in the last bar
+roundWays:{[m] n: count m; q: n div 8; sum each q cut m ((til n)-q div 2) mod n}
+dangerSees:{[s] w: s`whiskers; if[s[`blocked]>=0i; w[s`blocked]: .trinary.HIGH];
+  e: $[DANGER_FROM in `eye`both; roundWays[(0N;`long$RECEPTOR_CELLS)#`float$s[`left]+s`right],'8#`float$w; 8#enlist `float$()]; $[DANGER_FROM in `sight`both; e,'sightSays; e]}
+/ It says how dangerous each way is. Then it hears whether what it said DANGER_AHEAD beats ago was followed by a hurt (hurt: was there one since the last beat?), and each route learns by
+/ how wrong it was about that way (.feel.wrong). The most dangerous way is how dangerous it is here
+learnedDanger:{[s;hurt]
+  now: dangerSees s; dangerSaw:: enlist[now],dangerSaw; dangerSaw:: ((1+GROWTH_BARS)&count dangerSaw)#dangerSaw; then: last dangerSaw;
+  dangerUsual+: (avg[now]-dangerUsual)%DANGER_USUAL; dangerMoves+: (avg[abs now-then]-dangerMoves)%DANGER_USUAL;
+  r: .feel.round[dangerBr;.feel.cellsOf[now;then;dangerUsual;dangerMoves];DANGER_LOOKS;not noLearning;dangerBase;DANGER_EVIDENCE]; dangerBr:: r 0; dangerWays:: r 2;
+  dangerHurts,: hurt; dangerHurts:: (neg DANGER_AHEAD&count dangerHurts)#dangerHurts;
+  dangerSaid,: enlist 1_r;
+  if[DANGER_AHEAD<count dangerSaid; was: first dangerSaid; dangerSaid:: 1_dangerSaid;
+    if[not noLearning; y: any dangerHurts; dangerBase+: DANGER_FOLLOWS*y-dangerBase;
+      {[l;e] dangerBr:: .feel.give[dangerBr;l 0;e*l 1]}'[was 0;DANGER_GAIN*.feel.wrong[was 1;y]]]];
+  max dangerWays}
+/ Danger on one side pushes the cat to the other: units for each way, from how much more dangerous the way opposite it is than the safest
+flinch:{[] FLINCH*(dangerWays-min dangerWays) 4 5 6 7 0 1 2 3}
+/ ---- the lower part: what to make of a feeling (--mood; pain plan 2.4 and 2.5) ----
+/ The feeling enters by one of its columns: far left great pleasure, far right great pain, against the size it usually has; the greater it is, the more units
+moodThink:{[bar;f]
+  if[(count moodRoutes)&not noLearning; moodBr:: .feel.give[moodBr;moodRoutes;(count moodRoutes)#-2f|2f&f%moodUsual]];     / it is taught by its own motive, as the reward brain is: what came after it spoke
+  x: f%moodUsual; moodUsual+: ((0.001|abs f)-moodUsual)%MOOD_USUAL*TIME_STRETCH; half: (MOOD_COLS-1)%2; big: 1f&(abs x)%2;     / (twice the usual size, or more: the last column)
+  c: `long$floor 0.5+half-half*big*signum x; quiet: 0.25>abs x; moodOut:: MOOD_COLS#0i; reach: sqrt MOOD_FAR; strong: 1f;
+  if[abs[f]>1e-9;
+    moodBr:: .feel.think[moodBr;@[MOOD_COLS#0i;c;:;2i];1+`long$2*big;not noLearning]; o: `float$moodBr`out; moodRoutes:: `long$.syn.usageIndices moodBr[`sys;`su];
+    v: {[o;s] k: where not null s; $[0<n: sum o k; (sum o[k]*s k)%n; 0.5]}[o] each MOOD_SAYS;            / 0 the least, 1 the most; silence: half way
+    reach: MOOD_FAR xexp v 0; strong: MOOD_STRONG xexp -1+2*v 1; if[not quiet; moodOut:: .trinary.HIGH&`int$o];
+    moodLog,: enlist (bar;f;c;reach;strong),o];
+  if[abs[f]<=1e-9; moodRoutes:: `long$()];
+  moodFelt:: enlist[(f*strong;reach)],moodFelt; moodFelt:: (count[moodFelt]&1+`long$TIME_STRETCH*MOOD_FAR)#moodFelt;}
+/ What its energy does in the central brain: a row for each output on the left edge, beside what is there already
+moodEnters:{[] if[0<sum moodOut; rs: CENTRAL_TOP+.brain.metaOff[CENTRAL_ROWS;MOOD_COLS]+k: where moodOut>0i;
+  r: .brain.injectAdd[prim`br;prim`inc0;rs;(count rs)#0i;moodOut k;6i]; prim[`br]: r 0; prim[`inc0]: r 1];}
+/ The big brain's routes of a bar learn once, when every feeling that can reach back to it is in: from the sum of those that did
+moodTeaches:{[bar]
+  n: -1+count moodFelt; if[noLearning|(n<`long$TIME_STRETCH*MOOD_FAR)|bar<=n; :()];
+  t: MOOD_GAIN*sum (moodFelt[;0] til n)*(n-til n)<=TIME_STRETCH*moodFelt[;1] til n;
+  if[1e-9<abs t; r: recBig .syn.histSlot[histIdx;bar;bar-n;HISTORY_SIZE]; if[count r 0; .watch.lesson[$[t>0f;`reinforce;`punish];1i|`int$abs t]; teach[r 0;t*r 1;1b]]];}
+
 / Each feeling belongs to the moves just before it: the routes of a bar learn once, when all FEEL_REACH feelings that followed it are in, from their sum
 brainFeel:{[bar;s]
   now: thirdEye[s],feltTouch s; grows: growth now;
-  d: toldDanger s;
+  beat: 0i=(bar-1i) mod TIME_STRETCH;
+  hurtBeat:: hurtBeat|hurtSince>0f;
+  d: $[FEELING=`told; toldDanger s; beat; learnedDanger[s;hurtBeat]; danger]; if[beat; hurtBeat:: 0b];
   a: hurtSince|0f|ache-1%TIME_STRETCH*ACHE_FADES;       / the worst of them: a new hurt, or what is left of the old
-  f: ((d^danger)-d)+ache-a; danger:: d; ache:: a; hurtSince:: 0f;
+  f: ((d^danger)-d)+ache-a; danger:: d; ache:: a; hurtSince:: 0f; fear:: d;
+  f: $[FEEL_HALF=`both; f; FEEL_HALF=`pain; 0f&f; 0f|f];
   n: TIME_STRETCH*FEEL_REACH; feelings:: f,feelings; feelings:: (n&count feelings)#feelings;
-  feelLog,: enlist (bar;d;a;f),now,grows;
+  feelLog,: enlist (bar;d;a;f),now,grows,dangerWays;
+  if[beat&(not noLearning)&0=((bar-1i) div TIME_STRETCH) mod 5; if[count dangerBr; dangerBr:: .feel.fade[dangerBr;FEEL_FADE 0;FEEL_FADE 1]]; if[count moodBr; moodBr:: .feel.fade[moodBr;FEEL_FADE 0;FEEL_FADE 1]]];
+  if[MOOD_ON; moodThink[bar;f]; moodTeaches bar];
   if[FEEL_BRAIN;
     if[(not noLearning)&bar>n; if[count first r: recLed .syn.histSlot[histIdx;bar;bar-n;HISTORY_SIZE]; feelTeach[FEEL_GAIN*sum feelings;r]]];
     :feelThink roundInput eyeRound s];
-  if[noLearning|(bar<=n)|1e-9>abs t: FEEL_GAIN*sum feelings; :()];      / (what cancels out may leave a rounding error)
+  if[MOOD_ON|noLearning|(bar<=n)|1e-9>abs t: FEEL_GAIN*sum feelings; :()];      / (what cancels out may leave a rounding error)
   k: .syn.histSlot[histIdx;bar;bar-n;HISTORY_SIZE];
-  r: $[FEEL_BLAME=`all; (us;count[us: `long$.syn.usageIndices hist k]#1f); recLed k];
+  r: $[FEEL_BLAME=`all; (us;count[us: `long$.syn.usageIndices hist k]#1f); recBig k];
   if[count r 0; .watch.lesson[$[t>0f;`reinforce;`punish];1i|`int$abs t]; teach[r 0;t*r 1;1b]];}
 
 / ---- what every sense reports enters the top row of its own brain in the stack ----
@@ -130,6 +177,7 @@ brainSense:{[s]
     rs: CENTRAL_TOP+til CENTRAL_ROWS;
     r0: .brain.applyThrottledMetaInput[sideMetaInp;META_INPUT_OFFSET;brainPressure;CENTRAL_COLS#/:prim[`br] rs;CENTRAL_COLS#/:prim[`inc0] rs];
     prim[`br;rs]: .mod.pad[COLS;0i;r0 0]; prim[`inc0;rs]: .mod.pad[COLS;0i;r0 1]];
+  if[MOOD_ON&MOOD_ENTRY=`left; moodEnters[]];
   if[.watch.showing; .watch.start (raze -1_inps;tin;metaBr`inp)]}
 
 / ---- propagation: STEPS_PER_BAR steps of every brain, all neurons at once (.sync; .home knows where), then pressure and drain ----
@@ -153,6 +201,7 @@ brainThink:{[bar]
   if[.watch.showing; metaFrames: (metaFrames .watch.at)[;0 1],'enlist each sum each (0,1+-1_.watch.at) cut metaFrames[;2]; {[f;m] o: COLS cut f 2; .watch.lost: f 3;
     .watch.step[f 0;f 1;m 0;m 1;(raze EYE_OUTPUTS#/:EYES#o;TOUCH_OUTS#o EYES;byDirection o SENSE_BRAINS;m 2;SPEED_LEN#o PACE_BRAIN;neg[PACE_LEN]#CENTRAL_LEN#o SENSE_BRAINS;$[OWN_OUTPUTS; WAY_LEN#o SENSE_BRAINS; `int$()];$[OWN_OUTPUTS; .mod.fold[MOVE_SHARE;MOVE_LEN#o WAY_BRAIN]; `int$()])]}'[r 7;metaFrames]];
   metaBr[`out]: accMetaOut;
+  if[FEELING=`learned; if[DANGER_FROM in `sight`both; sightSays:: roundWays (0N;`long$RECEPTOR_CELLS)#`float$sum EYE_OUTPUTS#/:EYES#r 5]];     / (the front part hears them in the next bar)
   sideMetaInp:: $[ablateMeta; `int$META_INPUT_MAP_LEN#0i; accMetaOut];
   / pressure: energy in what the brains can hold (the padding beside the narrower ones holds nothing)
   brainPressure:: (sum raze prim`br)%2*sum prd each NET_SIZES;
@@ -235,7 +284,9 @@ brainLearn:{[bar]
 brainAct:{[bar]
   / All energy that reached the central brain's outputs says which way: each slot pulls its way by its units, and the cat goes
   / where they pull together (moveAngle: 8 ways, or one for each output cell). Pulls that cancel leave it where it is. outAction: the slot nearest to that heading, for the logs
-  heading:: $[FEEL_BRAIN&bSteer<0i; .dirs.heading[(`float$moveOut),FEEL_PULL*danger*feelOut FEEL_PULLS;moveAngle,FEEL_WAYS FEEL_PULLS]; .dirs.heading[moveOut;moveAngle]];
+  pulls: (`float$moveOut;`float$moveAngle);
+  if[bSteer<0i; if[FEEL_BRAIN; pulls: pulls,'(FEEL_PULL*fear*feelOut FEEL_PULLS;FEEL_WAYS FEEL_PULLS)]; if[(FEELING=`learned)&FLINCH>0f; pulls: pulls,'(flinch[];`float$til 8)]];
+  heading:: .dirs.heading . pulls;
   still: null heading;
   marked: (bSteer>=0i)&STEER_LESSON=`mark;
   if[marked; still: 0b; heading:: `float$bSteer];                          / the person moves the body, even one whose brain says nothing
@@ -252,7 +303,7 @@ brainAct:{[bar]
   if[logState; stBr,: enlist raze prim`br; stInc,: enlist raze prim`inc0; stVis,: bVisible];    / I.2
   / what this bar did and saw, kept beside its routes in the history buffer: the world may judge the move bars later
   recAction[i: .syn.histSlot[histIdx;bar+1i;bar;HISTORY_SIZE]]: outAction; recHeading[i]: heading; recForce[i]: .trinary.HIGH & max prim`out; recGone[i]: barGone; recAside[i]: barAside; recPulls[i]: moveOut; recSteer[i]: bSteer; recFaster[i]: wishes;
-  recVisible[i]: bVisible; recGoal[i]: bGoal; if[not FEELING=`off; recLed[i]: $[FEEL_BRAIN; feelLed[$[still; 0n; heading]]; (`long$();`float$();`float$())]];      / (the big brain's: when the move is judged)
+  recVisible[i]: bVisible; recGoal[i]: bGoal; if[not FEELING=`off; recBig[i]: (`long$();`float$()); recLed[i]: $[FEEL_BRAIN; feelLed[$[still; 0n; heading]]; (`long$();`float$();`float$())]];      / (the big brain's: when the move is judged)
   / dir is in angle order, after the output wiring (the identity for --wiring angle)
   / steer: whose move it is, so that the world never takes a person's move for the brain's or the reverse
   `t`v`bar`dir`dist`steer!(`move;1i;bar;heading;moveDist;bSteer)}
@@ -380,7 +431,7 @@ brainOnJudged:{[j]
   / direction. Brushing a wall costs nothing. Without this a push into a wall trains the next one: every used route
   / gains a little (Hebb), and the blocked whisker lights the input above that same direction.
   if[j[`blocked]&not FEELING=`off; hurtSince+: HIT_HURTS*pace];
-  if[(not FEELING=`off)&(not FEEL_BRAIN)&FEEL_BLAME=`way; x: lean[i;0f^cosTurn pullWays[]-recHeading i]; recLed[i]: (jOn 0;x)];
+  if[(not FEELING=`off)&(MOOD_ON|not FEEL_BRAIN)&FEEL_BLAME=`way; x: lean[i;0f^cosTurn pullWays[]-recHeading i]; recBig[i]: (jOn 0;x)];
   hurts: j[`blocked] & WALL_PUNISH>0i;
   if[hurts & (not noLearning) & (not noDirectRewards) & (CREDIT=`own) & WALL_CREDIT=`lean;
     .watch.lesson[`wall;WALL_PUNISH]; if[PULL_AWAY>0i; .watch.lesson[`reinforce;PULL_AWAY]];
@@ -595,4 +646,6 @@ BRAIN_NAMES: `TIME_STRETCH`bGoal`fleeNow`bVisible`bestDist`epochCatches`epochTow
   `THRESH_MAX`THRESH_MIN`lastRewDir`momStreak`numEpochs`HIDDEN_REWARD`pgUpdate`rpe`rBar`PG_ETA`RPE_RATE`PUNISH_CALLS`WALL_PUNISH`WALL_PAIN`WALL_CREDIT`PULL_CREDIT`PULL_BASELINE`ROUND`EYE_ADAPT`ADAPT_TURN`RECEPTOR_CELLS`recPulls`bJudged`RELIEF`PULL_AWAY`LACKING`LACK_MIN`PULL_COST`PULL_GAIN`unitsGone`LET_GO`LET_GO_GAIN`recGone`barGone`recAside`barAside`jGone`hurtBar`hurtWall,
   `SPEED_LEN`SPEED_TOP`ROWS`SPEED_LEVELS`speedOut`pace`PACES`SPEED_ON`SPEED_GAIN`SPEED_STEPS`SPEED_TRACE`NET_SIZES`recForce`bSteer`bPace`recSteer`jTaught`jMarked`recFaster`PACE_MAX`PACE_MIN`STEER_LESSON`jTraced`jOn`moveOut`moveAngle`MOVE_SHARE`MOVE_DIRS,
   `PAIN`PAIN_REACH`PAIN_STRENGTH`PAIN_BLAME`USUAL_ON`USUAL_GROW`USUAL_MOST`usualSum`usualNow`usualAll`SYNC_NET,
-  `FEELING`FEEL_REACH`FEEL_GAIN`FEEL_BLAME`FEEL_BRAIN`FEEL_PULL`FEEL_HEBB`FEEL_STEPS`FEEL_COLS`FEEL_WAYS`FEEL_PULLS`FEEL_USUAL`FEEL_COST`FEEL_SHAPE`FEEL_USUAL_RATE`EYE3_UNIT`feelBr`usualRound`usualFrom`feelOut`feltUsual`recLed`BITE_HURTS`HIT_HURTS`ACHE_FADES`DANGER_RANGE`GROWTH_BARS`RECEPTOR_COLOURS`looks`danger`hurtSince`ache`feelings`feelLog
+  `FEELING`FEEL_REACH`FEEL_GAIN`FEEL_BLAME`FEEL_BRAIN`FEEL_PULL`FEEL_HEBB`FEEL_STEPS`FEEL_COLS`FEEL_WAYS`FEEL_PULLS`FEEL_USUAL`FEEL_COST`FEEL_SHAPE`FEEL_USUAL_RATE`EYE3_UNIT`feelBr`usualRound`usualFrom`feelOut`feltUsual`recLed`BITE_HURTS`HIT_HURTS`ACHE_FADES`DANGER_RANGE`GROWTH_BARS`RECEPTOR_COLOURS`looks`danger`hurtSince`ache`feelings`feelLog,
+  `fear`hurtBeat`recBig`FEEL_HALF`FEEL_FADE`DANGER_FROM`DANGER_LOOKS`DANGER_GAIN`DANGER_USUAL`DANGER_AHEAD`DANGER_FOLLOWS`DANGER_EVIDENCE`FLINCH`dangerWays`dangerBr`dangerSaw`dangerUsual`dangerMoves`dangerSaid`dangerBase`dangerHurts`sightSays,
+  `MOOD_ON`MOOD_COLS`MOOD_ENTRY`MOOD_GAIN`MOOD_FAR`MOOD_STRONG`MOOD_USUAL`MOOD_SAYS`moodBr`moodUsual`moodRoutes`moodOut`moodFelt`moodLog
