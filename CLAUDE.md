@@ -37,6 +37,7 @@ A **q/kdb-x** simulation: a cat learns to hunt a mouse with grids of trinary neu
 | Branch | Plan | State | What it is |
 |---|---|---|---|
 | `remeasure` | `REMEASURE_PLAN.md` | not started | the results that predate the reward brain's fix and walls that hurt, measured again; why rooms and corners are still hard |
+| `balance` | `BALANCE_PLAN.md` | not started; suggested before `relearn` | use, lessons and the blanket fading set against each other by equations, in every brain (the user, 2026-12-29): a fading that evens routes out instead of shrinking them all alike, so that a cat whose world changes lets go of the old and grows something new |
 | `relearn` | `RELEARN_PLAN.md` | not started; suggested before `training-wheels` | today's brain can't unlearn (legs reversed: no catches again) and goes silent within a few moves without its senses; finds what broke it when the two eyes came, then a shape in which energy can reach every direction and stay |
 | `training-wheels` | `TRAINING_WHEELS_PLAN.md` | not started; suggested after `relearn` | teach a newborn with every hard-coded lesson, let go when a background test says it can stand, save the brain, and let it live on being fed alone; a reward brain that can be in charge |
 | `sight-sorting` | `SIGHT_SORTING_PLAN.md` | not started | sight brains that combine what they see and send less: first what can be won without combining, then shapes and rules in which units of energy meet |

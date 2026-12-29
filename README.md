@@ -227,6 +227,7 @@ Every step has a written plan on a branch of its own:
 | **See** | Can it tell a mouse from a dog by nothing but the pattern each makes in its two eyes? *(done: the difference reaches its output, but only the pain plan taught it to keep away from the dog)* | [vision](plans/completed/VISION_PLAN.md) |
 | | Can its eyes put together what they see, and send on less? | [sight-sorting](https://github.com/Oiubrab/questions/blob/sight-sorting/plans/current/SIGHT_SORTING_PLAN.md) |
 | **Relearn** | Can a brain that feels pain and pleasure keep it away from the dog? *(done: it runs, a quarter to two fifths fewer bites when dogs come, and with its legs reversed it learns to run again)* | [pain](plans/completed/PAIN_PLAN.md) |
+| | Do its routes strengthen and fade in the right balance to let go of the old and grow something new? | [balance](https://github.com/Oiubrab/questions/blob/balance/plans/current/BALANCE_PLAN.md) |
 | | Can it unlearn what has become wrong, and stay alive inside when its senses go quiet? | [relearn](https://github.com/Oiubrab/questions/blob/relearn/plans/current/RELEARN_PLAN.md) |
 | | Can a newborn be taught with training wheels, and then live on being fed alone? | [training-wheels](https://github.com/Oiubrab/questions/blob/training-wheels/plans/current/TRAINING_WHEELS_PLAN.md) |
 | **Remember** | Can the brain write to a memory and read it back, as energy? | [memory](https://github.com/Oiubrab/questions/blob/memory/plans/current/MEMORY_PLAN.md) |
