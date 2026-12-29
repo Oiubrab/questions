@@ -6,11 +6,40 @@ if[0=count .z.x;
   no: {[f;why] r: system "(env q q/programs/cat_mouse.q --senses-from ",.t.WALLS," ",.t.SMALL,"--bars 1 --output-dir results/_test_feeling/no/ ",f," < /dev/null 2>&1; echo $?)"; .t.ok[f," is refused, and says why";("1"~first last r)&any r like "*",why,"*"]};
   no'[("--feeling yes";"--feeling-reach 3";"--feeling told --pain weaken";"--feeling told --feeling-reach 0";"--feeling told --bite-hurts much";"--feeling told --danger-range 0";"--feeling told --feeling-brain maybe";"--feeling told --feeling-brain on --feeling-blame way");
     ("off, learned or told";"need --feeling learned";"takes its place";"from 1 to 99";"0 or positive";"positive number";"on or off";"leaves alone")];
-  go: {[f] said: system "(env q q/tests/test_feeling.q --senses-from ",.t.WALLS," ",.t.SMALL,"--feeling told --output-dir results/_test_feeling/ ",f," < /dev/null 2>&1; echo $?)"; -1 (-1_said); "I"$last said};
-  r: go each ("";"--time-stretch 5";"--feeling-brain on"); exit max (`int$.t.fails>0i),r];
+  go: {[f] said: system "(env q q/tests/test_feeling.q --senses-from ",.t.WALLS ," ",.t.SMALL,"--output-dir results/_test_feeling/ ",f," < /dev/null 2>&1; echo $?)"; -1 (-1_said); "I"$last said};
+  r: go each ("--feeling told";"--feeling told --time-stretch 5";"--feeling told --feeling-brain on";"--feeling learned --mood on --bite-hurts 0.5";"--feeling learned --mood on --time-stretch 5"); exit max (`int$.t.fails>0i),r];
 {system "l q/modules/brain/",x,".q"} each ("trinary";"directions";"synapses";"modular";"scaling";"brain";"brain_engine";"wire";"watch";"together";"signal";"card";"trace";"home";"feel");
 {system "l q/programs/cat_mouse/",x,".q"} each ("config";"params";"state";"brain_side");
 -1 "test_feeling, time cut ",(string TIME_STRETCH)," times as fine";
+
+/ ---- danger learned, and the lower part (--feeling learned --mood on) ----
+if[FEELING=`learned;
+  .t.eq["a newborn holds every way to be alike before it has seen anything";dangerWays;8#0f];
+  dangerWays:: 0.1 0.1 0.6 0.1 0.1 0.1 0.1 0.1; .t.eq["danger in the south pushes north, as hard as --flinch says";(.dirs.heading[flinch[];`float$til 8];sum flinch[]);(6f;FLINCH*0.5)];
+  dangerWays:: 8#0.3; .t.eq["... danger all round pushes nowhere";sum flinch[];0f];
+  south: .t.blank,`left`right!2#enlist `int$@[(RECEPTORS*6)#0;raze (6*3 4)+\:4;:;2];
+  .t.eq["the way a light is in is the way it is seen in";where 0<sum each dangerSees south;enlist 2];
+  .t.eq["... and a wall that stopped the cat is felt in the way it went";(dangerSees .t.blank,enlist[`blocked]!enlist 5i) 5;(6#0f),2f];
+  / green in the south, then a bite; nothing, and no bite: over and over. It is only told that it was bitten
+  bNow: 0i; noLearning: 0b; {[k] do[TIME_STRETCH; bNow+: 1i; brainFeel[bNow;$[(k mod 12) within 3 5; south; .t.blank]]]; if[5=k mod 12; hurtSince+: BITE_HURTS]} each til 1500;
+  d: {[s] dangerSaw:: (); learnedDanger[s;0f]; dangerWays} each (south;.t.blank);
+  .t.ok["bitten whenever there is green in the south, it fears the south (",(.Q.f[2] d[0;2]),", elsewhere ",(.Q.f[2] max d[0] _ 2),")";(2=first idesc d 0)&d[0;2]>2*max d[0] _ 2];
+  .t.ok["it felt pain and pleasure";(any 0f>feelLog[;3])&any 0f<feelLog[;3]];
+  / the lower part: what it chose, always within its bounds; pain and pleasure enter on their own sides
+  .t.ok["reach and strength stay within their bounds";(all moodLog[;3] within 1f,MOOD_FAR+1e-9)&all moodLog[;4] within (1%MOOD_STRONG;MOOD_STRONG+1e-9)];
+  .t.ok["pleasure enters on the left, pain on the right";(all 2>=moodLog[;2] where moodLog[;1]>0)&all 2<=moodLog[;2] where moodLog[;1]<0];
+  .t.eq["what isn't felt isn't thought about";0<count moodLog;1b];
+  / the big brain's routes: a bar learns once, from every feeling that reaches back to it
+  at: `long$TIME_STRETCH*MOOD_FAR; real: asc raze SYNC_NET`groups; histIdx: 0i; bNow: `int$at+1; recBig[.syn.histSlot[histIdx;bNow;1;HISTORY_SIZE]]: (enlist 64*real 3;enlist 1f);
+  one: {[felt] prim[`syns]:: (count .syn.flat prim`syns)#100000i; moodFelt:: felt,enlist 0 0f; moodTeaches bNow; log ((.syn.flat prim`syns) 64*real 3)%100000};
+  far: {[at;x;reach] @[at#enlist 0 1f;0;:;(x;reach)]}[at];
+  .t.ok["pain that reaches so far back weakens, pleasure strengthens, and what doesn't reach it says nothing";(one[far[-1f;MOOD_FAR]]<0f)&(one[far[1f;MOOD_FAR]]>0f)&0f=one far[1f;MOOD_FAR-1]];
+  / its energy in the central brain
+  moodOut: MOOD_COLS#0i; was: prim`br; moodEnters[]; same: was~prim`br; moodOut: 0 2 0 1 0i; moodEnters[]; rs: CENTRAL_TOP+.brain.metaOff[CENTRAL_ROWS;MOOD_COLS]+til MOOD_COLS;
+  .t.ok["what leaves the lower part enters the central brain's left edge, a row for each output, and nothing when it feels nothing";same&(3=(sum raze prim`br)-sum raze was)&(prim[`br;rs;0]-was[rs;0])~0 2 0 1 0i];
+  / saved, and given to a newborn
+  k: feelKept[]; dangerBr[`sys;`syns]: 1+dangerBr[`sys;`syns]; dangerBase: 0.9; feelTake["it";k]; .t.ok["what the feeling's brains have learned can be kept and taken back";k~feelKept[]];
+  .t.done[]];
 
 / how far off what can hurt is, for so much danger
 away: {[d] enlist[`gap]!enlist DANGER_RANGE*1f-d}
