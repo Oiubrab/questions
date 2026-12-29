@@ -143,7 +143,12 @@ moodEnters:{[] if[0<sum moodOut; rs: CENTRAL_TOP+.brain.metaOff[CENTRAL_ROWS;MOO
 moodTeaches:{[bar]
   n: -1+count moodFelt; if[noLearning|(n<`long$TIME_STRETCH*MOOD_FAR)|bar<=n; :()];
   t: MOOD_GAIN*sum (moodFelt[;0] til n)*(n-til n)<=TIME_STRETCH*moodFelt[;1] til n;
-  if[1e-9<abs t; r: recBig .syn.histSlot[histIdx;bar;bar-n;HISTORY_SIZE]; if[count r 0; .watch.lesson[$[t>0f;`reinforce;`punish];1i|`int$abs t]; teach[r 0;t*r 1;1b]]];}
+  if[1e-9<abs t; r: recBig .syn.histSlot[histIdx;bar;bar-n;HISTORY_SIZE]; if[count r 0; .watch.lesson[$[t>0f;`reinforce;`punish];1i|`int$abs t]; $[MOOD_PAIN=`scramble; scramble[r 0;t*r 1]; teach[r 0;t*r 1;1b]]]];}
+/ --mood-pain scramble: what c > 0 strengthens as ever; where c < 0 a place (a cell and a way in) loses as much as a route would by weakening, but to a newborn's routes in place of to nothing
+scramble:{[idx;c]
+  teach[idx;0f|c;1b]; b: @[(8*ROWS*COLS)#0f;idx div 8;+;0f|neg c]; st: where b>0f; if[0=count st; :()];
+  f: exp b[st]*(log .syn.PUNISH_MULT*.syn.STEP_MULT xexp LESSON_STEPS)*$[DEPTH_ACTIVE; depthLamR .syn.rowOf[prim`syns;8*st]; REWARD_SCALE]; f: raze 8#'f;
+  prim[`syns]: .syn.blend[prim`syns;raze (8*st)+\:til 8;f;(1f-f)*.syn.newborn count f;.syn.MIN_STRENGTH;.syn.MAX_STRENGTH];}
 
 / Each feeling belongs to the moves just before it: the routes of a bar learn once, when all FEEL_REACH feelings that followed it are in, from their sum
 brainFeel:{[bar;s]
@@ -665,5 +670,5 @@ BRAIN_NAMES: `TIME_STRETCH`bGoal`fleeNow`bVisible`bestDist`epochCatches`epochTow
   `SPEED_LEN`SPEED_TOP`ROWS`SPEED_LEVELS`speedOut`pace`PACES`SPEED_ON`SPEED_GAIN`SPEED_STEPS`SPEED_TRACE`NET_SIZES`recForce`bSteer`bPace`recSteer`jTaught`jMarked`recFaster`PACE_MAX`PACE_MIN`STEER_LESSON`jTraced`jOn`moveOut`moveAngle`MOVE_SHARE`MOVE_DIRS,
   `PAIN`PAIN_REACH`PAIN_STRENGTH`PAIN_BLAME`USUAL_ON`USUAL_GROW`USUAL_MOST`usualSum`usualNow`usualAll`SYNC_NET,
   `FEELING`FEEL_REACH`FEEL_GAIN`FEEL_BLAME`FEEL_BRAIN`FEEL_PULL`FEEL_HEBB`FEEL_STEPS`FEEL_COLS`FEEL_WAYS`FEEL_PULLS`FEEL_USUAL`FEEL_COST`FEEL_SHAPE`FEEL_USUAL_RATE`EYE3_UNIT`feelBr`usualRound`usualFrom`feelOut`feltUsual`recLed`BITE_HURTS`HIT_HURTS`ACHE_FADES`DANGER_RANGE`GROWTH_BARS`RECEPTOR_COLOURS`looks`danger`hurtSince`ache`feelings`feelLog,
-  `fear`hurtBeat`recBig`FEEL_HALF`FEEL_FADE`DANGER_FROM`DANGER_LOOKS`DANGER_GAIN`DANGER_USUAL`DANGER_AHEAD`DANGER_FOLLOWS`DANGER_EVIDENCE`FLINCH`TURN_GAIN`TURN_OPEN`TURN_LOOKS`TURN_SURE`TURN_OVER`turning`dangerWays`dangerCells`dangerRound`dangerBr`dangerSaw`dangerUsual`dangerMoves`dangerSaid`dangerBase`dangerHurts`sightSays,
+  `fear`hurtBeat`recBig`FEEL_HALF`FEEL_FADE`DANGER_FROM`DANGER_LOOKS`DANGER_GAIN`DANGER_USUAL`DANGER_AHEAD`DANGER_FOLLOWS`DANGER_EVIDENCE`FLINCH`TURN_GAIN`TURN_OPEN`TURN_LOOKS`TURN_SURE`TURN_OVER`MOOD_PAIN`turning`dangerWays`dangerCells`dangerRound`dangerBr`dangerSaw`dangerUsual`dangerMoves`dangerSaid`dangerBase`dangerHurts`sightSays,
   `MOOD_ON`MOOD_COLS`MOOD_ENTRY`MOOD_GAIN`MOOD_FAR`MOOD_STRONG`MOOD_USUAL`MOOD_SAYS`moodBr`moodUsual`moodRoutes`moodOut`moodFelt`moodChose`moodLog

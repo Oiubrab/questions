@@ -1,12 +1,13 @@
 # Plan: a feeling brain, for pain and pleasure
 > **Tests take 5 minutes at most** (user, 2026-12-28; CLAUDE.md, "The 5-minute limit on tests"). This overrides every number of seeds, cats, run lengths and times written below: cut a test to fit. A longer one only at the end of this plan, to gather data on how effective it is (rarely, and on the user's yes), or when the user says yes to that test.
 
-> **Status (2026-12-29): closed, at the user's word. Its main goal isn't met: no cat learned to avoid the dog well enough.** Nothing it built is on by default, so today's cat is the same as before. What it leaves:
-> - **Today's lesson from a bite does harm.** Without it cats among walls and dogs catch about twice as much (§10, last entry). Turning it off is the user's decision (§8, 6).
-> - **We know why the cat doesn't run,** in both brains (§10, 2026-12-28 and 29).
-> - **A small brain with a pull of its own, a teacher with instincts, and death by bites,** which the `evolution` plan builds on.
+> **Status (2026-12-29): completed. The cat runs from the dog, and it learned what a dog is from being hurt.** The plan was closed that morning with half of it unbuilt; the user reopened it ("build everything that I've requested") and all of it is built now. On by default (`--feeling off`: the brain of before, byte for byte):
+> - **A fear learned from hurts alone,** by a small brain that looks round one way after another. A newborn has what one such brain learned in 8 earlier lives (`q/instincts/fear`).
+> - **A push away from danger, whose direction is learned too:** with its legs reversed the cat finds out and runs the right way again.
+> - **The lower part:** pleasure on the left, pain on the right; it decides how far back and how strongly a feeling teaches the big brain, and its energy enters the big brain.
+> - **In the game the cat dies of 30 bites.**
 >
-> It began as a pain brain (`beb009b`) and was rewritten on 2026-12-28 on the user's idea of pain and pleasure. Tasks that weren't done say where they went.
+> On 8 fresh cats when dogs come: 37 bites per 1,000 moves against 49, and no catches lost. **One decision is open: the walls' fixed lesson does harm now** (§8, 2). Results in §10, the last five entries. It began as a pain brain (`beb009b`) and was rewritten on 2026-12-28 on the user's idea of pain and pleasure.
 
 ## 0. Goal
 
@@ -25,7 +26,12 @@ Done when:
 4. **The feeling brain earns its place:** it does better than the same lessons with fixed numbers.
 5. **Fixed rules have gone, not been added:** the bite's own rule is replaced, and the wall's too if Stage D allows it.
 
-**How it ended (2026-12-29):** 1 **not met** (the best, taught by hand, was bitten 38 times in 1,000 moves against 47; untaught, no clear gain). 2 **not met** (danger was told in every test with cats; §1.4 shows that it can be learned). 3 and 4 **not tested.** 5 **not met,** but the bite's rule turned out to be worse than none.
+**How it ended (2026-12-29; short lives of 800 to 1,300 moves, 8 cats an arm):**
+1. **Met for bites and catches:** bites 28 against 49 and 37 against 49 on two sets of fresh cats when 4 dogs come (−21 ± 9, −13 ± 12), catches 24 against 11 and 17 against 14. With a single dog bites are the same as before (10 against 8). "Fewer late in life than early" is hardly a question any more, since the cat is born afraid: 36, then 30.
+2. **Met:** the brain is told only that something hurt and how much.
+3. **Answered:** each half works alone. Pleasure alone cost the fewest catches, so pleasure reaches farthest by default. No clear difference in bites.
+4. **Not shown:** the lower part says different things in pain and in pleasure, but does no better than fixed numbers.
+5. **Half:** the bite's own rule is gone. The walls' rule is still on, and the cat does better without it (§8, 2).
 
 ## 1. What is already known
 
@@ -75,6 +81,13 @@ Hardly any energy from "dog in the east" gets to "go west" in today's wide brain
 A copy inherits its faults, measured on an earlier brain (2026-12-26, the `training-wheels` plan §1.4): one unit enters a move, so about one leaves; its strength output never left the lowest setting; grown and newborn ones said nearly the same; and its energy pushed hungry cats north-east.
 
 ## 2. The feeling brain
+
+*What was built differs from the design below in five ways, each for a reason in §10:*
+- *The front part **looks round:** it is shown one of the 8 ways after another and says of each how dangerous it is, so that what it learns in one direction holds in all. 3 rows × 39 columns: for each of the 6 kinds of cone and the whisker of that way, 3 cells for how much there is against the usual, one for growing, one for shrinking.*
+- ***Evidence adds up*** *(log odds), in place of a share of the energy, which averaged the one telling cell away.*
+- *A hurt is put down to the way held the most dangerous; without a hurt every way loses a little.*
+- *Danger **pushes** the cat (`--flinch`), in a direction a third small brain learns (`--turns`). The big brain can't be taught to run (§1.6).*
+- *The lower part's middle column, neutral, teaches nothing and sends nothing.*
 
 Two parts, one below the other, as the senses' brains sit above the central brain:
 
@@ -163,32 +176,33 @@ I'm least sure of F1, because of §1.6, and the whole plan rests on it. F6 is th
 **Stage B: does the feeling teach?**
 - [x] (2026-12-28) **B.1 The third eye and the feeling,** in the brain's own code, from what the eyes and whiskers send; hurts as an amount. A lesson from a feeling (§2.4) with fixed reach and strength, on the card. *Accept:* made-up scenes give the right growth, also when time is cut finer (`--time-stretch`); a trip into danger and back adds up to 0; with it off, the default byte for byte; card and q agree; under 1 ms a move more (median).
 - [x] (2026-12-29: answered, F1 not met; untaught hardly, taught by hand a little, §10) **B.2 Can the cat use it at all?** The yardstick: danger told, not learned, as how near the nearest dog in sight or wall is (until §10's last entry: how much of the view is green): the feeling is its change, so growing hurts and shrinking pleases. Arms on 8 cats: today, and reach 3 and 10, each with a weak and a strong lesson; and a cat that learns nothing from a bite, not even by the old rule. Walls don't count yet. *Accept:* F1 scored, on 16 fresh cats if the screen is promising. **If even this teaches nothing, stop and show the user:** the central brain can't turn the feeling into an escape, and `relearn` comes first.
-- [ ] (not done; replaced by inherited instincts in `evolution`, comes back if those fail) **B.3 The front part learns danger,** tried on the recorded lives, without new cats: 3 × 32, and one smaller and one larger. *Accept:* F2 scored for bites and hits; what it learned about each input as a table; a new one never exposed to a dog says nothing about dogs.
-- [ ] (not done; as B.3) **B.4 Learned danger, fixed reach and strength,** in a living cat. *Accept:* F3 and F5 scored on 16 fresh cats.
-- [ ] (not done; as B.3) **B.5 Which half does the work?** Pain alone, pleasure alone, both; and scrambling in place of weakening, once. *Accept:* F4 scored. Then show the user (decision 1).
+- [x] (2026-12-29: F2 met, ratio 3.9; a brain never hurt fears nothing in particular, ranking 0.52; its shape is above) **B.3 The front part learns danger,** tried on the recorded lives, without new cats: 3 × 32, and one smaller and one larger. *Accept:* F2 scored for bites and hits; what it learned about each input as a table; a new one never exposed to a dog says nothing about dogs.
+- [x] (2026-12-29, 8 fresh cats twice: F3 met; F5 not measured by itself) **B.4 Learned danger, fixed reach and strength,** in a living cat. *Accept:* F3 and F5 scored on 16 fresh cats.
+- [x] (2026-12-29: F4 wrong, no clear difference; scrambling tried once, no clear difference) **B.5 Which half does the work?** Pain alone, pleasure alone, both; and scrambling in place of weakening, once. *Accept:* F4 scored. Then show the user (decision 1).
 
 **Stage C: the lower part in charge**
-- [ ] (not done; a reward-like brain that is heard is `training-wheels` B) **C.1 The brain,** built from the reward brain's parts, sizes as settings on the command line and the start panel, saved with the weights, drawn in the brain view. *Accept:* the full test suites; energy conserved; off, the default byte for byte; weight files from before load, with a newborn feeling brain.
-- [ ] (not done; as C.1) **C.2 Does it say anything?** Is every reach and strength used, does it say something else in pain than in pleasure, does a grown one differ from a newborn? *Accept:* the three answers. Where one is no, decision 4 before going on.
-- [ ] (not done; as C.1) **C.3 In charge,** and with its energy in the central brain or not: against B.4's fixed numbers and today, 16 fresh cats. *Accept:* F6 and F7 scored.
+- [x] (2026-12-29) **C.1 The brain,** built from the reward brain's parts, sizes as settings on the command line and the start panel, saved with the weights, drawn in the brain view. *Accept:* the full test suites; energy conserved; off, the default byte for byte; weight files from before load, with a newborn feeling brain.
+- [x] (2026-12-29: every reach and strength used, reach 2.6 to 5.8 moves and strength 0.8 to 1.6 by what it feels) **C.2 Does it say anything?** Is every reach and strength used, does it say something else in pain than in pleasure, does a grown one differ from a newborn? *Accept:* the three answers. Where one is no, decision 4 before going on.
+- [x] (2026-12-29: F6 and F7 as predicted, no clear difference; 8 cats) **C.3 In charge,** and with its energy in the central brain or not: against B.4's fixed numbers and today, 16 fresh cats. *Accept:* F6 and F7 scored.
 
-- [ ] (not done; as B.3) **C.4 The sight brains talk to it too:** their outputs reach the front part beside the third eye. Third eye alone, sight brains alone, both. *Accept:* how well each learns danger (B.3's measure), then bites and catches of the best against C.3.
+- [x] (2026-12-29: the third eye alone is best) **C.4 The sight brains talk to it too:** their outputs reach the front part beside the third eye. Third eye alone, sight brains alone, both. *Accept:* how well each learns danger (B.3's measure), then bites and catches of the best against C.3.
 
 **Stage D: walls**
-- [x] (2026-12-28, by a short test in B.2: a feeling for walls beside their exact lesson costs catches, 24 against 43; the exact lesson stays) **D.1** Three ways among 6 walls: the exact lesson alone; with the feeling beside it; the feeling in its place. *Accept:* catches and moves into walls for each. The user chooses (decision 2).
+- [x] (2026-12-29, all three ways: the feeling in place of the exact lesson is clearly best; decision 2 is the user's) **D.1** Three ways among 6 walls: the exact lesson alone; with the feeling beside it; the feeling in its place. *Accept:* catches and moves into walls for each. The user chooses (decision 2).
 
 **Stage E: the verdict**
-- [x] (2026-12-29, cut to 5 minutes, 8 cats) **E.1 Both fundamental experiments,** 16 fresh cats. *Accept:* changing conditions reported first; F8, F9 and all others scored; goals 1 to 5 each marked passed or not.
-- [x] (2026-12-29: §10, FUNDAMENTAL_EXPERIMENTS.md §11, THEORY.md §13.2, README, CLAUDE.md; no note of its own) **E.2 Write it up:** a note in `researchNotes/`, what it adds to THEORY.md, BAR_STRUCTURE.md, README, CLAUDE.md and the revival plan's §2. The default follows decision 5.
+- [x] (2026-12-29, twice; the second with the finished cat, 8 fresh cats in every world) **E.1 Both fundamental experiments,** 16 fresh cats. *Accept:* changing conditions reported first; F8, F9 and all others scored; goals 1 to 5 each marked passed or not.
+- [x] (2026-12-29: §10, FUNDAMENTAL_EXPERIMENTS.md §12, THEORY.md §13.6, BAR_STRUCTURE.md, README, CLAUDE.md; no note of its own) **E.2 Write it up:** a note in `researchNotes/`, what it adds to THEORY.md, BAR_STRUCTURE.md, README, CLAUDE.md and the revival plan's §2. The default follows decision 5.
 
 ## 8. Decisions for the user
 
-1. **Weaken or scramble?** **Recommendation:** weaken, unless B.5 says otherwise.
+1. **Weaken or scramble?** **Recommendation:** weaken, unless B.5 says otherwise. *(2026-12-29: no clear difference, bites −2 ± 9; weakening stays, `--mood-pain scramble` is there.)*
 2. **Walls: your new idea and your rule of 2026-12-26 disagree.** Then: a wall hurts only what went into it. Now: a hard hit is pain that reaches back. **Recommendation:** walls count for learning danger and for the feeling from the start, and the exact lesson stays beside it until D.1 has measured all three. Moves along or off a wall make danger fall, so they cost nothing in the new way either.
+   *(2026-12-29, **open:** D.1 has measured all three. The feeling in place of the walls' own lesson (`--wall-punish 0 --relief 0`) beats both together: in 6 walls 30 catches per 1,000 moves against 18 (+13 ± 8), and more on fresh cats in every world with walls. Walls still hurt, by the feeling. Only lives of up to 1,200 moves were looked at. **Recommendation:** turn the fixed lesson off.)*
 3. **What is a cat born with?** On 2026-12-26 you wanted one built-in reward in the end, being fed. This makes it two: be fed, don't be hurt. **I take your words of 2026-12-28 as a yes;** fear and relief are then learned from the second.
-4. **If the lower part turns out as mute as the reward brain (C.2):** more units the stronger the feeling, or more columns? **Recommendation:** more units first; what works should go to the reward brain too.
-5. **When does it become the default?** **Recommendation:** when goal 1 is met and the open field is unharmed. *(2026-12-29: it isn't met, so nothing here is.)*
-6. **Turn off today's lesson from a bite?** (2026-12-29, open; `--pain none`.) It about halves the catches among walls and dogs. Without it bites may go up a little (+8 ± 8 and +11 ± 14 per 1,000 moves), which matters if survival comes first. **Recommendation:** off, as a lesson that teaches nothing about the dog.
+4. **If the lower part turns out as mute as the reward brain (C.2):** more units the stronger the feeling, or more columns? **Recommendation:** more units first; what works should go to the reward brain too. *(2026-12-29: it isn't mute; nothing to decide.)*
+5. **When does it become the default?** **Recommendation:** when goal 1 is met and the open field is unharmed. *(2026-12-29: goal 1 is met for bites and catches and the open field is better, not worse; on by default.)*
+6. **Turn off today's lesson from a bite?** (2026-12-29, open; `--pain none`.) It about halves the catches among walls and dogs. Without it bites may go up a little (+8 ± 8 and +11 ± 14 per 1,000 moves), which matters if survival comes first. **Recommendation:** off, as a lesson that teaches nothing about the dog. *(2026-12-29: settled by the new default: the feeling takes the place of that lesson.)*
 
 *Settled by the user on 2026-12-28:* its outputs do both jobs, and enter the central brain (§2.5). Pleasure on the left, pain on the right; the reward brain has its good side on the right, which makes no difference to either.
 
@@ -370,3 +384,45 @@ I'm least sure of F1, because of §1.6, and the whole plan rests on it. F6 is th
   - Dogs come: at least a quarter fewer bites, and more catches than before.
   - Legs reversed: **the new cat does worse than before**, with more bites: what is dangerous is learned, but that danger pushes the other way is inborn, and with its legs turned round it pushes towards the dog.
   - Rising: no difference in the open field; with walls at least half as many catches again; among dogs fewer bites and more catches.
+
+- **2026-12-29, reopened: a fear that is learned (B.3).** The user: "just keep building that plan till the end. … build everything that I've requested." All numbers from here are signs from short lives, 8 cats an arm, per 1,000 moves, ± a 95% interval over pairs of cats.
+  - *As a share of the energy* (§2.2) danger was learned well enough on recorded lives (hurt 3.9 times as often in its most dangerous tenth as in its safest half), and a brain that was never hurt ranked moments by chance (0.52).
+  - *Where* the danger is took a brain that looks round and adds up evidence. How straight it points away from the dog (1: exactly): 0.46 after one earlier life, 0.62 after seven, never above 0.4 for the small brain taught by hand. One life has too few hurts for any learner, a statistical one included, so a newborn is given the fear of 8 lives.
+- **2026-12-29, the push (B.4), and walls (D.1's first part).** The small brain that pulls (`--feeling-brain`) stayed poor under two more rules. A plain push away from the most dangerous way did it. Dogs come halfway; the brain of before gets 46 bites and 12 catches, with no lesson from a bite at all 56 and 29:
+
+  | | Bites | Catches |
+  |---|--:|--:|
+  | Push 20, born with the fear | 39 | 28 |
+  | Push 20, everything to learn | 33 | 21 |
+  | Push 60 | 33 | 23 |
+  | Push 200 (pinned at walls) | 26 | 7 |
+  | **Push 60, and walls hurt a quarter as much as a bite** | **33** | **31** |
+
+- **2026-12-29, the lower part (B.5, C.1 to C.4).** Bites / catches: pain alone 32 / 23, pleasure alone 31 / 28, both 32 / 24. Its energy into the big brain or not 28 / 22 and 39 / 24. Turned round so that pleasure reaches farthest, and silent in the middle: 30 / 24, with 33 catches while no dog is near; kept. The front part fed by the third eye runs from the dog at 0.27, by the sight brains at 0.05, by both at 0.09. Scrambling in place of weakening (`--mood-pain scramble`): 33 / 24 against 36 / 21, no clear difference.
+- **2026-12-29, E.1 with the push always straight away** (`results/fe_pain_e1`; cats 1171–1178; against `--feeling off`). *Dogs come:* bites 28 against 49 (−21 ± 9), catches 24 against 11 (+13 ± 7). *Legs reversed among 4 dogs:* before the turn 31 against 41; after it **82 against 46 (+37 ± 29)** and 2 catches against 15: it pushed itself into the dog. *Rising:* open field 83 catches against 65, 6 walls 12 against 5, a dog 6 bites against 11, 4 dogs 35 against 48. The predictions were right about the dogs and the legs and wrong about the open field, where it was better. *At the live game's 50 moves a second, 4 dogs, cats 1161–1168:* bites 37 against 48 (−11 ± 21), catches 29 against 15 (+14 ± 11).
+- **2026-12-29, the cat finds out which way to push (`--turns learned`), and unlearns.** Whether a move eased the danger is in the cat's own feeling: against what usually follows so much danger, going into it raised it before the turn (+0.018 ± 0.009) and lowered it after (−0.022 ± 0.012). A small brain (3 × 16) is asked of each turn from the danger whether going there eases it, and is taught by whether it did.
+  - *The first rule never got sure:* a turn it was sure of learned less from what agreed and more from what didn't, which holds certainty at the ratio of signal to noise, a fifth. Learning less from both when sure solved it; it may still lose three tenths of a lesson (`--turn-open`), or it would take 500 moves to change its mind and not 150.
+  - *Legs reversed after 500 moves among 4 dogs, fresh cats 1181–1188* (`results/fe_pain_turns2`), moves 200 to 700 after the turn:
+
+  | | Bites | Catches | Runs from the dog (1: straight away) |
+  |---|--:|--:|--:|
+  | **Direction learned (the default)** | **32** | 11 | 0.20 |
+  | Always straight away | 74 | 1 | −0.28 |
+  | No feeling | 50 | 16 | 0.11 |
+
+  Against always straight away −42 ± 35 bites, against no feeling −18 ± 9. With normal legs nothing is clearly lost (dogs come: 37 bites against 34, 17 catches against 19). The big brain still doesn't unlearn; this is the first part of the cat that does.
+- **2026-12-29, E.1 with the finished cat** (cats 1181–1188, against `--feeling off`), and D.1's third way, the feeling in place of the walls' own lesson. Bites / catches / moves into walls:
+
+  | | Before the feeling | The default | ... without the walls' own lesson |
+  |---|--:|--:|--:|
+  | Dogs come: before them | 0 / 5 / 530 | 0 / 13 / 339 | 0 / 28 / 110 |
+  | **Dogs come: after** | 49 / 14 / 320 | 37 / 17 / 118 | **32 / 25 / 69** |
+  | Legs reversed: 200 to 700 moves after | 50 / 16 / 41 | 32 / 11 / 142 | 26 / 14 / 112 |
+  | Open field | 0 / 60 / 0 | 0 / 85 / 0 | 0 / 85 / 0 |
+  | 6 walls | 0 / 2 / 673 | 0 / 10 / 410 | 0 / 15 / 289 |
+  | + 2 mice and a dog | 8 / 10 / 549 | 10 / 19 / 189 | 12 / 32 / 97 |
+  | + 3 dogs | 47 / 12 / 346 | 35 / 15 / 199 | 37 / 23 / 72 |
+
+  Clear of 0 for the default when dogs come: bites −13 ± 12, walls −202 ± 94; without the walls' own lesson bites −17 ± 8, catches +11 ± 7. In the first 200 moves after the turn the cat without it hits walls more (394 against 196).
+  - *Checks:* both full suites pass; `--feeling off` and `--turns born` give the digests of before. Live: the brain takes 10.7 ms a move, 99% within 15.0; the whole round trip 99% within 21.6, of 20 to be had.
+  - *Not tested:* lives longer than 1,300 moves with the finished cat; how near it stays to the dog (F5); 16 cats.

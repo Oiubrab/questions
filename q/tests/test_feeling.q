@@ -36,6 +36,8 @@ if[FEELING=`learned;
   one: {[felt] prim[`syns]:: (count .syn.flat prim`syns)#100000i; moodFelt:: felt,enlist 0 0f; moodTeaches bNow; log ((.syn.flat prim`syns) 64*real 3)%100000};
   far: {[at;x;reach] @[at#enlist 0 1f;0;:;(x;reach)]}[at];
   .t.ok["pain that reaches so far back weakens, pleasure strengthens, and what doesn't reach it says nothing";(one[far[-1f;MOOD_FAR]]<0f)&(one[far[1f;MOOD_FAR]]>0f)&0f=one far[1f;MOOD_FAR-1]];
+  prim[`syns]: (count .syn.flat prim`syns)#100000i; scramble[enlist 64*real 3;enlist -1f]; w: .syn.flat prim`syns; k: where not w=100000i;
+  .t.ok["scrambled, all 8 ways on lose alike, towards a newborn's, and no other route is touched";(k~(64*real 3)+til 8)&(all 100000>w k)&2000>(max w k)-min w k];
   / its energy in the central brain
   moodOut: MOOD_COLS#0i; was: prim`br; moodEnters[]; same: was~prim`br; moodOut: 0 2 0 1 0i; moodEnters[]; rs: CENTRAL_TOP+.brain.metaOff[CENTRAL_ROWS;MOOD_COLS]+til MOOD_COLS;
   .t.ok["what leaves the lower part enters the central brain's left edge, a row for each output, and nothing when it feels nothing";same&(3=(sum raze prim`br)-sum raze was)&(prim[`br;rs;0]-was[rs;0])~0 2 0 1 0i];

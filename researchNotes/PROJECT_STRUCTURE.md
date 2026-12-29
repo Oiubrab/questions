@@ -20,6 +20,7 @@
 │   │   │   ├── home.q           # .home — where each brain lives, q or the card; lessons, decay and thinking go through it
 │   │   │   ├── signal.q         # .signal — how much a choice in each row matters, in q and on the card alike
 │   │   │   ├── steer.q          # .steer — which outputs a person's key asks for (the routes to them: .sync.lead)
+│   │   │   ├── feel.q           # .feel — the small brains of pain and pleasure: looking round for danger, which way to turn from it (--feeling)
 │   │   │   ├── wire.q           # .wire — the messages between world and brain as JSON (sense tape, WebSocket)
 │   │   │   ├── watch.q          # .watch — copies what the brain holds, as much as the screen can show, for the game's brain view
 │   │   │   └── modular.q        # .mod — modular brain: split/stack the sight, touch and central brains, transfers
@@ -32,6 +33,7 @@
 │   │   └── lab/
 │   │       └── substrate.q      # .sub — lab-only configurable copy of propagation (wrap, bias,
 │   │                            #        temperature, order, hebb, sink); not in load.q
+│   ├── instincts/fear           # What a newborn's fear and turning brains know: learned in recorded lives (round_school.q, turn_school.q)
 │   ├── card/
 │   │   └── card.cuf             # The graphics card's part of the brain, in CUDA Fortran; card.q builds card.so from it on first use (gitignored)
 │   ├── programs/                # Things you run: q q/programs/<path>.q [args] < /dev/null
@@ -70,6 +72,9 @@
 │   │       ├── recognise.q      # What a brain does with one thing alone in view (tape and report: scripts/probes/recognise.py)
 │   │       ├── substrate_lab.q  # Substrate lab: the energy rule alone, with dynamics metrics
 │   │       ├── feel_bench.q     # The feeling's small brain on recorded close calls with a dog, without cats (pain plan B.2)
+│   │       ├── round_school.q   # The fear brain lives through recorded lives; --save makes the instinct (pain plan B.3)
+│   │       ├── turn_school.q    # ... and the turning brain, which way to turn from danger; --save adds it to the instinct
+│   │       ├── danger_school.q  # The first version, danger as a share and without directions
 │   │       └── lab_report.q     # Averages a lab sweep's runs per configuration
 │   └── tests/                   # test_<topic>.q, one flat folder so run_all.sh finds them
 │       ├── run_all.sh           # Runs every test_*.q, several at a time (JOBS); exit 1 on any failure
@@ -101,6 +106,7 @@
 │       ├── test_sizes.q         # Every brain's rows and columns as settings, and every refusal
 │       ├── test_room.q          # .room on traffic whose answer is known
 │       ├── test_pain.q          # What a bite does with --pain weaken or scramble, and who gets the blame
+│       ├── test_feel.q          # The small brains by themselves (.feel): evidence, what hurts is learned, turning is learned and unlearned
 │       ├── test_feeling.q       # Pain and pleasure: the third eye, what is felt, and whom it teaches (--feeling)
 │       └── test_weights.q       # Save/load round trip, output files, reward flags
 ├── scripts/                     # Shell drivers. All cd to the repo root themselves
