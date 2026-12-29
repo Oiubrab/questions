@@ -151,10 +151,10 @@ DANGER_KINDS: (7*DANGER_FROM in `eye`both)+6*DANGER_FROM in `sight`both; DANGER_
 dangerBr: $[FEELING=`learned; .feel.new[DANGER_ROWS;DANGER_COLS;2+til DANGER_IN;DANGER_HEBB;FEEL_LESSON]; ()]
 dangerSaw: (); dangerUsual: dangerMoves: DANGER_KINDS#0.25; dangerSaid: (); dangerBase: 0.1; dangerHurts: `float$(); dangerWays: 8#0f
 sightSays: (8;6)#0f                       / what the sight brains said in the last bar, of each way and kind of cone
-/ The lower part (--mood): ways out that say how far back and how strongly in turn, each from least to most in even steps of its logarithm; the size a feeling usually has;
+/ The lower part (--mood): ways out that say how far back and how strongly in turn, each from most on the left, the side of pleasure, to least on the right (pain that reached far and spoke loudly cost catches, pleasure did not: pain plan 10), in even steps of its logarithm; the size a feeling usually has;
 / its last routes; what left it, on its way into the central brain; and for the last bars, latest first: (the feeling x its strength; how far back it reaches)
 moodBr: $[MOOD_ON; .feel.new[MOOD_ROWS;MOOD_COLS;til MOOD_COLS;MOOD_HEBB;FEEL_LESSON]; ()]
-MOOD_ASK: (til MOOD_COLS) mod 2; MOOD_SAYS: {[ask] n: sum ask=MOOD_ASK; k: (sums ask=MOOD_ASK)-1; ?[ask=MOOD_ASK;k%1|n-1;0n]} each 0 1
+MOOD_ASK: (til MOOD_COLS) mod 2; MOOD_SAYS: {[ask] n: sum ask=MOOD_ASK; k: (sums ask=MOOD_ASK)-1; ?[ask=MOOD_ASK;1-k%1|n-1;0n]} each 0 1
 moodUsual: 0.05; moodRoutes: `long$(); moodOut: MOOD_COLS#0i; moodFelt: (); moodLog: ()
 hurtBeat: 0f                               / the worst hurt since the front part last looked
 FEEL_FADE: 0.99 0.0075                     / what its two parts keep every fifth beat, and how much their routes lose beside (as danger_school.q)

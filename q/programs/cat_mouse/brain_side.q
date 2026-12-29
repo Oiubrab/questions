@@ -115,14 +115,15 @@ flinch:{[] FLINCH*(dangerWays-min dangerWays) 4 5 6 7 0 1 2 3}
 moodThink:{[bar;f]
   if[(count moodRoutes)&not noLearning; moodBr:: .feel.give[moodBr;moodRoutes;(count moodRoutes)#-2f|2f&f%moodUsual]];     / it is taught by its own motive, as the reward brain is: what came after it spoke
   x: f%moodUsual; moodUsual+: ((0.001|abs f)-moodUsual)%MOOD_USUAL*TIME_STRETCH; half: (MOOD_COLS-1)%2; big: 1f&(abs x)%2;     / (twice the usual size, or more: the last column)
-  c: `long$floor 0.5+half-half*big*signum x; quiet: 0.25>abs x; moodOut:: MOOD_COLS#0i; reach: sqrt MOOD_FAR; strong: 1f;
+  c: `long$floor 0.5+half-half*big*signum x; quiet: c=`long$half; moodOut:: MOOD_COLS#0i; reach: sqrt MOOD_FAR; strong: 1f;
   if[abs[f]>1e-9;
     moodBr:: .feel.think[moodBr;@[MOOD_COLS#0i;c;:;2i];1+`long$2*big;not noLearning]; o: `float$moodBr`out; moodRoutes:: `long$.syn.usageIndices moodBr[`sys;`su];
     v: {[o;s] k: where not null s; $[0<n: sum o k; (sum o[k]*s k)%n; 0.5]}[o] each MOOD_SAYS;            / 0 the least, 1 the most; silence: half way
     reach: MOOD_FAR xexp v 0; strong: MOOD_STRONG xexp -1+2*v 1; if[not quiet; moodOut:: .trinary.HIGH&`int$o];
     moodLog,: enlist (bar;f;c;reach;strong),o];
   if[abs[f]<=1e-9; moodRoutes:: `long$()];
-  moodFelt:: enlist[(f*strong;reach)],moodFelt; moodFelt:: (count[moodFelt]&1+`long$TIME_STRETCH*MOOD_FAR)#moodFelt;}
+  moodFelt:: enlist[(f*strong*not quiet;reach)],moodFelt;          / (in the middle is neither pain nor pleasure: it teaches nothing)
+  moodFelt:: (count[moodFelt]&1+`long$TIME_STRETCH*MOOD_FAR)#moodFelt;}
 / What its energy does in the central brain: a row for each output on the left edge, beside what is there already
 moodEnters:{[] if[0<sum moodOut; rs: CENTRAL_TOP+.brain.metaOff[CENTRAL_ROWS;MOOD_COLS]+k: where moodOut>0i;
   r: .brain.injectAdd[prim`br;prim`inc0;rs;(count rs)#0i;moodOut k;6i]; prim[`br]: r 0; prim[`inc0]: r 1];}
