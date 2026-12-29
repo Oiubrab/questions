@@ -146,16 +146,18 @@ fear: 0f                                  / how much it pulls: danger itself whe
 / The front part (--feeling learned): it looks one way after another (.feel.round). What it was shown in the last beats of 0.1 s, latest first; for each thing seen how much of it there usually
 / is in one way, and how big a change; its answers that wait for what came of them; how often a hurt comes; how dangerous each of the 8 ways is
 if[(FEELING=`learned)&(DANGER_FROM in `sight`both)&not EYE_OUTPUTS=SIGHT_LEN; -2 "--danger-from ",(string DANGER_FROM)," needs an output for each cone of an eye (--eye-outputs ",(string SIGHT_LEN),"), to know what colour it was about"; exit 1]
+if[(not hasFlag "--mood-entry")&CENTRAL_ROWS<MOOD_COLS; MOOD_ENTRY: `none]
 if[MOOD_ON&(MOOD_ENTRY=`left)&CENTRAL_ROWS<MOOD_COLS; -2 "--central-rows must be at least ",(string MOOD_COLS),": each output of the feeling's lower part enters a row of its own (--mood-entry none: they don't enter)"; exit 1]
 DANGER_KINDS: (7*DANGER_FROM in `eye`both)+6*DANGER_FROM in `sight`both; DANGER_IN: .feel.DANGER_CELLS*DANGER_KINDS; DANGER_COLS: DANGER_IN+4
 dangerBr: $[FEELING=`learned; .feel.new[DANGER_ROWS;DANGER_COLS;2+til DANGER_IN;DANGER_HEBB;FEEL_LESSON]; ()]
 dangerSaw: (); dangerUsual: dangerMoves: DANGER_KINDS#0.25; dangerSaid: (); dangerBase: 0.1; dangerHurts: `float$(); dangerWays: 8#0f
+dangerCells: (); dangerRound: (();`float$())       / the look round it is in the middle of: what each way looked like when it began, and what it has said so far
 sightSays: (8;6)#0f                       / what the sight brains said in the last bar, of each way and kind of cone
 / The lower part (--mood): ways out that say how far back and how strongly in turn, each from most on the left, the side of pleasure, to least on the right (pain that reached far and spoke loudly cost catches, pleasure did not: pain plan 10), in even steps of its logarithm; the size a feeling usually has;
 / its last routes; what left it, on its way into the central brain; and for the last bars, latest first: (the feeling x its strength; how far back it reaches)
 moodBr: $[MOOD_ON; .feel.new[MOOD_ROWS;MOOD_COLS;til MOOD_COLS;MOOD_HEBB;FEEL_LESSON]; ()]
 MOOD_ASK: (til MOOD_COLS) mod 2; MOOD_SAYS: {[ask] n: sum ask=MOOD_ASK; k: (sums ask=MOOD_ASK)-1; ?[ask=MOOD_ASK;1-k%1|n-1;0n]} each 0 1
-moodUsual: 0.05; moodRoutes: `long$(); moodOut: MOOD_COLS#0i; moodFelt: (); moodLog: ()
+moodUsual: 0.05; moodRoutes: `long$(); moodOut: MOOD_COLS#0i; moodFelt: (); moodChose: 0 0f; moodLog: ()
 hurtBeat: 0f                               / the worst hurt since the front part last looked
 FEEL_FADE: 0.99 0.0075                     / what its two parts keep every fifth beat, and how much their routes lose beside (as danger_school.q)
 recBig: HISTORY_SIZE#enlist (`long$();`float$())      / ... and of the big brain's routes, when the small brain has recLed
@@ -170,6 +172,8 @@ feelTake: {[file;d]
   if[has[`danger]&count dangerBr; dangerBr[`sys;`syns]:: fit["danger";d`danger;dangerBr[`sys;`syns]]; dangerUsual:: d`usual; dangerMoves:: d`moves; dangerBase:: d`base];
   if[has[`mood]&count moodBr; moodBr[`sys;`syns]:: fit["what to make of a feeling";d`mood;moodBr[`sys;`syns]]; moodUsual:: d`moodUsual];
   if[has[`pull]&count feelBr; feelBr[`syns]:: fit["getting away";d`pull;feelBr`syns]; usualRound:: d`pullUsual; usualFrom:: d`pullFrom; feltUsual:: d`felt];}
+/ born with instincts; weights that are loaded come after them
+if[instinctive; i0: get hsym `$INSTINCTS; $[dims[i0`danger]~dims dangerBr[`sys;`syns]; feelTake[INSTINCTS;i0]; -1 "Note: the instincts (",INSTINCTS,") are of a fear brain of another size: this one has to learn everything itself"]; i0: ()]
 if[loadWeights&not FEELING=`off; if[99h=type last w0: get hsym `$weightFile; feelTake[weightFile;last w0]]; w0: ()]
 if[count bornWith; b0: @[get;hsym `$bornWith;{-2 "--born-with ",bornWith,": can't be read (",x,")"; exit 1}]; b0: $[99h=type b0; b0; last b0];
   if[not 99h=type b0; -2 "--born-with ",bornWith,": this file has no brains for a feeling in it (a run with --feeling saves them)"; exit 1]; feelTake[bornWith;b0]; b0: ()]

@@ -9,15 +9,16 @@ out:{[env;flags] system "(env ",env," q q/programs/cat_mouse.q ",flags," < /dev/
 
 / the translation: echo stands in for Godot, so that only the command is made
 turned:{[flags] l: out["GODOT=echo";flags]; l: first l where l like "The Godot world: *"; last " -- " vs l}
-.t.eq["bars become ticks of the same length of time, 5 a bar";turned "--seed 3 --bars 500 --output-dir x/";"'--seed' '3' '--run-for' '2500' '--out-dir' 'x/' '--speed' '1'"];
-.t.eq["and follow the tick rate";turned "--seed 3 --bars 500 --output-dir x/ --tick-rate 10";"'--seed' '3' '--run-for' '500' '--out-dir' 'x/' '--tick-rate' '10' '--speed' '1'"];
+.t.eq["bars become ticks of the same length of time, 5 a bar";turned "--seed 3 --bars 500 --output-dir x/";"'--seed' '3' '--run-for' '2500' '--out-dir' 'x/' '--speed' '1' '--bites-to-die' '0'"];
+.t.eq["and follow the tick rate";turned "--seed 3 --bars 500 --output-dir x/ --tick-rate 10";"'--seed' '3' '--run-for' '500' '--out-dir' 'x/' '--tick-rate' '10' '--speed' '1' '--bites-to-die' '0'"];
 .t.eq["the world's flags become its settings, in seconds; the rest go to the brain";
   turned "--seed 3 --bars 10 --output-dir x/ --world rooms --blink 20:30 --policy reactive --see-through --hebb 250 --no-touch";
-  "'--seed' '3' '--run-for' '50' '--out-dir' 'x/' '--world' 'rooms' '--blink' '2:3' '--controller' 'reactive' '--see-through' '--brain-flags' '--hebb 250 --no-touch' '--speed' '0'"];
+  "'--seed' '3' '--run-for' '50' '--out-dir' 'x/' '--world' 'rooms' '--blink' '2:3' '--controller' 'reactive' '--see-through' '--brain-flags' '--hebb 250 --no-touch' '--speed' '0' '--bites-to-die' '0'"];
 .t.eq["a brain's size is the game's to hand on, by the same name; its receptors belong to the eyes";turned "--seed 3 --bars 10 --output-dir x/ --central-rows 9 --receptors 48 --eye-outputs 48 --lockstep";
-  "'--seed' '3' '--run-for' '50' '--out-dir' 'x/' '--central-rows' '9' '--eye-receptors' '48' '--eye-outputs' '48' '--lockstep' '--speed' '0'"];
-.t.eq["a schedule sets the length";turned "--seed 3 --output-dir x/ --relearn-schedule A:100,FLEE:50";"'--seed' '3' '--out-dir' 'x/' '--relearn' 'A:10,FLEE:5' '--run-for' '750' '--speed' '1'"];
-.t.eq["so does one of conditions";turned "--seed 3 --output-dir x/ --conditions b0m1d0:100,b6m3d1w1:50";"'--seed' '3' '--out-dir' 'x/' '--conditions' 'b0m1d0:10,b6m3d1w1:5' '--run-for' '750' '--speed' '1'"];
+  "'--seed' '3' '--run-for' '50' '--out-dir' 'x/' '--central-rows' '9' '--eye-receptors' '48' '--eye-outputs' '48' '--lockstep' '--speed' '0' '--bites-to-die' '0'"];
+.t.eq["a schedule sets the length";turned "--seed 3 --output-dir x/ --relearn-schedule A:100,FLEE:50";"'--seed' '3' '--out-dir' 'x/' '--relearn' 'A:10,FLEE:5' '--run-for' '750' '--speed' '1' '--bites-to-die' '0'"];
+.t.ok["in a test the cat dies only when asked to";(turned "--seed 3 --bars 10 --bites-to-die 5 --output-dir x/") like "*--bites-to-die' '5'*"];
+.t.eq["so does one of conditions";turned "--seed 3 --output-dir x/ --conditions b0m1d0:100,b6m3d1w1:50";"'--seed' '3' '--out-dir' 'x/' '--conditions' 'b0m1d0:10,b6m3d1w1:5' '--run-for' '750' '--speed' '1' '--bites-to-die' '0'"];
 .t.ok["without --bars: 20,000";(turned "--seed 3") like "*'--run-for' '100000'*"];
 
 speedOf:{[flags] w: " " vs turned flags; w 1+w?"'--speed'"}

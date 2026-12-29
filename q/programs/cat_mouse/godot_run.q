@@ -69,6 +69,8 @@ if[count brainFlags; gameArgs,: ("--brain-flags";brainFlags)]
 flagOn:{[n] $[has n; not "false"~(gameArgs,enlist"") 1+first where gameArgs~\:"--",n; 0b]}
 waits: flagOn["lockstep"]|$[has "controller"; not (gameArgs 1+first where gameArgs~\:"--controller") in ("brain";"keys"); 0b]
 if[not any has each ("speed";"replay"); gameArgs,: ("--speed";$[waits; enlist "0"; DEFAULT_SPEED])]
+/ tests compare lives of one length: here the cat dies of its bites only when asked to (the game's own default: settings.gd)
+if[not any has each ("bites-to-die";"replay"); gameArgs,: ("--bites-to-die";enlist "0")]
 if[not has "seed"; gameArgs,: ("--seed";string `int$.z.t)]
 if[not has "out-dir"; gameArgs,: ("--out-dir";"results/seed",(gameArgs 1+first where gameArgs~\:"--seed"),"/")]
 outputDir: gameArgs 1+first where gameArgs~\:"--out-dir"

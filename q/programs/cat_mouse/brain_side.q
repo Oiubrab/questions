@@ -94,15 +94,22 @@ growth:{[now] looks:: enlist[now],looks; looks:: (count[looks]&1+TIME_STRETCH*GR
 / What it sees of each way: the light of each kind of cone in the receptors around it, in both eyes, and what the whisker there feels; and what the sight brains said of that way in the last bar
 roundWays:{[m] n: count m; q: n div 8; sum each q cut m ((til n)-q div 2) mod n}
 dangerSees:{[s] w: s`whiskers; if[s[`blocked]>=0i; w[s`blocked]: .trinary.HIGH];
-  e: $[DANGER_FROM in `eye`both; roundWays[(0N;`long$RECEPTOR_CELLS)#`float$s[`left]+s`right],'8#`float$w; 8#enlist `float$()]; $[DANGER_FROM in `sight`both; e,'sightSays; e]}
-/ It says how dangerous each way is. Then it hears whether what it said DANGER_AHEAD beats ago was followed by a hurt, and how bad a one (hurt: the worst since the last beat), and each route learns by
+  e: $[DANGER_FROM in `eye`both; roundWays[(0N;`long$RECEPTOR_CELLS)#`float$s[`left]+s`right],'sum each (count[w] div 8) cut `float$w; 8#enlist `float$()]; $[DANGER_FROM in `sight`both; e,'sightSays; e]}
+/ It says how dangerous each way is. Then it hears whether what it said DANGER_AHEAD beats ago was followed by a hurt, and how bad a one (hurtBeat: the worst since the last beat), and each route learns by
 / how wrong it was about that way (.feel.wrong). The most dangerous way is how dangerous it is here
-learnedDanger:{[s;hurt]
-  now: dangerSees s; dangerSaw:: enlist[now],dangerSaw; dangerSaw:: ((1+GROWTH_BARS)&count dangerSaw)#dangerSaw; then: last dangerSaw;
-  dangerUsual+: (avg[now]-dangerUsual)%DANGER_USUAL; dangerMoves+: (avg[abs now-then]-dangerMoves)%DANGER_USUAL;
-  r: .feel.round[dangerBr;.feel.cellsOf[now;then;dangerUsual;dangerMoves];DANGER_LOOKS;not noLearning;dangerBase;DANGER_EVIDENCE]; dangerBr:: r 0; dangerWays:: r 2;
-  dangerHurts,: hurt; dangerHurts:: (neg DANGER_AHEAD&count dangerHurts)#dangerHurts;
-  dangerSaid,: enlist 1_r;
+/ With time cut finer (--time-stretch) it looks at a few ways in each bar and has gone round once in a beat: all 8 in one bar made every fifth move late (24 ms; 20 are to be had)
+/ part: which bar of the beat this is
+learnedDanger:{[s;part]
+  if[part=0;
+    now: dangerSees s; dangerSaw:: enlist[now],dangerSaw; dangerSaw:: ((1+GROWTH_BARS)&count dangerSaw)#dangerSaw; then: last dangerSaw;
+    dangerUsual+: (avg[now]-dangerUsual)%DANGER_USUAL; dangerMoves+: (avg[abs now-then]-dangerMoves)%DANGER_USUAL;
+    dangerCells:: .feel.cellsOf[now;then;dangerUsual;dangerMoves]; dangerRound:: (();`float$())];
+  each1: `long$ceiling .feel.WAYS%TIME_STRETCH; if[0=count ways: (each1*part) _ (.feel.WAYS&each1*1+part)#til .feel.WAYS; :danger];
+  r: .feel.round[dangerBr;dangerCells ways;DANGER_LOOKS;not noLearning;dangerBase;DANGER_EVIDENCE]; dangerBr:: r 0; dangerRound:: dangerRound,'1_r;
+  if[.feel.WAYS>count dangerRound 1; :danger];
+  dangerWays:: dangerRound 1;
+  dangerHurts,: hurtBeat; hurtBeat:: 0f; dangerHurts:: (neg DANGER_AHEAD&count dangerHurts)#dangerHurts;
+  dangerSaid,: enlist dangerRound;
   if[DANGER_AHEAD<count dangerSaid; was: first dangerSaid; dangerSaid:: 1_dangerSaid;
     if[not noLearning; y: 1f&max[dangerHurts]%1e-9|BITE_HURTS;       / (as much as a bite: 1)
       dangerBase+: DANGER_FOLLOWS*y-dangerBase;
@@ -122,7 +129,7 @@ moodThink:{[bar;f]
     reach: MOOD_FAR xexp v 0; strong: MOOD_STRONG xexp -1+2*v 1; if[not quiet; moodOut:: .trinary.HIGH&`int$o];
     moodLog,: enlist (bar;f;c;reach;strong),o];
   if[abs[f]<=1e-9; moodRoutes:: `long$()];
-  moodFelt:: enlist[(f*strong*not quiet;reach)],moodFelt;          / (in the middle is neither pain nor pleasure: it teaches nothing)
+  moodChose:: (reach;strong*not quiet); moodFelt:: enlist[(f*moodChose 1;reach)],moodFelt;          / (in the middle is neither pain nor pleasure: it teaches nothing)
   moodFelt:: (count[moodFelt]&1+`long$TIME_STRETCH*MOOD_FAR)#moodFelt;}
 / What its energy does in the central brain: a row for each output on the left edge, beside what is there already
 moodEnters:{[] if[0<sum moodOut; rs: CENTRAL_TOP+.brain.metaOff[CENTRAL_ROWS;MOOD_COLS]+k: where moodOut>0i;
@@ -138,7 +145,7 @@ brainFeel:{[bar;s]
   now: thirdEye[s],feltTouch s; grows: growth now;
   beat: 0i=(bar-1i) mod TIME_STRETCH;
   hurtBeat:: hurtBeat|hurtSince;
-  d: $[FEELING=`told; toldDanger s; beat; learnedDanger[s;hurtBeat]; danger]; if[beat; hurtBeat:: 0f];
+  d: $[FEELING=`told; toldDanger s; 0f^learnedDanger[s;(bar-1i) mod TIME_STRETCH]];
   a: hurtSince|0f|ache-1%TIME_STRETCH*ACHE_FADES;       / the worst of them: a new hurt, or what is left of the old
   f: ((d^danger)-d)+ache-a; danger:: d; ache:: a; hurtSince:: 0f; fear:: d;
   f: $[FEEL_HALF=`both; f; FEEL_HALF=`pain; 0f&f; 0f|f];
@@ -153,6 +160,9 @@ brainFeel:{[bar;s]
   k: .syn.histSlot[histIdx;bar;bar-n;HISTORY_SIZE];
   r: $[FEEL_BLAME=`all; (us;count[us: `long$.syn.usageIndices hist k]#1f); recBig k];
   if[count r 0; .watch.lesson[$[t>0f;`reinforce;`punish];1i|`int$abs t]; teach[r 0;t*r 1;1b]];}
+
+/ For the brain view: how dangerous each way is held to be, what is felt, and how far back and how strongly that teaches the big brain (strength 0: not at all)
+feltNow:{[] $[FEELING=`off; ()!(); enlist[`felt]!enlist `ways`danger`feeling`reach`strength!(dangerWays;danger;last[feelLog] 3;moodChose 0;moodChose 1)]}
 
 / ---- what every sense reports enters the top row of its own brain in the stack ----
 / Each cell of an eye reports how strongly one kind of cone sees whatever is in front of it. Nothing says what the thing is
@@ -649,5 +659,5 @@ BRAIN_NAMES: `TIME_STRETCH`bGoal`fleeNow`bVisible`bestDist`epochCatches`epochTow
   `SPEED_LEN`SPEED_TOP`ROWS`SPEED_LEVELS`speedOut`pace`PACES`SPEED_ON`SPEED_GAIN`SPEED_STEPS`SPEED_TRACE`NET_SIZES`recForce`bSteer`bPace`recSteer`jTaught`jMarked`recFaster`PACE_MAX`PACE_MIN`STEER_LESSON`jTraced`jOn`moveOut`moveAngle`MOVE_SHARE`MOVE_DIRS,
   `PAIN`PAIN_REACH`PAIN_STRENGTH`PAIN_BLAME`USUAL_ON`USUAL_GROW`USUAL_MOST`usualSum`usualNow`usualAll`SYNC_NET,
   `FEELING`FEEL_REACH`FEEL_GAIN`FEEL_BLAME`FEEL_BRAIN`FEEL_PULL`FEEL_HEBB`FEEL_STEPS`FEEL_COLS`FEEL_WAYS`FEEL_PULLS`FEEL_USUAL`FEEL_COST`FEEL_SHAPE`FEEL_USUAL_RATE`EYE3_UNIT`feelBr`usualRound`usualFrom`feelOut`feltUsual`recLed`BITE_HURTS`HIT_HURTS`ACHE_FADES`DANGER_RANGE`GROWTH_BARS`RECEPTOR_COLOURS`looks`danger`hurtSince`ache`feelings`feelLog,
-  `fear`hurtBeat`recBig`FEEL_HALF`FEEL_FADE`DANGER_FROM`DANGER_LOOKS`DANGER_GAIN`DANGER_USUAL`DANGER_AHEAD`DANGER_FOLLOWS`DANGER_EVIDENCE`FLINCH`dangerWays`dangerBr`dangerSaw`dangerUsual`dangerMoves`dangerSaid`dangerBase`dangerHurts`sightSays,
-  `MOOD_ON`MOOD_COLS`MOOD_ENTRY`MOOD_GAIN`MOOD_FAR`MOOD_STRONG`MOOD_USUAL`MOOD_SAYS`moodBr`moodUsual`moodRoutes`moodOut`moodFelt`moodLog
+  `fear`hurtBeat`recBig`FEEL_HALF`FEEL_FADE`DANGER_FROM`DANGER_LOOKS`DANGER_GAIN`DANGER_USUAL`DANGER_AHEAD`DANGER_FOLLOWS`DANGER_EVIDENCE`FLINCH`dangerWays`dangerCells`dangerRound`dangerBr`dangerSaw`dangerUsual`dangerMoves`dangerSaid`dangerBase`dangerHurts`sightSays,
+  `MOOD_ON`MOOD_COLS`MOOD_ENTRY`MOOD_GAIN`MOOD_FAR`MOOD_STRONG`MOOD_USUAL`MOOD_SAYS`moodBr`moodUsual`moodRoutes`moodOut`moodFelt`moodChose`moodLog

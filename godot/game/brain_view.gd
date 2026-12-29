@@ -924,7 +924,8 @@ func _draw_lessons(y: float) -> void:
 		["strategic", "eating well: routes boosted", Hud.REWARD, "last %d moves"], ["catch", "caught it: the hunt rewarded", Hud.CAT, "last %d moves"]]
 	kinds.append(["faster", "right way: be faster", Hud.CAT, "× %d"] if _lessons.get("faster", [0, INF])[1] <= _lessons.get("slower", [0, INF])[1] else ["slower", "wrong way, a wall: slower", Hud.CAT, "× %d"])
 	kinds = kinds.filter(func(k: Array) -> bool: return k[0] != "strategic" or _lessons.has("strategic"))     # only the old rewards have it
-	var w := (size.x - 32 - (kinds.size() - 1) * 8) / kinds.size()
+	var felt: Dictionary = _bar().get("felt", {})
+	var w := (size.x - 32 - (kinds.size() - 1 + int(not felt.is_empty())) * 8) / (kinds.size() + int(not felt.is_empty()))
 	for i in kinds.size():
 		var k: Array = kinds[i]
 		var l: Array = _lessons.get(k[0], [0, INF])
@@ -934,6 +935,23 @@ func _draw_lessons(y: float) -> void:
 		draw_rect(Rect2(r.position, Vector2(3, r.size.y)), k[2])
 		_text(k[1], r.position + Vector2(12, 21), 12, Hud.TEXT if lit > 0.0 else Hud.MUTED)
 		_text(k[3] % l[0] if l[1] < INF else "—", r.position + Vector2(12, 44), 16, Hud.TEXT if lit > 0.0 else Hud.MUTED)
+
+	if not felt.is_empty():
+		_draw_felt(Rect2(16 + kinds.size() * (w + 8), y, w, 56), felt)
+
+
+## The second meta-brain: how dangerous it holds each of the 8 ways to be (a rose: the longer and redder, the more), what it feels, and how strongly that teaches (× 0.5 to × 2).
+func _draw_felt(r: Rect2, felt: Dictionary) -> void:
+	var f := float(felt["feeling"])
+	draw_rect(r, Hud.TILE.lerp(Hud.GOOD if f > 0 else Hud.BAD, clampf(3.0 * absf(f), 0.0, 0.45)))
+	draw_rect(Rect2(r.position, Vector2(3, r.size.y)), Hud.BAD)
+	var c := r.position + Vector2(30, 28)
+	for i in 8:
+		var d := float(felt["ways"][i])
+		var at := Vector2.from_angle(i * PI / 4)
+		draw_line(c + at * 5.0, c + at * (7.0 + 18.0 * d), Hud.FAINT.lerp(Hud.BAD, clampf(2.0 * d, 0.0, 1.0)), 5.0, true)
+	_text("danger %d%%" % roundi(100 * float(felt["danger"])), r.position + Vector2(60, 21), 12, Hud.TEXT)
+	_text(("pleasure" if f > 0 else "pain") + " × %.1f" % float(felt["strength"]) if float(felt["strength"]) > 0.0 else "nothing much", r.position + Vector2(60, 43), 12, Hud.TEXT if float(felt["strength"]) > 0.0 else Hud.MUTED)
 
 
 ## Catch rate, alignment and satiety over the last two minutes of the world's time, each on its own scale.

@@ -65,7 +65,7 @@ const DEFAULTS := {
 	"dog-sees": 30.0,        # ... until it sees the cat this close (0: it never hunts, and is elsewhere after a bite) ...
 	"dog-chase-speed": 30.0, # ... then runs at it this fast ...
 	"dog-rest-s": 3.0,       # ... and after a bite sits still for this many seconds
-	"bites-to-die": 0,       # the cat dies of this many bites, and its life, the run, is over (0: it never dies)
+	"bites-to-die": 30,      # the cat dies of this many bites, and its life, the run, is over (0: it never dies; so in runs of cat_mouse.q unless they ask, since tests compare lives of one length)
 	"relearn": "",           # re-learning test: worlds and seconds in turn, "A:1000,L180:500" (world.gd RELEARN)
 	"conditions": "",        # walls, mice and dogs that change during a run, and seconds, in turn: "b0m1d0:1000,b6m3d1:500" is no walls
 	                         # and 1 mouse, then 6 blocks, 3 mice and a dog; w1 after it: another layout; "roomsm1d0", pillars or wall: the walls of
@@ -126,6 +126,10 @@ const DEFAULTS := {
 	"reward-inputs": 0,      # the levels between starving and full: at least 3
 	"reward-outputs": 0,     # its ways out into the central brain, a row each: at least 2
 	"pull-baseline": "on",   # judge what pulled the cat against an average pull, which matters with several mice (off: each by itself, as before 2026-12-28)
+	"feeling": "learned",    # a second meta-brain feels pain and pleasure: it learns what is dangerous, shies away from it and teaches the big brain (off: a bite has a rule of its own)
+	"danger-rows": 0,        # ... its front part, which says how dangerous each way is
+	"mood-rows": 0,          # ... and its lower part, which decides what the big brain learns from a feeling
+	"mood-cols": 0,          # ... at least 4; as many ways out enter the central brain, a row each
 	"brain-flags": "",       # extra flags for cat_mouse.q, in one string: "--central-rows 6 --timing-log"
 	"weights": "",           # a weights file to start from (cat_mouse.q --load-weights)
 	"port": 0,               # 0 picks a free one
@@ -160,6 +164,7 @@ const CHOICES := {
 	"controller": ["brain", "keys", "random", "greedy", "reactive", "persist", "planner"],
 	"takeover": ["steering", "watching", "paused"],
 	"pull-baseline": ["on", "off"],
+	"feeling": ["learned", "off"],
 	"teacher": ["none", "random", "greedy", "reactive", "persist", "planner", "instincts"],
 	"brain-map": ["activity", "learned", "changed"],
 	"brain-show": ["all", "left", "right", "eye", "sight", "touch", "central", "direction", "speed", "reward"],
@@ -219,6 +224,7 @@ static func parse_span(text: String) -> Array:
 
 ## the sizes the game hands on to the brain, where they aren't 0
 const BRAIN_SIZES := ["central-rows", "central-cols", "sight-rows", "sight-cols", "cone-columns", "eye-outputs", "touch-rows", "touch-cols", "touch-outputs", "speed-rows", "speed-cols", "speed-outputs", "central-outputs", "direction-rows", "direction-cols", "direction-outputs", "pace-cells", "reward-rows", "reward-cols", "reward-inputs", "reward-outputs"]
+const FEELING_SIZES := ["danger-rows", "mood-rows", "mood-cols"]      # ... and those of the feeling's brains, where it has any
 
 const CENTRAL_ROWS := 100    # of the central brain, unless given (config.q DEFAULT_CENTRAL_ROWS)
 const CONE_COLUMNS := 4      # columns for each cone in a sight brain, unless given (config.q DEFAULT_CONE_COLS)
@@ -281,7 +287,7 @@ static func check(c: Dictionary) -> String:
 			return "--%s must not be negative" % key
 	if not c["eyes"] in [1, 2]:
 		return "--eyes must be 1 or 2 (0, where the world named a mouse and a dog for the brain, was removed on 2026-12-26)"
-	for key: String in BRAIN_SIZES:
+	for key: String in BRAIN_SIZES + FEELING_SIZES:
 		if c[key] < 0:
 			return "--%s must not be negative (0: the brain's default)" % key
 	if c["eye-receptors"] < 8 or c["eye-receptors"] % 8 != 0:

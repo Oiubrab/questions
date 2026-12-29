@@ -349,11 +349,12 @@ if[(null PAIN_USUAL)|PAIN_USUAL<2i; -2 "--pain-usual must be at least 2 bars"; e
 / --feeling (pain plan, Stage B; the user, 2026-12-28: "there's pain and there's pleasure", and "a system that rewards escape from danger ... as much as there is something
 / that punishes getting into trouble"): how things are going teaches the routes of the last moves. Danger falling is pleasure and strengthens them, danger rising and
 / hurts are pain and weaken them; what goes into danger and out again adds up to nothing. It takes the place of a bite's own rule (--pain)
-/ learned: danger is what the front part of the feeling's brain has learned to expect: it sees how much of each colour is in view and how that changes, says how
+/ learned (default since 2026-12-29, the user's design): danger is what the front part of the feeling's brain has learned to expect: it sees how much of each colour is in view and how that changes, says how
 / dangerous that is, and learns from nothing but whether a hurt followed (.feel, --danger-...)
-/ off (default); told: FOR TESTS ONLY, never a default: danger is how close the nearest thing is that can hurt, a dog in sight or a wall, which the world measures.
+/ off: no such brain, and a bite has its own rule (--pain; also when --pain is given), as before 2026-12-29. told: FOR TESTS ONLY, never a default: danger is how close the nearest thing is that can hurt, a dog in sight or a wall, which the world measures.
 / What is dangerous, and how near it is, only the brain may find out
-FEELING: $[count flagVal "--feeling"; `$flagVal "--feeling"; `off]
+FEELING: $[count flagVal "--feeling"; `$flagVal "--feeling"; hasFlag "--pain"; `off; `learned]
+if[(FEELING=`learned)&0<>RECEPTORS mod 8i; if[hasFlag "--feeling"; -2 "--feeling learned looks 8 ways: --receptors must be a multiple of 8"; exit 1]; -1 "Note: no feeling with ",(string RECEPTORS)," receptors: it looks 8 ways, so they would have to be a multiple of 8"; FEELING: `off]
 if[not FEELING in `off`told`learned; -2 "--feeling must be off, learned or told"; exit 1]
 FEELING_FLAGS: "--",/:" " vs "feeling-reach feeling-gain bite-hurts hit-hurts ache-fades feeling-blame feeling-brain feeling-rows feeling-pull feeling-hebb feeling-quiet feeling-usual feeling-cost third-eye-unit growth-bars feeling-half mood mood-rows mood-cols mood-entry mood-hebb mood-gain mood-far mood-strong mood-usual"
 DANGER_FLAGS: "--",/:" " vs "danger-from danger-rows danger-looks danger-gain danger-hebb danger-usual danger-ahead danger-follows danger-evidence flinch"
@@ -383,7 +384,6 @@ if[not FEEL_BLAME in `way`all; -2 "--feeling-blame must be way or all"; exit 1]
 / The third eye feeds it, direction by direction (--feeling-usual). It pulls in danger alone, the harder the greater the danger
 FEEL_BRAIN: $[count flagVal "--feeling-brain"; `$flagVal "--feeling-brain"; `off]
 if[not FEEL_BRAIN in `on`off; -2 "--feeling-brain must be on or off"; exit 1]
-if[(FEEL_BRAIN=`on)&(not "on"~flagVal "--mood")&hasFlag "--feeling-blame"; -2 "--feeling-blame is about the big brain, which --feeling-brain on leaves alone"; exit 1]
 FEEL_BRAIN: FEEL_BRAIN=`on
 / --feeling-usual N: the third eye tells this brain what is more than usual, usual being an average over about the last N reference bars. A wall that is always there then says
 / nothing and a dog stands out (pain plan 10: simple lessons on that point away from a dog in recorded lives at 0.7, on how much there is at 0.3, 1 being straight away)
@@ -425,19 +425,23 @@ if[not DANGER_FROM in `eye`sight`both; -2 "--danger-from must be eye, sight or b
 DANGER_ROWS: `int$numberOf["--danger-rows";3;1]; DANGER_LOOKS: `long$numberOf["--danger-looks";1;1]; DANGER_GAIN: numberOf["--danger-gain";1;0]; DANGER_HEBB: `int$numberOf["--danger-hebb";20;1]
 DANGER_USUAL: numberOf["--danger-usual";300;1]; DANGER_AHEAD: `long$numberOf["--danger-ahead";5;1]; DANGER_FOLLOWS: numberOf["--danger-follows";0.01;0]; DANGER_EVIDENCE: numberOf["--danger-evidence";0.5;0]
 / --flinch P: born, not learned: danger on one side pushes the cat to the other, as hard as P x (how much more dangerous that side is) units of the big brain's. What is dangerous is learned; 0: no such push
-FLINCH: numberOf["--flinch";20;0]
+FLINCH: numberOf["--flinch";60;0]
 / --feeling-half both|pain|pleasure: which feelings teach (pain plan B.5)
 FEEL_HALF: $[count flagVal "--feeling-half"; `$flagVal "--feeling-half"; `both]
 if[not FEEL_HALF in `both`pain`pleasure; -2 "--feeling-half must be both, pain or pleasure"; exit 1]
 / --born-with FILE: a newborn cat whose second meta-brain is another's: what the feeling's brains had learned when FILE was written (the weights of a run with --feeling, or
-/ danger_school.q --save). One life is too short to learn what is dangerous (pain plan 10): it takes the hurts of several
-bornWith: flagVal "--born-with"
-if[(count bornWith)&FEELING=`off; -2 "--born-with needs --feeling learned (or told)"; exit 1]
-/ ---- the lower part (--mood on; pain plan, Stage C; the user: "that metabrain controls the larger reward system of the general brain, and that metabrain is also plugged into the general brain as well") ----
+/ round_school.q --save). One life is too short to learn what is dangerous (pain plan 10): it takes the hurts of several
+/ Without the flag: the instincts in q/instincts/fear, what one such brain learned in 8 recorded lives. none: it has everything to learn itself. A brain of another size starts without them
+INSTINCTS: "q/instincts/fear"
+bornWith: flagVal "--born-with"; instinctive: (0=count bornWith)&(FEELING=`learned)&(DANGER_FROM=`eye)&not ()~key hsym `$INSTINCTS
+if[bornWith~"none"; bornWith: ""]
+if[(hasFlag "--born-with")&FEELING=`off; -2 "--born-with needs --feeling learned (or told)"; exit 1]
+/ ---- the lower part (--mood on, the default with --feeling learned; pain plan, Stage C; the user: "that metabrain controls the larger reward system of the general brain, and that metabrain is also plugged into the general brain as well") ----
 / A feeling enters it, pleasure on the left, nothing much in the middle, pain on the right. What leaves says how far back this feeling teaches the big brain's routes and how strongly
-MOOD_ON: $[count flagVal "--mood"; `$flagVal "--mood"; `off]
+MOOD_ON: $[count flagVal "--mood"; `$flagVal "--mood"; `off`on FEELING=`learned]
 if[not MOOD_ON in `on`off; -2 "--mood must be on or off"; exit 1]
 MOOD_ON: MOOD_ON=`on
+if[FEEL_BRAIN&(not MOOD_ON)&hasFlag "--feeling-blame"; -2 "--feeling-blame is about the big brain, which --feeling-brain on leaves alone"; exit 1]
 / --mood-rows, --mood-cols: its size. --mood-hebb N: what a use adds to a route
 MOOD_ROWS: sizeOf["--mood-rows";3i;2i;TWO]; MOOD_COLS: sizeOf["--mood-cols";5i;4i;"two that say how far back and two that say how strongly"]; MOOD_HEBB: `int$numberOf["--mood-hebb";20;1]
 / --mood-entry left|none: all that leaves it enters the central brain too, by the left edge, a row for each output, when it feels something

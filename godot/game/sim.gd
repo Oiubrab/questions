@@ -769,6 +769,12 @@ func _start_brain() -> bool:
 			if cfg[key] > 0:
 				args.append_array(["--" + key, str(cfg[key])])
 		args.append_array(["--pull-baseline", cfg["pull-baseline"]])
+		if cfg["feeling"] == "off":
+			args.append_array(["--feeling", "off"])
+		else:
+			for key: String in Settings.FEELING_SIZES:
+				if cfg[key] > 0:
+					args.append_array(["--" + key, str(cfg[key])])
 		if cfg["weights"] != "":
 			args.append_array(["--load-weights", cfg["weights"]])
 		args.append_array(Array(str(cfg["brain-flags"]).split(" ", false)))

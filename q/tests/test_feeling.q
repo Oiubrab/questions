@@ -3,11 +3,11 @@
 
 \l q/tests/harness.q
 if[0=count .z.x;
-  no: {[f;why] r: system "(env q q/programs/cat_mouse.q --senses-from ",.t.WALLS," ",.t.SMALL,"--bars 1 --output-dir results/_test_feeling/no/ ",f," < /dev/null 2>&1; echo $?)"; .t.ok[f," is refused, and says why";("1"~first last r)&any r like "*",why,"*"]};
-  no'[("--feeling yes";"--feeling-reach 3";"--feeling told --pain weaken";"--feeling told --feeling-reach 0";"--feeling told --bite-hurts much";"--feeling told --danger-range 0";"--feeling told --feeling-brain maybe";"--feeling told --feeling-brain on --feeling-blame way");
-    ("off, learned or told";"need --feeling learned";"takes its place";"from 1 to 99";"0 or positive";"positive number";"on or off";"leaves alone")];
-  go: {[f] said: system "(env q q/tests/test_feeling.q --senses-from ",.t.WALLS ," ",.t.SMALL,"--output-dir results/_test_feeling/ ",f," < /dev/null 2>&1; echo $?)"; -1 (-1_said); "I"$last said};
-  r: go each ("--feeling told";"--feeling told --time-stretch 5";"--feeling told --feeling-brain on";"--feeling learned --mood on --bite-hurts 0.5";"--feeling learned --mood on --time-stretch 5"); exit max (`int$.t.fails>0i),r];
+  no: {[f;why] r: system "(env q q/programs/cat_mouse.q --senses-from ",.t.WALLS," ",.t.small[f],"--bars 1 --output-dir results/_test_feeling/no/ ",f," < /dev/null 2>&1; echo $?)"; .t.ok[f," is refused, and says why";("1"~first last r)&any r like "*",why,"*"]};
+  no'[("--feeling yes";"--feeling off --feeling-reach 3";"--feeling told --pain weaken";"--feeling told --feeling-reach 0";"--feeling told --bite-hurts much";"--feeling told --danger-range 0";"--feeling told --feeling-brain maybe";"--feeling told --feeling-brain on --feeling-blame way";"--feeling learned --receptors 12 --eye-outputs 24";"--feeling off --born-with x";"--feeling told --danger-gain 1";"--feeling learned --danger-range 5";"--born-with nowhere --feeling learned");
+    ("off, learned or told";"need --feeling learned";"takes its place";"from 1 to 99";"0 or positive";"positive number";"on or off";"leaves alone";"multiple of 8";"needs --feeling";"need --feeling learned";"needs --feeling told";"can't be read")];
+  go: {[f] said: system "(env q q/tests/test_feeling.q --senses-from ",.t.WALLS," ",.t.small[f],"--output-dir results/_test_feeling/ ",f," < /dev/null 2>&1; echo $?)"; -1 (-1_said); "I"$last said};
+  r: go each ("--feeling told";"--feeling told --time-stretch 5";"--feeling told --feeling-brain on";"--feeling learned --born-with none";"--feeling learned --born-with none --time-stretch 5"); exit max (`int$.t.fails>0i),r];
 {system "l q/modules/brain/",x,".q"} each ("trinary";"directions";"synapses";"modular";"scaling";"brain";"brain_engine";"wire";"watch";"together";"signal";"card";"trace";"home";"feel");
 {system "l q/programs/cat_mouse/",x,".q"} each ("config";"params";"state";"brain_side");
 -1 "test_feeling, time cut ",(string TIME_STRETCH)," times as fine";
@@ -22,7 +22,7 @@ if[FEELING=`learned;
   .t.eq["... and a wall that stopped the cat is felt in the way it went";(dangerSees .t.blank,enlist[`blocked]!enlist 5i) 5;(6#0f),2f];
   / green in the south, then a bite; nothing, and no bite: over and over. It is only told that it was bitten
   bNow: 0i; noLearning: 0b; {[k] do[TIME_STRETCH; bNow+: 1i; brainFeel[bNow;$[(k mod 12) within 3 5; south; .t.blank]]]; if[5=k mod 12; hurtSince+: BITE_HURTS]} each til 1500;
-  d: {[s] dangerSaw:: (); learnedDanger[s;0f]; dangerWays} each (south;.t.blank);
+  d: {[s] dangerSaw:: (); learnedDanger[s] each til TIME_STRETCH; dangerWays} each (south;.t.blank);
   .t.ok["bitten whenever there is green in the south, it fears the south (",(.Q.f[2] d[0;2]),", elsewhere ",(.Q.f[2] max d[0] _ 2),")";(2=first idesc d 0)&d[0;2]>2*max d[0] _ 2];
   .t.ok["it felt pain and pleasure";(any 0f>feelLog[;3])&any 0f<feelLog[;3]];
   / the lower part: what it chose, always within its bounds; pain and pleasure enter on their own sides

@@ -34,12 +34,13 @@ give:{[b;us;c]
 / ---- looking round: one brain that looks one way after another, so that what it learns about a sight in one direction holds in every direction ----
 / Each way of the 8 is held to be as dangerous as the evidence says: every unit that leaves by "danger" (every other way out) speaks for it, every one that leaves by "calm" against
 / it, and where nothing speaks it is as dangerous as things usually are. Evidence adds up: as a share it averaged out, and the way to a dog was lost (pain plan 10, 2026-12-29)
+WAYS: 8                             / all round
 DANGER_CELLS: 5                     / for each thing seen: 3 for how much of it there is, one for growing, one for shrinking
 says:{[n] n#1 -1f}
-/ cells: what each way looks like (cellsOf); usually: how often a hurt comes; evidence: what a cell that speaks for danger with all its units adds to the log of the odds
+/ cells: what each way looks like (cellsOf), all of them or the ones it looks at now; usually: how often a hurt comes; evidence: what a cell that speaks for danger with all its units adds to the log of the odds
 / (b; for each way: the routes used and what they said; how dangerous each way is)
 round:{[b;cells;looks;learns;usually;evidence]
-  s: says count b`out; none: log[0.02|usually]-log count cells;
+  s: says count b`out; none: log[0.02|usually]-log WAYS;
   {[s;looks;learns;k;none;st;c] b: think[st 0;c;looks;learns]; (b;st[1],enlist led[b;s];st[2],1%1+exp neg none+k*sum b[`out]*s)}[s;looks;learns;evidence%2*looks;none]/[(b;();`float$());cells]}
 / now, then: units of each thing in each way (8 lists); usual, moves: how much there usually is of each in one way, and how much it usually changes there
 cellsOf:{[now;then;usual;moves]

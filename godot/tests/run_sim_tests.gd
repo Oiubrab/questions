@@ -39,7 +39,7 @@ func ok(what: String, cond: bool) -> void:
 
 
 ## The small brain, the default until 2026-12-28: many of these run at once, and today's would take turns on the graphics card
-const SMALL := {"central-rows": 5, "eye-receptors": 16, "cone-columns": 1, "pull-baseline": "off"}
+const SMALL := {"central-rows": 5, "eye-receptors": 16, "cone-columns": 1, "pull-baseline": "off", "feeling": "off", "bites-to-die": 0}
 
 
 func start(out: String, overrides: Dictionary) -> Sim:
@@ -373,7 +373,7 @@ func the_tapes() -> void:
 		ok("replayed from the world tape: the same %s" % f, a != "" and a == FileAccess.get_file_as_string(again.out_dir.path_join(f)))
 	var out := again.out_dir.path_join("brain_again/")
 	DirAccess.make_dir_recursive_absolute(out)
-	var code := again._run_q(["q/programs/cat_mouse.q", "--senses-from", tape, "--central-rows", str(s.cfg["central-rows"]), "--cone-columns", str(s.cfg["cone-columns"]), "--pull-baseline", s.cfg["pull-baseline"], "--seed", str(s.cfg["seed"]), "--time-stretch", str(s.stretch), "--output-dir", out], out + "log")
+	var code := again._run_q(["q/programs/cat_mouse.q", "--senses-from", tape, "--central-rows", str(s.cfg["central-rows"]), "--cone-columns", str(s.cfg["cone-columns"]), "--pull-baseline", s.cfg["pull-baseline"], "--feeling", s.cfg["feeling"], "--seed", str(s.cfg["seed"]), "--time-stretch", str(s.stretch), "--output-dir", out], out + "log")
 	ok("the brain played its tape", code == 0)
 	for f: String in ["brain_log.csv", "weights_seed%d.bin" % s.cfg["seed"]]:
 		var a := FileAccess.get_file_as_bytes(s.out_dir.path_join(f))
