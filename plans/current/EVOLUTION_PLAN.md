@@ -2,6 +2,8 @@
 > **Tests take 5 minutes at most** (user, 2026-12-28; CLAUDE.md, "The 5-minute limit on tests"): the whole batch, a whole search included. A longer one only at the end of this plan, to gather data on how effective it is (rarely, and on the user's yes), or when the user says yes to that test.
 
 > **Status (2026-12-29): rewritten, not started.** The first version (2026-11-07: `git show 0e2d69d:plans/current/EVOLUTION_PLAN.md`) searched for better settings and scored catches. This one lets cats die, and passes on what a cat is born knowing. The old search for settings is Stage D here. It starts once the `pain` plan is merged, because it builds on that plan's parts (§1.3). The predictions in §6 were written before any run. Tick a task only when its acceptance check passes, with the date, and add to the progress log (§10). Decisions in §8 belong to the user.
+>
+> **Read §1.0 first: later on 2026-12-29 the `pain` plan was finished after all, and it changes what this plan starts from.** Where §1.1 to §7 disagree with §1.0, §1.0 holds. They are brought in line when the plan is started (A.0), because what should be inherited is a decision for the user (§8, 0).
 
 ## 0. Goal
 
@@ -25,6 +27,16 @@ Done when:
 5. **We know whether it was selection:** the same machinery with parents picked at random gains clearly less.
 
 ## 1. What is already known
+
+### 1.0 What the finished `pain` plan changes (2026-12-29)
+Today's cat already runs from dogs (0.37 to 0.45 among 4 of them, where 1 is straight away) and is already born with instincts. Three small brains do it, on by default: a **fear brain** that looks round one way after another and learns from hurts how dangerous each is, a **turning brain** that learns which way to go from danger, and a **feeling brain** that teaches the big one.
+- **What can be inherited is there:** `--born-with FILE` gives a newborn these three brains. Every run saves its own with its weights, and `q/instincts/fear` is today's inheritance: what one brain learned in 8 recorded lives.
+- **It is a better thing to inherit than the 216 numbers of §2.2.** Its routes are the same for all 8 directions, which is the "one rule, turned round" that §6 names as the first thing to try. A.2 and most of A.3 are done with it, and so is C.4 but for the choice on the start panel; C.3 too, since it feels the whiskers.
+- **`--feeling-brain`, on which §1.3 and §2.2 build, is superseded** and stays only as a test flag.
+- **The marks move.** An evolved kitten has to beat a cat born with `q/instincts/fear`, and one with `--born-with none`. Goal 2's 0.5 is still ahead; EV3's 0.24 is behind.
+- **§1.1 is out of date** where it says that nothing taught makes the cat run: danger pushing the cat directly did.
+- **A new question worth the plan:** kittens could inherit what their parent *learned*, or only what selection kept. Both can be run with the same machinery.
+- `--pain none` (§5) isn't needed any more: with the feeling on, a bite has no rule of its own.
 
 ### 1.1 Nothing the cat is taught makes it run
 Three things were tried in the `pain` plan (its §10), and each failed for a reason we know:
@@ -149,6 +161,8 @@ I'm least sure of EV1: 64 lives a generation are few for 216 numbers. If it fail
 
 ## 8. Decisions for the user
 
+0. **What is inherited, now that the cat has these brains (§1.0)?** The fear and turning brains' routes, slightly changed at each birth, in place of the 216 numbers; and from the parent as it was *born* or as it *died*? **Recommendation:** those routes; first as born (selection alone, as in nature), then as it died, to compare.
+
 *Settled on 2026-12-29:* death decides who has kittens; the small brain is inherited; the big brain starts fresh.
 
 1. **Can a cat starve?** Without it, a cat that hides from everything lives longest. **Recommendation:** yes, slowly: ten times an ordinary gap between meals.
@@ -163,7 +177,7 @@ I'm least sure of EV1: 64 lives a generation are few for 216 numbers. If it fail
 - **Too few lives for so many numbers.** §6, last paragraph.
 - **Instincts too stiff.** A cat born to run may never learn when it needn't. Goal 3 and EV7 watch for it.
 - **A trick of the world instead of an instinct,** such as living in a corner that dogs can't reach. Watch the winner; the check in other worlds shows it too.
-- **`pain`** (closed 2026-12-29): its unfinished tasks on danger the brain learns for itself, and on the sight brains feeding the small one (its B.3 to B.5 and C.4), are replaced by this plan if evolution works, and come back if it doesn't. Saving and drawing the small brain, left undone there, are A.3 and C.4 here.
+- **`pain`** (completed 2026-12-29): §1.0.
 - **`training-wheels`:** a nursery with lessons, and a brain saved after it. That passes on what one cat learned; this passes on only what selection kept. The two can be joined later.
 - **`relearn`:** a big brain whose energy can reach every direction would make the small one's special position less needed.
 - **`parameters`:** Stage D gets wider once every value has a name.
@@ -173,3 +187,4 @@ I'm least sure of EV1: 64 lives a generation are few for 216 numbers. If it fail
 
 - **2026-11-07.** First version, at the user's request: a search over settings, scored by catches. Never started.
 - **2026-12-29.** Rewritten at the user's request around death and inherited instincts. Kept from the first version: fresh big brains, shared seeds, re-tested winners, the control without selection, and the settings as Stage D. Dropped: fitness from catches in three worlds, 20,000-move runs in nine worlds, and searches of several hours, which predate the 5-minute limit. §1.4 was measured on 24 lives; nothing else has been run.
+- **2026-12-29, later.** The `pain` plan was reopened and finished: §1.0 and decision 0 added. Nothing was run.
