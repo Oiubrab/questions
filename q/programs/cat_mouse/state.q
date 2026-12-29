@@ -152,6 +152,7 @@ DANGER_KINDS: (7*DANGER_FROM in `eye`both)+6*DANGER_FROM in `sight`both; DANGER_
 dangerBr: $[FEELING=`learned; .feel.new[DANGER_ROWS;DANGER_COLS;2+til DANGER_IN;DANGER_HEBB;FEEL_LESSON]; ()]
 dangerSaw: (); dangerUsual: dangerMoves: DANGER_KINDS#0.25; dangerSaid: (); dangerBase: 0.1; dangerHurts: `float$(); dangerWays: 8#0f
 dangerCells: (); dangerRound: (();`float$())       / the look round it is in the middle of: what each way looked like when it began, and what it has said so far
+turning: $[(FEELING=`learned)&TURNS=`learned; .feel.turnNew[TURN_ROWS;TURN_HEBB;FEEL_LESSON]; ()]      / which way to turn from it (--turns learned)
 sightSays: (8;6)#0f                       / what the sight brains said in the last bar, of each way and kind of cone
 / The lower part (--mood): ways out that say how far back and how strongly in turn, each from most on the left, the side of pleasure, to least on the right (pain that reached far and spoke loudly cost catches, pleasure did not: pain plan 10), in even steps of its logarithm; the size a feeling usually has;
 / its last routes; what left it, on its way into the central brain; and for the last bars, latest first: (the feeling x its strength; how far back it reaches)
@@ -164,14 +165,16 @@ recBig: HISTORY_SIZE#enlist (`long$();`float$())      / ... and of the big brain
 recLed: HISTORY_SIZE#enlist (`long$();`float$())       / ... and of each bar in the history: (its routes; how far each pulled the way the cat went, -1 to 1)
 / What the feeling's brains have learned, as it is saved with the weights and given to a newborn (--born-with): the routes of each, what is usual for it, how often a hurt comes
 FEEL_KEEPS: `danger`usual`moves`base`mood`moodUsual`pull`pullUsual`pullFrom`felt
-feelKept: {[] FEEL_KEEPS!($[count dangerBr; dangerBr[`sys;`syns]; ()];dangerUsual;dangerMoves;dangerBase;$[count moodBr; moodBr[`sys;`syns]; ()];moodUsual;$[count feelBr; feelBr`syns; ()];usualRound;usualFrom;feltUsual)}
+feelKept: {[] d: FEEL_KEEPS!($[count dangerBr; dangerBr[`sys;`syns]; ()];dangerUsual;dangerMoves;dangerBase;$[count moodBr; moodBr[`sys;`syns]; ()];moodUsual;$[count feelBr; feelBr`syns; ()];usualRound;usualFrom;feltUsual);
+  $[count turning; d,`turn`turnUsual`turnSaid!(turning[`brain;`sys;`syns];turning`usual;turning`v); d]}
 / d: such a dictionary, or a part of it. What it lacks, or this brain has no place for, stays as in a newborn; another size is refused
 feelTake: {[file;d]
   fit: {[file;what;new;old] if[not dims[new]~dims old; -2 file,": its brain for ",what," has the size ",(.Q.s1 dims new),", this one ",.Q.s1 dims old; exit 1]; new}[file];
   has: {[d;k] $[k in key d; 0<count d k; 0b]}[d];
   if[has[`danger]&count dangerBr; dangerBr[`sys;`syns]:: fit["danger";d`danger;dangerBr[`sys;`syns]]; dangerUsual:: d`usual; dangerMoves:: d`moves; dangerBase:: d`base];
   if[has[`mood]&count moodBr; moodBr[`sys;`syns]:: fit["what to make of a feeling";d`mood;moodBr[`sys;`syns]]; moodUsual:: d`moodUsual];
-  if[has[`pull]&count feelBr; feelBr[`syns]:: fit["getting away";d`pull;feelBr`syns]; usualRound:: d`pullUsual; usualFrom:: d`pullFrom; feltUsual:: d`felt];}
+  if[has[`pull]&count feelBr; feelBr[`syns]:: fit["getting away";d`pull;feelBr`syns]; usualRound:: d`pullUsual; usualFrom:: d`pullFrom; feltUsual:: d`felt];
+  if[has[`turn]&count turning; turning[`brain;`sys;`syns]:: fit["which way to turn";d`turn;turning[`brain;`sys;`syns]]; turning[`usual]:: d`turnUsual; turning[`v]:: d`turnSaid];}
 / born with instincts; weights that are loaded come after them
 if[instinctive; i0: get hsym `$INSTINCTS; $[dims[i0`danger]~dims dangerBr[`sys;`syns]; feelTake[INSTINCTS;i0]; -1 "Note: the instincts (",INSTINCTS,") are of a fear brain of another size: this one has to learn everything itself"]; i0: ()]
 if[loadWeights&not FEELING=`off; if[99h=type last w0: get hsym `$weightFile; feelTake[weightFile;last w0]]; w0: ()]

@@ -34,4 +34,17 @@ grown: live[1b]/[600;newborn]; h: held[grown] each 0 1;
 .t.ok["it finds out which of two things hurts (",(" and " sv .Q.f[2] each h),")";h[1]>2*h 0];
 .t.ok["... in every direction";(min {[k] avg {[k;i] (.feel.round[grown;sight[1;k];1;0b;0.3;SAY] 2) k}[k] each til 40} each til 8)>1.5*h 0];
 calm: live[0b]/[600;newborn]; h: held[calm] each 0 1; .t.ok["one that was never hurt fears neither (",(" and " sv .Q.f[2] each h),")";all h<0.05];
+/ ---- which way to turn: a body that goes where it means to, then one that goes the other way. Danger is always in way 2; it eases when the body goes from it, and wobbles much more than that ----
+WOBBLE: 0.1; toward: {cos x*0.25*acos -1}; ways: {[d] @[8#0.05;2;:;d]};
+turned: .feel.turnNew[3;20;0.2 0.2];
+.t.eq["one that knows nothing pushes nowhere";.feel.turnPush[turned`v;ways 0.5;0.2];8#0f];
+/ body: 1 goes where it means to, -1 the other way. It tries every way as often
+walk: {[body;st;i] t: st 0; d: st 1; go: `float$first 1?8; d: 0.1|0.9&d+(0.1*0.5-d)+(body*0.03*toward go-2)+WOBBLE*-0.5+first 1?1f;
+  (.feel.turnAsk[.feel.turnTold[t;3;0.3;ways d;go;1b];2;1b;20];d)};
+t1: first walk[1f]/[(turned;0.5);til 600]; p: .dirs.heading[.feel.turnPush[t1`v;ways 0.5;0.2];`float$til 8];
+.t.ok["from what follows alone it finds out to turn away from danger in the south (way ",(.Q.f[1] p),", sure ",(.Q.f[2] .feel.turnSure t1`v),")";0.7<toward p-6];
+t1[`was]: (); t2: first walk[-1f]/[(t1;0.5);til 900]; p: .dirs.heading[.feel.turnPush[t2`v;ways 0.5;0.2];`float$til 8];
+.t.ok["... and with a body that goes the other way it changes its mind (way ",(.Q.f[1] p),")";0.7<toward p-2];
+.t.near["wholly sure, it pushes as hard as going straight away from the danger";.dirs.heading[.feel.turnPush[neg toward `float$til 8;ways 0.5;0.2];`float$til 8];6f;1e-9];
+t3: .feel.turnTold[t1;3;0.3;ways 0.5;1f;1b]; .t.ok["told while it doesn't learn, it stays as it was";(.feel.turnTold[t3;3;0.3;ways 0.9;1f;0b]`brain)~t3`brain];
 .t.done[];

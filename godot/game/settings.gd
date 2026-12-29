@@ -129,6 +129,7 @@ const DEFAULTS := {
 	"feeling": "learned",    # a second meta-brain feels pain and pleasure: it learns what is dangerous, shies away from it and teaches the big brain (off: a bite has a rule of its own)
 	"danger-rows": 0,        # ... its front part, which says how dangerous each way is
 	"mood-rows": 0,          # ... and its lower part, which decides what the big brain learns from a feeling
+	"turn-rows": 0,          # ... and the one that says which way to turn from it
 	"mood-cols": 0,          # ... at least 4; as many ways out enter the central brain, a row each
 	"brain-flags": "",       # extra flags for cat_mouse.q, in one string: "--central-rows 6 --timing-log"
 	"weights": "",           # a weights file to start from (cat_mouse.q --load-weights)
@@ -224,7 +225,7 @@ static func parse_span(text: String) -> Array:
 
 ## the sizes the game hands on to the brain, where they aren't 0
 const BRAIN_SIZES := ["central-rows", "central-cols", "sight-rows", "sight-cols", "cone-columns", "eye-outputs", "touch-rows", "touch-cols", "touch-outputs", "speed-rows", "speed-cols", "speed-outputs", "central-outputs", "direction-rows", "direction-cols", "direction-outputs", "pace-cells", "reward-rows", "reward-cols", "reward-inputs", "reward-outputs"]
-const FEELING_SIZES := ["danger-rows", "mood-rows", "mood-cols"]      # ... and those of the feeling's brains, where it has any
+const FEELING_SIZES := ["danger-rows", "turn-rows", "mood-rows", "mood-cols"]      # ... and those of the feeling's brains, where it has any
 
 const CENTRAL_ROWS := 100    # of the central brain, unless given (config.q DEFAULT_CENTRAL_ROWS)
 const CONE_COLUMNS := 4      # columns for each cone in a sight brain, unless given (config.q DEFAULT_CONE_COLS)

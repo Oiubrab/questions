@@ -51,6 +51,34 @@ whole:{[d] 1-prd 1-0.99&d}
 / nothing hurt, every way was held too dangerous
 wrong:{[d;y] ?[d>=max d;y-d;(y-1)*d]}
 
+/ ---- which way to get away: a brain asked about one turn after another, "does going there ease it?" ----
+/ A turn is counted from the way that is held the most dangerous: 0 straight at it, 4 straight away. Every other way out says it does, the rest that it makes it worse; a turn enters by a column
+/ of each. It is taught by what followed: danger whose odds fell more than they usually do from there speaks for the turn the cat took, and as much against the opposite one.
+/ With legs that go the other way it finds out: on recorded lives in about 450 moves (pain plan 10, 2026-12-29)
+LEVELS: 8                           / how much danger there was, in so many steps: what usually follows is known for each
+LEVEL_RATE: 0.02                    / how fast "usually" follows, a part of the difference each time
+SPREAD: 0.05                        / with less between the most dangerous way and the least there is nothing to turn from
+odds:{[d] log d%1-d: 0.001|0.999&d}
+turnNew:{[nR;hebb;lesson]
+  b: new[nR;2*WAYS;til 2*WAYS;hebb;lesson]; `brain`led`v`usual`was!(b;WAYS#enlist (`long$();`float$());WAYS#0f;LEVELS#0f;())}
+/ What it says of each turn: v, from -1 (makes it worse) to 1 (eases it), on average over about the last `lately` times it was asked: what it says at one moment is a few units, and wobbles
+turnAsk:{[t;looks;learns;lately]
+  {[how;t;r] b: think[t`brain;@[(2*WAYS)#0i;(2*r)+0 1;:;1i];how 0;how 1]; t[`brain]: b; o: b`out; w: says count o;
+    x: $[0<n: sum o; (sum o*w)%n; 0f]; was: t[`v;r]; t[`v;r]: was+(x-was)%how 2; t[`led;r]: led[b;w]; t}[(looks;learns;lately)]/[t;til WAYS]}
+/ ways: how dangerous each is now; went: the way the cat went since it was last told (0n: nowhere). A turn it is sure of learns less, whatever the news (the part `open` of a lesson at least, so that it can still change its mind): when only what agreed
+/ with it counted less, it stayed at the fifth that the signal is of the noise and was never sure
+turnTold:{[t;gain;open;ways;went;learns]
+  m: max ways; now: (m;`float$ways?m;m-min ways;odds m); was: t`was; t[`was]: now; if[0=count was; :t];
+  k: `long$floor LEVELS*0.999&was 0; e: (odds[m]-was 3)-t[`usual;k]; t[`usual;k]+: LEVEL_RATE*e;
+  if[(not learns)|(null went)|was[2]<SPREAD; :t];
+  x: neg gain*e*cos (acos[-1]%4)*(til WAYS)-went-was 1;                     / (above 0: it eases)
+  x*: open|1-t[`v]*t`v;
+  t[`brain]: {[b;l;x] give[b;l 0;x*l 1]}/[t`brain;t`led;x]; t}
+/ How sure it is of some direction, 0 to 1: how far its 8 answers lean one way together
+turnSure:{[v] a: (acos[-1]%4)*til WAYS; x: sum v*cos a; y: sum v*sin a; 0.25*sqrt (x*x)+y*y}
+/ The push on each way, from what it says of the turns and how much more dangerous each way is than the safest: as strong as going straight away from each once it is as sure as `enough`
+turnPush:{[v;ways;enough] p: (0.25%enough|turnSure v)*sum v*{[d;r] d ((til WAYS)-r) mod WAYS}[ways-min ways] each til WAYS; (0f|p)+0f|neg p 4 5 6 7 0 1 2 3}
+
 fade:{[b;keep;span] b[`sys;`syns]: .syn.applyDecayBy[b[`sys;`syns];keep;span]; b}
 
 \d .

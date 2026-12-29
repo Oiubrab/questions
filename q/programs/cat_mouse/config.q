@@ -11,7 +11,7 @@ KNOWN_FLAGS: ("--seed";"--bars";"--output-dir";"--load-weights";
               "--raw-dot-reward";"--sat-edges";"--log-state";"--log-use";"--wall-credit";"--pull-credit";"--pull-baseline";"--cone-columns";"--eye-adapt";"--watch-cells";"--watch-pictures";"--central-rows";"--central-cols";"--sight-rows";"--sight-cols";"--touch-rows";"--touch-cols";"--speed-rows";"--speed-cols";"--output-brains";"--pace-cells";"--direction-rows";"--direction-cols";"--direction-outputs";"--whiskers";"--touch-outputs";"--reward-inputs";"--reward-outputs";"--central-outputs";"--speed-outputs";"--reward-rows";"--reward-cols";"--no-touch";"--meta-entry";"--meta-when";"--eyes";"--receptors";"--eye-outputs";"--let-go";"--drain";
               "--two-timescale";"--tau-fast";"--tau-slow";
               "--catch-reward";"--hunt-memory";"--move-reward";"--credit";
-              "--punish-calls";"--wall-punish";"--wall-pain";"--relief";"--pain";"--pain-reach";"--pain-strength";"--pain-blame";"--pain-usual";"--born-with";"--feeling";"--feeling-half";"--mood";"--mood-rows";"--mood-cols";"--mood-entry";"--mood-hebb";"--mood-gain";"--mood-far";"--mood-strong";"--mood-usual";"--danger-from";"--danger-rows";"--danger-looks";"--danger-gain";"--danger-hebb";"--danger-usual";"--danger-ahead";"--danger-follows";"--danger-evidence";"--flinch";"--feeling-reach";"--feeling-gain";"--bite-hurts";"--hit-hurts";"--ache-fades";"--feeling-blame";"--feeling-brain";"--feeling-rows";"--feeling-pull";"--feeling-hebb";"--feeling-quiet";"--feeling-usual";"--feeling-cost";"--third-eye-unit";"--danger-range";"--growth-bars";"--pull-away";"--lacking";"--pull-cost";"--pull-gain";"--let-go-gain";"--steer-lesson";"--strategic-gate";"--floor";"--decay-mult";"--sight-decay-mult";"--steps-per-bar";"--speed-brain";"--speed-gain";"--separation-margin";"--hebb-margin";"--catch-ref";
+              "--punish-calls";"--wall-punish";"--wall-pain";"--relief";"--pain";"--pain-reach";"--pain-strength";"--pain-blame";"--pain-usual";"--born-with";"--feeling";"--feeling-half";"--mood";"--mood-rows";"--mood-cols";"--mood-entry";"--mood-hebb";"--mood-gain";"--mood-far";"--mood-strong";"--mood-usual";"--danger-from";"--danger-rows";"--danger-looks";"--danger-gain";"--danger-hebb";"--danger-usual";"--danger-ahead";"--danger-follows";"--danger-evidence";"--flinch";"--turns";"--turn-rows";"--turn-gain";"--turn-open";"--turn-looks";"--turn-hebb";"--turn-sure";"--turn-over";"--feeling-reach";"--feeling-gain";"--bite-hurts";"--hit-hurts";"--ache-fades";"--feeling-blame";"--feeling-brain";"--feeling-rows";"--feeling-pull";"--feeling-hebb";"--feeling-quiet";"--feeling-usual";"--feeling-cost";"--third-eye-unit";"--danger-range";"--growth-bars";"--pull-away";"--lacking";"--pull-cost";"--pull-gain";"--let-go-gain";"--steer-lesson";"--strategic-gate";"--floor";"--decay-mult";"--sight-decay-mult";"--steps-per-bar";"--speed-brain";"--speed-gain";"--separation-margin";"--hebb-margin";"--catch-ref";
               "--depth-scaling";"--depth-gamma";"--depth-update";"--depth-sweeps";"--lesson-steps";"--timing-log";
               "--record-senses";"--senses-from";"--external-world";"--port";"--connect-timeout-s";"--goodbye-s";"--time-stretch";
               "--card";"--card-from";"--move-directions")
@@ -357,7 +357,7 @@ FEELING: $[count flagVal "--feeling"; `$flagVal "--feeling"; hasFlag "--pain"; `
 if[(FEELING=`learned)&0<>RECEPTORS mod 8i; if[hasFlag "--feeling"; -2 "--feeling learned looks 8 ways: --receptors must be a multiple of 8"; exit 1]; -1 "Note: no feeling with ",(string RECEPTORS)," receptors: it looks 8 ways, so they would have to be a multiple of 8"; FEELING: `off]
 if[not FEELING in `off`told`learned; -2 "--feeling must be off, learned or told"; exit 1]
 FEELING_FLAGS: "--",/:" " vs "feeling-reach feeling-gain bite-hurts hit-hurts ache-fades feeling-blame feeling-brain feeling-rows feeling-pull feeling-hebb feeling-quiet feeling-usual feeling-cost third-eye-unit growth-bars feeling-half mood mood-rows mood-cols mood-entry mood-hebb mood-gain mood-far mood-strong mood-usual"
-DANGER_FLAGS: "--",/:" " vs "danger-from danger-rows danger-looks danger-gain danger-hebb danger-usual danger-ahead danger-follows danger-evidence flinch"
+DANGER_FLAGS: "--",/:" " vs "danger-from danger-rows danger-looks danger-gain danger-hebb danger-usual danger-ahead danger-follows danger-evidence flinch turns turn-rows turn-gain turn-open turn-looks turn-hebb turn-sure turn-over"
 if[(FEELING=`off)&any hasFlag each FEELING_FLAGS; -2 (", " sv FEELING_FLAGS where hasFlag each FEELING_FLAGS)," need --feeling learned (or told)"; exit 1]
 if[(not FEELING=`learned)&any hasFlag each DANGER_FLAGS; -2 (", " sv DANGER_FLAGS where hasFlag each DANGER_FLAGS)," need --feeling learned"; exit 1]
 if[(not FEELING=`told)&hasFlag "--danger-range"; -2 "--danger-range needs --feeling told"; exit 1]
@@ -426,6 +426,16 @@ DANGER_ROWS: `int$numberOf["--danger-rows";3;1]; DANGER_LOOKS: `long$numberOf["-
 DANGER_USUAL: numberOf["--danger-usual";300;1]; DANGER_AHEAD: `long$numberOf["--danger-ahead";5;1]; DANGER_FOLLOWS: numberOf["--danger-follows";0.01;0]; DANGER_EVIDENCE: numberOf["--danger-evidence";0.5;0]
 / --flinch P: born, not learned: danger on one side pushes the cat to the other, as hard as P x (how much more dangerous that side is) units of the big brain's. What is dangerous is learned; 0: no such push
 FLINCH: numberOf["--flinch";60;0]
+/ --turns learned|born: which way it pushes from what is dangerous. learned: a small brain says of each turn whether going there eases the danger, and is taught by whether it did (.feel.turnTold), so
+/ that a cat whose legs go another way can find out; born: always straight away
+/ --turn-rows N: its depth. --turn-gain G: calls for danger whose odds fell to a third (by 1 in their logarithm). --turn-open P: the part of a lesson that is left where it is wholly sure (0: then it never changes its mind). --turn-looks N: how often it is asked about each turn. --turn-hebb N: what a use adds to a route
+TURNS: $[count flagVal "--turns"; `$flagVal "--turns"; `learned]
+if[not TURNS in `learned`born; -2 "--turns must be learned or born"; exit 1]
+TURN_ROWS: `int$numberOf["--turn-rows";3;1]; TURN_GAIN: numberOf["--turn-gain";3;0]; TURN_OPEN: numberOf["--turn-open";0.3;0]; TURN_LOOKS: `long$numberOf["--turn-looks";2;1]; TURN_HEBB: `int$numberOf["--turn-hebb";20;1]
+/ --turn-sure S: so sure (0 to 1) is sure enough to push with all of --flinch; less sure, it pushes less
+TURN_SURE: numberOf["--turn-sure";0.2;0.001]
+/ --turn-over N: the push follows what it said over about the last N reference bars
+TURN_OVER: numberOf["--turn-over";20;1]
 / --feeling-half both|pain|pleasure: which feelings teach (pain plan B.5)
 FEEL_HALF: $[count flagVal "--feeling-half"; `$flagVal "--feeling-half"; `both]
 if[not FEEL_HALF in `both`pain`pleasure; -2 "--feeling-half must be both, pain or pleasure"; exit 1]

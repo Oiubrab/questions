@@ -364,3 +364,9 @@ I'm least sure of F1, because of §1.6, and the whole plan rests on it. F6 is th
   - **The small brain, untaught, is no clear gain.** Against the cat without a lesson: bites −13 ± 20 and −7 ± 13, catches −8 ± 13 and −22 ± 15. It runs a little (0.17).
   - *The predictions:* right that a cat without the lesson catches more than today's, and that the open field is untouched. That the small brain is bitten less and hits more walls points the right way when the dogs come, but no interval is clear of 0. F1 is not met. F8 can't be scored on lives this short; F2 to F7 weren't tested.
   - *Not run:* turned legs. With no dog near the three arms are the same brain.
+
+- **2026-12-29, E.1 again, predictions written before the run.** The new default (a fear learned from hurts, born with instincts, the lower part in charge) against the brain of before (`--feeling off`). 8 fresh cats (1171–1178), lockstep at 10 moves a second, one batch of just under 5 minutes, 48 lives:
+  *changing:* 4 dogs come after 500 moves among 6 walls with 3 mice; legs reversed after 500 moves in that world with its 4 dogs; *rising:* open field, 6 walls, + 2 mice and a dog, + 3 dogs, 300 moves each.
+  - Dogs come: at least a quarter fewer bites, and more catches than before.
+  - Legs reversed: **the new cat does worse than before**, with more bites: what is dangerous is learned, but that danger pushes the other way is inborn, and with its legs turned round it pushes towards the dog.
+  - Rising: no difference in the open field; with walls at least half as many catches again; among dogs fewer bites and more catches.

@@ -635,7 +635,7 @@ func _brains_page() -> Control:
 	felt.add_theme_constant_override("separation", 12)
 	page.add_child(felt)
 	_field(felt, "feeling", "Feels pain and pleasure, and learns what is dangerous")
-	for box: Array in [["danger-rows", "Rows: danger", 3], ["mood-rows", "Rows: feeling", 3], ["mood-cols", "Columns", 5]]:
+	for box: Array in [["danger-rows", "Rows: danger", 3], ["turn-rows", "Rows: turning", 3], ["mood-rows", "Rows: feeling", 3], ["mood-cols", "Columns", 5]]:
 		_words(felt, box[1], Hud.TEXT)
 		_size_box(felt, box[0])
 		(fields[box[0]] as LineEdit).placeholder_text = str(box[2])

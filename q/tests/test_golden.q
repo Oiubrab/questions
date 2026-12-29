@@ -75,7 +75,7 @@
 / 2026-12-28 again: a way for each output cell is the default (the user). The small brain asks for 8 (.t.SMALL) and keeps its digests; the three of today's
 / ways changed by design. Verified first: the nine of the small brain are unchanged
 / 2026-12-29 (pain plan, the user's design): the default brain feels: a second meta-brain that learns what is dangerous. The small brain and the three of today's ways ask for none (.t.small)
-/ and keep their digests; the last two below are of the feeling, with the instincts in q/instincts/fear and without
+/ and keep their digests; the last three below are of the feeling, with the instincts in q/instincts/fear and without
 
 \l q/load.q
 \l q/tests/harness.q
@@ -99,8 +99,9 @@ cases: (
   ("today's ways in 5 rows, in the open";"golden_seed42";APART;"8911da5f92f180ab24387105adc95ff5");
   ("... walls, three mice, a dog";"walls_seed7";APART;"ca3cd2957611b03e4d188df4a93e57e0");
   ("... rooms, touch, a hidden mouse, a dog";"rooms_seed34";APART;"b962dab0066d078acac1e198036e56d8");
-  ("a feeling, born with instincts: walls, three mice, a dog";"walls_seed7";FELT;"40bbb10467c153b4ad8dd0614e7b7c91");
-  ("... with everything to learn, and time cut finer";"rooms_seed34";FELT," --born-with none --time-stretch 5";"2a05fa832dc4b7d1cb136e9b3e2c2478"));
+  ("a feeling, born with instincts: walls, three mice, a dog";"walls_seed7";FELT;"a52e17dd167deb7195ad0c3d229326bd");
+  ("... that always pushes straight away from danger";"walls_seed7";FELT," --turns born";"40bbb10467c153b4ad8dd0614e7b7c91");
+  ("... with everything to learn, and time cut finer";"rooms_seed34";FELT," --born-with none --time-stretch 5";"7a7bb709970c88de2a576a48cc44923f"));
 / all lives at once, each in a directory of its own
 MORE: getenv `MORE_FLAGS       / flags for every life, to look for the digests of before: MORE_FLAGS="--output-brains series" q q/tests/test_golden.q
 system raze[{[k;c] "env q q/programs/cat_mouse.q --senses-from ",.t.FIX,c[1],".tape ",.t.small[c 2],c[2]," ",MORE," --output-dir ",dir,(string k)," > /dev/null 2>&1 < /dev/null & "}'[til count cases;cases]],"wait";
