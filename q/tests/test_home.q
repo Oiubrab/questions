@@ -15,8 +15,16 @@ if[count why; -1 "  SKIPPED: ",why; .t.done[]];
 
 lives: (("walls, three mice, a dog";"--senses-from ",.t.WALLS);("rooms, touch, a hidden mouse, a dog";"--senses-from ",.t.ROOMS," --bars 250");
   ("worlds that switch";"--senses-from ",.t.RELEARN," --bars 200");("a taller brain";"--senses-from ",.t.ROOMS," --central-rows 9 --bars 120");
-  ("older rules of learning";"--senses-from ",.t.ROOMS," --meta-when always --catch-reward legacy --credit shared --relief 0 --wall-pain net --bars 200"));
-{[i;what;flags] a: life[(string i),"q";flags]; c: life[(string i),"c";flags," --card central"]; e: life[(string i),"a";flags," --card all"];
+  ("older rules of learning";"--senses-from ",.t.ROOMS," --meta-when always --catch-reward legacy --credit shared --relief 0 --wall-pain net --bars 200");
+  ("bites that weaken what was unusual";"--senses-from ",.t.WALLS," --pain weaken --pain-blame unusual");("bites that scramble";"--senses-from ",.t.WALLS," --pain scramble");
+  ("bites that scramble the whole brain";"--senses-from ",.t.WALLS," --pain scramble --pain-blame whole --pain-strength 0.5");
+  ("pain and pleasure";"--senses-from ",.t.WALLS," --feeling told");
+  ("a fear learned, and what it makes of it";"--senses-from ",.t.WALLS," --feeling learned"));
+/ (the three homes of a life side by side)
+three:{[names;flags] ds: dir,/:names,\:"/";
+  system raze[{"env q q/programs/cat_mouse.q ",.t.small[x],x," --output-dir ",y," < /dev/null > /dev/null 2>&1 & "}'[flags;ds]],"wait";
+  {f: string first k where (k: key hsym `$x) like "weights_seed*.bin"; get hsym `$x,f} each ds}
+{[i;what;flags] r: three[string[i],/:"qca";flags,/:("";" --card central";" --card all")]; a: r 0; c: r 1; e: r 2;
   .t.ok[what,": the central brain on the card, the others in q";a~c]; .t.ok[what,": all on the card";a~e]}'[til count lives;lives[;0];lives[;1]];
 / a life goes on where it was: saved from the card, loaded in q, and the other way round
 w: dir,"0a/weights_seed7.bin";
@@ -30,6 +38,10 @@ hidden: system "env CUDA_VISIBLE_DEVICES= q q/programs/cat_mouse.q ",.t.SMALL,"-
 sh: .trace.shape[14;(0 3;3 2;5 4);(`int$3 6 9 12 2 5 8 11;`int$2+til 4;`int$2+til 8);1;(`int$2 4 6 8;`int$3 5 7 9);7 6 0];
 walks:{[x] u: `int$asc neg[50+rand 1500]?64*9*14; fast: .trace.pulls[sh;u]; f: .trace.FAST; .trace.FAST: (); slow: .trace.pulls[sh;u]; .trace.FAST: f; (fast~slow;0<count raze value slow)};
 r: walks each til 200; .t.ok["the trace in Fortran is the trace in q (200 sets of routes)";all r[;0]]; .t.ok["(and led somewhere)";100<sum r[;1]];
+/ and forwards: Fortran, q, and one route at a time from the definition (a route is reached when its state is a source, or a reached route leads there)
+ahead:{[x] u: `long$asc neg[50+rand 1500]?64*9*14; src: neg[1+rand 5]?distinct u div 8; fast: .trace.forward[sh;u;src]; f: .trace.FAST; .trace.FAST: (); slow: .trace.forward[sh;u;src]; .trace.FAST: f;
+  to: .trace.leads[sh;u]; st: u div 8; said: {[to;st;src;on] st in src,to where on}[to;st;src]/[count[u]#0b]; (fast~slow;slow~said;(any slow)&not all slow)};
+r: ahead each til 200; .t.ok["the walk forwards: Fortran's, q's and the definition agree (200 sets of routes)";all raze r[;0 1]]; .t.ok["(and reached some routes, not all)";100<sum r[;2]];
 / lessons and decay reach every brain, and only what they name
 nC: 14; net: .sync.shape[nC;(0 3 14 7;3 2 8 6;5 4 12 7;9 3 14 0);(`int$3 6 9 12 2 5 8 11;`int$2+til 4;`int$2+til 8;`int$til 14);(`int$2 4 6 8;`int$3 5 7 9;`int$3+til 8);2];
 w: .syn.flat .syn.init[12;nC]; real: raze (64*asc raze net`groups)+\:til 64;

@@ -5,6 +5,7 @@
 /   .card.move[b;...]            steps, as .sync.move
 /   .card.fade[b;s;lo;span]      decay, as .sync.faded
 /   .card.amend[b;routes;f;lo;hi]   a lesson: these routes' weights times these factors, rounded, between lowest and highest
+/   .card.blend[b;routes;f;g;lo;hi] ... times their factors, and g on top
 /   .card.weights b, .card.state b  the brain back again; .card.replace[b;w] other weights
 /   .card.drop b
 / .sync (q/modules/brain/together.q) is the reference: test_card.q wants the same brain from both, bit for bit
@@ -15,7 +16,7 @@ SRC: "q/card/card.cuf"; LIB: "q/card/card"
 / nvfortran: CARD_FC names it; otherwise the one on the PATH, or the newest that NVIDIA's installer put in its usual place
 FC: {[] f: getenv `CARD_FC; $[count f; f; first (system "env sh -c 'command -v nvfortran || ls -d /opt/nvidia/hpc_sdk/*/*/compilers/bin/nvfortran 2>/dev/null | tail -1 || true'"),enlist ""]}
 FLAGS: "-O3 -cuda -gpu=ccnative -Mnofma -fPIC -shared"      / (nofma: a product and a rounding are two operations, as in q)
-FUNCS: `card_count`card_put`card_free`card_lay`card_get`card_think`card_amend`card_fade`card_set`card_reach`card_ready`card_weigh`card_sweep`card_weighed`card_lead!1 5 1 4 1 4 3 2 2 4 4 2 2 2 4
+FUNCS: `card_count`card_put`card_free`card_lay`card_get`card_think`card_amend`card_fade`card_set`card_reach`card_ready`card_weigh`card_sweep`card_weighed`card_lead`card_blend!1 5 1 4 1 4 3 2 2 4 4 2 2 2 4 4
 up: 0b
 / Builds the library when it is missing or older than its source, in a folder of its own and then moved into place, so that brains
 / starting together don't read half a library. Fails with a message when there is no card or no nvfortran
@@ -88,5 +89,6 @@ weigh:{[b;pl] f[`card_weigh][enlist `int$b;`long$pl`bias];}
 sweep:{[b;many] f[`card_sweep][`int$(b;many;.signal.LOOK);enlist `real$.signal.STILL];}
 weighed:{[b;pl] r: f[`card_weighed][enlist `int$b;`long$pl`bias]; (pl[`n] cut r 0),`long$r 1}
 amend:{[b;routes;factors;low;high] f[`card_amend][`int$(b;low;high);`int$local[b;routes];`float$factors];}
+blend:{[b;routes;factors;more;low;high] f[`card_blend][`int$(b;low;high);`int$local[b;routes];`float$factors;`float$more];}
 
 \d .

@@ -1,4 +1,6 @@
 #!/usr/bin/env zsh
+# TIME LIMIT (user, 2026-12-28): a test takes 5 minutes at most, and this script's full settings take longer. Cut them to fit, or
+# run it in full only with the user's yes (CLAUDE.md, "The 5-minute limit on tests").
 # Does driving the cat teach it? (mind-control plan S.7) A scripted cat presses the keys for the first LESSON moves of a life,
 # then the brain hunts alone for ALONE more. Measured only while it is alone, on the same seeds for every arm.
 #   alone, reactive, random, planner      the brain with all its built-in lessons, untaught or taught by that script

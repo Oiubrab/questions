@@ -4,7 +4,7 @@
 \l q/tests/harness.q
 / ---- the whole brain with a way for each output: this file runs itself again as that brain ----
 if[count .z.x;
-  {system "l q/modules/brain/",x,".q"} each ("trinary";"directions";"synapses";"modular";"scaling";"brain";"brain_engine";"wire";"watch";"together";"signal";"card";"trace";"home";"steer");
+  {system "l q/modules/brain/",x,".q"} each ("trinary";"directions";"synapses";"modular";"scaling";"brain";"brain_engine";"wire";"watch";"together";"signal";"card";"trace";"home";"feel";"steer");
   {system "l q/programs/cat_mouse/",x,".q"} each ("config";"params";"state";"brain_side";"common");
   -1 "@angles ",.j.j moveAngle;
   / energy that leaves by one cell alone

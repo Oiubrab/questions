@@ -30,6 +30,13 @@ times:{[idx;f;lo;hi]
   if[0=count idx; :AT];
   .sync.W[idx]: `int$(`float$lo)|(`float$hi)&f*.sync.W idx;
   AT}
+/ ... and one that adds something too (.syn.blend). f, g: a number for each route
+blend:{[idx;f;g;lo;hi]
+  if[0=count idx; :AT];
+  if[count up; there: far idx div 64;
+    if[any there; i: where there; .card.blend[b;idx i;f i;g i;lo;hi]; i: where not there; idx@: i; f@: i; g@: i]];
+  if[count idx; .sync.W[idx]: .syn.blended[.sync.W idx;f;g;lo;hi]];
+  AT}
 / decay. lo, span: one for all, or a number for each cell of the stack; a card's cells all have the same
 at:{[v;c] $[0>type v; v; v c]}
 one:{[v] v: distinct (),v; if[1<count v; '"home: brains on the card share one decay"]; first v}

@@ -53,11 +53,45 @@
 /   --pull-gain G         with --pull-cost: calls for a pull a whole 1 above or below what it costs (default 4)
 /   --let-go on|off       outputs of the sight brains that lead nowhere: energy can be seen and let go without pushing the cat (default on)
 /   --steer-lesson L      what a move teaches that a person steered: person (default: they chose it, so neither its direction nor its pace is
-/                         marked; use, meals, walls and bites teach) or rules (every lesson, as for a move of the brain's own)
+/                         marked; use, meals, walls and bites teach), rules (every lesson, as for a move of the brain's own) or mark (the key
+/                         moves the body, and each of the brain's own pulls is marked by how far it agreed with the key)
 /   --let-go-gain G       a move that came out short with the mouse in sight weakens what was let go, each unit by its share of what was missing
 /                         (default 8; 0: not judged)
 /   --relief N            the first free move after a hit strengthens what pulled along the wall or off it, by N reinforce calls
 /                         (4; 0: none, as before 2026-12-26)
+/   --pain today|none|weaken|scramble  what a bite does to the routes that led to it (pain plan): weaken those of the last 2 seconds (today, the default with --feeling off), nothing (none), or those of
+/                         --pain-reach; or draw every way on from the places they passed part of the way back to a newborn's strengths
+/   --pain-reach N        with weaken and scramble: tenths of a second a hurt reaches back (default 30, most 100)
+/   --pain-strength S     ... how much a use takes away, in what a meal gives one (default 1)
+/   --pain-blame all|unusual|whole   ... which routes: every one used, by how often (default); by how much more often than usual; or scramble the whole
+/                         brain, every way as if used once
+/   --pain-usual N        ... with unusual: what is usual is the average over about N tenths of a second (default 1000)
+/   --feeling learned|off|told   pain and pleasure (pain plan; learned since 2026-12-29, the default): a small brain learns from hurts alone how dangerous each way is. Danger that grows,
+/                         and hurts, are pain; danger that falls is pleasure. In place of --pain. off: the brain of before (as when --pain is given). told: a yardstick FOR
+/                         TESTS ONLY, in which the world says how near the nearest dog in sight or wall is
+/   --born-with FILE|none ... what a newborn's fear, turning and feeling brains know already: those saved in FILE, a run's weights or a school's (default q/instincts/fear); none: nothing
+/   --danger-from eye|sight|both   ... what the fear brain sees: the third eye and the whiskers (default), what the two sight brains say, or both
+/   --danger-rows N --danger-looks N --danger-gain G --danger-hebb N --danger-evidence E   ... its rows (3), how often it is shown a moment (1), calls for being wholly wrong (1), what a use
+/                         adds (20), what one cell says for or against danger, in log odds (0.5)
+/   --danger-usual N --danger-ahead N --danger-follows F   ... "usual" is over N tenths of a second (300); a hurt within N is to be foreseen (5); how fast it follows how often one comes (0.01)
+/   --flinch P            ... danger on one side pushes the cat, by P units for danger from none to all (60; 0: no push)
+/   --turns learned|born  ... which way it pushes: what a small brain found to ease the danger (default), or always straight away
+/   --turn-rows N --turn-gain G --turn-open P --turn-looks N --turn-hebb N --turn-sure S --turn-over N   ... its rows (3), how strongly it is taught (3), how much of a lesson is left when it is
+/                         wholly sure (0.3), how often it is asked (2), what a use adds (20), how sure is sure enough for a full push (0.2), over how many tenths its answers are averaged (20)
+/   --feeling-half both|pain|pleasure   ... which feelings teach (both)
+/   --mood on|off         ... the feeling brain decides how far back and how strongly a feeling teaches the big one (on); --mood-rows (3), --mood-cols (5), --mood-hebb (20)
+/   --mood-entry left|none --mood-gain G --mood-far N --mood-strong S --mood-usual N --mood-pain weaken|scramble   ... its energy enters the central brain's left edge (left); calls for a feeling
+/                         of 1 (4); the farthest it can reach, in tenths of a second (10); the strongest it can choose, x gain (2); how big a feeling usually is, over N (100); what pain does
+/   With --mood off or --feeling told:
+/   --feeling-reach N     ... how many tenths of a second a feeling reaches back (default 5)      --feeling-gain G   how strongly it teaches (default 4)
+/   --bite-hurts H --hit-hurts H   ... how much a bite hurts (0.5) and running into a wall at pace 1 (0.125); danger from none to all is 1
+/   --ache-fades N        ... an ache of 1 is gone in so many tenths of a second (default 10); while it eases, that is pleasure
+/   --feeling-blame way|all   ... teaches a route by how far it pulled the way the cat then went (default), or every route alike
+/   --feeling-brain on    ... teaches a small brain of its own, fed by the third eye, that pulls the cat beside the big one in danger; the big one isn't taught (default off; superseded by --flinch)
+/   --feeling-usual N --feeling-quiet N --feeling-cost C   ... its eye tells how much more of each colour there is than usual, over N bars (100); exits beside each way's that pull
+/                         nowhere (0); calls every pull costs (0), so that it learns what to be silent about
+/   --feeling-rows N --feeling-pull P --third-eye-unit N   ... its rows (6), how hard a unit of it pulls in full danger (4), --feeling-hebb N what a use adds (100), light that makes a unit for it (2)
+/   --danger-range R      ... with told: danger is 0 from R units off and 1 at touching (default 5)     --growth-bars N   the third eye's and touch's "a moment ago" (default 3)
 /   --credit own|wall|shared  who learns from a move: each output from its own direction to the mouse, and from a wall only
 /                         what went into it (own, default); only the second (wall); every route used in the bar (shared)
 /   --catch-reward one|legacy  one reward for every route of the hunt, its reach and strength set by the reward brain
@@ -173,8 +207,9 @@
 /   --mice N              N mice; the cat sees every one in sight, and going for any of them is right
 /   --evasive             a mouse near the cat steps away from it
 /   --distractor          a dog, which hunts the cat (--dog-sees 0: it only wanders). The eyes report it as they report anything,
-/                         by its colour and width; only its bite teaches, punishing the last 2 seconds' routes
+/                         by its colour and width; only its bite teaches: it hurts (--feeling)
 /   --dogs N              N dogs instead of one
+/   --bites-to-die N      the cat dies of N bites and the run ends there (0: it never dies, the default for runs from here; 30 in the game itself); run.json says so (died, ticks)
 /   --conditions S        conditions that change during a life: "b0m1d0:8000,b6m3d1:8000" is 8,000 bars with no walls and
 /                         one mouse, then 8,000 with 6 random blocks, 3 mice and a dog (w1 at the end: another layout).
 /                         Sets the run length; instead of --world, --mice, --dogs, --distractor and --relearn-schedule
@@ -199,7 +234,7 @@ inGodot: not any .z.x in ("--external-world";"--senses-from")
 if[inGodot; part "godot_run"];
 
 / Otherwise, load all modules first
-MODULES: "brain/",/:("trinary";"directions";"synapses";"modular";"scaling";"brain";"brain_engine";"wire";"watch";"together";"signal";"card";"trace";"home";"steer")
+MODULES: "brain/",/:("trinary";"directions";"synapses";"modular";"scaling";"brain";"brain_engine";"wire";"watch";"together";"signal";"card";"trace";"home";"feel";"steer")
 if[not inGodot; {system "l q/modules/",x,".q"} each MODULES];
 
 / ================================================================

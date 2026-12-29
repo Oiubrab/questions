@@ -70,4 +70,14 @@ split:{[g;idx]
     new: distinct r+m*(new div m) j; new@: where not on new];                    / ... for the same pull, if it hasn't been there
   (ks;m cut on)}
 
+/ The other way: the routes in idx that energy can have taken which was in one of the states src when the bar began, or came in there: a flag for each
+/ (for the analysis of who gets the blame, blame.q). Fortran's walk back is a walk forwards when each route's two ends change places
+forward:{[g;idx;src]
+  if[(0=count idx)|0=count src; :count[idx]#0b];
+  idx: `long$idx; n: g`states; from: idx div 8; to: leads[g;idx]; to: ?[(null to)|to<0;n;to];
+  if[count FAST; at: @[(1+n)#0b;src;:;1b]; :first (first FAST)[1;1+n;to;from;-1+at from]];
+  on: @[(1+n)#0b;src;:;1b]; new: on from; got: count[idx]#0b;
+  while[any new; got|: new; on[to where new]: 1b; new: on[from]&not got];
+  got}
+
 \d .

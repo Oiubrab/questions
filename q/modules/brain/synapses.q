@@ -59,6 +59,14 @@ times:{[syns;idx;f;lo;hi]
   if[-11h=type syns; :.home.times[idx;f;lo;hi]];
   flat: .syn.flat syns;
   asWas[syns;@[flat;idx;:;`int$(`float$lo)|(`float$hi)&flat[idx]*f]]}
+/ ... or times f and g on top: f = 1-s and g = s x (a newborn's strength) draw a route the part s of the way back to a newborn's (scrambling pain)
+blend:{[syns;idx;f;g;lo;hi]
+  if[-11h=type syns; :.home.blend[idx;f;g;lo;hi]];
+  flat: .syn.flat syns;
+  asWas[syns;@[flat;idx;:;blended[flat idx;f;g;lo;hi]]]}
+blended:{[w;f;g;lo;hi] `int$(`float$lo)|(`float$hi)&g+w*f}
+/ n strengths as a newborn has them, but none below the floor
+newborn:{[n] MIN_STRENGTH|`int$INIT_MIN+(MAX_INIT-INIT_MIN)*n?1f}
 
 / Update only the indices in tagged sparse usage.
 applySparseReinforce:{[syns;usage;numSteps]

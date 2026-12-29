@@ -1,4 +1,5 @@
 # The two fundamental experiments
+> **Tests take 5 minutes at most** (user, 2026-12-28; CLAUDE.md, "The 5-minute limit on tests"). The sizes and times below are longer than that: cut a test to fit. A longer one only at the end of a plan, to gather data (rarely, and on the user's yes), or when the user says yes to that test.
 
 **Every plan runs both** (user, 2026-12-26). **Testing is proportionate to the work** (user, 2026-12-28): after a small change they are offered and run on a yes, and **changing conditions is the more important of the two**. A plain catch rate in one fixed world is the wrong test to rely on. The user: "Those experiments will then show not just some simplistic, can the cat catch the mouse, but can the cat deal with complex environments, come up with strategies, and also change its strategy based on that changing environment. These are two fundamental … experiments that should be run for everything that we do here."
 
@@ -237,6 +238,37 @@ A score above 1 is possible since the brain sets its own speed: the scripted cat
 - **What it learned carries over:** the climber is ahead of newborns at levels 1, 2, 3, 5 and 6.
 - **When walls go again** it catches 88% [83, 96] of what it did in the open before, over the next 2,000 bars.
 - **It keeps to a line of its own among walls** (0.33 bits, the planner 0.14), and that is gone once there is a dog.
-- **Bites:** more than the small brain at every level with a dog, and more than the reflex cat with one. Nothing teaches it about dogs yet (`pain`).
+- **Bites:** more than the small brain at every level with a dog, and more than the reflex cat with one. Nothing teaches it about dogs yet (§11).
 - **In the dark nothing stays:** no energy is left after one move.
 - **Not measured:** the other changes undone again, and legs turned back.
+
+## 11. The lesson from a bite, and a feeling brain (2026-12-29, short form)
+
+8 cats (1111–1118) an arm, 4.5 minutes in all, signs only; full tables in the [pain plan](../plans/completed/PAIN_PLAN.md) §10. Per 1,000 moves:
+
+| | Catches after 4 dogs come | Bites | Catches in the hardest world of a climb (6 walls, 3 mice, 4 dogs) | Bites |
+|---|--:|--:|--:|--:|
+| Today's cat | 12 | 46 | 18 | 47 |
+| No lesson from a bite | 29 | 56 | 37 | 55 |
+| Small feeling brain, untaught | 21 | 43 | 15 | 48 |
+
+**Today's lesson from a bite does harm:** without it +17 ± 14 and +19 ± 7 catches (95%, pairs of cats). In the open field and among walls without a dog the first two are the same cat, move for move.
+
+## 12. The cat that feels pain and pleasure (2026-12-29, short form; the default since)
+
+8 fresh cats (1181–1188) an arm, short lives in lockstep, signs only; the whole story is in the [pain plan](../plans/completed/PAIN_PLAN.md) §10. "Before" is `--feeling off`. Per 1,000 moves, ± a 95% interval over pairs of cats:
+
+| | Bites: before → now | Catches | Moves into walls |
+|---|--:|--:|--:|
+| **4 dogs come** | 49 → **37** (−13 ± 12) | 14 → 17 | 320 → 118 |
+| **Legs reversed among 4 dogs,** moves 200 to 700 after | 50 → **32** (−18 ± 9) | 16 → 11 (−6 ± 8) | 41 → 142 |
+| Open field | | 60 → 85 | 0 |
+| 6 walls | | 2 → 10 | 673 → 410 |
+| + 2 mice and a dog | 8 → 10 | 10 → 19 | 549 → 189 |
+| + 3 dogs | 47 → 35 (−12 ± 20) | 12 → 15 | 346 → 199 |
+
+- **It changes its strategy when its body changes:** how straight it runs from a near dog goes from 0.27 before the turn to −0.03 in the 200 moves after it, and is back at 0.20 after that. Only this part of the cat unlearns; the big brain still doesn't.
+- With its direction inborn instead (`--turns born`) it does as well with normal legs, and gets 74 bites with reversed ones.
+- **Without the walls' own lesson** (`--wall-punish 0 --relief 0`) it catches more in every world with walls: 25 in place of 17 when dogs come.
+- *The absolute numbers are those of newborns* (at most 1,200 moves); don't compare them with §10's.
+

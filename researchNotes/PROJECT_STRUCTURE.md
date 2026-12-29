@@ -20,6 +20,7 @@
 │   │   │   ├── home.q           # .home — where each brain lives, q or the card; lessons, decay and thinking go through it
 │   │   │   ├── signal.q         # .signal — how much a choice in each row matters, in q and on the card alike
 │   │   │   ├── steer.q          # .steer — which outputs a person's key asks for (the routes to them: .sync.lead)
+│   │   │   ├── feel.q           # .feel — the small brains of pain and pleasure: looking round for danger, which way to turn from it (--feeling)
 │   │   │   ├── wire.q           # .wire — the messages between world and brain as JSON (sense tape, WebSocket)
 │   │   │   ├── watch.q          # .watch — copies what the brain holds, as much as the screen can show, for the game's brain view
 │   │   │   └── modular.q        # .mod — modular brain: split/stack the sight, touch and central brains, transfers
@@ -32,6 +33,7 @@
 │   │   └── lab/
 │   │       └── substrate.q      # .sub — lab-only configurable copy of propagation (wrap, bias,
 │   │                            #        temperature, order, hebb, sink); not in load.q
+│   ├── instincts/fear           # What a newborn's fear and turning brains know: learned in recorded lives (round_school.q, turn_school.q)
 │   ├── card/
 │   │   └── card.cuf             # The graphics card's part of the brain, in CUDA Fortran; card.q builds card.so from it on first use (gitignored)
 │   ├── programs/                # Things you run: q q/programs/<path>.q [args] < /dev/null
@@ -47,6 +49,8 @@
 │   │   │   ├── socket_loop.q    #   … or for a world in another process, over a WebSocket (--external-world)
 │   │   │   └── brain_outputs.q  #   end of run, the brain's files: weights (its final state included), its logs
 │   │   ├── analysis/            # Read finished runs in results/ (arguments are arm directories)
+│   │   │   ├── blame.q          # Who gets the blame for a bite: lives a recorded life again and follows the dog's light (pain plan A.2)
+│   │   │   ├── pain_report.q    # Bites, catches, walls and stillness by quarter of life, and each arm against the first
 │   │   │   ├── compare.q        # Paired multi-seed comparison of experiment arms
 │   │   │   ├── fundamental_report.q # The two fundamental experiments: levels, strategies, climb, changes (world and body), arms compared, activity (fundamental.sh)
 │   │   │   ├── dark_tape.q      # A tape of senses that go silent: what a brain still holds then (fundamental.sh, stage dark)
@@ -67,6 +71,10 @@
 │   │       ├── school.q         # Can the brain's lessons find the mouse? A fresh scene every bar (tape: scripts/probes/school.py)
 │   │       ├── recognise.q      # What a brain does with one thing alone in view (tape and report: scripts/probes/recognise.py)
 │   │       ├── substrate_lab.q  # Substrate lab: the energy rule alone, with dynamics metrics
+│   │       ├── feel_bench.q     # The feeling's small brain on recorded close calls with a dog, without cats (pain plan B.2)
+│   │       ├── round_school.q   # The fear brain lives through recorded lives; --save makes the instinct (pain plan B.3)
+│   │       ├── turn_school.q    # ... and the turning brain, which way to turn from danger; --save adds it to the instinct
+│   │       ├── danger_school.q  # The first version, danger as a share and without directions
 │   │       └── lab_report.q     # Averages a lab sweep's runs per configuration
 │   └── tests/                   # test_<topic>.q, one flat folder so run_all.sh finds them
 │       ├── run_all.sh           # Runs every test_*.q, several at a time (JOBS); exit 1 on any failure
@@ -97,6 +105,9 @@
 │       ├── test_directions_out.q # More than 8 ways out of the central brain
 │       ├── test_sizes.q         # Every brain's rows and columns as settings, and every refusal
 │       ├── test_room.q          # .room on traffic whose answer is known
+│       ├── test_pain.q          # What a bite does with --pain weaken or scramble, and who gets the blame
+│       ├── test_feel.q          # The small brains by themselves (.feel): evidence, what hurts is learned, turning is learned and unlearned
+│       ├── test_feeling.q       # Pain and pleasure: the third eye, what is felt, and whom it teaches (--feeling)
 │       └── test_weights.q       # Save/load round trip, output files, reward flags
 ├── scripts/                     # Shell drivers. All cd to the repo root themselves
 │   ├── run_trials.sh            # Run many brain ids in parallel → results/<label>/s<id>/ (the building block)
@@ -110,6 +121,10 @@
 │   │   └── META_EXPERIMENT_README.md
 │   ├── probes/
 │   │   ├── walls.py, corners.py # What the cat does at walls and beside corners, from finished runs
+│   │   ├── danger.py            # Can a very coarse look learn, from hurts alone, that one is near? On recorded lives (pain plan §1.4)
+│   │   ├── dog_lessons.py, dog_in_eye.py # Does the cat run from the dog, how clear is a lesson, does the third eye point at it? (pain plan B.2)
+│   │   ├── close_calls.py       # The close calls of recorded lives, for feel_bench.q
+│   │   ├── ways_across.py       # How far round what an eye sees can turn the cat, from pull_map.q's files
 │   │   ├── pace.gd, pace_sweep.zsh # What choosing a pace is worth: scripted cats without a brain
 │   │   ├── brain_speed.sh       # How long a move takes at each size, and whether that keeps up with the game
 │   │   ├── room.sh              # Raises cats, then lives with --log-use and room_report.q: is the room used?

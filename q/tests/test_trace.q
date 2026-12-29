@@ -7,7 +7,7 @@ if[0=count .z.x;
   go: {[f] said: system "env q q/tests/test_trace.q ",.t.SMALL,"--senses-from ",.t.OPEN," --output-dir results/_test_trace/ --depth-scaling off --credit own --pull-cost off --pull-away 0 --let-go off --let-go-gain 0 --reward-scale 0.25 --hebb 51 --relief 0 ",f," < /dev/null 2>&1; echo $?";
     -1 (-1_said); "I"$last said};
   exit max go each enlist ""];
-{system "l q/modules/brain/",x,".q"} each ("trinary";"directions";"synapses";"modular";"scaling";"brain";"brain_engine";"wire";"watch";"together";"signal";"card";"trace";"home");
+{system "l q/modules/brain/",x,".q"} each ("trinary";"directions";"synapses";"modular";"scaling";"brain";"brain_engine";"wire";"watch";"together";"signal";"card";"trace";"home";"feel");
 {system "l q/programs/cat_mouse/",x,".q"} each ("config";"params";"state";"brain_side");
 -1 "test_trace";
 

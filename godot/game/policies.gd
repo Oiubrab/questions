@@ -6,6 +6,8 @@ extends RefCounted
 ##             doesn't see the mouse
 ##   persist   like reactive, but keeps its last heading while the mouse is hidden
 ##   planner   the shortest way around the walls: the ceiling in a world with walls
+##   instincts a teacher's (pain plan, the user's idea of 2026-12-28): away from dogs that are near, else to the mouse it sees, never into a wall;
+##             it says nothing (-1) when there is nothing to teach, and the cat goes its own way. It goes only by what the cat can see
 ## How fast they go (cat-speed plan S.1): at policy-pace, or by the situation with --policy-paces "far:near:blind:wall": the paces when it
 ## sees the mouse further than policy-near away, when it sees it nearer, when it sees none, and when a whisker feels a wall (which goes first).
 ## Their coin tosses last policy-hold-s seconds, so a finer tick rate doesn't make them wander less.
@@ -23,6 +25,9 @@ var plan_cell: float
 var plan_clear: float
 var paces: Array[float] = []      # far, near, blind, wall
 var near: float
+var shy_of_dogs: float        # instincts: a dog nearer than this is run from (edge to edge) ...
+var shy_of_walls: float       # ... and a way is free if no wall is this close along it
+var fast: float
 var _left := 0                # ticks before the next toss
 var _coin := 0
 var _any := 0
@@ -43,6 +48,9 @@ func _init(cfg: Dictionary, who := "") -> void:
 		var p: float = cfg["policy-pace"]
 		paces.assign([p, p, p, p])
 	near = cfg["policy-near"]
+	shy_of_dogs = cfg["teach-dog"]
+	shy_of_walls = cfg["teach-wall"]
+	fast = cfg["steer-fastest"]
 
 
 ## "far:near:blind:wall" -> four paces; empty if it can't be read.
@@ -59,6 +67,8 @@ static func parse_paces(text: String) -> Array[float]:
 
 ## How fast it goes this tick.
 func pace(w: World) -> float:
+	if kind == "instincts":      # as fast as it can, but not past a mouse that is near, nor along a wall
+		return 1.0 if w.wall_gap < shy_of_walls or (w.vision >= 0 and w.distance() < near) else fast
 	if w.touch.max() > 0:
 		return paces[3]
 	if w.vision < 0:
@@ -79,6 +89,8 @@ func choose(w: World) -> int:
 			return posmod(roundi(atan2(dy, dx) / (TAU / 8)), 8)
 		"planner":
 			return _plan(w, dx, dy)
+		"instincts":
+			return _instinct(w, dx, dy)
 		"reactive", "persist":
 			if w.vision >= 0:
 				_last = roundi((w.vision + _coin) * 8.0 / w.slices) % 8
@@ -86,6 +98,36 @@ func choose(w: World) -> int:
 			if kind == "persist" and _last >= 0:
 				return _last
 	return _any
+
+
+## Of the ways that are free of walls, the nearest to the one it wants: away from the dogs that are near, the nearer the more; else to the mouse
+## in sight; else straight on, when a wall is ahead. Nothing of all that: -1.
+func _instinct(w: World, dx: float, dy: float) -> int:
+	var away := Vector2.ZERO
+	for d in w.dogs:
+		var x := Geo.delta(w.cat_x, d.x, w.field)
+		var y := Geo.delta(w.cat_y, d.y, w.field)
+		var gap := maxf(0.0, sqrt(x * x + y * y) - w.cat_size - d.size)
+		if gap < shy_of_dogs and w.in_view(x, y, d.size):
+			away -= Vector2(x, y).normalized() * (1.0 - gap / shy_of_dogs)
+	var clear := shy_of_walls
+	var want := w.facing
+	if away.length() > World.TOO_SHORT:
+		want = away.angle()
+	elif w.vision >= 0:
+		want = atan2(dy, dx)
+		clear = minf(clear, w.distance())
+	elif w.walls.hit(w.cat_x, w.cat_y, clear * cos(want), clear * sin(want), w.cat_size) >= 1.0:
+		return -1
+	var best := -1
+	var nearest := INF
+	for d in 8:
+		var a := d * TAU / 8
+		var off := absf(angle_difference(a, want))
+		if off < nearest and w.walls.hit(w.cat_x, w.cat_y, clear * cos(a), clear * sin(a), w.cat_size) >= 1.0:
+			nearest = off
+			best = d
+	return best
 
 
 ## Of the 8 directions, the one that passes the mouse, or else ends nearest to it by a way around the walls.

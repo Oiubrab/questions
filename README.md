@@ -55,9 +55,9 @@ P(o \mid d) = \frac{b_o \, W(d,o)}{\sum_{o'} b_{o'} \, W(d,o')}
 
 where $W$ is the learned weight and $b$ is a gentle downward pull, summed over the neighbours that have room. That makes the whole brain a probability machine that rewires itself as it runs, and much of its behaviour [can be worked out on paper](researchNotes/THEORY.md).
 
-### Seven brains, one creature
+### Ten brains, one creature
 
-All seven are grids of the same cells under the same rule. They differ only in what feeds them and where their energy goes.
+All ten are grids of the same cells under the same rule. They differ only in what feeds them and where their energy goes.
 
 ```mermaid
 flowchart TD
@@ -65,13 +65,18 @@ flowchart TD
     right(["👁️ Right eye<br/>colour and width, all round"]) --> SR["<b>Sight brain</b><br/>3 × 388 cells"]
     whisk(["〰️ Whiskers<br/>is there a wall in reach?"]) --> T["<b>Touch brain</b><br/>3 × 12 cells"]
     belly(["🍽️ Stomach<br/>starving … full"]) --> R["<b>Reward brain</b><br/>3 × 5 cells"]
+    third(["👁️ A third, simple eye<br/>and the whiskers"]) --> FE["<b>Fear</b><br/>3 × 39 cells<br/>how dangerous is each way?"]
+    FE --> TU["<b>Turning</b><br/>3 × 16 cells<br/>which way eases it?"]
+    FE -- "danger grows: pain<br/>danger falls: pleasure" --> MO["<b>Feeling brain</b><br/>3 × 5 cells"]
 
     SL --> C["<b>Central brain</b><br/>100 × 204 cells"]
     SR --> C
     T --> C
+    MO -- "decides how much a feeling teaches" --> C
     R -- "stirs the cat when it got nowhere,<br/>decides how much a meal teaches" --> C
     C --> D["<b>Direction brain</b><br/>3 × 196 cells"]
     C --> V["<b>Speed brain</b><br/>3 × 25 cells"]
+    TU -- "a push away from danger" --> M
     D --> M(["🐾 Which way<br/>the average of everything<br/>that came out"])
     whisk --> V
     belly --> V
@@ -81,15 +86,17 @@ flowchart TD
     classDef brain fill:#5b3a8c,stroke:#b48cf2,color:#ffffff
     classDef reward fill:#8a2f4b,stroke:#f08cab,color:#ffffff
     classDef move fill:#b3541e,stroke:#ffb27a,color:#ffffff
-    class left,right,whisk,belly sense
+    class left,right,whisk,belly,third sense
     class SL,SR,T,C,D,V brain
-    class R reward
+    class R,FE,TU,MO reward
     class M,P move
 ```
 
 **Nobody tells the cat what it is looking at.** Its eyes report colour and width for everything in view, and nothing says "mouse", "dog" or "wall". If those come to mean something, the brain has worked it out. It can also let go of what it sees: some of the sight brains' outputs lead nowhere, so energy can leave without pushing the cat.
 
 The **reward brain** is the unusual one. When the cat eats, it decides how much of the hunt gets the credit, and how strongly, in the other brains. It is a brain that shapes how other brains learn, and it has a simpler want of its own: *be full*. That is the seed of a hierarchy, with systems setting the goals of other systems of the same kind.
+
+The **feeling brains** are the second of that kind, for pain and pleasure. A small one learns what is dangerous, and it is told only one thing: *that hurt*. When danger grows the cat feels pain, when it falls the cat feels pleasure, and both teach the big brain. Getting away is worth as much as getting into trouble costs. Danger also pushes the cat, and a third small brain finds out which way to push. One life holds too few bites to learn all this from, so a newborn starts with the fear that one such brain learned in eight earlier lives: an instinct.
 
 ### What shapes the routes
 
@@ -98,7 +105,8 @@ The **reward brain** is the unusual one. When the cat eats, it decides how much 
 | **Use** | every time energy takes a route | Strengthens it a little, whatever came of it. This keeps the brain able to explore and to retool. |
 | **Direction** | every move, while the mouse is in sight | Each output's own routes are strengthened if it pointed at the mouse and weakened if it didn't. Going faster towards a mouse is strengthened too, and so is slowing down when heading the wrong way. |
 | **Food** | a catch | Strengthens the routes used in the hunt that led there, detours included. The reward brain decides how far back to reach. |
-| **Pain** | a wall or a dog | A wall weakens only the routes that pushed into it, and the first free move after it strengthens what led off. A bite weakens those of the last two seconds. |
+| **Walls** | running into one | A wall weakens only the routes that pushed into it, and the first free move after it strengthens what led off. |
+| **Feeling** | danger comes nearer, or goes | Pain weakens the routes of the last few moves, pleasure strengthens them. The feeling brain decides how far back and how strongly. A bite hurts most. |
 | **Time** | always | Everything slowly fades, so old habits can come apart and make room. |
 
 ### The world doesn't wait
@@ -167,9 +175,9 @@ Two days earlier its brain was a hundredth of the size, mixed up the colours it 
 These are the walls it is up against now:
 
 - **Its eyes see more than it uses.** Among 6 walls, with a mouse in plain sight, its aim is 0.68. The best possible reader of the same eyes would reach 0.83 or more.
-- **It can't unlearn.** Turn its legs right round, so that every move goes the opposite way, and it catches nothing for the rest of its life, another 4,000 decisions. After a quarter turn it wins back half of its catches.
+- **It can't unlearn.** Turn its legs right round, so that every move goes the opposite way, and it catches nothing for the rest of its life, another 4,000 decisions. After a quarter turn it wins back half of its catches. Only its fear unlearns: with its legs reversed it soon runs from dogs the right way again.
 - **It has no memory.** When the mouse slips behind a wall, it is forgotten at once: nothing stays in its brain from one decision to the next.
-- **It hasn't learned to keep away from the dog.** It is bitten 15 times in 1,000 decisions, as often late in life as early.
+- **It is still bitten.** It now runs from a pack of dogs and is bitten a quarter less than before, but with a single dog about as often as ever. How it does in a long life with this fear hasn't been measured yet.
 
 The plans below take these on.
 
@@ -216,9 +224,9 @@ Every step has a written plan on a branch of its own:
 
 | | The question | Plan |
 |---|---|---|
-| **See** | Can it tell a mouse from a dog by nothing but the pattern each makes in its two eyes? *(done: the difference reaches its output, but it hasn't learned to keep away from the dog)* | [vision](plans/completed/VISION_PLAN.md) |
+| **See** | Can it tell a mouse from a dog by nothing but the pattern each makes in its two eyes? *(done: the difference reaches its output, but only the pain plan taught it to keep away from the dog)* | [vision](plans/completed/VISION_PLAN.md) |
 | | Can its eyes put together what they see, and send on less? | [sight-sorting](https://github.com/Oiubrab/questions/blob/sight-sorting/plans/current/SIGHT_SORTING_PLAN.md) |
-| **Relearn** | Can a brain that feels pain teach it to keep away from the dog? | [pain](https://github.com/Oiubrab/questions/blob/pain/plans/current/PAIN_PLAN.md) |
+| **Relearn** | Can a brain that feels pain and pleasure keep it away from the dog? *(done: it runs, a quarter to two fifths fewer bites when dogs come, and with its legs reversed it learns to run again)* | [pain](plans/completed/PAIN_PLAN.md) |
 | | Can it unlearn what has become wrong, and stay alive inside when its senses go quiet? | [relearn](https://github.com/Oiubrab/questions/blob/relearn/plans/current/RELEARN_PLAN.md) |
 | | Can a newborn be taught with training wheels, and then live on being fed alone? | [training-wheels](https://github.com/Oiubrab/questions/blob/training-wheels/plans/current/TRAINING_WHEELS_PLAN.md) |
 | **Remember** | Can the brain write to a memory and read it back, as energy? | [memory](https://github.com/Oiubrab/questions/blob/memory/plans/current/MEMORY_PLAN.md) |
@@ -286,6 +294,7 @@ q q/programs/cat_mouse.q --seed 42 --bars 20000 --lockstep --tick-rate 10 \
 q q/programs/cat_mouse.q --seed 42 --conditions "b0m1d0:8000,b6m3d1:8000" < /dev/null
 
 # Both fundamental experiments on the default brain: 16 cats, an hour or more
+# (in development, a test takes 5 minutes at most: CLAUDE.md)
 scripts/experiments/fundamental.sh mytest
 
 # Your own idea against the default, on the same 16 cats

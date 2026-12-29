@@ -44,8 +44,10 @@ if[loadWeights;
   w: get hsym `$weightFile;
   expect: (prim`syns; metaBr`syns; prim`br; prim`inc0; prim`inc1;
            metaBr`br; metaBr`inc0; metaBr`inc1);
+  / a dictionary at the end: the feeling's brains (--feeling; below). Files from before it have none
+  if[99h=type last w; w: -1_w];
   / 11 components: the 11th is the G.R5 slow memory M (only written with --two-timescale)
-  if[not (count w) in 10 11; -2 "Weight file must have 10 or 11 components"; exit 1];
+  if[not (count w) in 10 11; -2 "Weight file must have 10 or 11 components, and the feeling's brains"; exit 1];
   shapes: (dims each 8#w)~dims each expect;
   if[0h=type first w 8; shapes: shapes & (1_dims w 8)~(`long$ROWS;`long$COLS;8;8); w[8]: .syn.usageIndices each .syn.denseHistToSparse w 8];
   if[not shapes & (64*ROWS*COLS)>max -1,raze w 8;
@@ -112,7 +114,7 @@ recAction: HISTORY_SIZE#0i; recVisible: HISTORY_SIZE#0b; recGoal: HISTORY_SIZE#1
 recHeading: HISTORY_SIZE#0f                           / where the cat was sent, in slots ...
 recForce: HISTORY_SIZE#0i                             / ... and the units in the fullest output slot (0 to 2)
 recPulls: HISTORY_SIZE#enlist MOVE_DIRS#0i               / ... and all of them, by the direction they pulled in
-recSteer: HISTORY_SIZE#-1i; bSteer: -1i; bPace: 1f; jTaught: 0b      / the direction a person held in that bar (-1: nobody steered), and their pace
+recSteer: HISTORY_SIZE#-1i; bSteer: -1i; bPace: 1f; jTaught: 0b; jMarked: 0b; recFaster: HISTORY_SIZE#0f      / the direction a person held in that bar (-1: nobody steered), and their pace
 recGone: HISTORY_SIZE#0i; barGone: 0i                 / units the eyes let go in that bar (--let-go)
 recAside: HISTORY_SIZE#0i; barAside: 0i               / units that left the central brain for the speed brain, by cells of their own (--output-brains own)
 recReach: HISTORY_SIZE#0i; recMag: HISTORY_SIZE#0i   / the reward brain's first two outputs: how far back, how strongly
@@ -123,6 +125,61 @@ HUNT_BLOCK: 64                          / bars counted together (brain_side.q, h
 huntSums: (`long$())!()
 huntNow: (64*ROWS*COLS)#0i               / how often each route was used so far in the block that is running
 huntNew: ()                             / ... and those routes, each bar's new ones
+/ How often each route is usually used (--pain-blame unusual): a sum over all bars in which a bar counts USUAL_GROW times as much as the one before
+/ it, so that nothing has to be faded; usualAll: the same sum for a route used in every bar. USUAL_MOST: from there the numbers start again, smaller
+USUAL_ON: (not PAIN in `today`none)&PAIN_BLAME=`unusual
+usualSum: ($[USUAL_ON; 64*ROWS*COLS; 0])#0f; usualNow: 1f; usualAll: 0f
+USUAL_GROW: 1%1-1%PAIN_USUAL*TIME_STRETCH; USUAL_MOST: 1e100
+/ The feeling (--feeling): what its eye saw and its touch felt in the last bars, latest first; danger a bar ago; hurts since then, and how much still aches; the feelings of the last FEEL_REACH bars, latest first
+FEEL_LESSON: REWARD_SCALE*(log .syn.REINF_MULT%.syn.STEP_MULT xexp LESSON_STEPS;neg log .syn.PUNISH_MULT*.syn.STEP_MULT xexp LESSON_STEPS)         / one call to strengthen, one to weaken: as in the big brain
+looks: (); danger: 0n; hurtSince: 0f; ache: 0f; feelings: `float$(); feelLog: ()
+/ Its own brain (--feeling-brain): a strip for each thing its eye can tell it (3 colours x 8 directions), which enters in the middle; below each strip all 8 ways out, so that
+/ what comes from one side can go any way without crossing what comes from another: lessons about one were lost on the other when they shared 8 columns.
+/ The column below says which way it pulls (0n: nowhere). feltUsual: how such moments usually end
+FEEL_STEPS: 40; FEEL_USUAL_RATE: 0.05                                    / steps a bar at most (it is empty before), and how fast "usually" follows
+FEEL_IN: 8*3; FEEL_STRIP: 8*1+FEEL_QUIET; FEEL_COLS: FEEL_IN*FEEL_STRIP; FEEL_ENTRY: (FEEL_STRIP div 2)+FEEL_STRIP*til FEEL_IN
+FEEL_WAYS: FEEL_COLS#raze {x,FEEL_QUIET#0n} each `float$til 8; FEEL_PULLS: where not null FEEL_WAYS             / each column's way (0n: nowhere); those with one
+feelBr: $[FEEL_BRAIN; .engine.initSystem[FEEL_ROWS;`int$FEEL_COLS;`int$FEEL_IN;`int$FEEL_COLS;`int$FEEL_ENTRY;0i]; ()]
+FEEL_SHAPE: $[FEEL_BRAIN; .trace.shapeInto[FEEL_COLS;enlist `long$0,FEEL_ROWS;enlist til FEEL_COLS;1;enlist til FEEL_COLS;enlist 7;enlist 0]; ()]
+usualRound: FEEL_IN#0f; usualFrom: 0; feelOut: FEEL_COLS#0; feltUsual: 0f
+fear: 0f                                  / how much it pulls: danger itself when told, what danger is above calm when learned
+/ The front part (--feeling learned): it looks one way after another (.feel.round). What it was shown in the last beats of 0.1 s, latest first; for each thing seen how much of it there usually
+/ is in one way, and how big a change; its answers that wait for what came of them; how often a hurt comes; how dangerous each of the 8 ways is
+if[(FEELING=`learned)&(DANGER_FROM in `sight`both)&not EYE_OUTPUTS=SIGHT_LEN; -2 "--danger-from ",(string DANGER_FROM)," needs an output for each cone of an eye (--eye-outputs ",(string SIGHT_LEN),"), to know what colour it was about"; exit 1]
+if[(not hasFlag "--mood-entry")&CENTRAL_ROWS<MOOD_COLS; MOOD_ENTRY: `none]
+if[MOOD_ON&(MOOD_ENTRY=`left)&CENTRAL_ROWS<MOOD_COLS; -2 "--central-rows must be at least ",(string MOOD_COLS),": each output of the feeling's lower part enters a row of its own (--mood-entry none: they don't enter)"; exit 1]
+DANGER_KINDS: (7*DANGER_FROM in `eye`both)+6*DANGER_FROM in `sight`both; DANGER_IN: .feel.DANGER_CELLS*DANGER_KINDS; DANGER_COLS: DANGER_IN+4
+dangerBr: $[FEELING=`learned; .feel.new[DANGER_ROWS;DANGER_COLS;2+til DANGER_IN;DANGER_HEBB;FEEL_LESSON]; ()]
+dangerSaw: (); dangerUsual: dangerMoves: DANGER_KINDS#0.25; dangerSaid: (); dangerBase: 0.1; dangerHurts: `float$(); dangerWays: 8#0f
+dangerCells: (); dangerRound: (();`float$())       / the look round it is in the middle of: what each way looked like when it began, and what it has said so far
+turning: $[(FEELING=`learned)&TURNS=`learned; .feel.turnNew[TURN_ROWS;TURN_HEBB;FEEL_LESSON]; ()]      / which way to turn from it (--turns learned)
+sightSays: (8;6)#0f                       / what the sight brains said in the last bar, of each way and kind of cone
+/ The lower part (--mood): ways out that say how far back and how strongly in turn, each from most on the left, the side of pleasure, to least on the right (pain that reached far and spoke loudly cost catches, pleasure did not: pain plan 10), in even steps of its logarithm; the size a feeling usually has;
+/ its last routes; what left it, on its way into the central brain; and for the last bars, latest first: (the feeling x its strength; how far back it reaches)
+moodBr: $[MOOD_ON; .feel.new[MOOD_ROWS;MOOD_COLS;til MOOD_COLS;MOOD_HEBB;FEEL_LESSON]; ()]
+MOOD_ASK: (til MOOD_COLS) mod 2; MOOD_SAYS: {[ask] n: sum ask=MOOD_ASK; k: (sums ask=MOOD_ASK)-1; ?[ask=MOOD_ASK;1-k%1|n-1;0n]} each 0 1
+moodUsual: 0.05; moodRoutes: `long$(); moodOut: MOOD_COLS#0i; moodFelt: (); moodChose: 0 0f; moodLog: ()
+hurtBeat: 0f                               / the worst hurt since the front part last looked
+FEEL_FADE: 0.99 0.0075                     / what its two parts keep every fifth beat, and how much their routes lose beside (as danger_school.q)
+recBig: HISTORY_SIZE#enlist (`long$();`float$())      / ... and of the big brain's routes, when the small brain has recLed
+recLed: HISTORY_SIZE#enlist (`long$();`float$())       / ... and of each bar in the history: (its routes; how far each pulled the way the cat went, -1 to 1)
+/ What the feeling's brains have learned, as it is saved with the weights and given to a newborn (--born-with): the routes of each, what is usual for it, how often a hurt comes
+FEEL_KEEPS: `danger`usual`moves`base`mood`moodUsual`pull`pullUsual`pullFrom`felt
+feelKept: {[] d: FEEL_KEEPS!($[count dangerBr; dangerBr[`sys;`syns]; ()];dangerUsual;dangerMoves;dangerBase;$[count moodBr; moodBr[`sys;`syns]; ()];moodUsual;$[count feelBr; feelBr`syns; ()];usualRound;usualFrom;feltUsual);
+  $[count turning; d,`turn`turnUsual`turnSaid!(turning[`brain;`sys;`syns];turning`usual;turning`v); d]}
+/ d: such a dictionary, or a part of it. What it lacks, or this brain has no place for, stays as in a newborn; another size is refused
+feelTake: {[file;d]
+  fit: {[file;what;new;old] if[not dims[new]~dims old; -2 file,": its brain for ",what," has the size ",(.Q.s1 dims new),", this one ",.Q.s1 dims old; exit 1]; new}[file];
+  has: {[d;k] $[k in key d; 0<count d k; 0b]}[d];
+  if[has[`danger]&count dangerBr; dangerBr[`sys;`syns]:: fit["danger";d`danger;dangerBr[`sys;`syns]]; dangerUsual:: d`usual; dangerMoves:: d`moves; dangerBase:: d`base];
+  if[has[`mood]&count moodBr; moodBr[`sys;`syns]:: fit["what to make of a feeling";d`mood;moodBr[`sys;`syns]]; moodUsual:: d`moodUsual];
+  if[has[`pull]&count feelBr; feelBr[`syns]:: fit["getting away";d`pull;feelBr`syns]; usualRound:: d`pullUsual; usualFrom:: d`pullFrom; feltUsual:: d`felt];
+  if[has[`turn]&count turning; turning[`brain;`sys;`syns]:: fit["which way to turn";d`turn;turning[`brain;`sys;`syns]]; turning[`usual]:: d`turnUsual; turning[`v]:: d`turnSaid];}
+/ born with instincts; weights that are loaded come after them
+if[instinctive; i0: get hsym `$INSTINCTS; $[dims[i0`danger]~dims dangerBr[`sys;`syns]; feelTake[INSTINCTS;i0]; -1 "Note: the instincts (",INSTINCTS,") are of a fear brain of another size: this one has to learn everything itself"]; i0: ()]
+if[loadWeights&not FEELING=`off; if[99h=type last w0: get hsym `$weightFile; feelTake[weightFile;last w0]]; w0: ()]
+if[count bornWith; b0: @[get;hsym `$bornWith;{-2 "--born-with ",bornWith,": can't be read (",x,")"; exit 1}]; b0: $[99h=type b0; b0; last b0];
+  if[not 99h=type b0; -2 "--born-with ",bornWith,": this file has no brains for a feeling in it (a run with --feeling saves them)"; exit 1]; feelTake[bornWith;b0]; b0: ()]
 eventLate: 0i; eventsLost: 0i   / the longest delay (bars) of any event, and events too old to credit
 
 brainPressure: 0.0

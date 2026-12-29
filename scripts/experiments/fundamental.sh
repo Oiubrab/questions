@@ -1,4 +1,6 @@
 #!/usr/bin/env zsh
+# TIME LIMIT (user, 2026-12-28): a test takes 5 minutes at most, and this script's full settings take longer. Cut them to fit, or
+# run it in full only with the user's yes (CLAUDE.md, "The 5-minute limit on tests").
 # The two fundamental experiments, for every plan and every change to the brain (researchNotes/FUNDAMENTAL_EXPERIMENTS.md):
 #   levels   new cats raised at each level of complexity (more walls, more mice, more dogs), for a whole life.
 #            Also the unchanged cats, and the cats raised in the second world, that the changes are compared with

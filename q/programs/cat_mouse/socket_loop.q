@@ -53,7 +53,7 @@ onSenses:{[s]
   if[timingLog; barMicros,: us];
   / after the move, so that watching never delays it
   / (a large brain is shown in some of the bars only: .watch.plan)
-  if[.watch.showing; say .watch.message[`bar`out`rewardOut`slot`made`heading`dist`scope`magnitude!(bar;prim`out;metaBr`out;outAction;`int$where 0<prim`out;heading;moveDist;temporalScope;magnitude);((prim`su) 1;(metaBr`su) 1)];
+  if[.watch.showing; say .watch.message[(`bar`out`rewardOut`slot`made`heading`dist`scope`magnitude!(bar;prim`out;metaBr`out;outAction;`int$where 0<prim`out;heading;moveDist;temporalScope;magnitude)),feltNow[];((prim`su) 1;(metaBr`su) 1)];
     if[$[0<.watch.every; 0=bar mod .watch.every*.watch.gap; 0b]; sayRoutes[]]];
   if[0i=bar mod 1000i; -1 "Progress: ",string bar]}
 

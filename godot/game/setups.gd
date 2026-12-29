@@ -5,9 +5,10 @@ extends RefCounted
 ## Set-ups that are always there. They set the brains only and leave the world as it is.
 const READY := {
 	"Today's brain (100 × 204)": {},
+	"Today's brain without a feeling (100 × 204)": {"feeling": "off"},
 	"Today's brain, but shallow (5 × 204)": {"central-rows": "5"},
-	"Colours mixed, finer eyes (100 × 108)": {"eye-receptors": "48", "cone-columns": "1", "pull-baseline": "off"},
-	"Small brain (5 × 44)": {"central-rows": "5", "eye-receptors": "16", "cone-columns": "1", "pull-baseline": "off"},
+	"Colours mixed, finer eyes (100 × 108)": {"eye-receptors": "48", "cone-columns": "1", "pull-baseline": "off", "feeling": "off"},
+	"Small brain (5 × 44)": {"central-rows": "5", "eye-receptors": "16", "cone-columns": "1", "pull-baseline": "off", "feeling": "off"},
 }
 
 var path := ""                # "": remembers nothing after the game is closed

@@ -109,7 +109,7 @@ func _draw() -> void:
 		_text("catches", Vector2(24, 82), 14, MUTED)
 		if not v["dog"].is_empty():
 			_text("%d" % v["bites"], Vector2(124, 60), 44, BAD)
-			_text("bites", Vector2(124, 82), 14, MUTED)
+			_text("bites" if v["bitesToDie"] == 0 else "bites of %d" % v["bitesToDie"], Vector2(124, 82), 14, MUTED)
 		_text("you have the cat" if v["person"] else str(DRIVERS[v["driver"]]) + (" had the cat" if v["controller"] == "tape" else " has the cat"), Vector2(24, 112), 14, CAT if v["person"] else CENTRAL)
 		_text("F: all panels", Vector2(24, size.y - 24), 13, MUTED)
 		return
@@ -323,7 +323,7 @@ func _move_card(o: Vector2) -> void:
 
 
 func _this_run() -> String:
-	return "this run" if v["dogs"].is_empty() and v["bites"] == 0 else "bitten %d time%s" % [v["bites"], "" if v["bites"] == 1 else "s"]
+	return "this run" if v["dogs"].is_empty() and v["bites"] == 0 else "bitten %d time%s" % [v["bites"], "" if v["bites"] == 1 else "s"] if v["bitesToDie"] == 0 else "bitten %d of %d" % [v["bites"], v["bitesToDie"]]
 
 
 func _conditions(c: Dictionary) -> String:

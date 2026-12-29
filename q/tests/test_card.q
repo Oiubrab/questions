@@ -50,6 +50,8 @@ w: `int$25+(64*12*nC)?1999976; b: .card.put[net;w;0 1 2]; i: neg[3000]?hr; f: ex
 .card.amend[b;i;f;.syn.MIN_STRENGTH;.syn.MAX_STRENGTH];
 .t.ok["a lesson: 3,000 routes times their factors, rounded, between floor and cap, as q does it";(.card.weights b)~@[w;i;:;.syn.MIN_STRENGTH|.syn.MAX_STRENGTH&`int$w[i]*f] hr];
 .card.amend[b;`int$();`float$();100i;2000000i]; .t.ok["a lesson for nobody changes nothing";(.card.weights b)~@[w;i;:;.syn.MIN_STRENGTH|.syn.MAX_STRENGTH&`int$w[i]*f] hr];
+w1: .card.weights b; f: 3000?1f; g: (1f-f)*.syn.newborn 3000; .card.blend[b;i;f;g;.syn.MIN_STRENGTH;.syn.MAX_STRENGTH]; at: hr?i;
+.t.ok["scrambling: 3,000 routes drawn part of the way back to fresh strengths, as q does it";(.card.weights b)~@[w1;at;:;.syn.blended[w1 at;f;g;.syn.MIN_STRENGTH;.syn.MAX_STRENGTH]]];
 / halves: rounded up, on both sides
 .card.drop b; b: .card.put[net;(count w)#1 3 5 7i;0 1 2]; .card.amend[b;til 8;8#0.5;0i;100i]; .t.eq["... and halves are rounded alike";8#.card.weights b;`int$0.5*8#1 3 5 7]; .card.drop b;
 / decay: a route's share of luck is the same wherever it lives

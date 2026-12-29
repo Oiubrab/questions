@@ -17,6 +17,7 @@ var failed := 0
 func _init() -> void:
 	walls()
 	planner()
+	instincts()
 	walled_world()
 	bodies()
 	sight()
@@ -116,6 +117,26 @@ func planner() -> void:
 	ok("behind the block it doesn't push into it", c.choose(w) != 4)
 	w.cat_x = 30.0; w.cat_y = 30.0; w.mouse_x = 34.0; w.mouse_y = 30.0
 	ok("it goes straight for a mouse within reach", c.choose(w) == 0)
+
+
+## The teacher "instincts": away from a near dog, to the mouse otherwise, never into a wall, and silent with nothing to teach.
+func instincts() -> void:
+	var c := Policies.new(config({"controller": "brain"}), "instincts")
+	var w := make(BODIES.merged({"dogs": 1}))
+	w.walls = Walls.new(100, [])
+	w.cat_x = 50.0; w.cat_y = 50.0; w.mouse_x = 80.0; w.mouse_y = 50.0; w.dog.x = 50.0; w.dog.y = 90.0
+	w.vision = 0
+	ok("with the dog far away it goes to the mouse, fast", c.choose(w) == 0 and c.pace(w) == 2.0)
+	w.dog.x = 62.0; w.dog.y = 50.0
+	ok("with a dog near it runs the other way, mouse or not", c.choose(w) == 4)
+	w.walls = Walls.new(100, [[35, 48, 43, 52]])
+	w.dog.y = 51.0
+	ok("... and aside when a wall is there (%d)" % c.choose(w), c.choose(w) == 5)
+	w.dog.x = 50.0; w.dog.y = 90.0
+	w.vision = -1; w.facing = 0.0
+	ok("no mouse in sight and the way free: it says nothing", c.choose(w) == -1)
+	w.facing = PI
+	ok("... but it turns the cat aside when it runs at a wall", c.choose(w) in [2, 3, 5, 6])
 
 
 const BODIES := {"cat-size": 1.0, "mouse-size": 1.0, "dog-size": 3.0, "catch-radius": 0.0}
@@ -271,6 +292,8 @@ func walled_world() -> void:
 	w.cat_x = 18.0; w.cat_y = 26.0; w.mouse_x = 40.0; w.mouse_y = 26.0
 	w.advance()
 	ok("a pillar hides the mouse: no slice, and visible is false", w.vision == -1 and not w.senses()["visible"])
+	ok("unless walls aren't to count", make({"world": "pillars", "gap-walls": false}).senses()["gap"] == null)
+	near("and it is 2 units from the cat's edge", w.senses()["gap"], 2 - w.cat_size)
 	ok("the whiskers feel it to the east", w.senses()["whiskers"][0] == 1 and w.senses()["whiskers"][4] == 0)
 	var r := w.apply(0, 1)
 	ok("the move into it is blocked", r["blocked"])
@@ -358,6 +381,8 @@ func animals() -> void:
 	w.cat_x = 50.0; w.cat_y = 50.0; w.mouse_x = 50.0; w.mouse_y = 80.0; w.dog.x = 57.0; w.dog.y = 50.0
 	w.advance()
 	ok("the dog is seen in a slice of its own", w.dog_vision == 0 and w.vision == 2)
+	near("how far off what can hurt is: from the cat's edge to the dog's", w.senses()["gap"], sqrt(pow(Geo.delta(w.cat_x, w.dog.x, 100), 2) + pow(Geo.delta(w.cat_y, w.dog.y, 100), 2)) - w.cat_size - w.dog.size)
+	ok("and nothing where there is neither dog nor wall", make().senses()["gap"] == null)
 	var r := w.apply(0, 1)
 	ok("nothing names it to the brain", not r["judged"].keys().any(func(k: String) -> bool: return k.contains("dog")) and not w.senses().keys().any(func(k: String) -> bool: return k.contains("dog")))
 	ok("and passes close enough to be bitten", not r["bitten"] and not w.apply(4, 1)["bitten"] and w.apply(0, 2)["bitten"] and w.bites == 1)
@@ -418,6 +443,12 @@ func pack() -> void:
 	ok("and rests; the other doesn't", w.dogs[0].rest == 150 and w.dogs[1].rest == 0)
 	w.dogs[1].x = 50.0; w.dogs[1].y = 50.5
 	ok("so the other can still bite", w.rest() and w.bites == 2)
+	ok("without --bites-to-die it never dies", not w.dead())
+	w = make(hunt.merged({"bites-to-die": 2}))
+	w.bites = 1
+	ok("one bite of two: it lives", not w.dead())
+	w.bites = 2
+	ok("two of two: it is dead", w.dead())
 	w = make({"dogs": 2, "world": "pillars"})
 	w.cat_x = 18.0; w.cat_y = 26.0
 	w.dogs[0].x = 34.0; w.dogs[0].y = 26.0

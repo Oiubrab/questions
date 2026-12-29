@@ -4,9 +4,17 @@
 \l q/tests/harness.q
 / ---- the whole brain, on senses recorded in the open field, with somebody steering: this file runs itself again as that brain ----
 if[count .z.x;
-  {system "l q/modules/brain/",x,".q"} each ("trinary";"directions";"synapses";"modular";"scaling";"brain";"brain_engine";"wire";"watch";"together";"signal";"card";"trace";"home";"steer");
+  {system "l q/modules/brain/",x,".q"} each ("trinary";"directions";"synapses";"modular";"scaling";"brain";"brain_engine";"wire";"watch";"together";"signal";"card";"trace";"home";"feel";"steer");
   {system "l q/programs/cat_mouse/",x,".q"} each ("config";"params";"state";"brain_side";"common");
   sen: tapeMsgs where `senses=tapeMsgs@\:`t; bar: 0i;
+  / --steer-lesson mark: the key moves the body, the brain's energy goes its own way, and each pull is marked against the key
+  if[STEER_LESSON=`mark;
+    seen: first sen where sen@\:`visible; ds: 200#raze 10#'til 8; toKey: offKey: (); kept: ();
+    {[d] bar+:1i; m: takeSenses[bar;seen,`steer`pace!(`int$d;2f)]; kept,: (m`dir`dist)~(`float$d;2f);
+      w: .syn.flat prim`syns; brainHear `t`v`bar`cos`dot`dist`blocked`sin`wall`mice!(`judged;1i;bar;-1f;-1f;20f;0b;0f;0n;enlist (4f+d) mod 8f);
+      g: log (.syn.flat prim`syns)%w; ps: jPulls[]; c: cosTurn (key ps)-d; all1: {[ps;k] raze (value ps) where k}[ps];
+      toKey,: g (all1 c>0.9) except all1 c<0.9; offKey,: g (all1 c<-0.9) except all1 c>-0.9} each ds;
+    -1 "@kept ",string all kept; -1 "@toKey ",string avg toKey; -1 "@offKey ",string avg offKey; exit 0];
   one:{[s;d;p] bar+:1i; s[`steer`pace]: (`int$d;p); takeSenses[bar;s]};
   / directions in turn, and paces
   n: 400; ds: n#raze 10#'til 8; ps: n#raze 7#'PACES;
@@ -74,4 +82,10 @@ ans: (`$1_'first each " " vs/: s)!(1+count each first each " " vs/: s)_'s: said 
   ("every steered move goes the way that was asked";"at the pace that was asked";"the routes it used have learned";"nobody marks a move that a person chose";
    "the same move of the brain's own is marked";"a wall still hurts";"and a meal still teaches")];
 -1 "  a steered bar and an ordinary one take (ms): ",ans`ms;
+/ a mouse lies opposite to every key, so only the key can have said this
+said: system "env q q/tests/test_mind_control.q ",.t.SMALL,"--senses-from ",.t.OPEN," --seed 5 --steer-lesson mark --output-dir results/_test_mind_mark/ < /dev/null 2>&1";
+if[0=count said where said like "@offKey*"; -1 -20 sublist said];
+ans: (`$1_'first each " " vs/: s)!(1+count each first each " " vs/: s)_'s: said where said like "@*";
+.t.eq["mark: the body goes the way and at the pace of the key, whatever the brain says";ans`kept;enlist "1"];
+.t.ok["mark: what pulled the way of the key is strengthened (",(ans`toKey),"), what pulled against it is weakened (",(ans`offKey),")";(0f<"F"$ans`toKey)&0f>"F"$ans`offKey];
 .t.done[];

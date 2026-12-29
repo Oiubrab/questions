@@ -376,6 +376,7 @@ func _build_panel() -> void:
 	_field(grid, "mice", "Mice")
 	_field(grid, "evasive", "Mice run from the cat")
 	_field(grid, "dogs", "Dogs, which hunt the cat and bite")
+	_field(grid, "bites-to-die", "Bites the cat dies of (0: it never dies)")
 	_field(grid, "conditions", "Conditions that change (b6m3d1:100 = 6 blocks, 3 mice, 1 dog, 100 s)")
 	_field(grid, "seed", "Seed (-1: a new one)")
 	_field(grid, "speed", "Speed (1 = %d moves a second)" % int(cfg["tick-rate"]))
@@ -630,6 +631,14 @@ func _brains_page() -> Control:
 	_words(more, "Columns for each colour in a sight brain", Hud.TEXT)
 	_size_box(more, "cone-columns")
 	_field(more, "pull-baseline", "Judge each pull against an average one")
+	var felt := HBoxContainer.new()
+	felt.add_theme_constant_override("separation", 12)
+	page.add_child(felt)
+	_field(felt, "feeling", "Feels pain and pleasure, and learns what is dangerous")
+	for box: Array in [["danger-rows", "Rows: danger", 3], ["turn-rows", "Rows: turning", 3], ["mood-rows", "Rows: feeling", 3], ["mood-cols", "Columns", 5]]:
+		_words(felt, box[1], Hud.TEXT)
+		_size_box(felt, box[0])
+		(fields[box[0]] as LineEdit).placeholder_text = str(box[2])
 	cells_shown = _words(page, "", Hud.MUTED)
 	cells_shown.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	cells_shown.custom_minimum_size = Vector2(PANEL_WIDTH, 0)
@@ -661,7 +670,7 @@ func _words(parent: Control, text: String, col: Color, centred := false) -> Labe
 ## A box for one number. Empty: the brain's own, which it shows in grey.
 func _size_box(parent: Control, key: String) -> void:
 	var t := LineEdit.new()
-	t.text = "" if cfg[key] == (0 if key in Settings.BRAIN_SIZES else Settings.DEFAULTS[key]) else str(cfg[key])
+	t.text = "" if cfg[key] == (0 if key in Settings.BRAIN_SIZES + Settings.FEELING_SIZES else Settings.DEFAULTS[key]) else str(cfg[key])
 	t.text_changed.connect(func(_s: String) -> void: _sizes_changed())
 	_as_box(parent, t)
 	fields[key] = t

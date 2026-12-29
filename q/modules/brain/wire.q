@@ -9,7 +9,7 @@ DIGITS: 17           / decimal digits that carry a float exactly
 
 / message type -> its fields and their types: i int, f float (JSON null = 0n), b boolean, I list of ints
 FIELDS: (!) . flip (
-  (`senses; `tick`visible`whiskers`blocked`satiety`goal`dist`left`right`steer`pace!"ibIifffIIif");
+  (`senses; `tick`visible`whiskers`blocked`satiety`goal`dist`left`right`steer`pace`gap!"ibIifffIIiff");
   (`ate;    (enlist `bar)!enlist "i");
   (`bitten; (enlist `bar)!enlist "i");
   (`learning; (enlist `on)!enlist "b");
@@ -20,7 +20,8 @@ FIELDS: (!) . flip (
 / left, right: what each eye's cells report of everything in view, by one rule: nothing in a message says what a thing is
 / fields added since recordings were first made, and what a message without them means. mice: the way to every mouse in sight, for the lessons.
 / steer: the direction a person holds (0-7, of the cat's own legs; -1: nobody steers), pace: how fast they want to go
-LATER: `judged`senses!(enlist[`mice]!enlist `float$();`steer`pace!(-1;1f))
+/ gap: how far off the nearest thing is that can hurt (null: none). No input of the brain's: only a test setting reads it (--feeling told)
+LATER: `judged`senses!(enlist[`mice]!enlist `float$();`steer`pace`gap!(-1;1f;0n))
 
 encode:{[m] p: system "P"; system "P ",string DIGITS; r: .j.j m; system "P ",string p; r}
 

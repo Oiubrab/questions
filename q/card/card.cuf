@@ -252,6 +252,16 @@ contains
     if (i <= m) w(r(i) + 1) = int(max(real(low, 8), min(real(top, 8), aint(w(r(i) + 1)*f(i) + 0.5_8))))
   end subroutine
 
+  ! ... times f(i), and g(i) on top (.syn.blend)
+  attributes(global) subroutine mix(m, w, r, f, g, low, top)
+    integer, value :: m, low, top
+    integer, device :: w(*), r(*)
+    real(8), device :: f(*), g(*)
+    integer :: i
+    i = (blockidx%x - 1)*blockdim%x + threadidx%x
+    if (i <= m) w(r(i) + 1) = int(max(real(low, 8), min(real(top, 8), aint(w(r(i) + 1)*f(i) + g(i) + 0.5_8))))
+  end subroutine
+
   ! decay (.sync.faded): each weight keeps lo + span x a random share of itself, in parts of 2^24. a, b: .sync.SALTS; s: this time's number;
   ! place: each cell's number in the whole animal, of which there are m: a route's random share doesn't depend on where it lives
   attributes(global) subroutine fade(n, m, w, place, a, b, s, lo, span, low)
@@ -707,6 +717,23 @@ contains
       allocate(dr(m), df(m)); dr = v; df = f
       call change<<<blocks(m),BLOCK>>>(m, all(h(1))%w, dr, df, h(2), h(3))
       deallocate(dr, df)
+    end if
+    r = new_ints(0)
+  end function
+  ! a lesson that adds something too: a factor for each route, and what comes on top
+  function card_blend(how, routes, factors, more) bind(c) result(r)
+    type(c_ptr), value :: how, routes, factors, more
+    type(c_ptr) :: r
+    integer, pointer :: h(:), v(:)
+    real(8), pointer :: f(:), g(:)
+    integer, device, allocatable :: dr(:)
+    real(8), device, allocatable :: df(:), dg(:)
+    integer :: m
+    h => ints(how); v => ints(routes); f => reals(factors); g => reals(more); m = size(v)
+    if (m > 0) then
+      allocate(dr(m), df(m), dg(m)); dr = v; df = f; dg = g
+      call mix<<<blocks(m),BLOCK>>>(m, all(h(1))%w, dr, df, dg, h(2), h(3))
+      deallocate(dr, df, dg)
     end if
     r = new_ints(0)
   end function
