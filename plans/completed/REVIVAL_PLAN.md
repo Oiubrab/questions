@@ -70,7 +70,7 @@ A q/kdb-x simulation of a "cat" learning to hunt a "mouse" on a 100×100 field.
 ### Design intent (from the user, 2026-10-24) — the goal everything else serves
 
 1. **Usage-strengthened probabilities build structure.** Routes that get used become more likely to be used again, which creates reinforced systems.
-2. **The system also tends towards equilibrium** (decay), so built structures can break down and reorganise. That's a feature, not a flaw.
+2. **The system also tends towards equilibrium** (decay), so built structures can break down and reorganise. That's a feature, not a flaw. The user calls it the founding idea (2026-12-30): "having a system that is constantly trying to restore itself back to equilibrium is the key to intelligence, or is the key to at least something that is something like consciousness." Its strength was cut about 40 times between 2025-12 and 2026-11; the balance plan (branch `balance`, §1.2) is to restore it.
 3. **The aim is self-propelling activity that stays in the brain.** Input churns through it and perturbs it, and beneficial structures self-organise, Game-of-Life style, in the user's words.
 4. **A motivating factor (reward) steers which structures form.**
 5. **Hierarchy:** the reward for one system is set by another system *of the same kind*, which gets its own, more basic reward. Structure on structure on structure. The primary brain/meta-brain pair is the first instance of this.
