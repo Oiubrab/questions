@@ -1,7 +1,7 @@
 # Plan: the balance. The brain's pull back to equilibrium at its proper strength, against what strengthens a route
 > **Tests take 5 minutes at most** (user, 2026-12-28; CLAUDE.md, "The 5-minute limit on tests"): the whole batch. A longer one only at the end of this plan, to gather data on how effective it is (rarely, and on the user's yes), or when the user says yes to that test.
 
-> **Status (2027-01-02): criteria set with the user (§0.2), relearning above all others (§0.1); A.0 done, A.1 next.** Branch `balance`. The first version put a *new* shape of fading first. The user's own rule, the constant pull of every weight back to its minimum, is the foundation and stays as it is; what changed over the years is its strength (§1.2), so restoring that comes first. The predictions in §5 were written before any run. Tick a task only when its acceptance check passes, with the date, and add to the progress log (§9). Decisions in §7 belong to the user.
+> **Status (2027-01-02): criteria set with the user (§0.2), relearning above all others (§0.1); A.0 and A.1 done; A.1 refuted BA1 and BA2 (§9), and a second short test of use is proposed before A.2.** Branch `balance`. The first version put a *new* shape of fading first. The user's own rule, the constant pull of every weight back to its minimum, is the foundation and stays as it is; what changed over the years is its strength (§1.2), so restoring that comes first. The predictions in §5 were written before any run. Tick a task only when its acceptance check passes, with the date, and add to the progress log (§9). Decisions in §7 belong to the user.
 
 ## 0. Goal
 
@@ -62,6 +62,7 @@ The numbers are proposals (decision 3).
 
 - **One set of constants for all of S1 to S5,** never one for each test. Where they disagree, S1 weighs most.
 - **Why relaxation should help S1 most:** a brain that keeps falling back towards rest stays as open late in life as early. One that only piles up grows stiff with age. Several changes in one life show which it is; one change can't.
+- **K4 is in doubt since A.1.** Its "a share under 0.25" led to use at 111, and the cats with that use relearned nothing, while those with use at 600 did, at the same relaxation. It stays as a guide only until the next test of use.
 - **K1 and K2 are the sweet spot.** Each brain has a window: relaxation slow enough for its rarest useful crossing, fast enough to clear what is dead. By the sums of §1.2, a route 200 times over the minimum is back there in 1,000 moves at 0.53% a move, 4 times today's strength; its lead then halves every 130 moves, so K2 holds for every crossing used at least that often. Where the window is empty, whichever side helps the cat relearn wins.
 - **"A higher range":** read as the room between a route's minimum and its maximum, K5. Today it is 100 to 2,000,000, and stronger relaxation will use less of it: the top isn't the limit. If room is short, it comes from a lower minimum (1 in the original), which K4's lift off the floor has to allow. A path through 100 rows passes many crossings, so 0.74 at each may still blur the direction; A.1 shows.
 - **We also want to know what balance can't do:** for reversed legs in today's wide brain, what is left over is named, with numbers.
@@ -207,13 +208,15 @@ One equation for a route, in every brain: *what use adds + what lessons add − 
 | BA9 | A steeper push and a fear brain that looks 2 moves ahead meet K6, with no more bites than today | more bites, or still weaker than −0.3 within 5 units |
 | BA10 | With several changes in one life, today's brain takes longer for each new one; with stronger relaxation the last takes no longer than the first | no difference between them |
 
+**After A.1 (4 cats an arm, signs only): BA1 refuted** (about 1% won back), **BA2 refuted** (stronger relaxation alone wins back 11%, more than both together), **BA3 as predicted** (129 catches become 14, with its own legs; but use was cut to 111 in that arm too, so the two aren't told apart).
+
 BA1 is the bet of this plan, and the user's. In the first version I predicted that harsher relaxation wouldn't help (4 times, use left at 600); after reading its history I no longer think that holds once both are moved together. BA6 is where I still disagree with "it is the only reason that could possibly be happening", and it is cheap to prove me wrong.
 
 ## 6. Tasks
 
 **Stage A: give relaxation its strength back**
 - [x] **A.0 The word.** *(2027-01-02: relaxation in the code, the flags, the living notes and the rules; completed plans keep "decay". All q and Godot tests pass, every golden digest unchanged, so the brain is the same.)*
-- [ ] **A.1 One test, with the flags that are there:** 44 × 32, legs reversed halfway, 4 cats an arm: today; 4 times (`--relax-mult 2.2 --hebb 111`); 40 times, the original's 5% a move (`--relax-mult 18 --hebb 111`). Within 5 minutes; fewer moves if it doesn't fit. *Accept:* catches and aim by 500 moves before and after the turn, how sure the crossings are, and where the strongest routes stand against §1.2's table; BA1 and BA3 get a first sign, K1, K4 and K5 a first number. **Show the user.**
+- [x] **A.1 One test, with the flags that are there:** 44 × 32, legs reversed halfway, 4 cats an arm: today; 4 times (`--relax-mult 2.2 --hebb 111`); 40 times, the original's 5% a move (`--relax-mult 18 --hebb 111`). Within 5 minutes; fewer moves if it doesn't fit. *Accept:* catches and aim by 500 moves before and after the turn, how sure the crossings are, and where the strongest routes stand against §1.2's table; BA1 and BA3 get a first sign, K1, K4 and K5 a first number. **Show the user.** *Done 2027-01-02, with a fourth arm (4 times, use left at 600); results in §9.*
 - [ ] **A.2 Relaxation every move again** (`--relax-every`, 5 is today's), in q and on the card, and in the small brains. *Accept:* bit for bit the same in both; with 5, today's brain byte for byte; under 0.5 ms a move more at the live game's pace.
 - [ ] **A.3 The equation and its calculator** (`q/programs/analysis/balance.q`): for each brain, what use, lessons and relaxation add up to, where a right, a wrong and an unused route settle, and how long each change takes. *Accept:* it gives the levels in §1.3 and the shares in §1.4 within a quarter, for all three shapes, and those of A.1's new arms.
 - [ ] **A.4 How often is a crossing used,** in each of the brains, from recorded lives, and from it a strength for each brain. *Accept:* a table of each brain's memory in moves, today and by the rule. **Show the user.**
@@ -274,3 +277,26 @@ Each step takes only what the one before left open: relaxation from K1 and K2, t
 - **2027-01-02.** The user named it relaxation and gave the criteria (now §0.2). Renamed (A.0). Before writing K6 I looked at 32 finished lives: pain today is nearly the reverse of what the user wants (§1.6). Stage C is new, and the later stages moved up a letter.
 - **2027-01-02, later.** The user put the cat's behaviour above the criteria, and relearning on the fly above everything (§0.1). The guides K1 to K8 may now be struck; the tests are renumbered with relearning first (S1); D.5 (several changes in one life) and decision 7 (things that change their meaning) are new.
 - **2027-01-02, A.1 begun, not answered.** 44 × 32, 2,000 moves with its own legs and 4,000 reversed, seeds 1201–1204 (`relax_relearn.zsh`, `relearn_curve.py`; `results/bal_a1`). The lives ran one after another through a fault in the new script (in zsh `a || b &` puts only b in the background; fixed), so the 5 minutes were gone with today's four cats and one of the 4-times arm. Today: 127 catches per 1,000 moves before the turn, 12 in the last 1,000 (4 to 13% won back). The one cat with 4 times the relaxation and use at 111 (seed 1201): 110 before, **none in 4,000 moves after**, its aim staying at about −0.35, where the same cat with today's constants wins back 13%. One cat says nothing sure; it points against BA1.
+- **2027-01-02, A.1 answered (a sign, 4 cats an arm).** The other 11 lives, side by side in 106 s, on the user's yes; the 16-times arm was swapped for 4 times with use left at 600. 44 × 32, seeds 1201–1204, 2,000 moves with its own legs and 4,000 reversed.
+
+  | Arm | Flags | Catches per 1,000 moves, last 500 before the turn | By 500 moves after it | Won back, each cat | Aim, last 500 before → last 500 after |
+  |---|---|---|---|---|---|
+  | today | | 129 | 1 4 10 14 14 14 16 8 | 13, 9, 13, 4% | 0.77 → 0.07 |
+  | 4 times, use 600 | `--relax-mult 2.2` | 123 | 0 2 4 5 12 12 12 14 | 6, 2, 18, 17% | 0.72 → 0.10 |
+  | 4 times, use 111 | `--relax-mult 2.2 --hebb 111` | 112 | 0 0 0 0 0 0 1 0 | 0, 0, 0, 3% | 0.68 → −0.27 |
+  | 40 times, use 111 | `--relax-mult 18 --hebb 111` | 14 | all 0 | 0% | 0.19 → −0.30 |
+
+  Crossings at the end of life (`sureness.q`):
+
+  | Arm | Used choices | Strongest route's median | Times the second | Its share |
+  |---|---|---|---|---|
+  | today | 3,027 | 2,639 | 4.9 | 0.65 |
+  | 4 times, use 600 | 1,207 | 2,581 | 12.6 | 0.73 |
+  | 4 times, use 111 | 165 | 5,039 | 31 | 0.80 |
+  | 40 times, use 111 | 13 | 218,752 | 2,177 | 0.85 |
+
+  - **Cutting use stopped the relearning.** At the same relaxation, use at 600 wins back 11% and use at 111 about 1%.
+  - **Four times the relaxation with full use costs nothing before the turn, and doesn't clearly relearn better** (11% against today's 10%; two cats at 17 and 18%, two at 2 and 6%).
+  - **Stronger relaxation makes the brain narrower, not more open:** fewer routes stay in use, and the strongest leads by more. My reading, not tested: the routes that lose go to the minimum, and only use can lift one from there, so what counts is use *against the minimum*. It was 10 to 1 in the original (10 and 1), is 6 to 1 today (600 and 100), and was about 1 to 1 in the arms with 111.
+  - **Not told apart:** whether 40 times ruins the cat by itself or because use was 111 there.
+  - **Proposed next:** the original's two numbers together, 5% a move and use at 10 times the minimum (`--relax-mult 18 --hebb 1000`), and today's ratio of use to relaxation at 4 times the pace (`--relax-mult 2.2 --hebb 2400`). Same four seeds, 8 lives, about 2 minutes.
