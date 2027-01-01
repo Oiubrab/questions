@@ -1,7 +1,7 @@
 # Plan: the balance. The brain's pull back to equilibrium at its proper strength, against what strengthens a route
 > **Tests take 5 minutes at most** (user, 2026-12-28; CLAUDE.md, "The 5-minute limit on tests"): the whole batch. A longer one only at the end of this plan, to gather data on how effective it is (rarely, and on the user's yes), or when the user says yes to that test.
 
-> **Status (2027-01-02): criteria set with the user (§0.1); A.0 done, A.1 next.** Branch `balance`. The first version put a *new* shape of fading first. The user's own rule, the constant pull of every weight back to its minimum, is the foundation and stays as it is; what changed over the years is its strength (§1.2), so restoring that comes first. The predictions in §5 were written before any run. Tick a task only when its acceptance check passes, with the date, and add to the progress log (§9). Decisions in §7 belong to the user.
+> **Status (2027-01-02): criteria set with the user (§0.2), relearning above all others (§0.1); A.0 done, A.1 next.** Branch `balance`. The first version put a *new* shape of fading first. The user's own rule, the constant pull of every weight back to its minimum, is the foundation and stays as it is; what changed over the years is its strength (§1.2), so restoring that comes first. The predictions in §5 were written before any run. Tick a task only when its acceptance check passes, with the date, and add to the progress log (§9). Decisions in §7 belong to the user.
 
 ## 0. Goal
 
@@ -17,13 +17,37 @@ The user (2026-12-29):
 
 > "The fact that it isn't unlearning properly means that the global reduction of weights back to unity isn't happening harshly enough, or it's not happening with the right profile in all the brains. … we have mathematics that tells us exactly how we should be tweaking that kind of evening out of all the weights. … we need to sit down and do some tweaking of the [Hebbian] increase and the blanket decrease and all of the weighting here and how all of the reward system here. … we have all of the tools here, we just need the right balance in terms of constants."
 
-### 0.1 The criteria
+### 0.1 What decides: the cat, and above all whether it relearns
+
+The user (2027-01-02, after seeing the criteria below):
+
+> "The ultimate test will be … the tests themselves. And … [the] kind of intelligent behavior that we are hoping to see from the cat. … maybe I get something wrong. … Maybe some of these criteria aren't actually useful, or actually anti-patterns that are debilitating the cat. … It might be useful to manipulate this criteria at some point. … the big thing is learning the difference between things, learning how to treat them as they need to be treated, and … the really big one is being able to adapt to changing conditions. … the thing that's going to really unlock this system is the capability that encompasses relearning effectively on the fly."
+
+So, in this order:
+1. **Relearning on the fly (S1).** It leads every report and weighs most. A set of constants that relearns clearly better is worth a loss elsewhere, and the user sees both.
+2. **Telling things apart and treating each as it needs (S2).**
+3. **The single skills (S3 to S5):** mice, dogs, walls.
+4. **The guides (K1 to K8)** say where to look and why something works. **They never decide.** When a cat does better with a guide broken, the guide is wrong: change it or strike it, and write down what that taught. Every test reports which guides the better cat broke.
+
+### 0.2 The criteria
 
 The user (2027-01-02):
 
 > "The relaxation needs to be strong enough to effectively remove pathways that aren't being used but it can't be so strong as to remove useful pathways immediately. There will be some removal of useful pathways. That's unavoidable … the reward that the meta brains develop have to be strong enough to overcome the reduction and then there's the Hebbian rewards that need to overcome the relaxation as well. So we might need a higher range, I think, as well. … the pain reward … is very strong but very short range, kind of like the strong nuclear force versus electromagnetism. … the reward system based on catching mice is more like electromagnetism, where it's not as strong as the pain response, but is much longer range. … ultimately, really the criteria should be that the cat succeeds in all tests after all of this tweaking. That it can catch mice, that it can run away from dogs, that it can negotiate around walls, and that it can unlearn and then relearn."
 
-The constants are chosen by the first eight, worked out or measured without raising many cats; the last four decide. The numbers are proposals (decision 3).
+The numbers are proposals (decision 3).
+
+**What decides**
+
+| | Criterion | Number | Today |
+|---|---|---|---|
+| **S1** | **It relearns on the fly:** after a change it finds its way again, soon, and as well the third time as the first | reversed legs, 44 × 32 and 44 × 100: half the catches back in 4,000 moves; today's brain, a quarter turn: 0.7; walls or dogs that come: level with a cat raised there. Several changes in one life: the last is relearned as fast as the first | 11%, 2%; 50%; several changes not measured with this brain |
+| **S2** | **It tells things apart and treats each as it needs:** towards the mouse, away from the dog, along the wall, all in the same life | by distance, as in §1.6, for all three: the right sign for each; and it changes its mind when a thing's meaning changes (decision 7) | mouse yes, dog weakly, wall not measured |
+| **S3** | **It catches mice** | at least 0.9 of today's catches in the open | 163 per 1,000 moves grown, 85 in the first 1,300 |
+| **S4** | **It runs from dogs** | at most half the bites of a cat that feels nothing | 37 against 49 |
+| **S5** | **It gets round walls** | with 6 walls: no fewer catches and no more hits than today | 45 grown, 10 young |
+
+**Guides, to be changed or struck when the cat shows they are wrong**
 
 | | Criterion | Number | Today |
 |---|---|---|---|
@@ -35,13 +59,10 @@ The constants are chosen by the first eight, worked out or measured without rais
 | **K6** | **Pain is strong and short:** very near a dog the cat goes away from it whatever the mouse does; further off it behaves as if there were none | within 5 units, one move: −0.5 or lower (−1 is straight away); beyond 15: within 0.05 of a cat that feels nothing | +0.07 to −0.14 within 5; −0.1 still at 20 to 30 (§1.6) |
 | **K7** | **Food is weaker and long:** with no dog near, a mouse pulls from as far as it can be seen, and pain changes nothing about it | aim beyond 15 units from a dog at least 0.9 of that with no dog | not measured |
 | **K8** | **Pain teaches a short way back in time, food a whole hunt** | pain: about 5 moves; food: the hunt | 1 to 10 moves, its own choice; the hunt: **as wanted** |
-| **S1** | **It catches mice** | at least 0.9 of today's catches in the open | 163 per 1,000 moves grown, 85 in the first 1,300 |
-| **S2** | **It runs from dogs** | at most half the bites of a cat that feels nothing | 37 against 49 |
-| **S3** | **It gets round walls** | with 6 walls: no fewer catches and no more hits than today | 45 grown, 10 young |
-| **S4** | **It unlearns and learns anew** | reversed legs, 44 × 32 and 44 × 100: half the catches back in 4,000 moves; today's brain, a quarter turn: 0.7 | 11%, 2%; 50% |
 
-- **All of S1 to S4 at once, with one set of constants.** A set that wins one by losing another has failed.
-- **K1 and K2 are the sweet spot.** Each brain has a window: relaxation slow enough for its rarest useful crossing, fast enough to clear what is dead. By the sums of §1.2, a route 200 times over the minimum is back there in 1,000 moves at 0.53% a move, 4 times today's strength; its lead then halves every 130 moves, so K2 holds for every crossing used at least that often. Where the window is empty, the user chooses which side gives.
+- **One set of constants for all of S1 to S5,** never one for each test. Where they disagree, S1 weighs most.
+- **Why relaxation should help S1 most:** a brain that keeps falling back towards rest stays as open late in life as early. One that only piles up grows stiff with age. Several changes in one life show which it is; one change can't.
+- **K1 and K2 are the sweet spot.** Each brain has a window: relaxation slow enough for its rarest useful crossing, fast enough to clear what is dead. By the sums of §1.2, a route 200 times over the minimum is back there in 1,000 moves at 0.53% a move, 4 times today's strength; its lead then halves every 130 moves, so K2 holds for every crossing used at least that often. Where the window is empty, whichever side helps the cat relearn wins.
 - **"A higher range":** read as the room between a route's minimum and its maximum, K5. Today it is 100 to 2,000,000, and stronger relaxation will use less of it: the top isn't the limit. If room is short, it comes from a lower minimum (1 in the original), which K4's lift off the floor has to allow. A path through 100 rows passes many crossings, so 0.74 at each may still blur the direction; A.1 shows.
 - **We also want to know what balance can't do:** for reversed legs in today's wide brain, what is left over is named, with numbers.
 
@@ -183,7 +204,8 @@ One equation for a route, in every brain: *what use adds + what lessons add − 
 | BA6 | Today's brain wins back nothing after a half turn, whatever the relaxation, as long as the downward pull stays | over 5% |
 | BA7 | With the final constants the cat with its own legs loses less than a tenth of its catches | more |
 | BA8 | It also finds new ways when walls come halfway (31 catches per 1,000 moves today) | no clear gain |
-| BA9 | A steeper push and a fear brain that looks 2 moves ahead meet K6, with no more bites than today | more bites, or still under −0.3 within 5 units |
+| BA9 | A steeper push and a fear brain that looks 2 moves ahead meet K6, with no more bites than today | more bites, or still weaker than −0.3 within 5 units |
+| BA10 | With several changes in one life, today's brain takes longer for each new one; with stronger relaxation the last takes no longer than the first | no difference between them |
 
 BA1 is the bet of this plan, and the user's. In the first version I predicted that harsher relaxation wouldn't help (4 times, use left at 600); after reading its history I no longer think that holds once both are moved together. BA6 is where I still disagree with "it is the only reason that could possibly be happening", and it is cheap to prove me wrong.
 
@@ -204,33 +226,36 @@ BA1 is the bet of this plan, and the user's. In the first version I predicted th
 
 **Stage C: the two forces**
 - [ ] **C.1 Steeper and shorter pain:** the push as a power of danger (`--flinch-steep`, 1 is today's), and the fear brain asked about 2 or 3 moves ahead, its instincts made anew for it from recorded lives. First on recorded lives, no cats. *Accept:* danger within 5 units at least 5 times that beyond 15; with the old values byte for byte today's brain.
-- [ ] **C.2 One test with dogs:** today's cat against it, 8 cats. *Accept:* K6 and K7 in §1.6's table, bites beside them. **Show the user.**
-- [ ] **C.3 The scorecard** (`scripts/experiments/scorecard.zsh`): all of §0.1 for one set of constants, today's cat beside it from lives already raised. *Accept:* one page, under 5 minutes; today's cat gets the "today" column of §0.1.
+- [ ] **C.2 One test with dogs:** today's cat against it, 8 cats. *Accept:* fewer bites, and with reversed legs it relearns to run as fast as before; §1.6's table beside it says whether K6 and K7 were the right guides. **Show the user.**
+- [ ] **C.3 The scorecard** (`scripts/experiments/scorecard.zsh`): S1 to S5 first and then the guides, for one set of constants, today's cat beside it from lives already raised. *Accept:* one page, under 5 minutes; today's cat gets the "today" column of §0.2.
 
 **Stage D: cats**
 - [ ] **D.1** 44 × 32, reversed: today's constants against the best, 8 fresh cats. *Accept:* BA1, BA2.
 - [ ] **D.2** 44 × 100, the same. *Accept:* BA4.
 - [ ] **D.3** Today's brain, a quarter and a half turn, and its own legs. *Accept:* BA3, BA5 to BA7. **Show the user (decision 2).**
 - [ ] **D.4 The small brains:** the reward brain, and fear, turning and feeling, by the same rule. *Accept:* the cat still relearns to run from the dog in about 150 moves, and is bitten no more.
+- [ ] **D.5 Several changes in one life:** legs turned, turned back, turned again, walls and dogs coming and going. 44 × 32 first. *Accept:* how long each change takes, first to last, today's constants against the best (BA10). **Show the user.**
+- [ ] **D.6 The meaning of things changes** (if decision 7 is yes). *Accept:* how long until the cat treats each the new way.
 
 **Stage E: the rule**
 - [ ] **E.1** All of it in `.scale`, for every brain and size, and CONSTANT_SCALING.md §4, §5 and THEORY.md §7 rewritten with it. *Accept:* `test_scaling.q` extended; no hand-set value left among those of §2.
 
 **Stage F: the verdict**
-- [ ] **F.1 Both fundamental experiments,** changing conditions first. *Accept:* BA8 and all others scored; every criterion of §0.1 marked.
+- [ ] **F.1 Both fundamental experiments,** changing conditions first. *Accept:* BA8 and all others scored; every criterion of §0.2 marked, and every guide kept, changed or struck.
 - [ ] **F.2 Write it up;** the default by decision 1.
 
 ### 6.1 The order of turning the knobs
-Each step takes only what the one before left open: relaxation from K1 and K2, then use from K4, then lessons from K3, then the minimum if K5 needs it, then the two forces (K6, K7), then the scorecard. A failed line of the scorecard says which step to go back to.
+Each step takes only what the one before left open: relaxation from K1 and K2, then use from K4, then lessons from K3, then the minimum if K5 needs it, then the two forces (K6, K7), then the scorecard. Its first line, relearning, is looked at after every step, and a step that hurts it is taken back even if its guide is met.
 
 ## 7. Decisions for the user
 
-1. **What may it cost?** **Recommendation:** up to a tenth of the catches for a cat that can change. If it costs more, you see both and choose.
+1. **What may it cost?** **Recommendation:** up to a tenth of the catches without asking. Since relearning weighs most, a cat that clearly relearns may cost more: you see both and choose.
 2. **If today's wide brain still can't turn right round (BA6), what gives?** (a) a narrower or deeper central brain, which has the reach, and mixes colours more; (b) a weaker downward pull, which costs steps, and time is short at 50 moves a second; (c) leave it: only `relearn` takes it on. **Recommendation:** (b) on the bench first, because it is a constant like the others.
-3. **The numbers in §0.1,** above all: how long should the cat remember what nothing confirms? Today half is gone in 550 moves (11 seconds in the game, 55 in tests); in your original it was 14 steps. **Recommendation:** decide after A.1 and A.4, which show what each length does. My guess is about 140 moves for the central brain.
+3. **The numbers in §0.2,** above all: how long should the cat remember what nothing confirms? Today half is gone in 550 moves (11 seconds in the game, 55 in tests); in your original it was 14 steps. **Recommendation:** decide after A.1 and A.4, which show what each length does. My guess is about 140 moves for the central brain.
 4. **Should each brain have a memory of its own length?** You said on 2026-12-28 that sight should remember longer and the general brain forget faster. **Recommendation:** yes, by the rule of §2, 4, which points that way.
 5. **The other shape of relaxation (towards the middle of the 8)?** **Recommendation:** leave it out unless your rule at full strength turns out not to be enough.
 6. **How far should pleasure reach?** You weren't sure. Today pleasure is pain easing off, and catching a mouse is the reward brain's business. **Recommendation:** keep it as short as pain and somewhat weaker, because it says "that got you out"; the long reach then belongs to food alone, and the two motives stay apart.
+7. **Should the meaning of things change too?** For example, the mouse and the dog swap colours in the middle of a life. Only a cat that learns what things are, and can learn it again, would cope, and no instinct helps. It needs a small addition to the world. **Recommendation:** yes, after D.5; it tests what you call the big thing and the biggest thing at once.
 
 ## 8. Risks and overlaps
 
@@ -246,4 +271,5 @@ Each step takes only what the one before left open: relaxation from K1 and K2, t
 
 - **2026-12-29.** Written at the user's request. §1.2 to §1.4 come from saved brains: `fe_default` (own and reversed legs, seeds 683–686) and `fe_why_card` (44 × 32 and 44 × 100, reversed, seeds 667–670), and the logs of all their cats. Before looking I shared the view that the old routes were still standing; §1.3 is what changed it. The rule 1,500 = 600/(e^L − 1) has L fitted; that it then gives the share of the strongest route (0.69 against 0.65) is the only check of it so far.
 - **2026-12-30.** Rewritten at the user's word. The first version called the user's own rule "a flat tax" and proposed another in its place as if evening out were new. The user was rightly alarmed. Checked: the function has been in every version since 2024-06-30 and runs in today's brain, and its strength was cut in 2025-12 and 2026-11 (§1.2, from the commits and a 400-move run with learning on and off, seed 1201). Restoring it is now Stage A; the other shape is left aside as decision 5.
-- **2027-01-02.** The user named it relaxation and gave the criteria (§0.1). Renamed (A.0). Before writing K6 I looked at 32 finished lives: pain today is nearly the reverse of what the user wants (§1.6). Stage C is new, and the later stages moved up a letter.
+- **2027-01-02.** The user named it relaxation and gave the criteria (now §0.2). Renamed (A.0). Before writing K6 I looked at 32 finished lives: pain today is nearly the reverse of what the user wants (§1.6). Stage C is new, and the later stages moved up a letter.
+- **2027-01-02, later.** The user put the cat's behaviour above the criteria, and relearning on the fly above everything (§0.1). The guides K1 to K8 may now be struck; the tests are renumbered with relearning first (S1); D.5 (several changes in one life) and decision 7 (things that change their meaning) are new.

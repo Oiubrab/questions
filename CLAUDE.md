@@ -15,7 +15,7 @@
 
 ## The two fundamental experiments (every plan runs both)
 
-**How much to test** (user, 2026-12-28): testing is proportionate to the work done. A plan runs both experiments, inside the 5-minute limit above. A small change the user asks for directly gets the edit and a check of what it could break; offer the experiments in one line, with the time they take, and run them on a yes. **Changing conditions is the more important of the two:** when time allows only part, run the changes halfway through a life first, ahead of worlds that stay the same, and lead the report with them.
+**How much to test** (user, 2026-12-28): testing is proportionate to the work done. A plan runs both experiments, inside the 5-minute limit above. A small change the user asks for directly gets the edit and a check of what it could break; offer the experiments in one line, with the time they take, and run them on a yes. **Changing conditions is the more important of the two:** when time allows only part, run the changes halfway through a life first, ahead of worlds that stay the same, and lead the report with them. The user again on 2027-01-02: "the thing that's going to really unlock this system is the capability that encompasses relearning effectively on the fly". Criteria worked out on paper are guides; what the cat does decides.
 
 Defined in [FUNDAMENTAL_EXPERIMENTS.md](researchNotes/FUNDAMENTAL_EXPERIMENTS.md): levels, changes, measures, and the reference results of the default brain.
 
