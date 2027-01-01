@@ -1,5 +1,7 @@
 # Performance Notes
 
+*New to the project? The words are explained in the [glossary](GLOSSARY.md).*
+
 ## Measured runtimes (q/kdb-x, October 2026, 16-core Linux machine)
 
 | Workload | Wall time |
@@ -28,7 +30,7 @@ Per-section timers on 1000 bars. Numbers are ms per bar:
 | **Total** | ~5.2 | **~19.2** |
 
 - **About 95% of the time on a trained brain goes to applying rewards, not to running the brain.**
-- Each reinforce, punish or decay pass touches all 4,608 synapses through 72 nested lambdas, and a single bar can call reinforce dozens of times.
+- Each reinforce, punish or relaxation pass touches all 4,608 synapses through 72 nested lambdas, and a single bar can call reinforce dozens of times.
 - Yet a typical bar uses only about 13 synapses.
 - The strategic block repeats a whole-array pass for each of up to 80 lookback bars.
 
@@ -47,7 +49,7 @@ In `q/programs/lab/substrate_lab.q`, propagation is ~95–97% of the cost: **~21
 | 16×16 | ~139 | 2.9 |
 | 32×32 | ~548 | 12 |
 
-Decay and metrics add only ~2–3% at a sample interval of 50. Larger lab grids are therefore limited by `.sub.step` and `.brain.stepNeuron`. Phase P task P.5 covers propagation speed-ups, and is the priority for lab work.
+Relaxation and metrics add only ~2–3% at a sample interval of 50. Larger lab grids are therefore limited by `.sub.step` and `.brain.stepNeuron`. Phase P task P.5 covers propagation speed-ups, and is the priority for lab work.
 
 ### Propagation internals
 

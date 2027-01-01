@@ -1,5 +1,7 @@
 # Cross-Flow and Pressure Architecture
 
+*New to the project? The words are explained in the [glossary](GLOSSARY.md).*
+
 **Since 2026-11-02 the default brain is modular** (the user's design; obstacles plan §7 decision 4):
 
 ```

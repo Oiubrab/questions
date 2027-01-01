@@ -1,5 +1,7 @@
 # How big can the brain be, and what does size do?
 
+*New to the project? The words are explained in the [glossary](GLOSSARY.md).*
+
 Results of the [brain-sizes plan](../plans/completed/BRAIN_SIZES_PLAN.md) (2026-12-27). Catches are per 1,000 moves (0.1 s each, the world waiting for the brain), intervals are 95%, and a difference is always the same cat in the same worlds. Every number is from the runs named beside it, in `results/` on the machine they were made on; the plan's §9 has the details.
 
 > **Since 2026-12-28 the default brain is another one again:** 204 × 100, with 16 receptors an eye, a place of its own for every colour (`--cone-columns 4`, 96 outputs an eye) and pulls judged against an average one (`--pull-baseline on`). Against the 108 × 100 brain below it catches 45.5 against 24.3 among 6 walls and 43.7 against 6.0 with 3 mice and a dog, but 163 against 174 in the open: [WHY_THESE_RESULTS.md](WHY_THESE_RESULTS.md) §3.11. In this note "today's" is the 44 × 5 brain and "the big one" 108 × 100; today both need their older ways asked for: `--central-rows 5 --receptors 16 --cone-columns 1 --pull-baseline off`, and `--receptors 48 --cone-columns 1 --pull-baseline off`.

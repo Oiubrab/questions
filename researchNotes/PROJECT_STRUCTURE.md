@@ -1,5 +1,7 @@
 # Project Structure
 
+*New to the project? The words are explained in the [glossary](GLOSSARY.md).*
+
 ```
 .
 ├── q/
@@ -163,6 +165,7 @@
 │       ├── CATCH_RATE_PLAN.md   # Catch rate, derived constants, learning scaled from the output
 │       └── VIEWER_UPLIFT_PLAN.md  # The world moved into the Godot game, which is also the viewer
 ├── researchNotes/
+│   ├── GLOSSARY.md              # What every word means, in plain language; start here if you're new
 │   ├── OBSTACLES_RESULTS.md     # The obstacles plan's results and verdicts: what to keep, what to do next
 │   ├── THEORY.md                # Mathematical model, verified results, predictions
 │   ├── BAR_STRUCTURE.md         # One decision cycle step by step

@@ -1,5 +1,7 @@
 # How fast can the world go before the cat hunts worse?
 
+*New to the project? The words are explained in the [glossary](GLOSSARY.md).*
+
 The world of the Godot game doesn't wait for the brain. This note measures what that costs, and what the brain can do per second (viewer plan G7; design and predictions, written before the runs, in [VIEWER_UPLIFT_PLAN.md](../plans/completed/VIEWER_UPLIFT_PLAN.md) §10.5).
 
 **In short**

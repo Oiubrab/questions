@@ -2,7 +2,7 @@
 
 **Can a mind grow out of nothing but energy finding its way?**
 
-This is an attempt to find out. It starts with a cat, a mouse, and a brain of about a thousand cells. Nobody programs the hunt into it. Energy enters the brain from its senses and wanders from cell to cell until some of it falls out as movement. Routes that get used grow stronger. Routes that lead to food grow stronger still. Everything else fades.
+This is an attempt to find out. It starts with a cat, a mouse, and a brain of about a thousand cells. Nobody programs the hunt into it. Energy enters the brain from its senses and wanders from cell to cell until some of it falls out as movement. Routes that get used grow stronger. Routes that lead to food grow stronger still. And all of them, always, relax back towards rest.
 
 There is no backpropagation, no training data and no neural-network library. A few hundred decisions after birth, the cat can hunt in an open field. Walls and dogs still defeat it, and that is where the work is now.
 
@@ -10,7 +10,7 @@ There is no backpropagation, no training data and no neural-network library. A f
 flowchart LR
     W(["🌍 The world<br/>a live game"]) -- "sight, touch, hunger" --> B["🧠 The brain<br/>energy wandering<br/>through cells"]
     B -- "movement" --> W
-    B -- "used routes grow,<br/>unused ones fade" --> B
+    B -- "used routes grow,<br/>all of them relax" --> B
     W -- "a meal, a wall, a bite" --> B
 
     classDef world fill:#1f6f54,stroke:#4cc79a,color:#ffffff
@@ -21,7 +21,7 @@ flowchart LR
 
 **The mouse is the excuse. The goal is a general system that learns,** one where structure, strategy and creativity emerge from energy moving through a brain and nobody has to write them in. Catching a mouse is the simplest problem that lets such a thing start to grow, so that is where it begins. The world then gets harder, and we see what the brain makes of it.
 
-[How it works](#how-it-works) · [What it can do today](#what-it-can-do-today) · [Where it is going](#where-it-is-going) · [Meet the cat](#meet-the-cat) · [Run an experiment](#run-an-experiment) · [Read more](#read-more)
+[How it works](#how-it-works) · [What it can do today](#what-it-can-do-today) · [Where it is going](#where-it-is-going) · [Meet the cat](#meet-the-cat) · [Run an experiment](#run-an-experiment) · [Read more](#read-more) · [Glossary](researchNotes/GLOSSARY.md)
 
 ---
 
@@ -98,6 +98,14 @@ The **reward brain** is the unusual one. When the cat eats, it decides how much 
 
 The **feeling brains** are the second of that kind, for pain and pleasure. A small one learns what is dangerous, and it is told only one thing: *that hurt*. When danger grows the cat feels pain, when it falls the cat feels pleasure, and both teach the big brain. Getting away is worth as much as getting into trouble costs. Danger also pushes the cat, and a third small brain finds out which way to push. One life holds too few bites to learn all this from, so a newborn starts with the fear that one such brain learned in eight earlier lives: an instinct.
 
+### Always falling back: relaxation
+
+Learning is usually told as a story of building up. This brain is pulled the other way as well, all the time. In the live game, ten times a second, every weight in every brain loses a small share of itself, the strongest losing the most, down to a minimum. Left alone, the brain returns to rest, where no route is better than any other.
+
+We call this **relaxation**, the word physics has for a disturbed system drifting back to equilibrium. A route lasts only as long as something keeps using it or rewarding it, so everything the cat knows is held up against that pull, moment by moment. This is the idea the project began with: that a mind may need to forget as much as it needs to learn, and that a system forever trying to restore itself to equilibrium can let go of what no longer fits and grow something new.
+
+It isn't in balance yet. Over the years the pull became about forty times weaker than in the first version, which may be one reason the cat can't unlearn. [Giving it back its strength](https://github.com/Oiubrab/questions/blob/balance/plans/current/BALANCE_PLAN.md) is a plan of its own.
+
 ### What shapes the routes
 
 | | When | What it does |
@@ -107,7 +115,7 @@ The **feeling brains** are the second of that kind, for pain and pleasure. A sma
 | **Food** | a catch | Strengthens the routes used in the hunt that led there, detours included. The reward brain decides how far back to reach. |
 | **Walls** | running into one | A wall weakens only the routes that pushed into it, and the first free move after it strengthens what led off. |
 | **Feeling** | danger comes nearer, or goes | Pain weakens the routes of the last few moves, pleasure strengthens them. The feeling brain decides how far back and how strongly. A bite hurts most. |
-| **Time** | always | Everything slowly fades, so old habits can come apart and make room. |
+| **Relaxation** | always | Every route falls back towards the minimum, so old habits can come apart and make room. |
 
 ### The world doesn't wait
 
@@ -346,6 +354,7 @@ Every option is described at the top of [cat_mouse.q](q/programs/cat_mouse.q) (t
 
 | If you want to know | Read |
 |---|---|
+| What a word means | [GLOSSARY](researchNotes/GLOSSARY.md) |
 | Why it behaves as it does, in mathematics | [THEORY](researchNotes/THEORY.md) |
 | What happens in a single decision, step by step | [BAR_STRUCTURE](researchNotes/BAR_STRUCTURE.md) |
 | How the brains are joined | [CROSS_FLOW_ARCHITECTURE](researchNotes/CROSS_FLOW_ARCHITECTURE.md) |

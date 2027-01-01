@@ -1,5 +1,7 @@
 # Bar Structure — one decision cycle, step by step
 
+*New to the project? The words are explained in the [glossary](GLOSSARY.md).*
+
 A **bar** is one decision by the cat. Everything below happens once per bar, in this order. The world's part happens in the Godot game ([world.gd](../godot/game/world.gd)), the brain's in [brain_side.q](../q/programs/cat_mouse/brain_side.q) (`brainBar`, and `brainOnAte`, `brainOnBitten`, `brainOnJudged` as the world's events arrive); they meet only in messages ([BRAIN_WORLD_INTERFACE.md](BRAIN_WORLD_INTERFACE.md)). The brain can also live through a recorded sense tape (`--senses-from`). **The world's steps are described at the grain the brain's constants were found with:** 10 decisions a second, 5 units a step, a mouse that jumps (`--lockstep --tick-rate 10 --even-steps false --mouse-moves jumps`). At the game's defaults a bar is 0.02 s and a step 1 unit, the mouse runs, and the brain's windows counted in bars are stretched to span the same time. The original world, written in q, was removed on 2026-12-25. An **epoch** is 2000 bars and is used only for reporting.
 
 Parameter values are the current defaults in `cat_mouse.q` (since 2026-10-29: cosine reward, reward scale 0.25, hebb 250, wrapped world, angle wiring, satiety meta-brain; since 2026-11-02: the modular brain and no direct reward while the mouse is hidden; the flags that restore the originals are noted where they apply).

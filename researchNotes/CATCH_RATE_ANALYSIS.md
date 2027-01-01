@@ -1,8 +1,10 @@
 # Catch-rate analysis: what the maths says
 
+*New to the project? The words are explained in the [glossary](GLOSSARY.md).*
+
 **What this is.** Stages 1 and 2 of the catch-rate course the user set on 2026-11-07: mathematical analysis, then an assessment of it as concrete areas of improvement. The question: how do we raise the catch rate and open-world alignment, with 0.7 as the first target, **without losing spontaneity and the capacity to re-learn**?
 
-**Tested 2026-11-08** ([CATCH_RATE_PLAN.md](../plans/completed/CATCH_RATE_PLAN.md) §6, fresh seeds 17–32): the open-world predictions held (P4 + floor 100 + decay ×0.5: 16/16 seeds ≥ 0.7, mean 0.853, catches +38%, spontaneity up, no loss in walled or blinking worlds). **The re-learning predictions did not:** §1 point 3 and the re-learning columns of §4.2 are refuted. Main re-learns no better than today (7 vs 8 of 16 runs missing 0.6 after the leg reversal), and the gate route fails it entirely (16/16). P4's predicted cost to deviation (§3.4) didn't appear on the real brain.
+**Tested 2026-11-08** ([CATCH_RATE_PLAN.md](../plans/completed/CATCH_RATE_PLAN.md) §6, fresh seeds 17–32): the open-world predictions held (P4 + floor 100 + relaxation ×0.5: 16/16 seeds ≥ 0.7, mean 0.853, catches +38%, spontaneity up, no loss in walled or blinking worlds). **The re-learning predictions did not:** §1 point 3 and the re-learning columns of §4.2 are refuted. Main re-learns no better than today (7 vs 8 of 16 runs missing 0.6 after the leg reversal), and the gate route fails it entirely (16/16). P4's predicted cost to deviation (§3.4) didn't appear on the real brain.
 
 **What this is not.** It is not a plan and not a test. Nothing here has run on the real simulator with a changed constant, and no default has changed. Stages 3 to 5 (plan, execution, test at 0.7 on fresh seeds) come after the user has read this.
 
@@ -27,7 +29,7 @@
 | k | an output slot's offset from the vision slice the mouse is in (k = 0 and +1 are the two correct slots) | |
 | D(k) | direct reward per use for a slot at offset k | +0.75 correct, −0.21 otherwise |
 | G | a route's net log-gain per use | |
-| δ | decay: mean log-weight loss per bar | 0.00252 |
+| δ | relaxation: mean log-weight loss per bar | 0.00252 |
 | v | how often a route is used, in uses per bar | |
 | p\* | the choice share a route needs to sustain itself | |
 | W_eq | the weight at which Hebb balances a route's net loss | |
@@ -60,15 +62,15 @@ Each range runs from the model's noisy version to its noise-free version. The re
 
 **3. Re-learning improves rather than suffers (Model; validated against G.4).** Today, re-learning only works when catches stop, the rate gate closes and strategic switches off, so subtle wrongness is never corrected. Meeting the separation condition makes wrong routes fall all the time. After reversing the legs, the baseline fails to regain 0.6 in 12 of 16 runs on the noisy version (real: 13 of 16). The options above recover in 15–16 of 16.
 
-**4. Spontaneity is the real cost, and it can be bought back, but not freely (Derived, Model).** Separation alone drops the per-bar chance of leaving the dominant path from 0.146 to as low as 0.000 at the median. Halving decay brings it back to 0.11–0.24, depending on the option, at little or no cost to alignment. Raising the floor makes alternatives more available, **but only inside a limit**:
+**4. Spontaneity is the real cost, and it can be bought back, but not freely (Derived, Model).** Separation alone drops the per-bar chance of leaving the dominant path from 0.146 to as low as 0.000 at the median. Halving relaxation brings it back to 0.11–0.24, depending on the option, at little or no cost to alignment. Raising the floor makes alternatives more available, **but only inside a limit**:
 
 $$\ln(1 + h/F) > nP$$
 
-Here h is the Hebb increment per use (250) and F the weight floor (25): the left side is what Hebb gives a route sitting at the floor each time it's used. Beyond that limit Hebb can no longer lift a punished route off the floor, and the brain can't re-learn at all: 16 of 16 failures at floor 250 with 4 punish calls and decay ×0.5. This condition correctly predicted two further rows before they were computed (§3.2).
+Here h is the Hebb increment per use (250) and F the weight floor (25): the left side is what Hebb gives a route sitting at the floor each time it's used. Beyond that limit Hebb can no longer lift a punished route off the floor, and the brain can't re-learn at all: 16 of 16 failures at floor 250 with 4 punish calls and relaxation ×0.5. This condition correctly predicted two further rows before they were computed (§3.2).
 
-**5. A combination meeting all three constraints exists in the model (Model).** Punishment ×4, floor 100, decay ×0.5: alignment 0.86–0.87, catches 112–117, median deviation 0.20 (today 0.15), alternatives 3× more available, all 32 re-learning runs recovering. It keeps strategic and the catch boost at full strength. Its cost is slower re-learning from the leg reversal (about 1,900–2,400 bars, against 1,050–1,150 at floor 25).
+**5. A combination meeting all three constraints exists in the model (Model).** Punishment ×4, floor 100, relaxation ×0.5: alignment 0.86–0.87, catches 112–117, median deviation 0.20 (today 0.15), alternatives 3× more available, all 32 re-learning runs recovering. It keeps strategic and the catch boost at full strength. Its cost is slower re-learning from the leg reversal (about 1,900–2,400 bars, against 1,050–1,150 at floor 25).
 
-**6. What is not a lever (Model, Derived).** Alone, none of these detectably raises alignment in both versions: threshold, reward scale, cap, steps per bar, temperature, or the slice rotation. Hebb 250 is about right. Decay, floor and cap move spontaneity, not alignment.
+**6. What is not a lever (Model, Derived).** Alone, none of these detectably raises alignment in both versions: threshold, reward scale, cap, steps per bar, temperature, or the slice rotation. Hebb 250 is about right. Relaxation, floor and cap move spontaneity, not alignment.
 
 **7. Memory does not limit the open world, and constants won't supply it (Derived).** A memoryless lookup table reaches 0.90. Bridging H hidden bars needs about H units held in the brain, and a trained brain holds about one. That is a structural matter for the hidden-mouse half of the north star, separate from this target (§3.6).
 
@@ -158,7 +160,7 @@ So **real 0.7 corresponds to about 0.768 on the uniform metric**, and the 0.749 
 |---|---|---|
 | One reinforce call | +0.1995 | at reward scale 0.25 |
 | One punish call, P | −0.2097 | at reward scale 0.25 |
-| Decay | 0.00252 per bar | ×[0.98, 0.995] every 5 bars |
+| Relaxation | 0.00252 per bar | ×[0.98, 0.995] every 5 bars |
 | Log range | 11.29 | ln(cap/floor) |
 | Strategic | +0.477 per use | scope 20, magnitude 1; +3.81 at scope 80, magnitude 2 |
 | Catch boost | +0.081, 0.162, 0.243 per use | at 40, 80, 120 catches/1k |
@@ -168,13 +170,13 @@ So **real 0.7 corresponds to about 0.768 on the uniform metric**, and the 0.749 
 
 $$G = D(k) + C + \ln(1 + h/W) - \delta/v, \qquad C = C_{\text{strategic}} + C_{\text{catch}}$$
 
-Here G is the route's net log-gain per use; D(k) is the direct reward, which depends on k, the slot's offset from the slice; C is the common-mode gain (strategic plus catch boost); ln(1 + h/W) is Hebb at the route's current weight W; and δ/v is decay per use (δ, the loss per bar, spread over the route's v uses per bar). Today, at threshold 0.7: D = +0.747 for the two correct slots and about −0.21 for all six others.
+Here G is the route's net log-gain per use; D(k) is the direct reward, which depends on k, the slot's offset from the slice; C is the common-mode gain (strategic plus catch boost); ln(1 + h/W) is Hebb at the route's current weight W; and δ/v is relaxation per use (δ, the loss per bar, spread over the route's v uses per bar). Today, at threshold 0.7: D = +0.747 for the two correct slots and about −0.21 for all six others.
 
 So C = 0.64 at the current catch rate gives **G ≈ +0.43 for a slot pointing directly away from the mouse**, and about +1.39 for a correct slot. A route is sustained if its share of the choices at its decision point exceeds p\* = 8δ/G: each slice is visited about one bar in eight, so a route with share p is used about p/8 times a bar, gaining pG/8 against a loss of δ per bar. For a wrong slot that is only **4.7%**, and uses to reach the cap are 5–12 for the strong routes. That is the lock-in.
 
 **The ledger confirms it (Measured).** Per use, on the baseline:
 
-| Route class | Direct + | Direct − | Strategic | Catch | Hebb | Decay | Weight (geomean) |
+| Route class | Direct + | Direct − | Strategic | Catch | Hebb | Relaxation | Weight (geomean) |
 |---|---|---|---|---|---|---|---|
 | Bad | +0.005 | −0.299 | +0.293 | +0.025 | +0.004 | −0.023 | 46k |
 | Neutral | +0.010 | −0.145 | +0.145 | +0.011 | +0.001 | −0.017 | 437k |
@@ -218,9 +220,9 @@ Stated before the last rows were solved: floor 100 with 4 calls should re-learn,
 | 1000, 250, 4 | +0.77 | 1, 0 | 1,422–1,598 |
 | 250, 250, 1 | +0.48 | 4, 1 | 2,440–2,900 |
 | 250, 100, 4 | +0.41 | 0, 0 | 1,722–2,220 |
-| **250, 250, 4** (with decay ×0.5) | **−0.15** | **16, 16** | **never** |
+| **250, 250, 4** (with relaxation ×0.5) | **−0.15** | **16, 16** | **never** |
 
-So the floor can't be raised on its own: re-learning slows as the net lift shrinks, then stops. The evidence has gaps: the failing row also halves decay (floor 250 with 4 calls at normal decay wasn't solved), and the 250, 250, 1 row runs with strategic ×0.03, so the rows differ in more than the net lift. They support the condition without proving it.
+So the floor can't be raised on its own: re-learning slows as the net lift shrinks, then stops. The evidence has gaps: the failing row also halves relaxation (floor 250 with 4 calls at normal relaxation wasn't solved), and the 250, 250, 1 row runs with strategic ×0.03, so the rows differ in more than the net lift. They support the condition without proving it.
 
 ### 3.3 Re-learning speed
 
@@ -250,15 +252,15 @@ The word covers separate quantities, and they respond to different constants:
 
 | Measure | Today | Moved by |
 |---|---|---|
-| **Deviation:** chance per bar of leaving the dominant path | Real 0.212 (range 0–0.545); model median 0.146 | Decay, temperature, cap |
+| **Deviation:** chance per bar of leaving the dominant path | Real 0.212 (range 0–0.545); model median 0.146 | Relaxation, temperature, cap |
 | **Alternative share:** best alternative at each step | Real 6e-5; model 4.8e-5 | Floor, cap, temperature |
-| **Escape time:** bars to leave a self-sustaining route with no reward | About 700 (below) | Cap/floor ratio, decay |
+| **Escape time:** bars to leave a self-sustaining route with no reward | About 700 (below) | Cap/floor ratio, relaxation |
 
 Between tries of one floor route next to a capped one: 1/R, with R = cap/floor = 80,000, or about 640,000 bars at one visit per eight bars. Next to a route at W_eq = 1,190 it is a 2.1% share, about 380 bars. So **most of the system's exploration comes after strong routes have fallen**, not from rare tries beside a capped route. That is one more reason separation helps.
 
-**The honest cost.** Separation removes much of today's deviation: median 0.146 falls to 0.000–0.057 in several options. Part of today's deviation is wrong-route ties at the cap, so not all of it is valuable, but the model can't separate the two, and the user asked for spontaneity to be kept. So the options below are judged with decay or floor changes included.
+**The honest cost.** Separation removes much of today's deviation: median 0.146 falls to 0.000–0.057 in several options. Part of today's deviation is wrong-route ties at the cap, so not all of it is valuable, but the model can't separate the two, and the user asked for spontaneity to be kept. So the options below are judged with relaxation or floor changes included.
 
-**Decay is a nearly free deviation control.** Halving it changes alignment by +0.001 (noisy) and doubles deviation. In combination (kinematic metric, punish ×4): 0.054 → 0.241, with alignment −0.005 to +0.002. Mechanism (not derived in detail): routes stay near the cap longer, so alternatives stay closer to it.
+**Relaxation is a nearly free deviation control.** Halving it changes alignment by +0.001 (noisy) and doubles deviation. In combination (kinematic metric, punish ×4): 0.054 → 0.241, with alignment −0.005 to +0.002. Mechanism (not derived in detail): routes stay near the cap longer, so alternatives stay closer to it.
 
 ### 3.5 Task ceilings (Measured via kinematics)
 
@@ -308,25 +310,25 @@ When a hidden cat is blocked, it gets no direct reward and the same input every 
 | Random | 9.2 | 0.55 | 0.72 | 5,295 |
 | See-through | 19.5 | 0.65 | 0.70 | 3,160 |
 
-A route used every bar settles at W_eq = h/δ ≈ 99,000, where Hebb's gain per bar (about h/W) equals decay's loss δ. Starting from the cap, with about 6 decision points and 7 alternatives at each:
+A route used every bar settles at W_eq = h/δ ≈ 99,000, where Hebb's gain per bar (about h/W) equals relaxation's loss δ. Starting from the cap, with about 6 decision points and 7 alternatives at each:
 
 $$T_{\text{esc}} \approx \frac{1}{\delta}\ln\!\left(1 + \frac{\delta R}{42}\right)$$
 
-T_esc is the expected bars until the cat leaves the self-sustaining route; δ is decay per bar (0.00252); R = cap ÷ floor (80,000 today); and 42 = 6 × 7 is the number of alternative routes along the path. Decay pulls the route down from the cap while each of the 42 floor alternatives is tried with a chance of about (its weight ÷ the route's weight) per bar.
+T_esc is the expected bars until the cat leaves the self-sustaining route; δ is relaxation per bar (0.00252); R = cap ÷ floor (80,000 today); and 42 = 6 × 7 is the number of alternative routes along the path. Relaxation pulls the route down from the cap while each of the 42 floor alternatives is tried with a chance of about (its weight ÷ the route's weight) per bar.
 
 | Setting | Escape time, bars |
 |---|---|
 | Today (R = 80,000) | 698 |
 | Floor 100 | 313 |
 | Floor 250 or cap 2e5 | 156 |
-| Decay ×2 | 469 |
-| Decay ×0.5 | 972 |
+| Relaxation ×2 | 469 |
+| Relaxation ×0.5 | 972 |
 | Cap 2e7 | 1,546 |
 
 This is an order-of-magnitude estimate: it assumes alternatives at the floor, and an escape only helps if it changes the exit slot.
 
 **Consequences:**
-- Floor 100 would halve escape time; **decay ×0.5 would lengthen it by 40%**, so the two together give about 370 bars (formula with R = 20,000, δ/2), still about half of today's. The combination in §1 point 5 should be read with that in mind.
+- Floor 100 would halve escape time; **relaxation ×0.5 would lengthen it by 40%**, so the two together give about 370 bars (formula with R = 20,000, δ/2), still about half of today's. The combination in §1 point 5 should be read with that in mind.
 - The punishment route doesn't act on this trap while the mouse is hidden, since direct reward is gated by visibility. There is also no blocked-move signal in the reward. Any such signal is a new mechanism, and would need its own justification.
 - Whether the open-world changes help or hurt in walled worlds is unknown from this analysis, and the north star needs both.
 
@@ -354,9 +356,9 @@ Uniform-slice metric at bar 10,000. Baseline: noisy 0.706, noise-free 0.811 (rea
 | Init spread ×0.25 | 0.865 | 0.723 | +0.017 (−0.024, +0.061) | 0.105 | 3.2e-5 | Agree, small |
 | Init flat | 0.900 | 0.743 | +0.037 (−0.002, +0.082) | 0.113 | 2.9e-5 | Agree, moderate; noise-free is an upper limit |
 | Floor 250 | 0.805 | 0.728 | +0.022 (−0.013, +0.059) | 0.170 | 2.7e-4 | No clear alignment change; spontaneity ×6 |
-| Decay ×0.5 | 0.800 | 0.707 | +0.001 (−0.019, +0.023) | 0.325 | 1.0e-4 | No alignment change; spontaneity up |
-| Decay ×2 | 0.806 | 0.701 | −0.005 (−0.033, +0.024) | 0.005 | 3.4e-5 | No alignment change; deviation collapses |
-| Decay ×5 | 0.781 | 0.706 | −0.000 (−0.039, +0.036) | 0.001 | 4.2e-5 | As above |
+| Relaxation ×0.5 | 0.800 | 0.707 | +0.001 (−0.019, +0.023) | 0.325 | 1.0e-4 | No alignment change; spontaneity up |
+| Relaxation ×2 | 0.806 | 0.701 | −0.005 (−0.033, +0.024) | 0.005 | 3.4e-5 | No alignment change; deviation collapses |
+| Relaxation ×5 | 0.781 | 0.706 | −0.000 (−0.039, +0.036) | 0.001 | 4.2e-5 | As above |
 | Cap 2e5 | 0.751 | 0.681 | −0.025 (−0.054, +0.003) | 0.511 | 1.6e-3 | Down; matches G.R4 |
 | Cap 2e7 | 0.808 | 0.719 | +0.013 (−0.011, +0.041) | 0.000 | 3.1e-6 | No gain; spontaneity gone |
 | Hebb 100 | 0.804 | 0.727 | +0.021 (−0.002, +0.047) | 0.100 | 3.2e-5 | Disagree |
@@ -386,25 +388,25 @@ Real alignment and catches via the kinematic step, on the policies themselves. E
 | *Today* | 0.517, 0.772 | 60, 98 | 3.5, 13 | 0.146 | 4.8e-5 | 12, 6 | never, 1,065 | 2,880, 2,660 |
 | **Strategic reduced** | | | | | | | | |
 | Strategic ×0.03 | 0.707, 0.817 | 85, 106 | 10, 15 | 0.025 | 2.8e-5 | 1, 0 | 1,182, 1,240 | 391, 403 |
-| + decay ×0.5 | 0.711, 0.801 | 86, 104 | 11, 14 | 0.173 | 4.1e-5 | 0, 0 | 1,158, 1,248 | 356, 396 |
+| + relaxation ×0.5 | 0.711, 0.801 | 86, 104 | 11, 14 | 0.173 | 4.1e-5 | 0, 0 | 1,158, 1,248 | 356, 396 |
 | Low C | 0.858, 0.861 | 114, 114 | 15.5, 16 | 0.000 | 2.0e-5 | 1, 0 | 1,230, 1,432 | 377, 393 |
-| Low C + decay ×0.5 | 0.856, 0.859 | 115, 114 | 15.5, 16 | 0.114 | 3.1e-5 | 2, 0 | 1,030, 1,425 | 377, 389 |
-| Low C + floor 250 + decay ×0.5 | 0.861, 0.855 | 116, 113 | 16, 16 | 0.140 | 2.7e-4 | 1, 0 | 2,900, 1,872 | 405, 441 |
+| Low C + relaxation ×0.5 | 0.856, 0.859 | 115, 114 | 15.5, 16 | 0.114 | 3.1e-5 | 2, 0 | 1,030, 1,425 | 377, 389 |
+| Low C + floor 250 + relaxation ×0.5 | 0.861, 0.855 | 116, 113 | 16, 16 | 0.140 | 2.7e-4 | 1, 0 | 2,900, 1,872 | 405, 441 |
 | **Strategic gated** | | | | | | | | |
 | G20 | 0.703, 0.814 | 85, 106 | 10, 15 | 0.057 | 2.4e-5 | 0, 0 | 1,120, 1,325 | 352, 424 |
 | G20 + P3 | 0.857, 0.872 | 113, 118 | 15, 16 | 0.057 | 2.2e-5 | 0, 0 | 1,168, 1,295 | 320, 360 |
-| G20 + P3 + decay ×0.5 | 0.843, 0.871 | 110, 119 | 15.5, 16 | 0.180 | 4.8e-5 | 0, 0 | 1,252, 1,488 | 324, 348 |
-| G20 + P3 + floor 100 + decay ×0.5 | 0.840, 0.870 | 110, 118 | 15.5, 16 | 0.178 | 1.5e-4 | 0, 0 | 1,982, 2,140 | 343, 393 |
+| G20 + P3 + relaxation ×0.5 | 0.843, 0.871 | 110, 119 | 15.5, 16 | 0.180 | 4.8e-5 | 0, 0 | 1,252, 1,488 | 324, 348 |
+| G20 + P3 + floor 100 + relaxation ×0.5 | 0.840, 0.870 | 110, 118 | 15.5, 16 | 0.178 | 1.5e-4 | 0, 0 | 1,982, 2,140 | 343, 393 |
 | **Strategic unchanged** | | | | | | | | |
 | P3 | 0.789, 0.848 | 98, 114 | 15, 16 | 0.019 | 1.9e-5 | 2, 3 | 982, 1,238 | 267, 354 |
 | P4 | 0.822, 0.869 | 107, 118 | 14.5, 16 | 0.054 | 2.4e-5 | 1, 0 | 1,055, 1,145 | 243, 304 |
 | P4 + catch ×0.5 | 0.845, 0.866 | 110, 116 | 15, 16 | 0.076 | 2.6e-5 | 0, 0 | 1,085, 1,168 | 236, 300 |
-| P4 + decay ×0.5 | 0.824, 0.864 | 104, 117 | 14, 16 | 0.241 | 6.5e-5 | 0, 0 | 1,282, 1,268 | 220, 256 |
+| P4 + relaxation ×0.5 | 0.824, 0.864 | 104, 117 | 14, 16 | 0.241 | 6.5e-5 | 0, 0 | 1,282, 1,268 | 220, 256 |
 | P4 + floor 100 | 0.861, 0.867 | 112, 117 | 16, 16 | 0.058 | 7.7e-5 | 0, 0 | 2,220, 1,722 | 281, 357 |
-| **P4 + floor 100 + decay ×0.5** | **0.859, 0.865** | **112, 117** | **16, 16** | **0.203** | **1.5e-4** | **0, 0** | **2,360, 1,860** | **267, 357** |
+| **P4 + floor 100 + relaxation ×0.5** | **0.859, 0.865** | **112, 117** | **16, 16** | **0.203** | **1.5e-4** | **0, 0** | **2,360, 1,860** | **267, 357** |
 | P4 + floor 250 + hebb 1000 | 0.859, 0.869 | 114, 117 | 16, 16 | 0.086 | 2.1e-4 | 1, 0 | 1,598, 1,422 | 252, 316 |
 | **Fail on re-learning** | | | | | | | | |
-| P4 + floor 250 + decay ×0.5 | 0.856, 0.868 | 112, 117 | 15.5, 16 | 0.229 | 3.7e-4 | **16, 16** | never | 284, 316 |
+| P4 + floor 250 + relaxation ×0.5 | 0.856, 0.868 | 112, 117 | 15.5, 16 | 0.229 | 3.7e-4 | **16, 16** | never | 284, 316 |
 | P4 + centred slices + threshold 0.92 | 0.924, 0.967 | 130, 143 | 16, 16 | 0.022 | 3.4e-5 | **16, 16** | never | 261, 310 |
 
 The failure of the centred-slices row is unexplained. It is not the floor condition, and it was solved only with 4 calls. Strategic ×0.03 with centred slices (0.805, 0.844; 105, 117) has no valid re-learning result, because it was only ever run under the reflection bug (§7).
@@ -414,7 +416,7 @@ The failure of the centred-slices row is unexplained. It is not the floor condit
 | # | Area | Catch rate | Spontaneity | Re-learning | Assessment |
 |---|---|---|---|---|---|
 | A | **Close the C vs nP gap** (punishment, gate or smaller C) | Large gain | Cost, recoverable through B | Large gain | **The main finding.** Everything else is secondary |
-| B | **Spontaneity controls:** decay ×0.5, floor within §3.2 | Neutral | Gain | Decay neutral; floor slows it | Needed alongside A. Decay worsens the wall trap, floor improves it |
+| B | **Spontaneity controls:** relaxation ×0.5, floor within §3.2 | Neutral | Gain | Relaxation neutral; floor slows it | Needed alongside A. Relaxation worsens the wall trap, floor improves it |
 | C | **Timing oddities in the reward rules** | Part of A | Neutral | Neutral | Neutral punishment is off until bar 2,001, the very period when policies lock. Bad-move calls depend on `numEpochs`, so **run length changes the reward rule**. Cheap, and worth fixing on principle |
 | D | **Meta-brain authority** | Via A | Unknown | Via A | Scope is 20 on about 94% of bars and never 80; magnitude is always 1; strategic is on about 99% of the time. The meta-brain barely controls anything in the open world (§5) |
 | E | **Starting weights:** narrower init | Small gain | Slight cost | Neutral | Secondary. Noise, not the start, drives the lottery |
@@ -469,7 +471,7 @@ Two further options are mathematically available but not assessed here as recomm
 - **"Execution loss of about 0.05–0.09"** was mostly an artefact of comparing slice-centre predictions with whole-slice averages. The weights account for the open-world result (§2).
 - **"Wrong slices hold the cat longer"**, then withdrawn, then partly restored. One-off k = −1 tables show fewer bars than naive (0.09 vs 0.125), but the real brains' wrong slices, with mixed rows and larger offsets, do show more (34% vs 29%; §2.1).
 - **All re-learning results before the final runs were invalid.** My model implemented L180 as `7−a`, which is a reflection on angle wiring. The real code gives a true 180° turn. The clue I missed: the model's trough was 0 where the real one is −0.77. An apparent match on censored counts was coincidence. Everything in this document uses the corrected rotation.
-- **The row "punish 4 + floor 250 + decay ×0.5"** I reported as showing no cost to spontaneity. It can't re-learn at all (§3.2).
+- **The row "punish 4 + floor 250 + relaxation ×0.5"** I reported as showing no cost to spontaneity. It can't re-learn at all (§3.2).
 - **Fixating on strategic.** I spent most of the early work on reducing strategic, when the condition has two sides. The punishment and gate routes only appeared once I wrote the inequality down.
 
 ---

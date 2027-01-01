@@ -1,5 +1,7 @@
 # Theory — the brain as a system of probabilities
 
+*New to the project? The words are explained in the [glossary](GLOSSARY.md).*
+
 This document sets out mathematical principles for the brain in this project: how units of energy move through a probability matrix, how use reshapes that matrix, and what follows. The aim is to predict how a configuration will behave *before* running it.
 
 Each claim carries a status:

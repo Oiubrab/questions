@@ -1,5 +1,7 @@
 # Credit assignment: where the rewarded energy actually went (analysis, 2026-12-13)
 
+*New to the project? The words are explained in the [glossary](GLOSSARY.md).*
+
 **The user's idea (2026-12-13), after Phase D left depth 9 at 0.51:** "what we need to do is have a much better profile of the brain sitting side by side with the brain, so that when we apply our reward functions, those functions can better represent the successes and failures of the brain in catching the mice … if you catch food and you eat it, you get a rush of endorphins that solidifies not just … the very action of putting the food to your mouth, but the action of getting to the food in the first place … not only do you need a comprehensive idea of like where each bit of energy goes in the brain, you also need a history of where that energy goes as well, so that a reward can reward, say, 10 steps back, and it can also reward all those energy steps that were more effective to get the cat to the goal."
 
 This note measures how far today's rewards are from that, at three brain depths. It ran no new setting: it replays brains trained in the Phase D test (CATCH_RATE_PLAN §6.8, seeds 49–56) and untrained ones (bar 0, seeds 33–40) with learning off. The plan built on it is `CREDIT_TRACE_PLAN.md` (branch `credit-trace`).
