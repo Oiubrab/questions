@@ -262,9 +262,9 @@ contains
     if (i <= m) w(r(i) + 1) = int(max(real(low, 8), min(real(top, 8), aint(w(r(i) + 1)*f(i) + g(i) + 0.5_8))))
   end subroutine
 
-  ! decay (.sync.faded): each weight keeps lo + span x a random share of itself, in parts of 2^24. a, b: .sync.SALTS; s: this time's number;
+  ! relaxation (.sync.relaxed): each weight keeps lo + span x a random share of itself, in parts of 2^24. a, b: .sync.SALTS; s: this time's number;
   ! place: each cell's number in the whole animal, of which there are m: a route's random share doesn't depend on where it lives
-  attributes(global) subroutine fade(n, m, w, place, a, b, s, lo, span, low)
+  attributes(global) subroutine relax(n, m, w, place, a, b, s, lo, span, low)
     integer, value :: n, m, low
     integer, device :: place(*)
     integer(8), value :: a, b, s, lo, span
@@ -681,15 +681,15 @@ contains
     size1 = size(v)
   end function
 
-  ! decay. how: brain, lowest weight; numbers: the salts, this time's random number, lo and span in parts of 2^24
-  function card_fade(how, numbers) bind(c) result(r)
+  ! relaxation. how: brain, lowest weight; numbers: the salts, this time's random number, lo and span in parts of 2^24
+  function card_relax(how, numbers) bind(c) result(r)
     type(c_ptr), value :: how, numbers
     type(c_ptr) :: r
     integer, pointer :: h(:)
     integer(8), pointer :: q(:)
     h => ints(how); q => longs(numbers)
     associate (g => all(h(1)))
-      call fade<<<blocks(64*g%n),BLOCK>>>(g%n, g%whole, g%w, g%place, q(1), q(2), q(3), q(4), q(5), h(2))
+      call relax<<<blocks(64*g%n),BLOCK>>>(g%n, g%whole, g%w, g%place, q(1), q(2), q(3), q(4), q(5), h(2))
     end associate
     r = new_ints(0)
   end function

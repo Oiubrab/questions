@@ -9,7 +9,7 @@
 dir: "results/_test_",part,"/";
 / "env q", not "q": system "q ..." can be taken as the q command \q and silently do nothing
 run:.t.run
-SUM_TYPES:`directRewards`metaRewards`ablateMeta`noLearning`weightFile`cosReward`rewardScale`pgUpdate`pgEta`rpe`rpeRate`hebb`weightRatio`wiring`wiringPerm`hiddenReward`meanSatietyCell`twoTimescale`tauFast`tauSlow`architecture`centralRows`touch`metaEntry`satEdges`punishCalls`strategicGate`floor`decayMult`stepsPerBar`lessonSteps`sightRows`sightCols`touchRows`touchCols`centralCols`speedRows`speedCols`outputBrains`paceCells`directionRows`directionCols`directionOutputs`whiskers`touchOutputs`rewardInputs`rewardOutputs`centralOutputs`speedOutputs`rewardRows`rewardCols`depthScaling`depthGamma`receptors`eyeOutputs`coneColumns`pullBaseline!"BBBBSBFBFBFIFSSSFBFFSIBSSIIIFIIIIIIIIISIIIIIIIIIIIIBFIIIB"
+SUM_TYPES:`directRewards`metaRewards`ablateMeta`noLearning`weightFile`cosReward`rewardScale`pgUpdate`pgEta`rpe`rpeRate`hebb`weightRatio`wiring`wiringPerm`hiddenReward`meanSatietyCell`twoTimescale`tauFast`tauSlow`architecture`centralRows`touch`metaEntry`satEdges`punishCalls`strategicGate`floor`relaxMult`stepsPerBar`lessonSteps`sightRows`sightCols`touchRows`touchCols`centralCols`speedRows`speedCols`outputBrains`paceCells`directionRows`directionCols`directionOutputs`whiskers`touchOutputs`rewardInputs`rewardOutputs`centralOutputs`speedOutputs`rewardRows`rewardCols`depthScaling`depthGamma`receptors`eyeOutputs`coneColumns`pullBaseline!"BBBBSBFBFBFIFSSSFBFFSIBSSIIIFIIIIIIIIISIIIIIIIIIIIIBFIIIB"
 logOf:{[d] ("IIIIIIIFF";enlist ",") 0: hsym `$dir,d,"/brain_log.csv"}
 sumOf:{[d;c] f:hsym `$dir,d,"/brain_summary.csv"; first ((SUM_TYPES `$"," vs first read0 f;enlist ",") 0: f) c}
 

@@ -79,6 +79,6 @@ turnSure:{[v] a: (acos[-1]%4)*til WAYS; x: sum v*cos a; y: sum v*sin a; 0.25*sqr
 / The push on each way, from what it says of the turns and how much more dangerous each way is than the safest: as strong as going straight away from each once it is as sure as `enough`
 turnPush:{[v;ways;enough] p: (0.25%enough|turnSure v)*sum v*{[d;r] d ((til WAYS)-r) mod WAYS}[ways-min ways] each til WAYS; (0f|p)+0f|neg p 4 5 6 7 0 1 2 3}
 
-fade:{[b;keep;span] b[`sys;`syns]: .syn.applyDecayBy[b[`sys;`syns];keep;span]; b}
+relax:{[b;keep;span] b[`sys;`syns]: .syn.relaxBy[b[`sys;`syns];keep;span]; b}
 
 \d .

@@ -3,7 +3,7 @@
 / feeds into a central brain, before its output is actually translated into action."
 / Sight, touch and central brains are separate grids of the same kind, each propagated on its own.
 / Between bars they are kept stacked top to bottom (sight; touch; central) in one primary state, so
-/ every reward, history, decay and save rule works on all three unchanged: a usage index for row r
+/ every reward, history, relaxation and save rule works on all three unchanged: a usage index for row r
 / of a brain whose first stacked row is r0 is the index for row r0+r of the stack.
 / Loaded by cat_mouse.q and the tests.
 

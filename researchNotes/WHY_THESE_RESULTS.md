@@ -177,7 +177,7 @@ The user (2026-12-28): "are the site brains doing some pre-processing there?" Pi
 
 ### 3.10 A sight brain that forgets slowly: no difference
 
-The user (2026-12-28) expected sight brains to want a slower decay, for "a long-term understanding of patterns", and the general brain a faster one, "to be more creative". `--sight-decay-mult 0.125` (half gone in 2,200 moves in place of 550), alone and with the other brains at twice their decay; small brain, 16 pairs:
+The user (2026-12-28) expected sight brains to want a slower relaxation, for "a long-term understanding of patterns", and the general brain a faster one, "to be more creative". `--sight-relax-mult 0.125` (half gone in 2,200 moves in place of 550), alone and with the other brains at twice their relaxation; small brain, 16 pairs:
 
 | | Open | 6 walls | Walls that come halfway |
 |---|---|---|---|

@@ -9,10 +9,12 @@ MAX_STRENGTH: 2000000i
 MIN_STRENGTH: 25i          / weight floor; --floor sets it (CATCH_RATE_PLAN.md)
 MAX_INIT: 1000i
 INIT_MIN: 25i              / lowest initial weight; fixed whatever the floor, so --floor leaves the starting brain unchanged
-/ Decay multiplier per element per decay period: DECAY_LO + DECAY_SPAN*U(0,1), i.e. 0.98-0.995 (0.5-2% loss).
-/ --decay-mult D scales the primary brain's loss by D (cat_mouse/config.q); these are the defaults.
-DECAY_LO: 0.98
-DECAY_SPAN: 0.015
+/ RELAXATION (the user's word, 2027-01-02; decay until then): all weights, always, fall back towards the minimum by a share of themselves, the
+/ large ones most: a brain left alone returns to rest. It is the founding idea of the project; use and lessons work against it.
+/ Relaxation multiplier per element per relaxation period: RELAX_LO + RELAX_SPAN*U(0,1), i.e. 0.98-0.995 (0.5-2% loss).
+/ --relax-mult D scales the primary brain's loss by D (cat_mouse/config.q); these are the defaults.
+RELAX_LO: 0.98
+RELAX_SPAN: 0.015
 / Reward multipliers per call (Fortran's adaptive rule): reinforce REINF_MULT/STEP_MULT^steps, punish
 / PUNISH_MULT*STEP_MULT^steps, so one call's log-step grows with the steps per bar. .scale uses them too.
 REINF_MULT: 1.2
@@ -209,28 +211,28 @@ lookbackBars:{[bar;scope;histSize]
   b: `int$(bar-1i) - til scope;
   b where (b>=1i) & (bar-b)<histSize}
 
-/ Apply decay to entire synapse array: each weight times lo + span*U(0,1), floored
-applyDecayBy:{[syns;lo;span]
-  if[-11h=type syns; :.home.fade[lo;span]];
+/ Apply relaxation to entire synapse array: each weight times lo + span*U(0,1), floored
+relaxBy:{[syns;lo;span]
+  if[-11h=type syns; :.home.relax[lo;span]];
   flat: .syn.flat syns;
   noise: lo + span*(count flat)?1.0;
   updated: MIN_STRENGTH | `int$`float$flat*noise;
   asWas[syns;updated]}
-applyDecay:{[syns] applyDecayBy[syns;DECAY_LO;DECAY_SPAN]}
+relax:{[syns] relaxBy[syns;RELAX_LO;RELAX_SPAN]}
 
 / G.R5 two-timescale weights (REVIVAL_PLAN.md; Benna & Fusi 2016). M is the slow memory in log-weights,
 / a flat float vector in the order of .syn.flat.
-/ relaxDecay: instead of W <- W*u (decay towards the floor), relax towards e^M: W <- e^M + (W-e^M)*d,
-/ where d = 1-(1-u)*80/tauF uses today's decay noise u (0.98-0.995, mean loss 1.25% per period, a
-/ time constant of ~80 periods), rescaled to tauF periods. Same RNG use as applyDecay.
-relaxDecay:{[syns;M;tauF]
+/ towardsMemory: instead of W <- W*u (relaxation towards the floor), relax towards e^M: W <- e^M + (W-e^M)*d,
+/ where d = 1-(1-u)*80/tauF uses today's relaxation noise u (0.98-0.995, mean loss 1.25% per period, a
+/ time constant of ~80 periods), rescaled to tauF periods. Same RNG use as relax.
+towardsMemory:{[syns;M;tauF]
   flat: `float$.syn.flat syns;
   u: 0.98 + 0.015*(count flat)?1.0;
   d: 1f-(1f-u)*80f%tauF;
   target: exp M;
   updated: MIN_STRENGTH | MAX_STRENGTH & `int$target+(flat-target)*d;
   asWas[syns;updated]}
-/ consolidate: M moves 1/tauS of the way towards ln W (one decay period)
+/ consolidate: M moves 1/tauS of the way towards ln W (one relaxation period)
 consolidate:{[syns;M;tauS] M+((log `float$.syn.flat syns)-M)%tauS}
 
 \d .

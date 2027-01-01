@@ -25,7 +25,7 @@ Each reward is a multiplicative step, so the conditions are all in log-weight pe
 | Strategic, C_strat | λ · ln 1.1 · scope · magnitude (when on) | meta-brain outputs: scope ≥ 20 bars, magnitude ≥ 1 |
 | Catch boost, C_catch | λ · ln 1.5 · 20 · c | catch window (20 bars), catch rate |
 | Hebb | ln(1 + h/W) | h, W; **not** λ |
-| Decay | δ per bar; δK per slice visit | K |
+| Relaxation | δ per bar; δK per slice visit | K |
 
 **Brain size enters only through S, and S is fixed today.** Rows, columns and path length don't appear in any per-use condition. They matter through what a bar *is*: how much of the input's energy reaches the output within the bar's S steps. With S fixed, a bigger brain changes P, and therefore the separation condition and the re-learning limit, only indirectly, by changing what a bar's move responds to (§2).
 
@@ -93,11 +93,13 @@ Today: h = 252 (against 250 tested). At other sizes: central rows 2 → 289, 4 �
 
 Hebb also depends on λ through P: at reward scale 1, h would be about 15,000. The two are no longer independent settings.
 
-## 5. Decay
+## 5. Relaxation
 
-**No derivation yet for its value.** Decay ×0.5 was chosen from the model's sweeps because it restores deviation (analysis §3.4); the mechanism wasn't derived, and deviation's dependence on decay is steep (×0.5 → 0.33, ×2 → 0.005 in the model) with no closed form.
+**Its name is relaxation since 2027-01-02** (the user; decay before, and in everything dated earlier): a disturbed system falling back to equilibrium by itself.
 
-**What does scale:** a route serving one slice is used about once every K bars, so what decay does to it is δK per visit. Holding that at the tested value gives decay multiplier = 0.5 × 8/K. With today's 8 slices it stays 0.5 at every brain size; it would change with the vision plan's richer input.
+**No derivation yet for its value.** Relaxation ×0.5 was chosen from the model's sweeps because it restores deviation (analysis §3.4); the mechanism wasn't derived, and deviation's dependence on relaxation is steep (×0.5 → 0.33, ×2 → 0.005 in the model) with no closed form.
+
+**What does scale:** a route serving one slice is used about once every K bars, so what relaxation does to it is δK per visit. Holding that at the tested value gives relaxation multiplier = 0.5 × 8/K. With today's 8 slices it stays 0.5 at every brain size; it would change with the vision plan's richer input.
 
 **Not compensated:** longer paths in deeper brains have more decision points, so deviation per bar should rise with depth for the same per-step statistics (deviation = 1 − Π of the per-step shares). There's no rule for that; R.5 measures it.
 
@@ -130,7 +132,7 @@ From the existing re-learning runs (`results/cr_rl_*_20261108`), Measured:
 | Steps per bar S | smallest S with F(S) ≥ today's F(12) | 12 | none: calibrated to the tested brain |
 | Punish calls n | smallest n with nP ≥ m_sep C_ref | 4 | m_sep = 1.1; c_ref = 0.1265 |
 | Hebb h | F (e^(m_h nP) − 1) | 252 (tested 250) | m_h = 1.5 |
-| Decay multiplier | 0.5 × 8/K | 0.5 | the tested per-visit value |
+| Relaxation multiplier | 0.5 × 8/K | 0.5 | the tested per-visit value |
 | Floor, cap | fixed weight scale | 100, 2,000,000 | |
 
 **Predictions (for R.3 to fix):** at today's size the derived brain is the tested brain except h = 252, so it should perform the same. At central rows 6 and 9 the fixed constants (S = 12) leave the move answering stale input (F(12) = 0.15 and 0.006), so derived constants should beat fixed ones there, increasingly with depth.
@@ -202,7 +204,7 @@ The constants derived so far keep per-use balances fixed. **At depth the binding
 
 1. **Scale the punish calls by the attenuation** (the corrected rule in §9.3). Cheap, derived from the existing chain, and it can't hurt shallower brains (n stays 4). Expected to fix the "derived is worse than steps-only" part, not to reach 0.7.
 2. **Slow the lock-in in proportion to depth:** scale the undirected noise (reward step size λ, and the Hebb and strategic jump per use) down by about a(m)², so a choice averages enough outcomes to read its attenuated signal before it locks. Hebb stays on (revival §2 point 7); only its size scales. The cost is slower learning, roughly 1/a² ≈ 4.4× at depth 9 if the scaling holds.
-3. **Learn bottom-up:** the bottom rows have full signal. If upper rows stay plastic (weak lock-in, e.g. a lower cap or faster decay for rows far from the output) until the rows below them are decisive, the signal climbs row by row, as in layer-wise training. This is a depth-dependent rule per row, also derivable from a(m).
+3. **Learn bottom-up:** the bottom rows have full signal. If upper rows stay plastic (weak lock-in, e.g. a lower cap or faster relaxation for rows far from the output) until the rows below them are decisive, the signal climbs row by row, as in layer-wise training. This is a depth-dependent rule per row, also derivable from a(m).
 4. **Shorten the path structurally:** give deep brains routes that skip rows, the brain's version of skip connections. It removes the cause rather than compensating for it, but it changes the architecture, which is the user's decision, not a constant.
 
 How the failure scales (Derived from §9.2): the signal at a choice halves each time (rows below + 1) grows 2.3-fold, since 2.3^−0.83 = 0.5. Going from depth 3 to 9 multiplies it by about 0.48 at the top of the central brain, and each further tripling of depth halves it again.

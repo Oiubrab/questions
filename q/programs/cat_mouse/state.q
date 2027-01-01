@@ -70,7 +70,7 @@ if[twoTS; slowM: $[loadWeights; $[11=count w; w 10; log `float$raze raze raze pr
 / ... and they move to where each brain lives (.home); prim`syns only stands for them
 if[ON_CARD=`auto; ON_CARD: $[CARD_FROM<=count raze SYNC_NET`groups; `all; `none]];
 if[not ON_CARD=`none; why: @[{.card.start[]; ""};0;{x}]; if[count why; -1 "The brain thinks in q, on the processor (slow for a big one): ",why; ON_CARD: `none]];
-if[(ON_CARD=`all)&not null SIGHT_DECAY; -2 "--sight-decay-mult works for sight brains in q: add --card central or --card none"; exit 1]
+if[(ON_CARD=`all)&not null SIGHT_RELAX; -2 "--sight-relax-mult works for sight brains in q: add --card central or --card none"; exit 1]
 prim[`syns]: @[.home.start[SYNC_NET;;(`none`central`all!(`long$();enlist 1;0 1 2)) ON_CARD];prim`syns;{-2 x; exit 1}];
 -1 "The brain's home: ",(`none`central`all!("q, on the processor";"the central brain on the graphics card, the others in q";"the graphics card")) ON_CARD;
 / How much of all that the brain view gets to see (--watch-cells, --watch-pictures)
@@ -160,7 +160,7 @@ moodBr: $[MOOD_ON; .feel.new[MOOD_ROWS;MOOD_COLS;til MOOD_COLS;MOOD_HEBB;FEEL_LE
 MOOD_ASK: (til MOOD_COLS) mod 2; MOOD_SAYS: {[ask] n: sum ask=MOOD_ASK; k: (sums ask=MOOD_ASK)-1; ?[ask=MOOD_ASK;1-k%1|n-1;0n]} each 0 1
 moodUsual: 0.05; moodRoutes: `long$(); moodOut: MOOD_COLS#0i; moodFelt: (); moodChose: 0 0f; moodLog: ()
 hurtBeat: 0f                               / the worst hurt since the front part last looked
-FEEL_FADE: 0.99 0.0075                     / what its two parts keep every fifth beat, and how much their routes lose beside (as danger_school.q)
+FEEL_RELAX: 0.99 0.0075                     / what its two parts keep every fifth beat, and how much their routes lose beside (as danger_school.q)
 recBig: HISTORY_SIZE#enlist (`long$();`float$())      / ... and of the big brain's routes, when the small brain has recLed
 recLed: HISTORY_SIZE#enlist (`long$();`float$())       / ... and of each bar in the history: (its routes; how far each pulled the way the cat went, -1 to 1)
 / What the feeling's brains have learned, as it is saved with the weights and given to a newborn (--born-with): the routes of each, what is usual for it, how often a hurt comes

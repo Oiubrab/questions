@@ -19,7 +19,7 @@
 /   --no-direct-rewards
 /   --no-meta-rewards     disable strategic (meta-controlled) reinforcement of the primary brain
 /   --ablate-meta         treat meta-brain output as all-zero: no cross-flow, minimum scope/magnitude
-/   --no-learning        disable Hebbian updates, rewards, and decay
+/   --no-learning        disable Hebbian updates, rewards, and relaxation
 / Defaults: cosine direction reward, reward scale 0.5, hebb 600, angle wiring (the two eyes' settings, 2026-12-26).
 /   --raw-dot-reward      direction reward uses the raw (unnormalised) move . direction product, as
 /                         before G.3a (not with --credit own). --cos-reward (the default) is still accepted
@@ -33,7 +33,7 @@
 /   --weight-ratio R      synapse cap = R x floor (G.R4). Without it the cap is 2,000,000 whatever the floor
 /                         (ratio 20,000 at the default floor 100; 80,000 at the original 25). Lower R keeps
 /                         every route explorable (MAX-MIN Ant System); R x floor >= 1000 so initial weights fit
-/ Catch-rate defaults (since 2026-11-08, plans/completed/CATCH_RATE_PLAN.md §6): punishment from bar 1, floor 100, primary decay x0.5.
+/ Catch-rate defaults (since 2026-11-08, plans/completed/CATCH_RATE_PLAN.md §6): punishment from bar 1, floor 100, primary relaxation x0.5.
 /   --punish-calls N      neutral and bad moves both get N punish calls, from bar 1 (derived; 1 for today's brain). legacy: the
 /                         original rule (bad moves 1 + 2 x epoch/numEpochs calls, neutral 1 call from bar 2,001); it needs the
 /                         run's length, so it works on a tape (--senses-from), not in the game
@@ -105,10 +105,10 @@
 /   --speed-gain G        how strongly a move teaches its pace, in calls for a pace at either end (default 4; 0: not at all)
 /   --strategic-gate N    (--catch-reward legacy) strategic reinforcement needs >= N catches in the last 200 bars (default 3)
 /   --floor F             weight floor (default 100; original 25; 1-999). Initial weights stay 25-1000
-/   --sight-decay-mult D  the same for the sight brains alone (default: as the others; in q only: --card central or none)
-/   --decay-mult D        scale the primary brain's decay loss by D (derived; 0.5 for today's brain; original 1; not with
-/                         --two-timescale). The meta-brain's decay is unchanged
-/ Phase R (since 2026-11-08; researchNotes/CONSTANT_SCALING.md): steps per bar, punish calls and the decay multiplier (and hebb,
+/   --sight-relax-mult D  the same for the sight brains alone (default: as the others; in q only: --card central or none)
+/   --relax-mult D        scale the primary brain's relaxation loss by D (derived; 0.5 for today's brain; original 1; not with
+/                         --two-timescale). The meta-brain's relaxation is unchanged
+/ Phase R (since 2026-11-08; researchNotes/CONSTANT_SCALING.md): steps per bar, punish calls and the relaxation multiplier (and hebb,
 / with --hebb derived) are DERIVED from the brain's configuration at start-up (q/modules/brain/scaling.q) unless their own flag
 / is given. Today's brain gives 236 / 1 / x0.5 (hebb 111), one of 5 rows (--central-rows 5) 17 / 1, with 6 rows 19 / 1. They're printed and recorded.
 /   --steps-per-bar S     propagation steps per bar (derived: a bar passes the share of an untrained input's energy
@@ -191,10 +191,10 @@
 /                         with (10): windows counted in moves (rate, history, lookback, catch boost) grow by F, so they
 /                         span the same time. The Godot game sets it from its tick rate (default 1; viewer plan §10.3)
 /   --sat-edges a,b,c,d   satiety scale edges (default 0.5,2,5,10; obstacles plan O.4)
-/   --two-timescale       G.R5: fast weights relax towards a slow memory M instead of decaying to the floor,
+/   --two-timescale       G.R5: fast weights relax towards a slow memory M instead of relaxing to the floor,
 /                         and M follows ln W slowly. Saves M as an 11th weights-file component
-/   --tau-fast N          fast relaxation time constant in decay periods (5 bars; default 80, today's decay)
-/   --tau-slow N          slow memory time constant in decay periods (default 200)
+/   --tau-fast N          fast relaxation time constant in relaxation periods (5 bars; default 80, today's relaxation)
+/   --tau-slow N          slow memory time constant in relaxation periods (default 200)
 /   --hidden-reward R     direct reward while the mouse is hidden: none (default since 2026-11-02, the
 /                         user's decision: usage reinforcement and the catch boost still apply) or cos
 /                         (the true direction, through walls)

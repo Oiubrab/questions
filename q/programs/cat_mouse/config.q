@@ -11,13 +11,16 @@ KNOWN_FLAGS: ("--seed";"--bars";"--output-dir";"--load-weights";
               "--raw-dot-reward";"--sat-edges";"--log-state";"--log-use";"--wall-credit";"--pull-credit";"--pull-baseline";"--cone-columns";"--eye-adapt";"--watch-cells";"--watch-pictures";"--central-rows";"--central-cols";"--sight-rows";"--sight-cols";"--touch-rows";"--touch-cols";"--speed-rows";"--speed-cols";"--output-brains";"--pace-cells";"--direction-rows";"--direction-cols";"--direction-outputs";"--whiskers";"--touch-outputs";"--reward-inputs";"--reward-outputs";"--central-outputs";"--speed-outputs";"--reward-rows";"--reward-cols";"--no-touch";"--meta-entry";"--meta-when";"--eyes";"--receptors";"--eye-outputs";"--let-go";"--drain";
               "--two-timescale";"--tau-fast";"--tau-slow";
               "--catch-reward";"--hunt-memory";"--move-reward";"--credit";
-              "--punish-calls";"--wall-punish";"--wall-pain";"--relief";"--pain";"--pain-reach";"--pain-strength";"--pain-blame";"--pain-usual";"--born-with";"--feeling";"--feeling-half";"--mood";"--mood-rows";"--mood-cols";"--mood-entry";"--mood-hebb";"--mood-gain";"--mood-far";"--mood-strong";"--mood-usual";"--mood-pain";"--danger-from";"--danger-rows";"--danger-looks";"--danger-gain";"--danger-hebb";"--danger-usual";"--danger-ahead";"--danger-follows";"--danger-evidence";"--flinch";"--turns";"--turn-rows";"--turn-gain";"--turn-open";"--turn-looks";"--turn-hebb";"--turn-sure";"--turn-over";"--feeling-reach";"--feeling-gain";"--bite-hurts";"--hit-hurts";"--ache-fades";"--feeling-blame";"--feeling-brain";"--feeling-rows";"--feeling-pull";"--feeling-hebb";"--feeling-quiet";"--feeling-usual";"--feeling-cost";"--third-eye-unit";"--danger-range";"--growth-bars";"--pull-away";"--lacking";"--pull-cost";"--pull-gain";"--let-go-gain";"--steer-lesson";"--strategic-gate";"--floor";"--decay-mult";"--sight-decay-mult";"--steps-per-bar";"--speed-brain";"--speed-gain";"--separation-margin";"--hebb-margin";"--catch-ref";
+              "--punish-calls";"--wall-punish";"--wall-pain";"--relief";"--pain";"--pain-reach";"--pain-strength";"--pain-blame";"--pain-usual";"--born-with";"--feeling";"--feeling-half";"--mood";"--mood-rows";"--mood-cols";"--mood-entry";"--mood-hebb";"--mood-gain";"--mood-far";"--mood-strong";"--mood-usual";"--mood-pain";"--danger-from";"--danger-rows";"--danger-looks";"--danger-gain";"--danger-hebb";"--danger-usual";"--danger-ahead";"--danger-follows";"--danger-evidence";"--flinch";"--turns";"--turn-rows";"--turn-gain";"--turn-open";"--turn-looks";"--turn-hebb";"--turn-sure";"--turn-over";"--feeling-reach";"--feeling-gain";"--bite-hurts";"--hit-hurts";"--ache-fades";"--feeling-blame";"--feeling-brain";"--feeling-rows";"--feeling-pull";"--feeling-hebb";"--feeling-quiet";"--feeling-usual";"--feeling-cost";"--third-eye-unit";"--danger-range";"--growth-bars";"--pull-away";"--lacking";"--pull-cost";"--pull-gain";"--let-go-gain";"--steer-lesson";"--strategic-gate";"--floor";"--relax-mult";"--sight-relax-mult";"--steps-per-bar";"--speed-brain";"--speed-gain";"--separation-margin";"--hebb-margin";"--catch-ref";
               "--depth-scaling";"--depth-gamma";"--depth-update";"--depth-sweeps";"--lesson-steps";"--timing-log";
               "--record-senses";"--senses-from";"--external-world";"--port";"--connect-timeout-s";"--goodbye-s";"--time-stretch";
               "--card";"--card-from";"--move-directions")
 / Removed on 2026-12-26 with the input in which the world named one mouse and one dog for the brain, and tagged the dog
 GONE_FLAGS: ("--single-brain";"--efference";"--lesion";"--steer";"--random-tie";"--dog-lesson")
 if[count g: args inter GONE_FLAGS; -2 "Removed on 2026-12-26 with the named input (--eyes 0): ",", " sv g; exit 1]
+/ Renamed on 2027-01-02: the brain's pull back to equilibrium is called relaxation (the user), decay before
+RENAMED: ("--decay-mult";"--sight-decay-mult")!("--relax-mult";"--sight-relax-mult")
+if[count g: args inter key RENAMED; -2 "Renamed on 2027-01-02: ",", " sv {x," is now ",RENAMED x} each g; exit 1]
 / Fail on typos: a misspelt ablation flag would otherwise silently run the control arm
 badFlags: (args where args like "--*") except KNOWN_FLAGS
 if[count badFlags; -2 "Unknown flag(s): ",", " sv badFlags; exit 1]
@@ -202,12 +205,12 @@ if[not META_ENTRY in `right`none; -2 "--meta-entry must be right or none"; exit 
 META_WHEN: $[count flagVal "--meta-when"; `$flagVal "--meta-when"; `still]
 if[not META_WHEN in `always`idle`still; -2 "--meta-when must be always, idle or still"; exit 1]
 SIGHT_LABEL: 7i; TOUCH_LABEL: 6i; SPEED_LABEL: 7i   / incoming-direction labels into the central brain, and into the speed brain
-/ G.R5 two-timescale weights (synaptic consolidation): see .syn.relaxDecay / .syn.consolidate
+/ G.R5 two-timescale weights (synaptic consolidation): see .syn.towardsMemory / .syn.consolidate
 twoTS: hasFlag "--two-timescale"
 TAU_FAST: $[count flagVal "--tau-fast"; "F"$flagVal "--tau-fast"; 80f]
 TAU_SLOW: $[count flagVal "--tau-slow"; "F"$flagVal "--tau-slow"; 200f]
-if[(null TAU_FAST)|TAU_FAST<2f; -2 "--tau-fast must be at least 2 decay periods"; exit 1]
-if[(null TAU_SLOW)|TAU_SLOW<1f; -2 "--tau-slow must be at least 1 decay period"; exit 1]
+if[(null TAU_FAST)|TAU_FAST<2f; -2 "--tau-fast must be at least 2 relaxation periods"; exit 1]
+if[(null TAU_SLOW)|TAU_SLOW<1f; -2 "--tau-slow must be at least 1 relaxation period"; exit 1]
 if[((hasFlag "--tau-fast")|hasFlag "--tau-slow") & not twoTS; -2 "--tau-fast/--tau-slow need --two-timescale"; exit 1]
 / G.R4 bounded weights (MAX-MIN Ant System): cap/floor ratio. With the default 80,000:1 a floor route
 / next to a capped one is chosen ~0.001% of the time, so old habits are slow to un-learn. Lowering R
@@ -215,7 +218,7 @@ if[((hasFlag "--tau-fast")|hasFlag "--tau-slow") & not twoTS; -2 "--tau-fast/--t
 / Catch-rate plan (plans/completed/CATCH_RATE_PLAN.md; default since 2026-11-08): the weight floor, 100 (original 25).
 / A higher floor keeps punished routes more available (spontaneity), but re-learning needs
 / ln(1 + hebb/floor) > punish log-step per bar (CATCH_RATE_ANALYSIS.md §3.2): 100 is about half that limit at hebb 250
-/ and 4 punish calls. Initial weights stay 25-1000 (.syn.INIT_MIN); the floor applies from the first decay.
+/ and 4 punish calls. Initial weights stay 25-1000 (.syn.INIT_MIN); the floor applies from the first relaxation.
 FLOOR: $[count flagVal "--floor"; "I"$flagVal "--floor"; 100i]
 if[(null FLOOR)|(FLOOR<1i)|FLOOR>=.syn.MAX_INIT; -2 "--floor must be an integer from 1 to ",(string .syn.MAX_INIT-1i); exit 1]
 .syn.MIN_STRENGTH: FLOOR
@@ -226,18 +229,18 @@ if[hasFlag "--weight-ratio";
   if[(null WR_ARG)|.syn.MAX_INIT>WR_ARG*FLOOR; -2 "--weight-ratio x floor must be >= ",(string .syn.MAX_INIT)," (initial weights go up to it): ratio >= 40 at floor 25"; exit 1];
   .syn.MAX_STRENGTH: `int$WR_ARG*.syn.MIN_STRENGTH]
 WEIGHT_RATIO: (`float$.syn.MAX_STRENGTH)%.syn.MIN_STRENGTH
-/ Catch-rate plan (default 0.5 since 2026-11-08; original 1): decay strength of the primary brain. Each decay period (5 bars) multiplies a weight by
-/ 1 - D*(1-u), u = DECAY_LO + DECAY_SPAN*U(0,1), so D scales the loss (D = 0.5 halves it). The meta-brain's decay is
+/ Catch-rate plan (default 0.5 since 2026-11-08; original 1): relaxation strength of the primary brain. Each relaxation period (5 bars) multiplies a weight by
+/ 1 - D*(1-u), u = RELAX_LO + RELAX_SPAN*U(0,1), so D scales the loss (D = 0.5 halves it). The meta-brain's relaxation is
 / unchanged (the plan's model has no meta-brain; plan §7 decision 3). D = 1 uses the original constants exactly.
 / Unless given, it is derived in params.q (0.5 per slice visit: 0.5 x 8 / vision slices; CONSTANT_SCALING.md §5).
-DECAY_MULT: $[count flagVal "--decay-mult"; "F"$flagVal "--decay-mult"; 0n]
-if[(hasFlag "--decay-mult") & (null DECAY_MULT)|(DECAY_MULT<0f)|DECAY_MULT>1f%1f-.syn.DECAY_LO; -2 "--decay-mult must be from 0 to ",string 1f%1f-.syn.DECAY_LO; exit 1]
-if[twoTS & hasFlag "--decay-mult"; -2 "--decay-mult doesn't apply with --two-timescale (it relaxes towards the slow memory instead)"; exit 1]
-/ --sight-decay-mult D: the same for the sight brains alone (brain-sizes plan F.10; the user, 2026-12-28: "a bit slower in that site brain ... it's more about
-/ developing a long-term understanding of patterns within its input"). Default: --decay-mult, like every other brain
-SIGHT_DECAY: $[count flagVal "--sight-decay-mult"; "F"$flagVal "--sight-decay-mult"; 0n]
-if[(hasFlag "--sight-decay-mult") & (null SIGHT_DECAY)|(SIGHT_DECAY<0f)|SIGHT_DECAY>1f%1f-.syn.DECAY_LO; -2 "--sight-decay-mult must be from 0 to ",string 1f%1f-.syn.DECAY_LO; exit 1]
-if[twoTS & hasFlag "--sight-decay-mult"; -2 "--sight-decay-mult doesn't apply with --two-timescale (it relaxes towards the slow memory instead)"; exit 1]
+RELAX_MULT: $[count flagVal "--relax-mult"; "F"$flagVal "--relax-mult"; 0n]
+if[(hasFlag "--relax-mult") & (null RELAX_MULT)|(RELAX_MULT<0f)|RELAX_MULT>1f%1f-.syn.RELAX_LO; -2 "--relax-mult must be from 0 to ",string 1f%1f-.syn.RELAX_LO; exit 1]
+if[twoTS & hasFlag "--relax-mult"; -2 "--relax-mult doesn't apply with --two-timescale (it relaxes towards the slow memory instead)"; exit 1]
+/ --sight-relax-mult D: the same for the sight brains alone (brain-sizes plan F.10; the user, 2026-12-28: "a bit slower in that site brain ... it's more about
+/ developing a long-term understanding of patterns within its input"). Default: --relax-mult, like every other brain
+SIGHT_RELAX: $[count flagVal "--sight-relax-mult"; "F"$flagVal "--sight-relax-mult"; 0n]
+if[(hasFlag "--sight-relax-mult") & (null SIGHT_RELAX)|(SIGHT_RELAX<0f)|SIGHT_RELAX>1f%1f-.syn.RELAX_LO; -2 "--sight-relax-mult must be from 0 to ",string 1f%1f-.syn.RELAX_LO; exit 1]
+if[twoTS & hasFlag "--sight-relax-mult"; -2 "--sight-relax-mult doesn't apply with --two-timescale (it relaxes towards the slow memory instead)"; exit 1]
 / Catch-rate plan: punishment and the strategic gate (CATCH_RATE_ANALYSIS.md §3.1: a wrong route only falls if its
 / punishment beats the reinforcement every used route gets, nP > C).
 / --punish-calls N: neutral and bad moves both get N punish calls, from bar 1 (default 4 since 2026-11-08: 4 x 0.21 beats

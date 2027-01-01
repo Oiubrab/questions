@@ -177,7 +177,7 @@ In log-weights $\theta=\ln W$, the choice rule is $p(o) = e^{\alpha(\theta_o+\ln
 - many walkers,
 - capacity-2 exclusion,
 - direction-conditioned (second-order) reinforcement,
-- multiplicative decay,
+- multiplicative relaxation,
 - tunable superlinearity.
 
 I don't know of a standard model with all five. The second-order part means the reinforced object is a *turn*, (incoming → outgoing), rather than an edge. That's what lets lanes keep their heading.
@@ -187,14 +187,16 @@ I don't know of a standard model with all five. The second-order part means the 
 - **Many walkers sharing reinforced weights:** interacting edge-reinforced random walks (Gantert, Michel & Reis 2023, arXiv 2311.08796; Michel's thesis, arXiv 2309.02475). Shared memory destroys the partial exchangeability that single-walker proofs rely on.
 - **Direction-dependent reinforcement:** the directed edge reinforced random walk (Erhard, Franco & Reis 2019, arXiv 1911.07295), modelled on army-ant mills, with a bias that grows exponentially in the crossing count (i.e. superlinear). **On any finite graph that isn't a tree, and on $\mathbb Z^d$ for $d\ge2$, it is almost surely trapped in a directed circuit forever.** That is the strongest pointer for Phase S: superlinear, direction-dependent reinforcement on a lattice favours closed directed loops, i.e. circulating activity, *if* nothing drains the walker first. Here the downward bias and the bottom-row sink do exactly that, which is consistent with F19 and the W.1b measurement (spontaneous energy drains within a bar).
 - **Flow-reinforced transport networks:** current-reinforced random walks for ants and Physarum converge on shortest paths (Ma et al. 2013, PMC3565737); the ants process on series-parallel graphs is analysed with Pólya-urn comparisons (arXiv 2601.22855). Our §5 urn view matches that toolset.
-- **Remaining candidate for novelty:** turn (in-direction × out-direction) reinforcement for many walkers *with* capacity exclusion on a 2D lattice, plus reward modulation and decay. Treat it as a Conjecture until a proper review (exclusion processes with memory; second-order reinforced walks) has been done.
+- **Remaining candidate for novelty:** turn (in-direction × out-direction) reinforcement for many walkers *with* capacity exclusion on a 2D lattice, plus reward modulation and relaxation. Treat it as a Conjecture until a proper review (exclusion processes with memory; second-order reinforced walks) has been done.
 
 ---
 
-## 7. Decay sets the memory, and the reinforcement number
+## 7. Relaxation sets the memory, and the reinforcement number
+
+**Its name is relaxation since 2027-01-02** (the user; decay before, and in everything dated earlier): a disturbed system falling back to equilibrium by itself. The time it takes is its *relaxation time* $\tau_d$.
 
 **Memory time (Derived).**
-- Mean decay per application is $\bar\delta = 0.9875$, applied every 60 steps. So weights forget with an e-folding time of
+- Mean relaxation per application is $\bar\delta = 0.9875$, applied every 60 steps. So weights forget with an e-folding time of
 $$\tau_d = \frac{60}{-\ln\bar\delta} \approx 4{,}770 \text{ steps } (\approx 400 \text{ bars}).$$
 - An unused route takes $\tau_d \ln(1000/25) \approx 17{,}600$ steps to fall from 1000 to the floor.
 
@@ -212,7 +214,7 @@ is the ratio of experience-driven weight to innate weight at equilibrium, with $
 **Consequences:**
 - **Lab runs (Consistent).** Lab runs of 3,000 steps are shorter than $\tau_d$, so structures *cannot* reorganise within a run. That matches S.3: route turnover sat at the noise floor.
 - **Trained brains (Verified).** 20,000 bars is 240,000 steps, about $50\tau_d$, so trained brains should split into two groups: forgotten routes at the floor, and used routes far above it. Measured over 16 trained brains: **96% of synapses ≤ 100, 2.8% ≥ 10⁶, only 1% in between**. A trained brain is a sparse skeleton of about 130 strong routes.
-- **Prediction P3 (S.3b).** Reorganisation, i.e. structures that break down and re-form, needs $\tau_d$ comparable to or shorter than the run, **and** $\mathcal R$ near 1–10 for off-channel routes. Lower $h$ and decay more often: decaying every 5 steps gives $\tau_d \approx 400$.
+- **Prediction P3 (S.3b).** Reorganisation, i.e. structures that break down and re-form, needs $\tau_d$ comparable to or shorter than the run, **and** $\mathcal R$ near 1–10 for off-channel routes. Lower $h$ and relax more often: relaxing every 5 steps gives $\tau_d \approx 400$.
 - **Prediction P2.** Lock-in at $\alpha > 1$ takes longer the closer $\alpha$ is to 1. So with finite memory, channels should appear only once $\alpha$ is clearly above 1: a transition somewhere between $T \approx 0.5$ and $0.9$. That transition should move towards $T = 1$ as $\tau_d$ grows.
 
 ---
@@ -232,7 +234,7 @@ Rewards multiply weights, so it's natural to track $\ln W$ (Derived from the cod
 | one punish call, ×$0.8\cdot0.95^{12} = 0.432$ | **−0.84** |
 | one good move: $k = \text{round}(1 + 3\,\text{dotP})$ reinforce calls | a typical 5-unit move gives $k \approx 15$, so **+12**; a 10-unit diagonal gives up to $k = 43$, so +34 |
 | strategic lookback: ×$1.1^{m}$ per lookback bar the synapse was used in | +0.095·m per bar; over 80 bars up to +7.6 (m=1) or +15.2 (m=2) |
-| decay, every 60 steps | −0.0126 |
+| relaxation, every 60 steps | −0.0126 |
 | range from floor to cap | $\ln(2{\times}10^6/25) = 11.3$ |
 
 - **One rewarded move takes a synapse from anywhere to the cap** (Derived): +12 is more than the whole 11.3 range.
@@ -262,7 +264,7 @@ The design intent (REVIVAL_PLAN.md §2) is that a higher system sets how much re
 3. **Crowding** turns it into a capacity-2 exclusion process. Throughput peaks near half filling (mean-field).
 4. **Little's law** links inflow, residence and pressure, and shows the valves are out of reach at current inflow.
 5. **Use-strengthened choice is a generalised Pólya urn.** Lasting structure requires $\alpha = 1/T > 1$ together with $h > 0$.
-6. **Decay sets the memory $\tau_d$.** Together with $h$ it defines a reinforcement number $\mathcal R$ that sets whether structure locks, forgets, or reorganises.
+6. **Relaxation sets the memory $\tau_d$.** Together with $h$ it defines a reinforcement number $\mathcal R$ that sets whether structure locks, forgets, or reorganises.
 7. **The cat's multiplicative rewards act as switches, not gradients.**
 8. **A higher layer can be understood as controlling the lower layer's $\mathcal R$.**
 
@@ -271,8 +273,8 @@ The design intent (REVIVAL_PLAN.md §2) is that a higher system sets how much re
 | # | Prediction | Test | Plan task |
 |---|---|---|---|
 | P1 | Circulating current in a sealed, wrapped, downward-biased brain peaks near pressure 0.5 | lab sweep over `--fill`, measuring net downward flux | S.5 (new metric) |
-| P2 | The channel transition lies between T ≈ 0.5 and 0.9, and moves towards T = 1 as $\tau_d$ grows | lab sweep T × decay interval | S.3b |
-| P3 | Turnover rises above the noise floor once $\tau_d$ is below the run length and off-channel $\mathcal R$ ≈ 1–10 | lab sweep decay × hebb | S.3b |
+| P2 | The channel transition lies between T ≈ 0.5 and 0.9, and moves towards T = 1 as $\tau_d$ grows | lab sweep T × relaxation interval | S.3b |
+| P3 | Turnover rises above the noise floor once $\tau_d$ is below the run length and off-channel $\mathcal R$ ≈ 1–10 | lab sweep relaxation × hebb | S.3b |
 | P4 | Angle-ordered output wiring makes an untrained cat lean towards the mouse (towards 0.66 vs 0.36) and speeds acquisition | policy matrix + paired training runs | **Confirmed** (M.4, 2026-10-29): untrained E[cos] +0.31 vs −0.25 (grid); wrapped-world median acquisition 530 vs 2,793 bars, alignment +0.27 (CI +0.20 to +0.34), 16 seeds |
 | P5 | The weights-only $E[\cos]$ predicts catches for *other* conditions too (meta-only, new seeds) | rerun §3.2 on arms B–D | **Confirmed** (M.3, 2026-10-29): over 144 brains in 9 conditions (Phase 3 arms A–D incl. meta-only, three wirings, satiety meta, meta ablated), r = 0.78 with catches per 1,000 bars pooled, 0.49–0.77 within each condition, 0.97 between condition means |
 | P6 | Pressure reaches 0.1 only when inflow ≳ 11 units per bar | open-system lab with controlled injection | S.5 |

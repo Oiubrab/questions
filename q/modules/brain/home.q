@@ -9,7 +9,7 @@ AT: `home                    / what stands for the weights: prim`syns
 g: ways: ()!()               / the network, and where its ways lead (.sync.exits, for steering)
 up: `long$(); b: 0Ni         / the groups of brains that live on the card (0 senses, 1 central, 2 speed), and their number there
 cells: far: `long$()         / their cells; and for each cell of the stack, is it there?
-mine: grain: `long$()        / the routes whose home is q, and their salts (.sync.grain): what decay goes through
+mine: grain: `long$()        / the routes whose home is q, and their salts (.sync.grain): what relaxation goes through
 
 / net: .sync.shape's network; w: weights, flat; groups: those that go to the card (neighbours, in order; none: all stay in q)
 start:{[net;w;groups]
@@ -37,12 +37,12 @@ blend:{[idx;f;g;lo;hi]
     if[any there; i: where there; .card.blend[b;idx i;f i;g i;lo;hi]; i: where not there; idx@: i; f@: i; g@: i]];
   if[count idx; .sync.W[idx]: .syn.blended[.sync.W idx;f;g;lo;hi]];
   AT}
-/ decay. lo, span: one for all, or a number for each cell of the stack; a card's cells all have the same
+/ relaxation. lo, span: one for all, or a number for each cell of the stack; a card's cells all have the same
 at:{[v;c] $[0>type v; v; v c]}
-one:{[v] v: distinct (),v; if[1<count v; '"home: brains on the card share one decay"]; first v}
-fade:{[lo;span]
-  s: first 1?.sync.P; if[count mine; .sync.W[mine]: .sync.faded[.sync.W mine;grain;s;at[lo;mine div 64];at[span;mine div 64]]];
-  if[count up; .card.fade[b;s;one at[lo;cells];one at[span;cells]]];
+one:{[v] v: distinct (),v; if[1<count v; '"home: brains on the card share one relaxation"]; first v}
+relax:{[lo;span]
+  s: first 1?.sync.P; if[count mine; .sync.W[mine]: .sync.relaxed[.sync.W mine;grain;s;at[lo;mine div 64];at[span;mine div 64]]];
+  if[count up; .card.relax[b;s;one at[lo;cells];one at[span;cells]]];
   AT}
 
 / One move of every brain. s: (energy;first;second way in) of the whole stack, flat. As .sync.think, without the weights

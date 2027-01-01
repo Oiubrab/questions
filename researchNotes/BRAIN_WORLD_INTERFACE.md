@@ -22,7 +22,7 @@
 | 139–144 | Touch | `.world.whiskers`, `lastBlockedDir` | World computes | `whiskers` (8 × 0/1), `blocked` (direction or −1) |
 | 146–167 | Meta cross-flow, efference copy | | Brain | Nothing |
 | 170–206 | Propagation, pressure, drain | | Brain | Nothing |
-| 216–258 | Strategic reinforcement, meta reward, decay, history | `rateCounter`, `satCell`, `fleeNow` | Brain (`fleeNow` from `goal`) | Nothing |
+| 216–258 | Strategic reinforcement, meta reward, relaxation, history | `rateCounter`, `satCell`, `fleeNow` | Brain (`fleeNow` from `goal`) | Nothing |
 | 260–268 | Action | `outAction`, `moveDist` | Brain | — |
 | 270–282 | Scripted policies | use the true vector to the mouse | **World** (controllers) | Nothing: a scripted controller drives the body instead of the brain |
 | 294–307 | Move | `wiringPerm` (slot → direction), `legPerm`, ×5 units, `.world.move`, `blocked` | Wiring: **brain**; legs, scale, collision: **world** | `move`: direction (after wiring) and output count |

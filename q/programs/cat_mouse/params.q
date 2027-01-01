@@ -161,17 +161,17 @@ LACK_MIN: 0.1                    / --lacking: a pull that made less difference t
 if[null WALL_PUNISH; WALL_PUNISH: 1i^PUNISH_CALLS]
 / Hebb: lifts a punished route off the floor by HEBB_MARGIN x its punishment (re-learning limit); 250 with the legacy rule
 if[null .brain.HEBB; .brain.HEBB: $[PUNISH_RULE=`legacy; 250i; .scale.hebb[.syn.MIN_STRENGTH;PUNISH_CALLS*PUNISH_STEP;HEBB_MARGIN]]]
-/ Primary decay: 0.5 of the original loss
-if[null DECAY_MULT; DECAY_MULT: 0.5]
-decayOf: {[d] $[d=1f; (.syn.DECAY_LO;.syn.DECAY_SPAN); (1f-d*1f-.syn.DECAY_LO;d*.syn.DECAY_SPAN)]}
-PRIM_DECAY: decayOf DECAY_MULT
-/ with a decay of their own for the sight brains: a number for each cell of the stack
-if[not null SIGHT_DECAY; PRIM_DECAY: {[s;p] @[(ROWS*COLS)#p;til COLS*sum EYES#SENSE_ROWS;:;s]}'[decayOf SIGHT_DECAY;PRIM_DECAY]]
+/ Primary relaxation: 0.5 of the original loss
+if[null RELAX_MULT; RELAX_MULT: 0.5]
+relaxOf: {[d] $[d=1f; (.syn.RELAX_LO;.syn.RELAX_SPAN); (1f-d*1f-.syn.RELAX_LO;d*.syn.RELAX_SPAN)]}
+PRIM_RELAX: relaxOf RELAX_MULT
+/ with a relaxation of their own for the sight brains: a number for each cell of the stack
+if[not null SIGHT_RELAX; PRIM_RELAX: {[s;p] @[(ROWS*COLS)#p;til COLS*sum EYES#SENSE_ROWS;:;s]}'[relaxOf SIGHT_RELAX;PRIM_RELAX]]
 / Meta cycles in each primary step: 24 spread evenly over the steps (2 each at 12 steps)
 META_SCHED: `int$deltas floor (META_STEPS_PER_BAR*1+til STEPS_PER_BAR)%STEPS_PER_BAR
 -1 "Derived constants: steps per bar ",(string STEPS_PER_BAR)," (passes ",(string SCALE_FBAR)," of input per bar; reference ",(string SCALE_FREF),
   "), punish calls ",$[null PUNISH_CALLS;"legacy rule";string PUNISH_CALLS]," (nP ",(string PUNISH_CALLS*PUNISH_STEP)," vs common mode ",(string COMMON_MODE),
-  "), hebb ",(string .brain.HEBB),", decay x",string DECAY_MULT;
+  "), hebb ",(string .brain.HEBB),", relaxation x",string RELAX_MULT;
 
 / ================================================================
 / SEED RANDOM NUMBER GENERATOR

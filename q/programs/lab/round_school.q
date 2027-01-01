@@ -16,7 +16,7 @@ life: {[f] m: .j.k each read0 hsym `$f; t: `$m@\:`t; s: m where t=`senses; n: co
     x: .feel.round[b;.feel.cellsOf[a;then;usual;moves];LOOKS;1b;base;EVIDENCE]; b:: x 0; st: st,enlist 1_x;
     if[i>=AHEAD; p: st i-AHEAD; yy: hurt i-AHEAD; base+: FOLLOWS*yy-base; e: GAIN*.feel.wrong[p 1;yy];
       b:: {[b;l;e] .feel.give[b;l 0;e*l 1]}/[b;p 0;e]; st[i-AHEAD;0]: ()];
-    if[0=i mod 5; b:: .feel.fade[b;0.99;0.0075]]; st}[n;now;hurt]/[();til n];
+    if[0=i mod 5; b:: .feel.relax[b;0.99;0.0075]]; st}[n;now;hurt]/[();til n];
   (r[;1];y)};
 files: (first where (.z.x,enlist "--") like "--*")#.z.x; st: .z.p; r: last life each files;
 h: neg[`long$opt["--scored";650f]]#til count r 1; d: (r 0) h; y: (r 1) h; p: .feel.whole each d; rk: rank p+1e-6*count[p]?1f; np: sum y; auc: ((avg rk where y)-(np-1)%2)%count[y]-np;

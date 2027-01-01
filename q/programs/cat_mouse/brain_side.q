@@ -162,7 +162,7 @@ brainFeel:{[bar;s]
   f: $[FEEL_HALF=`both; f; FEEL_HALF=`pain; 0f&f; 0f|f];
   n: TIME_STRETCH*FEEL_REACH; feelings:: f,feelings; feelings:: (n&count feelings)#feelings;
   feelLog,: enlist (bar;d;a;f),now,grows,dangerWays,$[count turning; turning`v; ()];
-  if[beat&(not noLearning)&0=((bar-1i) div TIME_STRETCH) mod 5; if[count dangerBr; dangerBr:: .feel.fade[dangerBr;FEEL_FADE 0;FEEL_FADE 1]]; if[count moodBr; moodBr:: .feel.fade[moodBr;FEEL_FADE 0;FEEL_FADE 1]]; if[count turning; turning[`brain]:: .feel.fade[turning`brain;FEEL_FADE 0;FEEL_FADE 1]]];
+  if[beat&(not noLearning)&0=((bar-1i) div TIME_STRETCH) mod 5; if[count dangerBr; dangerBr:: .feel.relax[dangerBr;FEEL_RELAX 0;FEEL_RELAX 1]]; if[count moodBr; moodBr:: .feel.relax[moodBr;FEEL_RELAX 0;FEEL_RELAX 1]]; if[count turning; turning[`brain]:: .feel.relax[turning`brain;FEEL_RELAX 0;FEEL_RELAX 1]]];
   if[MOOD_ON; moodThink[bar;f]; moodTeaches bar];
   if[FEEL_BRAIN;
     if[(not noLearning)&bar>n; if[count first r: recLed .syn.histSlot[histIdx;bar;bar-n;HISTORY_SIZE]; feelTeach[FEEL_GAIN*sum feelings;r]]];
@@ -235,7 +235,7 @@ brainThink:{[bar]
 / What left the central brain (o: by output), by the direction each output belongs to
 byDirection:{[o] @[8#0i;CENTRAL_EIGHTH;+;CENTRAL_LEN#o]}
 
-/ ---- the bar's own learning: strategic reinforcement, the reward brain's reward, decay, history ----
+/ ---- the bar's own learning: strategic reinforcement, the reward brain's reward, relaxation, history ----
 brainLearn:{[bar]
   / temporal scope: output[0]*40 clamped to [20,120]
   / magnitude:      output[1] clamped to [1,2]
@@ -284,15 +284,15 @@ brainLearn:{[bar]
       calls=-2i; [metaBr[`syns]: .syn.applySparsePunishN[metaBr`syns;metaBr`su;META_REWARD_STEPS;2i]];
       0]];
 
-  / ---- DECAY (every 5 bars) ----
+  / ---- RELAXATION (every 5 bars) ----
   / G.R5 (--two-timescale): the primary brain's weights relax towards the slow memory e^M instead of
-  / decaying towards the floor, then M moves a 1/TAU_SLOW step towards ln W (consolidation). After a
+  / relaxing towards the floor, then M moves a 1/TAU_SLOW step towards ln W (consolidation). After a
   / world switch, rewards move W quickly while M still holds the old world, so returning is faster.
   if[(not noLearning)&(0i=bar mod 5i);
     $[twoTS;
-      [prim[`syns]: .syn.relaxDecay[prim`syns;slowM;TAU_FAST]; slowM:: .syn.consolidate[prim`syns;slowM;TAU_SLOW]];
-      prim[`syns]: .syn.applyDecayBy[prim`syns;PRIM_DECAY 0;PRIM_DECAY 1]];   / --decay-mult scales the loss
-    metaBr[`syns]: .syn.applyDecay[metaBr`syns]];
+      [prim[`syns]: .syn.towardsMemory[prim`syns;slowM;TAU_FAST]; slowM:: .syn.consolidate[prim`syns;slowM;TAU_SLOW]];
+      prim[`syns]: .syn.relaxBy[prim`syns;PRIM_RELAX 0;PRIM_RELAX 1]];   / --relax-mult scales the loss
+    metaBr[`syns]: .syn.relax[metaBr`syns]];
 
   / ---- STORE SYNAPSE USAGE IN HISTORY BUFFER ----
   hist[histIdx]: $[watching; .syn.emptySparseUsage[]; prim`su];
@@ -662,7 +662,7 @@ BRAIN_NAMES: `TIME_STRETCH`bGoal`fleeNow`bVisible`bestDist`epochCatches`epochTow
   `META_OUT_LEN`META_SCHED`ablateMeta`META_INPUT_MAP_LEN,
   `temporalScope`magnitude`CATCH_REWARD`HUNT_SHARE`HUNT_USES`HUNT_MAX`hunt`huntAt`huntSums`huntNow`huntNew`HUNT_BLOCK`recReach`recMag`recHeading`CREDIT`TRACE_SHAPE`MOVE_REWARD`STRAT_SCOPE_MIN`STRAT_SCOPE_MAX`STRAT_SCOPE_PER_OUT`STRAT_MAG_MIN,
   `noLearning`noDirectRewards`STRAT_GATE`noMetaRewards`HISTORY_SIZE`STRAT_MULT`histIdx`hist`META_REWARD_STEPS,
-  `twoTS`slowM`TAU_FAST`TAU_SLOW`PRIM_DECAY`outAction`heading`NO_DIR`moveDist`brainEnergy`outEnergy`logState`USE_BARS`useLog,
+  `twoTS`slowM`TAU_FAST`TAU_SLOW`PRIM_RELAX`outAction`heading`NO_DIR`moveDist`brainEnergy`outEnergy`logState`USE_BARS`useLog,
   `stBr`stInc`stVis`wiringAngle`bAte`catchHead`MAX_CATCHES_IN_WINDOW`CATCH_MULT`CATCH_WINDOW,
   `watching`neverLearns`bNow`recAction`recVisible`recGoal`eventLate`eventsLost`jSu`jAction`jVisible`jGoal,
   `barsSinceProgress`cosReward`totalMoves`movesTowards`movesAway`movesPerp`PROGRESS_INTERVAL`adaptThresh,
@@ -670,5 +670,5 @@ BRAIN_NAMES: `TIME_STRETCH`bGoal`fleeNow`bVisible`bestDist`epochCatches`epochTow
   `SPEED_LEN`SPEED_TOP`ROWS`SPEED_LEVELS`speedOut`pace`PACES`SPEED_ON`SPEED_GAIN`SPEED_STEPS`SPEED_TRACE`NET_SIZES`recForce`bSteer`bPace`recSteer`jTaught`jMarked`recFaster`PACE_MAX`PACE_MIN`STEER_LESSON`jTraced`jOn`moveOut`moveAngle`MOVE_SHARE`MOVE_DIRS,
   `PAIN`PAIN_REACH`PAIN_STRENGTH`PAIN_BLAME`USUAL_ON`USUAL_GROW`USUAL_MOST`usualSum`usualNow`usualAll`SYNC_NET,
   `FEELING`FEEL_REACH`FEEL_GAIN`FEEL_BLAME`FEEL_BRAIN`FEEL_PULL`FEEL_HEBB`FEEL_STEPS`FEEL_COLS`FEEL_WAYS`FEEL_PULLS`FEEL_USUAL`FEEL_COST`FEEL_SHAPE`FEEL_USUAL_RATE`EYE3_UNIT`feelBr`usualRound`usualFrom`feelOut`feltUsual`recLed`BITE_HURTS`HIT_HURTS`ACHE_FADES`DANGER_RANGE`GROWTH_BARS`RECEPTOR_COLOURS`looks`danger`hurtSince`ache`feelings`feelLog,
-  `fear`hurtBeat`recBig`FEEL_HALF`FEEL_FADE`DANGER_FROM`DANGER_LOOKS`DANGER_GAIN`DANGER_USUAL`DANGER_AHEAD`DANGER_FOLLOWS`DANGER_EVIDENCE`FLINCH`TURN_GAIN`TURN_OPEN`TURN_LOOKS`TURN_SURE`TURN_OVER`MOOD_PAIN`turning`dangerWays`dangerCells`dangerRound`dangerBr`dangerSaw`dangerUsual`dangerMoves`dangerSaid`dangerBase`dangerHurts`sightSays,
+  `fear`hurtBeat`recBig`FEEL_HALF`FEEL_RELAX`DANGER_FROM`DANGER_LOOKS`DANGER_GAIN`DANGER_USUAL`DANGER_AHEAD`DANGER_FOLLOWS`DANGER_EVIDENCE`FLINCH`TURN_GAIN`TURN_OPEN`TURN_LOOKS`TURN_SURE`TURN_OVER`MOOD_PAIN`turning`dangerWays`dangerCells`dangerRound`dangerBr`dangerSaw`dangerUsual`dangerMoves`dangerSaid`dangerBase`dangerHurts`sightSays,
   `MOOD_ON`MOOD_COLS`MOOD_ENTRY`MOOD_GAIN`MOOD_FAR`MOOD_STRONG`MOOD_USUAL`MOOD_SAYS`moodBr`moodUsual`moodRoutes`moodOut`moodFelt`moodChose`moodLog

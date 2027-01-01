@@ -11,14 +11,14 @@ run "--seed 5 --bars 300 --sat-edges 1,4,10,20 --output-dir ",dir,"sat";
 
 / Catch-rate plan flags (plans/completed/CATCH_RATE_PLAN.md): recorded, change the run, keep their bounds, validated.
 / Their defaults reproducing the original run exactly is test_golden.q's job.
-.t.eq["summary records the catch-rate defaults (1 call, gate 3, floor 100, decay x0.5)";sumOf["a"] each `punishCalls`strategicGate`floor`decayMult;(1i;3i;100i;0.5)];
-run "--seed 5 --bars 300 --punish-calls legacy --floor 25 --decay-mult 1 --output-dir ",dir,"legacy";
-.t.eq["legacy flags recorded (original punish rule, floor 25, decay x1), cap kept at 2,000,000";sumOf["legacy"] each `punishCalls`floor`decayMult`weightRatio;(0Ni;25i;1f;80000f)];
+.t.eq["summary records the catch-rate defaults (1 call, gate 3, floor 100, relaxation x0.5)";sumOf["a"] each `punishCalls`strategicGate`floor`relaxMult;(1i;3i;100i;0.5)];
+run "--seed 5 --bars 300 --punish-calls legacy --floor 25 --relax-mult 1 --output-dir ",dir,"legacy";
+.t.eq["legacy flags recorded (original punish rule, floor 25, relaxation x1), cap kept at 2,000,000";sumOf["legacy"] each `punishCalls`floor`relaxMult`weightRatio;(0Ni;25i;1f;80000f)];
 .t.ok["legacy flags change learning vs the new default";not (wa 0)~(get hsym `$dir,"legacy/weights_seed5.bin") 0];
 run "--seed 5 --bars 300 --punish-calls 4 --output-dir ",dir,"p4";
 .t.ok["--punish-calls 4 changes learning (neutral moves punished from bar 1)";not (wa 0)~(get hsym `$dir,"p4/weights_seed5.bin") 0];
-run "--seed 5 --bars 300 --punish-calls 4 --catch-reward legacy --strategic-gate 20 --floor 100 --weight-ratio 20000 --decay-mult 0.5 --output-dir ",dir,"cr";
-.t.eq["summary records --punish-calls, --strategic-gate, --floor, --decay-mult";sumOf["cr"] each `punishCalls`strategicGate`floor`decayMult;(4i;20i;100i;0.5)];
+run "--seed 5 --bars 300 --punish-calls 4 --catch-reward legacy --strategic-gate 20 --floor 100 --weight-ratio 20000 --relax-mult 0.5 --output-dir ",dir,"cr";
+.t.eq["summary records --punish-calls, --strategic-gate, --floor, --relax-mult";sumOf["cr"] each `punishCalls`strategicGate`floor`relaxMult;(4i;20i;100i;0.5)];
 wcr: get hsym `$dir,"cr/weights_seed5.bin";
 .t.ok["--floor 100 --weight-ratio 20000 keeps primary weights within [100, 2,000,000]";all (raze raze/[wcr 0]) within 100 2000000];
 .t.ok["--floor 100 lifts the floor (some primary weights sit at 100)";any 100=raze raze/[wcr 0]];
@@ -27,13 +27,13 @@ run "--seed 5 --bars 0 --floor 100 --output-dir ",dir,"fl0";
 run "--seed 5 --bars 300 --catch-reward legacy --output-dir ",dir,"sg0";
 run "--seed 5 --bars 300 --catch-reward legacy --strategic-gate 1000 --output-dir ",dir,"sg";
 .t.ok["--strategic-gate 1000 (strategic never on) changes learning";not ((get hsym `$dir,"sg0/weights_seed5.bin") 0)~(get hsym `$dir,"sg/weights_seed5.bin") 0];
-run "--seed 5 --bars 300 --decay-mult 0.5 --output-dir ",dir,"dm";
-.t.ok["--decay-mult 0.5 changes learning";not (wa 0)~(get hsym `$dir,"dm/weights_seed5.bin") 0];
-bad:("--punish-calls 0";"--punish-calls x";"--catch-reward legacy --strategic-gate 0";"--strategic-gate 3";"--floor 0";"--floor 1000";"--floor 100 --weight-ratio 5";"--decay-mult -1";"--decay-mult 51";"--decay-mult 0.5 --two-timescale");
+run "--seed 5 --bars 300 --relax-mult 0.5 --output-dir ",dir,"dm";
+.t.ok["--relax-mult 0.5 changes learning";not (wa 0)~(get hsym `$dir,"dm/weights_seed5.bin") 0];
+bad:("--punish-calls 0";"--punish-calls x";"--catch-reward legacy --strategic-gate 0";"--strategic-gate 3";"--floor 0";"--floor 1000";"--floor 100 --weight-ratio 5";"--relax-mult -1";"--relax-mult 51";"--relax-mult 0.5 --two-timescale";"--decay-mult 0.5");
 {[b] .t.ok[b," exits non-zero";`failed~@[run;"--seed 5 --bars 1 ",b," --output-dir ",dir,"crbad";{`failed}]]} each bad;
 
 / Phase R: constants derived from the brain's configuration (q/tests/test_scaling.q checks the rules themselves)
-.t.eq["today's brain: 18 steps, 1 call, decay x0.5 derived, hebb 600 set";sumOf["a"] each `stepsPerBar`punishCalls`hebb`decayMult;(18i;1i;600i;0.5)];
+.t.eq["today's brain: 18 steps, 1 call, relaxation x0.5 derived, hebb 600 set";sumOf["a"] each `stepsPerBar`punishCalls`hebb`relaxMult;(18i;1i;600i;0.5)];
 run "--seed 5 --bars 1 --hebb derived --output-dir ",dir,"hd";
 .t.eq["--hebb derived: 111 for today's brain";sumOf["hd";`hebb];111i];
 run "--seed 5 --bars 50 --central-rows 6 --hebb derived --output-dir ",dir,"c6";

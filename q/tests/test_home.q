@@ -42,14 +42,14 @@ r: walks each til 200; .t.ok["the trace in Fortran is the trace in q (200 sets o
 ahead:{[x] u: `long$asc neg[50+rand 1500]?64*9*14; src: neg[1+rand 5]?distinct u div 8; fast: .trace.forward[sh;u;src]; f: .trace.FAST; .trace.FAST: (); slow: .trace.forward[sh;u;src]; .trace.FAST: f;
   to: .trace.leads[sh;u]; st: u div 8; said: {[to;st;src;on] st in src,to where on}[to;st;src]/[count[u]#0b]; (fast~slow;slow~said;(any slow)&not all slow)};
 r: ahead each til 200; .t.ok["the walk forwards: Fortran's, q's and the definition agree (200 sets of routes)";all raze r[;0 1]]; .t.ok["(and reached some routes, not all)";100<sum r[;2]];
-/ lessons and decay reach every brain, and only what they name
+/ lessons and relaxation reach every brain, and only what they name
 nC: 14; net: .sync.shape[nC;(0 3 14 7;3 2 8 6;5 4 12 7;9 3 14 0);(`int$3 6 9 12 2 5 8 11;`int$2+til 4;`int$2+til 8;`int$til 14);(`int$2 4 6 8;`int$3 5 7 9;`int$3+til 8);2];
 w: .syn.flat .syn.init[12;nC]; real: raze (64*asc raze net`groups)+\:til 64;
 teach:{[groups] system "S 4"; .home.start[net;w;groups]; i: `int$neg[900]?real; .home.times[i;900?3f;.syn.MIN_STRENGTH;.syn.MAX_STRENGTH]; a: .home.weights[];
-  .home.times[i;0.5;.syn.NO_LOW;.syn.MAX_STRENGTH]; .home.fade[0.9;0.05]; b: .home.weights[]; if[count groups; .card.drop .home.b]; (a;b)};
-r: teach each (`long$();enlist 1;0 1 2;1 2;0 1); .t.ok["lessons and decay are the same wherever the brains live (5 ways to share them out)";1=count distinct r];
-.home.start[net;w;`long$()]; .home.fade[@[(12*nC)#0.9;til 3*nC;:;1f];(12*nC)#0f]; d: .home.weights[]%w; k: (64*nC*3)>til count w;
-.t.ok["brains can have a decay of their own: the first sheet keeps all, the others 0.9";(all 1f=d real where k real)&all 0.02>abs 0.9-d j where 200<w j: real where not k real];
+  .home.times[i;0.5;.syn.NO_LOW;.syn.MAX_STRENGTH]; .home.relax[0.9;0.05]; b: .home.weights[]; if[count groups; .card.drop .home.b]; (a;b)};
+r: teach each (`long$();enlist 1;0 1 2;1 2;0 1); .t.ok["lessons and relaxation are the same wherever the brains live (5 ways to share them out)";1=count distinct r];
+.home.start[net;w;`long$()]; .home.relax[@[(12*nC)#0.9;til 3*nC;:;1f];(12*nC)#0f]; d: .home.weights[]%w; k: (64*nC*3)>til count w;
+.t.ok["brains can have a relaxation of their own: the first sheet keeps all, the others 0.9";(all 1f=d real where k real)&all 0.02>abs 0.9-d j where 200<w j: real where not k real];
 .t.ok["(they changed something)";not w~r[0;0]];
 / chosen pictures for the brain view are the same wherever the brains live
 s: `int$@[;;:;]'[3#enlist (12*nC)#0;(b;b;b: neg[40]?raze net`groups);(1+40?2;40?1+til 8;40#0)];

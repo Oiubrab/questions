@@ -4,7 +4,7 @@ A **bar** is one decision by the cat. Everything below happens once per bar, in 
 
 Parameter values are the current defaults in `cat_mouse.q` (since 2026-10-29: cosine reward, reward scale 0.25, hebb 250, wrapped world, angle wiring, satiety meta-brain; since 2026-11-02: the modular brain and no direct reward while the mouse is hidden; the flags that restore the originals are noted where they apply).
 
-**The brains (since 2026-11-02, the user's design).** A **sight brain** (3×12) and a **touch brain** (3×12) feed a **central brain** (5×20, `--central-rows`), each by entry cells of its own, whose output moves the cat; the **reward brain** (the 3×5 meta-brain, input = satiety) feeds the central brain too. All four are the same kind of system. Between bars, sight, touch and central are kept stacked top to bottom as one 11-row "primary" state (rows 0–2 sight, 3–5 touch, 6–10 central; 20 columns wide, of which the senses use the first 12 and the rest is empty padding), so every reward, history, decay and save rule below reaches all three. `--single-brain` restores the original single 6×12 primary brain. Code: `q/modules/brain/modular.q`. Known oddities are marked ⚠, with the finding ID from [REVIVAL_PLAN.md](../plans/completed/REVIVAL_PLAN.md).
+**The brains (since 2026-11-02, the user's design).** A **sight brain** (3×12) and a **touch brain** (3×12) feed a **central brain** (5×20, `--central-rows`), each by entry cells of its own, whose output moves the cat; the **reward brain** (the 3×5 meta-brain, input = satiety) feeds the central brain too. All four are the same kind of system. Between bars, sight, touch and central are kept stacked top to bottom as one 11-row "primary" state (rows 0–2 sight, 3–5 touch, 6–10 central; 20 columns wide, of which the senses use the first 12 and the rest is empty padding), so every reward, history, relaxation and save rule below reaches all three. `--single-brain` restores the original single 6×12 primary brain. Code: `q/modules/brain/modular.q`. Known oddities are marked ⚠, with the finding ID from [REVIVAL_PLAN.md](../plans/completed/REVIVAL_PLAN.md).
 
 ---
 
@@ -54,7 +54,7 @@ For each of `STEPS_PER_BAR` = 17 steps (derived from the brain's size; 12 until 
 5. Set the target's incoming direction, and clear the source's directions if it emptied.
 6. **Hebbian strengthening (unconditional usage reinforcement):** when learning is enabled, the synapse used gets +`.brain.HEBB` (default 250, set by `--hebb N`; originally 1000; cap 2,000,000) and is flagged in `su`. This term is deliberate and is never removed: it lets the brain retool and explore. Only its ratio to the reward reinforcement is tuned (G.R3).
 
-`--no-learning` leaves propagation and movement active but disables Hebbian weight changes, all reward/catch reinforcement and punishment, and decay. Synapse-use flags are still recorded.
+`--no-learning` leaves propagation and movement active but disables Hebbian weight changes, all reward/catch reinforcement and punishment, and relaxation. Synapse-use flags are still recorded.
 
 `q/tests/test_conservation.q` checks that the energy in the brain plus the energy in the outputter never changes during propagation, and that a modular step conserves energy across the sight, touch and central brains (counting units lost at a full cell).
 
@@ -82,7 +82,7 @@ For each of `STEPS_PER_BAR` = 17 steps (derived from the brain's size; 12 until 
 - Graded on where satiety enters the meta input: cell 4 (full) reinforce 2×; cell 3 reinforce 1×; cell 2 nothing; cell 1 punish 1×; cell 0 (starving) punish 2×. This is the meta-brain's only reward. Its output reaches the primary brain through cross-flow and the strategic scope and magnitude, so the routes that survive are the ones that help the cat eat.
 - One "reinforce" multiplies used synapses by `1.2 / 0.95^12` ≈ **×2.22** (±10% noise, cap 2M). One "punish" multiplies by `0.8 × 0.95^12` ≈ **×0.43** (floor 25).
 
-## 8. Decay and history
+## 8. Relaxation and history
 - Every 5 bars, all synapses in both brains are multiplied by a random 0.98–0.995 (floor 25).
 - With `--two-timescale` (G.R5) the primary brain's weights instead relax towards a slow memory: W ← e^M + (W − e^M)·d, with d the same noise rescaled to `--tau-fast` periods (default 80, the same mean rate). Then M ← M + (ln W − M)/`--tau-slow` (default 200). M starts at the initial weights and is saved as an 11th weights-file component.
 - This bar's primary `su` is written into the 100-slot circular history buffer `hist`.
@@ -109,7 +109,7 @@ For each of `STEPS_PER_BAR` = 17 steps (derived from the brain's size; 12 until 
 - **`--reward-scale L`** (G.3b, default 0.25; 1 is the original): every primary-brain reward is a multiplication, so a step in log space: reinforce +0.80, punish −0.84, catch boost +0.41 per history bar, strategic +0.095·m per lookback bar. `L` multiplies all of those log-steps (the same random draws are used, so L = 1 is the original update exactly). Meta-brain rewards are not scaled.
 - The move counts as *towards* if `dotP > 0.01`, *away* if `< −0.01`, and *perpendicular* otherwise. These counts are the reported "towards %".
 - **Adaptive threshold** `adaptThresh` (0.6–0.85): every 50 bars, it rises by 0.03 if distance improved by 10%. After 100 bars without progress, it falls by 0.02.
-- **`--time-stretch F`** (default 1; the Godot game uses 5): the world asks for F times as many bars in the same time. The windows given here in bars (rate 200, history 100, strategic scope 20/40/80, catch boost 20, threshold interval 50, momentum streak, Phase D's 100) each span F times as many, and strategic reinforcement is applied every F-th bar, so a route use is reinforced as often as before. Everything per bar (direct reward, punishment, Hebb, decay, the reward brain's reward) is unchanged. Reasoning: viewer plan §10.3.
+- **`--time-stretch F`** (default 1; the Godot game uses 5): the world asks for F times as many bars in the same time. The windows given here in bars (rate 200, history 100, strategic scope 20/40/80, catch boost 20, threshold interval 50, momentum streak, Phase D's 100) each span F times as many, and strategic reinforcement is applied every F-th bar, so a route use is reinforced as often as before. Everything per bar (direct reward, punishment, Hebb, relaxation, the reward brain's reward) is unchanged. Reasoning: viewer plan §10.3.
 - **Walls and relief** (since 2026-12-26, vision plan §8.7): a move that a wall stopped weakens what went into it; the first free move after it strengthens what pulled along the wall or off it, by `--relief` reinforce calls (4). A dog teaches only by its bite (`--dog-lesson bite`).
 - **Who learns** (`--credit`, since 2026-12-26): each output's routes (`.trace`) learn from that output's own cosine to the mouse, `cos·cos(turn) − sin·sin(turn)`, where `turn` is its angle from the move: reinforced `round(1 + 3g)` times above the threshold, otherwise punished. What follows is `--credit shared`, one lesson for every route used in the bar.
 - **The reward or punishment:**

@@ -54,10 +54,10 @@ w1: .card.weights b; f: 3000?1f; g: (1f-f)*.syn.newborn 3000; .card.blend[b;i;f;
 .t.ok["scrambling: 3,000 routes drawn part of the way back to fresh strengths, as q does it";(.card.weights b)~@[w1;at;:;.syn.blended[w1 at;f;g;.syn.MIN_STRENGTH;.syn.MAX_STRENGTH]]];
 / halves: rounded up, on both sides
 .card.drop b; b: .card.put[net;(count w)#1 3 5 7i;0 1 2]; .card.amend[b;til 8;8#0.5;0i;100i]; .t.eq["... and halves are rounded alike";8#.card.weights b;`int$0.5*8#1 3 5 7]; .card.drop b;
-/ decay: a route's share of luck is the same wherever it lives
-fadeTest:{[gs] b: .card.put[net;w;gs]; c: raze (64*asc raze net[`groups] gs)+\:til 64; .card.fade[b;12345;0.99;0.0075]; r: (.card.weights b)~.sync.faded[w c;.sync.grain[net`n] c;12345;0.99;0.0075]; .card.drop b; r};
-.t.ok["decay is q's, bit for bit: four brains there, and the central one alone";all fadeTest each (0 1 2;enlist 1)];
-fd: .sync.faded[1000000#1000000i;.sync.grain[100000] til 1000000;777;0.99;0.0075]; .t.ok["... and takes what it should: the mean, and the range";(all fd within 990000 997500)&20>abs 993750-avg fd];
+/ relaxation: a route's share of luck is the same wherever it lives
+relaxTest:{[gs] b: .card.put[net;w;gs]; c: raze (64*asc raze net[`groups] gs)+\:til 64; .card.relax[b;12345;0.99;0.0075]; r: (.card.weights b)~.sync.relaxed[w c;.sync.grain[net`n] c;12345;0.99;0.0075]; .card.drop b; r};
+.t.ok["relaxation is q's, bit for bit: four brains there, and the central one alone";all relaxTest each (0 1 2;enlist 1)];
+fd: .sync.relaxed[1000000#1000000i;.sync.grain[100000] til 1000000;777;0.99;0.0075]; .t.ok["... and takes what it should: the mean, and the range";(all fd within 990000 997500)&20>abs 993750-avg fd];
 / many brains, put and dropped
 .t.ok["brains come and go (40 times)";all {b: .card.put[net;w;0 1 2]; r: w[hr]~.card.weights b; .card.drop b; r} each til 40];
 bs: .card.put[net;;0 1 2] each (w;reverse w); .card.lay[;state[2]@\:here] each bs; .card.move[bs 0;0 1 2;5;5?P;0b;()]; .t.ok["two brains don't touch each other";(reverse[w] hr)~.card.weights bs 1]; .card.drop each bs;

@@ -3,7 +3,7 @@
 /   b: .card.put[g;w;gs]         groups gs of a network (.sync.shape) with these weights (flat); gives the brain's number
 /   .card.lay[b;s]               its energy: (units;first;second way in), a number for each cell
 /   .card.move[b;...]            steps, as .sync.move
-/   .card.fade[b;s;lo;span]      decay, as .sync.faded
+/   .card.relax[b;s;lo;span]      relaxation, as .sync.relaxed
 /   .card.amend[b;routes;f;lo;hi]   a lesson: these routes' weights times these factors, rounded, between lowest and highest
 /   .card.blend[b;routes;f;g;lo;hi] ... times their factors, and g on top
 /   .card.weights b, .card.state b  the brain back again; .card.replace[b;w] other weights
@@ -16,7 +16,7 @@ SRC: "q/card/card.cuf"; LIB: "q/card/card"
 / nvfortran: CARD_FC names it; otherwise the one on the PATH, or the newest that NVIDIA's installer put in its usual place
 FC: {[] f: getenv `CARD_FC; $[count f; f; first (system "env sh -c 'command -v nvfortran || ls -d /opt/nvidia/hpc_sdk/*/*/compilers/bin/nvfortran 2>/dev/null | tail -1 || true'"),enlist ""]}
 FLAGS: "-O3 -cuda -gpu=ccnative -Mnofma -fPIC -shared"      / (nofma: a product and a rounding are two operations, as in q)
-FUNCS: `card_count`card_put`card_free`card_lay`card_get`card_think`card_amend`card_fade`card_set`card_reach`card_ready`card_weigh`card_sweep`card_weighed`card_lead`card_blend!1 5 1 4 1 4 3 2 2 4 4 2 2 2 4 4
+FUNCS: `card_count`card_put`card_free`card_lay`card_get`card_think`card_amend`card_relax`card_set`card_reach`card_ready`card_weigh`card_sweep`card_weighed`card_lead`card_blend!1 5 1 4 1 4 3 2 2 4 4 2 2 2 4 4
 up: 0b
 / Builds the library when it is missing or older than its source, in a folder of its own and then moved into place, so that brains
 / starting together don't read half a library. Fails with a message when there is no card or no nvfortran
@@ -79,7 +79,7 @@ lead:{[b;goal;steps]
 reach:{[exits;states;from;into;out] (0N;count from)#0x00<f[`card_reach][`int$(exits;states);`int$from;`int$into;`int$out]}
 local:{[b;routes] (routes mod 64)+64*PART[b;`at] routes div 64}
 replace:{[b;w] f[`card_set][enlist `int$b;`int$w raze (64*PART[b;`cells])+\:til 64];}
-fade:{[b;s;lo;span] f[`card_fade][`int$(b;.syn.MIN_STRENGTH);.sync.SALTS,s,`long$.sync.ONE*lo,span];}
+relax:{[b;s;lo;span] f[`card_relax][`int$(b;.syn.MIN_STRENGTH);.sync.SALTS,s,`long$.sync.ONE*lo,span];}
 / how much a choice matters (.signal), for a brain that is all here. ready: once, before the first; weigh: begin; sweep: so many more
 / sweeps; weighed: what .signal.work gives, for the whole network. The processor goes on at once after a sweep: only `weighed` waits
 ready:{[b;pl]

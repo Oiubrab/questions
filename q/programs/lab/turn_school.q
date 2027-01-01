@@ -11,7 +11,7 @@ column: {[f;cs] r: "," vs/: read0 hsym `$f; "F"$'/:r[1_til count r;(first r)?cs]
 sure: {[v] neg avg 2*v*cos (acos[-1]%4)*til 8}; span: {[o;a;b] avg o a+til b-a};
 t: t0; AT: 100 200 300 400 490 600 700 800 900 990;
 life: {[dir] if[FRESH>0; t:: t0]; ways: column[dir,"/feeling_log.csv";string `$"way",/:string til 8]; went: (column[dir,"/brain_log.csv";enlist "heading"])[;0]; n: count[ways]&count went; t[`was]: ();
-  o: {[ways;went;i] t:: .feel.turnTold[t;GAIN;OPEN;ways i;$[i; went i-1; 0n];1b]; t:: .feel.turnAsk[t;LOOKS;1b;OVER]; if[0=i mod 5; t[`brain]:: .feel.fade[t`brain;KEEP;0.0075]]; sure t`v}[ways;went] each til n;
+  o: {[ways;went;i] t:: .feel.turnTold[t;GAIN;OPEN;ways i;$[i; went i-1; 0n];1b]; t:: .feel.turnAsk[t;LOOKS;1b;OVER]; if[0=i mod 5; t[`brain]:: .feel.relax[t`brain;KEEP;0.0075]]; sure t`v}[ways;went] each til n;
   -1 " " sv .Q.f[2] each {[o;a] avg o a+til 10}[o] each AT where AT<n-10; o};
 files: (first where (.z.x,enlist "--") like "--*")#.z.x; r: life each files;
 -1 "mean   "," " sv .Q.f[2] each avg {[o] {[o;a] avg o a+til 10}[o] each AT} each r where 1000<=count each r;

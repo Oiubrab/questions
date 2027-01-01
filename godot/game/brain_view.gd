@@ -346,7 +346,7 @@ func learned_shares(m: Dictionary, i: int) -> PackedFloat32Array:
 	return out
 
 
-## How far cell i's mean log-weight has moved over the last change_s seconds, beyond the typical cell of its brain: decay
+## How far cell i's mean log-weight has moved over the last change_s seconds, beyond the typical cell of its brain: relaxation
 ## lowers every weight, all the time, and would hide what the rewards do.
 func learned_change(m: Dictionary, i: int) -> float:
 	if _learned.is_empty():

@@ -86,7 +86,7 @@ chg: not flat[S1 0]=flat S0 0;
 / reference bars), but on every fifth bar only. Three catches at the end open the gate; the next bars show the rhythm
 early: {[f;k] d: 100#long; e: raze ate each 98 99 100i;
   (hsym `$tape "g") 0: (enlist first read0 hsym `$.t.OPEN),d,e,k#100_long;
-  run "--senses-from ",tape["g"]," --depth-scaling off --hebb 1 --decay-mult 0 --catch-reward legacy --time-stretch ",f," --output-dir ",dir,"g";
+  run "--senses-from ",tape["g"]," --depth-scaling off --hebb 1 --relax-mult 0 --catch-reward legacy --time-stretch ",f," --output-dir ",dir,"g";
   sum log flat (get hsym `$dir,"g/weights_seed5.bin") 0};
 g5: early["5"] each 3 4 5 6;
 .t.ok["stretched by 5, strategic reinforcement comes on every fifth bar";(1<g5[2]-g5 1)&(0.5>abs g5[1]-g5 0)&0.5>abs g5[3]-g5 2];

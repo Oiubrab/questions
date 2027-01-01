@@ -20,12 +20,12 @@ SALTS: 1299709 15485863                    / (any two numbers will do: these are
 salt:{[cells] fifth (SALTS[1]+fifth SALTS[0]+cells) mod P}
 draw:{[y;s] fifth (y+s) mod P}
 
-/ ---- decay ----
+/ ---- relaxation ----
 / Each weight keeps lo + span x a random share of itself, rounded, and no less than the floor. In whole numbers, as everything here:
 / a share is in parts of ONE. Each route has a salt of its own (grain), and each time a new random number turns them all
 ONE: 16777216                              / 2^24
 grain:{[n] salt n+til 64*n}
-faded:{[w;grain;s;lo;span]
+relaxed:{[w;grain;s;lo;span]
   x: grain+s; x-: P*x>=P;
   `int$.syn.MIN_STRENGTH|((ONE div 2)+w*(`long$ONE*lo)+((`long$ONE*span)*x) div P) div ONE}
 

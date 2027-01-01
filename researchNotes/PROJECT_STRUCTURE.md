@@ -8,7 +8,7 @@
 │   │   ├── brain/               # The brain and its learning rules
 │   │   │   ├── trinary.q        # .trinary — LOW/MEDIUM/HIGH constants, shift, initGrid
 │   │   │   ├── directions.q     # .dirs — direction deltas dr/dc, opposites, vBias
-│   │   │   ├── synapses.q       # .syn — synapse init, decay, reinforce/punish, history helpers
+│   │   │   ├── synapses.q       # .syn — synapse init, relaxation, reinforce/punish, history helpers
 │   │   │   ├── scaling.q        # .scale — steps per bar, punish calls and Hebb derived from the brain's geometry (Phase R)
 │   │   │   │                    #        (histSlot, lookbackBars), two-timescale relax/consolidate (G.R5)
 │   │   │   ├── brain.q          # .brain — stepNeuron/propagate fold, input copy, meta cross-flow,
@@ -17,7 +17,7 @@
 │   │   │   ├── brain_engine.q   # .engine — initSystem (state dict), runCycle
 │   │   │   ├── together.q       # .sync — all neurons at once : the reference in q
 │   │   │   ├── card.q           # .card — brains on the graphics card; builds and calls q/card/card.cuf (CUDA Fortran)
-│   │   │   ├── home.q           # .home — where each brain lives, q or the card; lessons, decay and thinking go through it
+│   │   │   ├── home.q           # .home — where each brain lives, q or the card; lessons, relaxation and thinking go through it
 │   │   │   ├── signal.q         # .signal — how much a choice in each row matters, in q and on the card alike
 │   │   │   ├── steer.q          # .steer — which outputs a person's key asks for (the routes to them: .sync.lead)
 │   │   │   ├── feel.q           # .feel — the small brains of pain and pleasure: looking round for danger, which way to turn from it (--feeling)
@@ -86,7 +86,7 @@
 │       ├── test_godot_run.q     # The default run: flags become the game's settings; a real run leaves every log
 │       ├── test_golden.q        # Golden states: MD5 of what nine brains become on recorded senses
 │       ├── test_relearn.q       # Schedule parsing, switch metrics on synthetic series
-│       ├── test_synapses.q      # Decay matches the nested reference, incl. RNG stream; weights stop at the floor; history indexing
+│       ├── test_synapses.q      # Relaxation matches the nested reference, incl. RNG stream; weights stop at the floor; history indexing
 │       ├── test_sparse_synapses.q  # Sparse usage/history, lookback batching, batched reward loops
 │       ├── test_substrate.q     # .sub matches .brain bit for bit by default; conserves under all settings
 │       ├── test_scaling.q       # .scale: exit-share chain matches .theory; the rules give today's constants

@@ -11,7 +11,7 @@
 / central brain; OBSTACLES_PLAN.md §7 decision 4). Verified first: --single-brain reproduces the
 / previous default byte for byte (seed 1, 20k bars: weights and simulation log).
 / Updated 2026-11-08: the catch-rate plan's main arm became the default (4 punish calls from bar 1, floor 100 with the
-/ cap kept at 2,000,000, primary decay x0.5; plans/completed/CATCH_RATE_PLAN.md). Verified first: a default 20k-bar
+/ cap kept at 2,000,000, primary relaxation x0.5; plans/completed/CATCH_RATE_PLAN.md). Verified first: a default 20k-bar
 / run of seed 1 is byte-identical (weights and simulation log) to the same run with those flags given explicitly.
 / The legacy flags must still reproduce the previous default's digest, checked below.
 / Updated 2026-11-08 again (Phase R): constants are derived from the brain's configuration (q/modules/brain/scaling.q).
@@ -40,7 +40,7 @@
 / (seed 65, 6 walls, 3 mice, a dog) with the same world, log and weights, byte for byte.
 / Updated 2026-12-26 (the user: "touch and sight need to enter the central brain in two distinct vectors"): each sense has entry
 / cells of its own in the central brain, which is 20 columns wide instead of 12. Every digest of the modular brain changed; the
-/ single brain's didn't, and the derived constants (12 steps, 4 punish calls, hebb 252, decay x0.5) are the same.
+/ single brain's didn't, and the derived constants (12 steps, 4 punish calls, hebb 252, relaxation x0.5) are the same.
 / Updated 2026-12-26 again (the user: outputs "should map 1 to 1", and a brain "can't be smaller than all inputs facing it"): each
 / of the reward brain's five outputs enters a row of its own, so the central brain has 5 rows instead of 3 (17 steps, 3 punish
 / calls, hebb 243). The 6-row central brain and the single brain already had a row for each, and their digests are the same.
@@ -95,7 +95,7 @@ cases: (
   ("a taller central brain";"rooms_seed34";"--central-rows 6";"fa42599fe92d3f73736c615d422a6b16");
   ("stretched time";"rooms_seed34";"--time-stretch 5";"c736d495a604782409c0aadaaf99eb7e");
   ("older rules of learning";"rooms_seed34";"--meta-when always --catch-reward legacy --credit shared --relief 0";"98e8012a8dc647b1b9ca3d99ebc7f258");
-  ("older rules, without Phase D";"golden_seed42";"--depth-scaling off --punish-calls legacy --floor 25 --decay-mult 1 --catch-reward legacy";"a3d20575feb6d84d532b669818378e86");
+  ("older rules, without Phase D";"golden_seed42";"--depth-scaling off --punish-calls legacy --floor 25 --relax-mult 1 --catch-reward legacy";"a3d20575feb6d84d532b669818378e86");
   ("today's ways in 5 rows, in the open";"golden_seed42";APART;"8911da5f92f180ab24387105adc95ff5");
   ("... walls, three mice, a dog";"walls_seed7";APART;"ca3cd2957611b03e4d188df4a93e57e0");
   ("... rooms, touch, a hidden mouse, a dog";"rooms_seed34";APART;"b962dab0066d078acac1e198036e56d8");

@@ -81,7 +81,7 @@ contains
       end if
     end do
   end subroutine
-  subroutine fade(nr, nc)                         ! one pass over every weight: what a lesson or decay costs at most
+  subroutine fade(nr, nc)                         ! one pass over every weight: what a lesson or relaxation costs at most
     integer, intent(in) :: nr, nc
     integer :: i, j, k, m
     do concurrent (j = 1:nc, i = 1:nr, m = 1:8, k = 1:8)

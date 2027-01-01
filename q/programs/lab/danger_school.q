@@ -24,7 +24,7 @@ b: .feel.new[ROWS;COLS;2+til IN;HEBB;(0.2;0.2)];
 says: n#0f; past: (); base: 0.1;
 go: {[i] b:: .feel.think[b;see i;LOOKS;1b]; d: 0.5*1+(sum b[`out]*SAYS)%1|sum b`out; says[i]: d; past,: enlist (.feel.led[b;SAYS];d);
   if[i>=AHEAD; p: first past; past:: 1_past; yy: `float$(not UNHURT)&y i-AHEAD; base+: FOLLOWS*yy-base; w: $[yy>0; 0.5%0.02|base; 0.5%1-base];
-    e: $[RULE; yy-p 1; -1+2*yy]; b:: .feel.give[b;p[0;0];GAIN*w*e*p[0;1]]]; if[0=i mod 5; b:: .feel.fade[b;0.99;0.0075]];}
+    e: $[RULE; yy-p 1; -1+2*yy]; b:: .feel.give[b;p[0;0];GAIN*w*e*p[0;1]]]; if[0=i mod 5; b:: .feel.relax[b;0.99;0.0075]];}
 st: .z.p; go each til n; ms: (`long$.z.p-st)%1e6*n;
 k0: n-`long$opt["--scored";$[1<count lives; sum (.j.k each last lives)[;`t] like "senses"; n-n div 2]]; h: k0 _til n; d: says h; yy: y h; r: rank d+1e-6*count[d]?1f; np: sum yy; auc: ((avg r where yy)-(np-1)%2)%count[yy]-np;
 o: idesc d; q: count o; top: avg yy o til q div 10; safe: avg yy (neg q div 2)#o; more: avg each (d where yy;d where not yy);
