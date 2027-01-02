@@ -65,7 +65,7 @@ no'[("--sight-rows 1";"--sight-cols 99";"--touch-rows 0";"--speed-rows x";"--rew
 \l q/load.q
 .t.near["the edges for 5 columns are those that were tested";.brain.edgesFor 5;0.5 2 5 10f;1e-9];
 .t.eq["9 columns: 8 edges, rising, from the same lowest to the same highest";(count e;all 0<1_deltas e;`long$1000*(first;last)@\:e: .brain.edgesFor 9);(8;1b;500 10000)];
-/ ---- many small maps in the central brain (--central-maps; balance plan §1.9) ----
+/ ---- many small maps in the central brain (--central-maps; cell-network plan §1) ----
 wired:{[flags] f: dir,"maps",(string count flags),".q"; system "mkdir -p ",dir;
   (hsym `$f) 0: ("{system \"l q/modules/brain/\",x,\".q\"} each (\"trinary\";\"directions\";\"synapses\";\"modular\";\"scaling\";\"brain\";\"brain_engine\";\"wire\";\"watch\";\"together\";\"signal\";\"card\";\"trace\";\"home\";\"feel\";\"steer\");";
     "{system \"l q/programs/cat_mouse/\",x,\".q\"} each (\"config\";\"params\");";

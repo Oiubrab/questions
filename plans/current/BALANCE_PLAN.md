@@ -1,7 +1,7 @@
 # Plan: the balance. The brain's pull back to equilibrium at its proper strength, against what strengthens a route
 > **Tests take 5 minutes at most** (user, 2026-12-28; CLAUDE.md, "The 5-minute limit on tests"): the whole batch. A longer one only at the end of this plan, to gather data on how effective it is (rarely, and on the user's yes), or when the user says yes to that test.
 
-> **Status (2027-01-02): criteria set with the user (§0.2), relearning above all others (§0.1); A.0 and A.1 done; A.1 refuted BA1 and BA2 (§9); the shape of relaxation is built and opens the brain, but what stopped relearning was the edge of the central brain (§1.8): as a ring it wins back half to two thirds, and with many small maps the full-width brain wins back four fifths (§1.9).** Branch `balance`. The first version put a *new* shape of fading first. The user's own rule, the constant pull of every weight back to its minimum, is the foundation and stays as it is; what changed over the years is its strength (§1.2), so restoring that comes first. The predictions in §5 were written before any run. Tick a task only when its acceptance check passes, with the date, and add to the progress log (§9). Decisions in §7 belong to the user.
+> **Status (2027-01-02): this plan is about the coefficients and the functions inside the brain as it is** (the user): relaxation, use, lessons, pain, food. The brain's shape belongs to other plans. Done: A.0 to A.2a and A.6; next A.4 and A.3. Branch `balance`. What was found about the shape on the way is in `relearn`, `cell-network`, `sight-sorting`, `levels` and `memory` (§1.8). Criteria in §0.2, relearning above all others (§0.1). The predictions in §5 were written before any run. Tick a task only when its acceptance check passes, with the date, and add to the progress log (§9). Decisions in §7 belong to the user.
 
 ## 0. Goal
 
@@ -185,22 +185,15 @@ From 16 lives of the finished cat and 16 of one that feels nothing (`fe_pain_tur
 - **A gently growing share relearns about a quarter faster here and keeps what is seldom used.** Too steep, and a crossing no longer makes up its mind. A third or fourth term isn't needed by this sketch.
 - **What the sketch can't say:** in it every shape relearns, and use at 111 does as well as 600. The cats did neither. So it leaves out what stops them (many crossings in a row, lessons that fade when the brain is undecided, §1.4), and a better shape may not be enough by itself.
 
-### 1.8 What stopped relearning was the edge of the brain (2027-01-02)
-Relaxation of every strength and shape, and lessons of every size, all stopped at the same place: aim about 0.1, a tenth of the catches. Cats born with reversed legs stop there too. So it was neither the old knowledge nor the balance. A map of what the relearned brains do with a mouse in each direction ([relearned_ways.py](../../scripts/probes/relearned_ways.py); 4 cats an arm; 1: wholly right, −1: wholly wrong):
+### 1.8 The brain's shape sets a ceiling on what balance can show (2027-01-02)
+Every strength and shape of relaxation, and every size of lesson, stopped at the same tenth of the catches after the legs were reversed (44 × 32). The cause was the brain's shape: at the edge of the strip, and wherever opposite directions lie too far apart, the right way can't be reached and so can't be learned. That was followed up here, outside this plan's bounds, and now lives where it belongs: the ring and reach in `relearn` (§1.5 there), the many small maps in `cell-network` (§1), how seldom units meet in `sight-sorting`, `levels` and `cell-network`. The code is on this branch, off by default (`--central-ring`, `--central-maps`); the runs stay in this plan's log.
 
-| Mouse seen in the | E | NE | N | NW | W | SW | S | SE |
-|---|--:|--:|--:|--:|--:|--:|--:|--:|
-| today's constants | **−0.95** | **−0.57** | 0.14 | 0.38 | 0.21 | 0.44 | 0.48 | 0.68 |
-| growing relaxation, full-size lessons | **−0.92** | **−0.63** | 0.00 | 0.53 | 0.73 | 0.69 | 0.84 | 0.73 |
+**What it means for this plan:** a comparison of constants in a brain that can't relearn shows nothing about relearning. So each is tried on two brains: **today's**, for everything it can do, and **44 × 32 as a ring**, a measuring instrument only, for relearning.
 
-- **They did relearn, everywhere but at one end.** The central brain is a strip: east lies at its left end and south-east at its right, though they are neighbours in the world. What the cats learn is "everything sideways", and at the edge there is no sideways. Worse, a mouse in the east then drives the cat away from it, so the mouse stays in the east: the cat is held in the one direction it can't do.
-- **As a ring** (`--central-ring on`: its left and right sides meet, as the directions of the world do) the same sideways shift is right for all directions. Nothing is told to the brain; its shape now fits what it senses.
-- **The `relearn` plan had tried joined ends** in a brain of 5 rows, where no energy gets across anyway (THEORY.md §13.2), and had named the seam. Both conditions are needed: reach, and no edge.
-
-### 1.9 Many small maps instead of one wide one (2027-01-02)
-The ring mends the edge, not the width: with it 44 × 100 wins back two thirds (2% before), 108 × 100 nothing in 3,000 moves with its aim still climbing (−0.42 to −0.12), 204 × 100 nothing. Opposite directions are 100 columns apart there, and next to no energy crosses.
-
-**The same cells in another order** (`--central-maps many`): not all 25 cells of a direction side by side, but 25 small maps, each of 8 neighbouring cells, one for each direction. Each map belongs to one cone of one eye, or to touch. Now every direction is at most 4 columns from every other **whatever the width**, colours stay apart as far as energy doesn't wander into the next map, and neighbouring maps make the seam disappear. By the law of reach the depth may shrink too: in 5 rows energy spreads 3 columns. Nothing is named for the brain; brains of animals hold many such maps of the field of view side by side.
+**What it taught about the balance itself** (on brains that can relearn):
+- **Relaxation is needed, and today's strength does best:** none relearns more slowly (71% against 89%, 8 cats) and can't get off walls (230 hits a 1,000 moves against 63, 4 cats); 4 times as much, or a share that grows with the weight, is no better and mostly a little worse.
+- **Use stays high:** at 111 nothing is relearned (44 × 32 strip).
+- **Lessons at full size** (`--depth-gamma 0`) beat lessons that shrink while the brain is undecided, in both pairs tried on brains that can relearn (4 cats each).
 
 ## 2. The idea
 
@@ -213,7 +206,7 @@ One equation for a route, in every brain: *what use adds + what lessons add − 
 3. **The use increment, scaled to match:** large enough to lift a punished route off the floor (the relearning condition; 111 for today's brain), small enough that a wrong way can't live on being walked (§1.4). *Use always goes on strengthening: that is the user's rule too.*
 4. **Each brain's own strength:** a crossing that is used once in 100 moves is forgotten 100 moves long between two uses, one in the speed brain almost never. **This is the price to watch:** what a sight brain learned about a corner of the view it seldom looks at may be gone before it is needed again. The rule 0.5 × 8/K was for this; it has to be redone for each brain from how often its crossings are used.
 5. **The size of a lesson when the brain is undecided:** such that new ways grow as fast in a deep brain as in a shallow one. Today it falls with a² (§1.4).
-6. **The downward pull** in the central brain, a constant too: half of it makes the energy spread further sideways, at the price of more steps in a move. It decides reach, and with it whether §1.3's first case can be solved at all.
+6. *The downward pull in the central brain: `relearn`'s.*
 7. **The two forces: pain strong and short, food weak and long.** Between them lies a distance at which they are equal, and it should be one or two moves away from the dog. Three constants set it: what the fear brain is asked to foresee (`--danger-ahead`, 5 moves today), how steeply the push grows with danger (straight today; a power of it would be steep), and how hard it is at most (`--flinch`). *The distance itself is told to nobody:* the brain finds it by what hurts.
 8. **Pleasure, the other side of the same coin:** today it is pain easing off, so it is as short as pain. Decision 6.
 
@@ -281,10 +274,9 @@ BA1 is the bet of this plan, and the user's. In the first version I predicted th
 - [x] **A.1 One test, with the flags that are there:** 44 × 32, legs reversed halfway, 4 cats an arm: today; 4 times (`--relax-mult 2.2 --hebb 111`); 40 times, the original's 5% a move (`--relax-mult 18 --hebb 111`). Within 5 minutes; fewer moves if it doesn't fit. *Accept:* catches and aim by 500 moves before and after the turn, how sure the crossings are, and where the strongest routes stand against §1.2's table; BA1 and BA3 get a first sign, K1, K4 and K5 a first number. **Show the user.** *Done 2027-01-02, with a fourth arm (4 times, use left at 600); results in §9.*
 - [x] **A.2 The shape of relaxation** (`--relax-bend P`, 0 is today's; `--relax-at W`, the weight at which `--relax-mult` holds, 10,000), in q and on the card, for every brain of the big stack. Weights are whole numbers, and with a bend a small one loses less than half of one at a time: it has to be rounded by chance, or it would never fall. *Accept:* q and card bit for bit the same; with 0 today's brain byte for byte; a brain left alone still goes back to the minimum. *Done 2027-01-02: 1,025 q checks pass, golden digests unchanged.*
 - [x] **A.2a One test of it:** 44 × 32, legs reversed halfway, A.1's four seeds, 12 lives, about 2 minutes: p = 0.5 at today's rate; p = 0.5 at 4 times; the original's recipe (`--relax-mult 18 --hebb 1000`). Today's cats are there already. *Accept:* BA11 and BA12 get a sign. **Show the user.** *Done 2027-01-02 (§9): it opens the brain and doesn't relearn better.*
-- [x] **A.5 The central brain as a ring** (`--central-ring`, off until the verdict; §1.8). *Accept:* q, card and the trace of lessons name the same neighbours; relearning on the same four seeds. *Done 2027-01-02.*
-- [x] **A.7 Many small maps** (`--central-maps`, `one` until the verdict; §1.9). *Done 2027-01-02.*
+- [x] *(moved to `relearn`)* **A.5 The central brain as a ring** (`--central-ring`, off). *Accept:* q, card and the trace of lessons name the same neighbours; relearning on the same four seeds. *Done 2027-01-02.*
+- [x] *(moved to `cell-network`)* **A.7 Many small maps** (`--central-maps`). *Done 2027-01-02.*
 - [x] **A.6 What each part adds,** and lives that change several times. *Accept:* one set of settings to carry to the big brain. *Done 2027-01-02 (§9): many maps, 5 rows, full-size lessons, relaxation as today. The ring adds nothing clear once there are many maps.*
-- [ ] **A.8 The new brain in the live game** (50 moves a second, the brain view, the start panel), with four dogs, and in lives longer than 6,000 moves. Only once it works at 100 rows.
 - [ ] **A.2b Relaxation every move again** (`--relax-every`, 5 is today's), in q and on the card, and in the small brains. *Accept:* bit for bit the same in both; with 5, today's brain byte for byte; under 0.5 ms a move more at the live game's pace.
 - [ ] **A.3 The equation and its calculator** (`q/programs/analysis/balance.q`): for each brain, what use, lessons and relaxation add up to, where a right, a wrong and an unused route settle, and how long each change takes. *Accept:* it gives the levels in §1.3 and the shares in §1.4 within a quarter, for all three shapes, and those of A.1's new arms.
 - [ ] **A.4 How often is a crossing used,** in each of the brains, from recorded lives, and from it a strength for each brain. *Accept:* a table of each brain's memory in moves, today and by the rule. **Show the user.**
@@ -293,7 +285,7 @@ BA1 is the bet of this plan, and the user's. In the first version I predicted th
 - [ ] **B.1 Made-up mice with legs that turn,** built on `q/programs/lab/school.q`. *Accept:* today's constants give the order of §1.3 (44 × 32 ahead of 44 × 100, today's brain last); a run takes under a minute.
 - [ ] **B.2 The sweep:** relaxation and use, alone and together, one strength for all and one for each brain. *Accept:* BA1 to BA3 scored on the bench; where bench and equation disagree, find out why before raising cats.
 - [ ] **B.3 Lessons in an undecided brain** (§2, 5). *Accept:* the same bench speed at 32 and 100 rows within a third.
-- [ ] **B.4 The downward pull at half** in today's brain (§2, 6). *Accept:* the share of energy going opposite, and what it costs in steps.
+- *B.4, the downward pull, is `relearn`'s (its Stage B, 3).*
 
 **Stage C: the two forces**
 - [ ] **C.1 Steeper and shorter pain:** the push as a power of danger (`--flinch-steep`, 1 is today's), and the fear brain asked about 2 or 3 moves ahead, its instincts made anew for it from recorded lives. First on recorded lives, no cats. *Accept:* danger within 5 units at least 5 times that beyond 15; with the old values byte for byte today's brain.
@@ -303,7 +295,7 @@ BA1 is the bet of this plan, and the user's. In the first version I predicted th
 **Stage D: cats**
 - [ ] **D.1** 44 × 32, reversed: today's constants against the best, 8 fresh cats. *Accept:* BA1, BA2.
 - [ ] **D.2** 44 × 100, the same. *Accept:* BA4.
-- [ ] **D.3** Today's brain, a quarter and a half turn, and its own legs. *Accept:* BA3, BA5 to BA7. **Show the user (decision 2).**
+- [ ] **D.3** Today's brain, a quarter and a half turn, and its own legs. *Accept:* BA3, BA5 to BA7. **Show the user.**
 - [ ] **D.4 The small brains:** the reward brain, and fear, turning and feeling, by the same rule. *Accept:* the cat still relearns to run from the dog in about 150 moves, and is bitten no more.
 - [ ] **D.5 Several changes in one life:** legs turned, turned back, turned again, walls and dogs coming and going. 44 × 32 first. *Accept:* how long each change takes, first to last, today's constants against the best (BA10). **Show the user.**
 - [ ] **D.6 The meaning of things changes** (if decision 7 is yes). *Accept:* how long until the cat treats each the new way.
@@ -321,12 +313,11 @@ Each step takes only what the one before left open: relaxation from K1 and K2, t
 ## 7. Decisions for the user
 
 1. **What may it cost?** **Recommendation:** up to a tenth of the catches without asking. Since relearning weighs most, a cat that clearly relearns may cost more: you see both and choose.
-2. **If today's wide brain still can't turn right round (BA6), what gives?** (a) a narrower or deeper central brain, which has the reach, and mixes colours more; (b) a weaker downward pull, which costs steps, and time is short at 50 moves a second; (c) leave it: only `relearn` takes it on. **Recommendation:** (b) on the bench first, because it is a constant like the others.
+2. *(Moved: today's wide brain can't turn right round, as BA6 said. What gives is a question of shape: `relearn` and `cell-network`.)*
 3. **The numbers in §0.2,** above all: how long should the cat remember what nothing confirms? Today half is gone in 550 moves (11 seconds in the game, 55 in tests); in your original it was 14 steps. **Recommendation:** decide after A.1 and A.4, which show what each length does. My guess is about 140 moves for the central brain.
 4. **Should each brain have a memory of its own length?** You said on 2026-12-28 that sight should remember longer and the general brain forget faster. **Recommendation:** yes, by the rule of §2, 4, which points that way.
 5. **The shape of relaxation.** *Opened by the user on 2027-01-02:* the share may grow with the weight (§1.7). The other one, towards the middle of the 8 routes, stays out: it would raise weak routes, which is a different rule.
 6. **How far should pleasure reach?** You weren't sure. Today pleasure is pain easing off, and catching a mouse is the reward brain's business. **Recommendation:** keep it as short as pain and somewhat weaker, because it says "that got you out"; the long reach then belongs to food alone, and the two motives stay apart.
-8. *Withdrawn 2027-01-02: the central brain stays deep (the user; §3).* **Should the brain of many small maps become the default** (`--central-maps many --central-rows 5 --depth-gamma 0`)? It relearns reversed legs, which today's can't, and is as good with walls and a dog; a newborn is slower in its first 500 moves. **Recommendation:** not with 5 rows. What it showed has to be won at 100 rows first.
 7. **Should the meaning of things change too?** For example, the mouse and the dog swap colours in the middle of a life. Only a cat that learns what things are, and can learn it again, would cope, and no instinct helps. It needs a small addition to the world. **Recommendation:** yes, after D.5; it tests what you call the big thing and the biggest thing at once.
 
 ## 8. Risks and overlaps
@@ -446,3 +437,4 @@ Each step takes only what the one before left open: relaxation from K1 and K2, t
   - **This plan went outside its bounds.** The ring, and making every direction reachable, are `relearn`'s tasks RL.4 and RL.5. That plan has the user decide first whether the edges may change (RL.3, its decision 2), and that step was skipped. The small maps are the central idea of `cell-network`, many small networks in place of one large one (the user pointed this out; I had first written that no plan has them). What they lack of it: grids of their own, links between them, and links that learn. The code stays, switched off; no more work on the brain's shape here.
   - **Units hardly ever meet, and they were meant to.** Counted in today's brain ([units_meeting.q](../../scripts/probes/units_meeting.q), one grown brain, units entering at random entrances): about 6 units a move leave the central brain in the open and 10 among walls (4 cats), for 20,400 cells. With 10 units, 0.25% of a unit's steps are spent with another; with 200, one for every entrance, 4%; with 300, 6%. A newborn's numbers are the same. The eyes let go about 25 units a move (whole life, mean of 4 cats).
   - **What it means here:** the balance depends on the traffic, since every unit strengthens what it uses. If the traffic is going to change, constants set now would have to be set again.
+- **2027-01-02, sorted.** At the user's word the findings about the brain's shape and its traffic went to the plans they belong to (`relearn`, `cell-network`, `sight-sorting`, `levels`, `memory`), and this plan keeps to coefficients and functions. A.8, B.4 and decisions 2 and 8 left with them. The numbers of tasks are as before.

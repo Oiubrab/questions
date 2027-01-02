@@ -200,7 +200,7 @@ CENTRAL_RING: $[count flagVal "--central-ring"; `$flagVal "--central-ring"; `off
 if[not CENTRAL_RING in `on`off; -2 "--central-ring must be on or off"; exit 1]
 / --central-maps one|many: the order of the cells along the top and bottom of the central brain. one: all cells of a direction side by side, one map of the
 / world across the whole brain. many: eight neighbours are a whole map, a cell for each direction, and there are as many maps as a direction has cells
-/ (one for each cone of each eye, and touch): every direction is within 4 cells of every other, however wide the brain (balance plan §1.9; THEORY.md §13.2)
+/ (one for each cone of each eye, and touch): every direction is within 4 cells of every other, however wide the brain (cell-network plan §1; THEORY.md §13.2)
 CENTRAL_MAPS: $[count flagVal "--central-maps"; `$flagVal "--central-maps"; `one]
 if[not CENTRAL_MAPS in `one`many; -2 "--central-maps must be one or many"; exit 1]
 CENTRAL_ROWS: $[count flagVal "--central-rows"; "I"$flagVal "--central-rows"; 0Ni]
