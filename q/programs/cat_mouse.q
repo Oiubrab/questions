@@ -173,6 +173,7 @@
 /                         column, a row for each output; default) or none (it only sets how a catch is rewarded)
 / Structure probe (obstacles plan I.2):
 /   --log-state           save each bar's brain state, and whether a mouse was in sight (state_log.bin; I.2)
+/   --log-use-of central|all  ... of every brain (use_all.bin; analysis/use_gaps.q)
 /   --log-use N           save which of the central brain's routes each of the last N bars used (use_log.bin; analysis/room_report.q)
 /   --watch-cells N       brain view: the most cells a bar's pictures show together (default 40000: every step of a small brain, a few of a large one)
 /   --watch-pictures N    ... but at least so many pictures of a bar (default 4); if that is too much, only some bars are shown

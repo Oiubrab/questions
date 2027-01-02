@@ -125,7 +125,7 @@ From the existing re-learning runs (`results/cr_rl_*_20261108`), Measured:
 
 **Why strategic being off stops re-learning isn't derived.** In the separation arithmetic, gate should un-learn old routes faster (net −0.63 per use against main's −0.36). One candidate, not tested: strategic is the only credit that reaches routes whose own bar wasn't rewarded, so newly found good routes grow more slowly without it. **Conclusion for Phase R:** a fixed catch-count gate is a trap during re-learning; the rules above don't use it.
 
-**Also found:** in both main and gate, **slices 0 and 1 stay wrong after the reversal** in most seeds (main: 12% of slices below −0.3, nearly all slices 0–1). It is systematic, not seed noise, and it is what limits main's re-learning. The cause isn't established (a candidate: under L180 those slices' correct outputs are on the far side of the output row). Not addressed by this phase.
+**Also found:** in both main and gate, **slices 0 and 1 stay wrong after the reversal** in most seeds (main: 12% of slices below −0.3, nearly all slices 0–1). It is systematic, not seed noise, and it is what limits main's re-learning. The cause wasn't established then. **Found 2027-01-02:** they lie at the end of the strip. What a brain learns after the reversal is "everything sideways", and at the edge there is no sideways (`relearn` plan §1.5); with the strip's ends joined the directions come right.
 
 ## 8. Summary of the rules
 

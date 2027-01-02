@@ -296,7 +296,7 @@ brainLearn:{[bar]
 
   / ---- STORE SYNAPSE USAGE IN HISTORY BUFFER ----
   hist[histIdx]: $[watching; .syn.emptySparseUsage[]; prim`su];
-  if[USE_BARS>0; useLog,: enlist .trace.within0[TRACE_SHAPE;CENTRAL_TOP;DIR_TOP;.syn.usageIndices prim`su]; if[USE_BARS<count useLog; useLog:: 1_useLog]];
+  if[USE_BARS>0; useLog,: enlist $[USE_OF=`all; .syn.usageIndices prim`su; .trace.within0[TRACE_SHAPE;CENTRAL_TOP;DIR_TOP;.syn.usageIndices prim`su]]; if[USE_BARS<count useLog; useLog:: 1_useLog]];
   if[CATCH_REWARD=`one; hunt,: enlist .syn.usageIndices hist histIdx; huntAt:: bar; if[HUNT_MAX<count hunt; hunt:: 1_hunt]; huntSum bar];
   if[USUAL_ON&not watching; usualBar .syn.usageIndices hist histIdx];
   histIdx+:1i;
@@ -662,7 +662,7 @@ BRAIN_NAMES: `TIME_STRETCH`bGoal`fleeNow`bVisible`bestDist`epochCatches`epochTow
   `META_OUT_LEN`META_SCHED`ablateMeta`META_INPUT_MAP_LEN,
   `temporalScope`magnitude`CATCH_REWARD`HUNT_SHARE`HUNT_USES`HUNT_MAX`hunt`huntAt`huntSums`huntNow`huntNew`HUNT_BLOCK`recReach`recMag`recHeading`CREDIT`TRACE_SHAPE`MOVE_REWARD`STRAT_SCOPE_MIN`STRAT_SCOPE_MAX`STRAT_SCOPE_PER_OUT`STRAT_MAG_MIN,
   `noLearning`noDirectRewards`STRAT_GATE`noMetaRewards`HISTORY_SIZE`STRAT_MULT`histIdx`hist`META_REWARD_STEPS,
-  `twoTS`slowM`TAU_FAST`TAU_SLOW`PRIM_RELAX`outAction`heading`NO_DIR`moveDist`brainEnergy`outEnergy`logState`USE_BARS`useLog,
+  `twoTS`slowM`TAU_FAST`TAU_SLOW`PRIM_RELAX`outAction`heading`NO_DIR`moveDist`brainEnergy`outEnergy`logState`USE_BARS`USE_OF`useLog,
   `stBr`stInc`stVis`wiringAngle`bAte`catchHead`MAX_CATCHES_IN_WINDOW`CATCH_MULT`CATCH_WINDOW,
   `watching`neverLearns`bNow`recAction`recVisible`recGoal`eventLate`eventsLost`jSu`jAction`jVisible`jGoal,
   `barsSinceProgress`cosReward`totalMoves`movesTowards`movesAway`movesPerp`PROGRESS_INTERVAL`adaptThresh,

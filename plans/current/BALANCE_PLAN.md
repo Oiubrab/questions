@@ -279,12 +279,12 @@ BA1 is the bet of this plan, and the user's. In the first version I predicted th
 - [x] **A.6 What each part adds,** and lives that change several times. *Accept:* one set of settings to carry to the big brain. *Done 2027-01-02 (§9): many maps, 5 rows, full-size lessons, relaxation as today. The ring adds nothing clear once there are many maps.*
 - [ ] **A.2b Relaxation every move again** (`--relax-every`, 5 is today's), in q and on the card, and in the small brains. *Accept:* bit for bit the same in both; with 5, today's brain byte for byte; under 0.5 ms a move more at the live game's pace.
 - [ ] **A.3 The equation and its calculator** (`q/programs/analysis/balance.q`): for each brain, what use, lessons and relaxation add up to, where a right, a wrong and an unused route settle, and how long each change takes. *Accept:* it gives the levels in §1.3 and the shares in §1.4 within a quarter, for all three shapes, and those of A.1's new arms.
-- [ ] **A.4 How often is a crossing used,** in each of the brains, from recorded lives, and from it a strength for each brain. *Accept:* a table of each brain's memory in moves, today and by the rule. **Show the user.**
+- [x] **A.4 How often is a crossing used,** in each of the brains, from recorded lives, and from it a strength for each brain. *Accept:* a table of each brain's memory in moves, today and by the rule. **Show the user.** *Done 2027-01-02 (§9): one strength for all is about right.*
 
 **Stage B: the bench**
 - [ ] **B.1 Made-up mice with legs that turn,** built on `q/programs/lab/school.q`. *Accept:* today's constants give the order of §1.3 (44 × 32 ahead of 44 × 100, today's brain last); a run takes under a minute.
 - [ ] **B.2 The sweep:** relaxation and use, alone and together, one strength for all and one for each brain. *Accept:* BA1 to BA3 scored on the bench; where bench and equation disagree, find out why before raising cats.
-- [ ] **B.3 Lessons in an undecided brain** (§2, 5). *Accept:* the same bench speed at 32 and 100 rows within a third.
+- [~] **B.3 Lessons in an undecided brain** (§2, 5). *Accept:* the same bench speed at 32 and 100 rows within a third. *(2027-01-02, in cats rather than on the bench, §9: full-size lessons help small brains that can relearn, and harm today's at walls.)*
 - *B.4, the downward pull, is `relearn`'s (its Stage B, 3).*
 
 **Stage C: the two forces**
@@ -438,3 +438,24 @@ Each step takes only what the one before left open: relaxation from K1 and K2, t
   - **Units hardly ever meet, and they were meant to.** Counted in today's brain ([units_meeting.q](../../scripts/probes/units_meeting.q), one grown brain, units entering at random entrances): about 6 units a move leave the central brain in the open and 10 among walls (4 cats), for 20,400 cells. With 10 units, 0.25% of a unit's steps are spent with another; with 200, one for every entrance, 4%; with 300, 6%. A newborn's numbers are the same. The eyes let go about 25 units a move (whole life, mean of 4 cats).
   - **What it means here:** the balance depends on the traffic, since every unit strengthens what it uses. If the traffic is going to change, constants set now would have to be set again.
 - **2027-01-02, sorted.** At the user's word the findings about the brain's shape and its traffic went to the plans they belong to (`relearn`, `cell-network`, `sight-sorting`, `levels`, `memory`), and this plan keeps to coefficients and functions. A.8, B.4 and decisions 2 and 8 left with them. The numbers of tasks are as before.
+- **2027-01-02, A.4: how often a crossing is used** (`--log-use-of all`, [use_gaps.q](../../q/programs/analysis/use_gaps.q); four grown cats of today's brain live on, 3,000 moves in the open and 3,000 with 6 walls, 3 mice and a dog; 144 s). Of all uses, how many moves ago that crossing was last used:
+
+  | Brain | Open: half of them, 90 in 100, 95 in 100 | Walls and a dog |
+  |---|---|---|
+  | left eye, right eye | 12 and 13, 137 and 110, 342 and 229 | 1, 18, 46 to 48 |
+  | touch | none | 4, 153, 258 |
+  | central | 10, 93, 207 | 8, 184, **460** |
+  | direction | 9, 83, 172 | 7, 119, 291 |
+  | speed | 1, 3, 8 | 1, 23, 97 |
+
+  **Why today's strength does best:** half of a route's height is gone after 550 moves, so about 95 in 100 uses come back in time. At 4 times the strength it is 140 moves, at the original's 14: most of what is known would be gone before it is next needed. **One strength for every brain is about right;** only the speed brain could forget much faster. In the open the eyes' rare crossings wait longest, as the user expected of sight; with walls the central brain's do.
+- **2027-01-02, B.3: lessons in today's brain** (seeds 1211–1214, 168 s; open, then 6 walls, then 3 mice and a dog too; by 500 moves):
+
+  | Lessons times | Catches | Hits | Bites |
+  |---|---|---|---|
+  | *a* (today) | 94 118 126, 12 26 24, 41 50 44 | 230 124 54, 22 36 30 | 12 6 8 |
+  | √*a* | 102 120 126, 24 26 27, 36 42 34 | 172 51 72, 36 43 54 | 10 9 9 |
+  | 1 (full size) | 114 125 126, 11 14 22, 28 35 38 | 414 308 189, 351 85 64 | 14 13 8 |
+
+  Full-size lessons don't carry over to today's brain: two of four cats got stuck at the walls. √*a* is about as good as today's. No change.
+- **2027-01-02, use** (164 s). Relearning, 44 × 32 ring, seeds 1201–1204, won back: 300: 53% (74 56 48 34), **600: 50%** (34 40 48 79), 1,500: 54% (66 63 33 55). Today's brain with 1,500: 106 116 122, 16 30 20, 36 35 26 catches, a little worse with the dog (32 against 45). A flat stretch: 600 stays.
