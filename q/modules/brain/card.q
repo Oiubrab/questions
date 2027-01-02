@@ -3,7 +3,7 @@
 /   b: .card.put[g;w;gs]         groups gs of a network (.sync.shape) with these weights (flat); gives the brain's number
 /   .card.lay[b;s]               its energy: (units;first;second way in), a number for each cell
 /   .card.move[b;...]            steps, as .sync.move
-/   .card.relax[b;s;lo;span]      relaxation, as .sync.relaxed
+/   .card.relax[b;s;lo;span]      relaxation, as .sync.relaxed, with the shape in .sync.BENT
 /   .card.amend[b;routes;f;lo;hi]   a lesson: these routes' weights times these factors, rounded, between lowest and highest
 /   .card.blend[b;routes;f;g;lo;hi] ... times their factors, and g on top
 /   .card.weights b, .card.state b  the brain back again; .card.replace[b;w] other weights
@@ -79,7 +79,7 @@ lead:{[b;goal;steps]
 reach:{[exits;states;from;into;out] (0N;count from)#0x00<f[`card_reach][`int$(exits;states);`int$from;`int$into;`int$out]}
 local:{[b;routes] (routes mod 64)+64*PART[b;`at] routes div 64}
 replace:{[b;w] f[`card_set][enlist `int$b;`int$w raze (64*PART[b;`cells])+\:til 64];}
-relax:{[b;s;lo;span] f[`card_relax][`int$(b;.syn.MIN_STRENGTH);.sync.SALTS,s,`long$.sync.ONE*lo,span];}
+relax:{[b;s;lo;span] f[`card_relax][`int$(b;.syn.MIN_STRENGTH;count .sync.BENT);.sync.SALTS,s,(`long$.sync.ONE*lo,span),.sync.MOST_LOST,.sync.BENT];}
 / how much a choice matters (.signal), for a brain that is all here. ready: once, before the first; weigh: begin; sweep: so many more
 / sweeps; weighed: what .signal.work gives, for the whole network. The processor goes on at once after a sweep: only `weighed` waits
 ready:{[b;pl]

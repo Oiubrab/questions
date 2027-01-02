@@ -25,9 +25,20 @@ draw:{[y;s] fifth (y+s) mod P}
 / a share is in parts of ONE. Each route has a salt of its own (grain), and each time a new random number turns them all
 ONE: 16777216                              / 2^24
 grain:{[n] salt n+til 64*n}
+/ The shape of it (the user, 2027-01-02: "not just a rate, but an acceleration"): the share a weight loses may grow with the weight, times
+/ (weight / at)^p. Any function will do: BENT is a table of how many times the loss (in parts of 65,536), one for each class of weights, so that q
+/ and the card work with the same whole numbers. A class begins at each of CLASSES and is a sixteenth of its weights wide. Empty: the same share for all
+CLASSES: `int$(til 16),raze (16+til 16)*/:`long$2 xexp til 27
+BENT: `long$()
+MOST_LOST: `long$floor 0.9*ONE             / no weight loses more than this at once
+bent:{[p;at] if[0f=p; :`long$()]; `long$(2 xexp 36)&65536*((0.5*CLASSES+(-1+1_`float$CLASSES),-1+2 xexp 31)%at) xexp p}
 relaxed:{[w;grain;s;lo;span]
-  x: grain+s; x-: P*x>=P;
-  `int$.syn.MIN_STRENGTH|((ONE div 2)+w*(`long$ONE*lo)+((`long$ONE*span)*x) div P) div ONE}
+  x: grain+s; x-: P*x>=P; keep: (`long$ONE*lo)+((`long$ONE*span)*x) div P;
+  if[0=count BENT; :`int$.syn.MIN_STRENGTH|((ONE div 2)+w*keep) div ONE];
+  / (those at the floor stay there: in a grown brain nearly all, so they aren't looked up)
+  i: where w>.syn.MIN_STRENGTH; v: w i; lost: MOST_LOST&((ONE-keep i)*BENT CLASSES bin v) div 65536;
+  / a small weight may have less than half of one to lose: rounded by chance (the rest of x), or it would never fall
+  @[.syn.MIN_STRENGTH|w;i;:;`int$.syn.MIN_STRENGTH|((x[i] mod ONE)+v*ONE-lost) div ONE]}
 
 / ---- where a unit can go ----
 / The 8 places around each cell of a sheet, cell after cell. slots: for each column the output below it (-1: none).

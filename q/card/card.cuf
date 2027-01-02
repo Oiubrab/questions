@@ -264,19 +264,29 @@ contains
 
   ! relaxation (.sync.relaxed): each weight keeps lo + span x a random share of itself, in parts of 2^24. a, b: .sync.SALTS; s: this time's number;
   ! place: each cell's number in the whole animal, of which there are m: a route's random share doesn't depend on where it lives
-  attributes(global) subroutine relax(n, m, w, place, a, b, s, lo, span, low)
+  ! shaped: the share lost is times bent(class of the weight) / 65536, but no more than `most_lost` (.sync.BENT); a class is a sixteenth of an octave
+  attributes(global) subroutine relax(n, m, w, place, a, b, s, lo, span, low, shaped, most_lost, bent)
     integer, value :: n, m, low
+    logical, value :: shaped
     integer, device :: place(*)
-    integer(8), value :: a, b, s, lo, span
+    integer(8), value :: a, b, s, lo, span, most_lost
+    integer(8), device :: bent(0:*)
     integer, device :: w(*)
-    integer(8) :: x, q, r
-    integer :: i, c, new
+    integer(8) :: x, q, r, lost
+    integer :: i, c, new, top, class
     i = (blockidx%x - 1)*blockdim%x + threadidx%x
     if (i > 64*n) return
     c = (i - 1)/64
     call split(a + m + 64_8*place(c + 1) + (i - 1 - 64*c), q, r); call split(b + fifth(r), q, r); x = fifth(r) + s; if (x >= P) x = x - P
     call split(span*x, q, r)
-    new = ishft(w(i)*(lo + q) + 8388608_8, -24); w(i) = max(low, new)
+    if (shaped) then
+      top = 31 - leadz(w(i)); class = w(i); if (top >= 4) class = 16*(top - 3) + ishft(w(i), 4 - top) - 16
+      lost = min(most_lost, ishft((16777216_8 - lo - q)*bent(class), -16))
+      new = ishft(w(i)*(16777216_8 - lost) + iand(x, 16777215_8), -24)
+    else
+      new = ishft(w(i)*(lo + q) + 8388608_8, -24)
+    end if
+    w(i) = max(low, new)
   end subroutine
 
   ! ---- how much a choice matters (q/modules/brain/signal.q says what is what). In every sum the order is q's, so that the last bit is the same too.
@@ -414,6 +424,8 @@ module door
   use sheets
   implicit none
   type(brain), target :: all(MOST)
+  integer, parameter :: CLASSES = 448                    ! classes of weights in the table of relaxation's shape (.sync.CLASSES)
+  integer(8), device, allocatable, save :: bent(:)
   character(kind=c_char), target, save :: told(120)
   interface
     function ktn(t, n) bind(c) result(k)
@@ -681,7 +693,8 @@ contains
     size1 = size(v)
   end function
 
-  ! relaxation. how: brain, lowest weight; numbers: the salts, this time's random number, lo and span in parts of 2^24
+  ! relaxation. how: brain, lowest weight, length of the table of its shape (0: none); numbers: the salts, this time's random number, lo and span in
+  ! parts of 2^24, the most a weight may lose, and the table
   function card_relax(how, numbers) bind(c) result(r)
     type(c_ptr), value :: how, numbers
     type(c_ptr) :: r
@@ -689,7 +702,9 @@ contains
     integer(8), pointer :: q(:)
     h => ints(how); q => longs(numbers)
     associate (g => all(h(1)))
-      call relax<<<blocks(64*g%n),BLOCK>>>(g%n, g%whole, g%w, g%place, q(1), q(2), q(3), q(4), q(5), h(2))
+      if (.not. allocated(bent)) allocate(bent(CLASSES))
+      if (h(3) > 0) bent(1:h(3)) = q(7:6 + h(3))
+      call relax<<<blocks(64*g%n),BLOCK>>>(g%n, g%whole, g%w, g%place, q(1), q(2), q(3), q(4), q(5), h(2), h(3) > 0, q(6), bent)
     end associate
     r = new_ints(0)
   end function

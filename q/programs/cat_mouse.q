@@ -105,6 +105,8 @@
 /   --speed-gain G        how strongly a move teaches its pace, in calls for a pace at either end (default 4; 0: not at all)
 /   --strategic-gate N    (--catch-reward legacy) strategic reinforcement needs >= N catches in the last 200 bars (default 3)
 /   --floor F             weight floor (default 100; original 25; 1-999). Initial weights stay 25-1000
+/   --relax-bend P --relax-at W  its shape in the big brain: the share a weight loses is times (weight/W)^P (0, 10,000): above 0 the strong lose a
+/                         larger share (balance plan §1.7)
 /   --sight-relax-mult D  the same for the sight brains alone (default: as the others; in q only: --card central or none)
 /   --relax-mult D        scale the primary brain's relaxation loss by D (derived; 0.5 for today's brain; original 1; not with
 /                         --two-timescale). The meta-brain's relaxation is unchanged

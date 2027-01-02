@@ -4,6 +4,7 @@
 \l q/modules/brain/trinary.q
 \l q/modules/brain/directions.q
 \l q/modules/brain/synapses.q
+\l q/modules/brain/together.q
 \l q/tests/harness.q
 
 -1 "test_synapses";
@@ -69,4 +70,17 @@ Mc: .syn.consolidate[W;M0;50f];
 .t.eq["histSlot previous bar is head-1";.syn.histSlot[10i;500i;499i;100i];9i];
 .t.eq["histSlot wraps below 0";.syn.histSlot[0i;500i;499i;100i];99i];
 .t.eq["histSlot oldest kept bar";.syn.histSlot[10i;500i;401i;100i];11i];
+/ ---- the shape of relaxation (--relax-bend; the user, 2027-01-02) ----
+/ classes: every weight is in one, and none is wider than a sixteenth of its weights
+.t.ok["448 classes, rising, each at most a sixteenth wide";(448=count .sync.CLASSES)&(all 0<1_deltas `long$.sync.CLASSES)&all (1%16)>=(1_deltas `long$.sync.CLASSES)[16+til 431]%.sync.CLASSES 16+til 431];
+gr: .sync.grain[3000] til 192000; lostOf:{[w;p;at] .sync.BENT: .sync.bent[p;at]; r: avg 1-(.sync.relaxed[192000#`int$w;gr;99;0.99;0.0075])%w; .sync.BENT: `long$(); r};
+.t.eq["no bend, no table: the same share for all";.sync.bent[0f;10000f];`long$()];
+.t.near["at --relax-at a weight loses what it lost before";lostOf[10000;0.5;10000f];0.00625;0.0002];
+.t.near["bend 0.5: a hundred times the weight loses ten times the share";lostOf[1000000;0.5;10000f];0.0625;0.002];
+.t.near["... and a small one, rounded by chance, its small share on average";lostOf[400;0.5;10000f];0.00125;0.0002];
+.t.near["bend 1: in proportion";lostOf[50000;1f;10000f];0.03125;0.001];
+.t.ok["nobody loses more than nine tenths at once";0.9>=lostOf[2000000;3f;100f]];
+/ a brain left alone goes back to rest, the strong first: leads shrink all the way
+.sync.BENT: .sync.bent[0.5;10000f]; fall: {[w;s] .sync.relaxed[w;gr til 3000;s;0.9;0.05]}/[3000#200000 20000 2000i;1000+til 300]; .sync.BENT: `long$();
+.t.ok["left alone, everything comes down, and leads shrink";(all fall<2000)&3>(%/) avg each fall (0;1)+\:3*til 1000];
 .t.done[];

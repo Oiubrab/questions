@@ -165,13 +165,14 @@ if[null .brain.HEBB; .brain.HEBB: $[PUNISH_RULE=`legacy; 250i; .scale.hebb[.syn.
 if[null RELAX_MULT; RELAX_MULT: 0.5]
 relaxOf: {[d] $[d=1f; (.syn.RELAX_LO;.syn.RELAX_SPAN); (1f-d*1f-.syn.RELAX_LO;d*.syn.RELAX_SPAN)]}
 PRIM_RELAX: relaxOf RELAX_MULT
+.sync.BENT: .sync.bent[RELAX_BEND;RELAX_AT]
 / with a relaxation of their own for the sight brains: a number for each cell of the stack
 if[not null SIGHT_RELAX; PRIM_RELAX: {[s;p] @[(ROWS*COLS)#p;til COLS*sum EYES#SENSE_ROWS;:;s]}'[relaxOf SIGHT_RELAX;PRIM_RELAX]]
 / Meta cycles in each primary step: 24 spread evenly over the steps (2 each at 12 steps)
 META_SCHED: `int$deltas floor (META_STEPS_PER_BAR*1+til STEPS_PER_BAR)%STEPS_PER_BAR
 -1 "Derived constants: steps per bar ",(string STEPS_PER_BAR)," (passes ",(string SCALE_FBAR)," of input per bar; reference ",(string SCALE_FREF),
   "), punish calls ",$[null PUNISH_CALLS;"legacy rule";string PUNISH_CALLS]," (nP ",(string PUNISH_CALLS*PUNISH_STEP)," vs common mode ",(string COMMON_MODE),
-  "), hebb ",(string .brain.HEBB),", relaxation x",string RELAX_MULT;
+  "), hebb ",(string .brain.HEBB),", relaxation x",(string RELAX_MULT),$[0f<RELAX_BEND;", bent ",(string RELAX_BEND)," at ",string RELAX_AT;""];
 
 / ================================================================
 / SEED RANDOM NUMBER GENERATOR

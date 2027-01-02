@@ -57,6 +57,10 @@ w1: .card.weights b; f: 3000?1f; g: (1f-f)*.syn.newborn 3000; .card.blend[b;i;f;
 / relaxation: a route's share of luck is the same wherever it lives
 relaxTest:{[gs] b: .card.put[net;w;gs]; c: raze (64*asc raze net[`groups] gs)+\:til 64; .card.relax[b;12345;0.99;0.0075]; r: (.card.weights b)~.sync.relaxed[w c;.sync.grain[net`n] c;12345;0.99;0.0075]; .card.drop b; r};
 .t.ok["relaxation is q's, bit for bit: four brains there, and the central one alone";all relaxTest each (0 1 2;enlist 1)];
+/ ... with a bend, on weights of every size
+wide: `int$100|2 xexp (count w)?21f; bentTest:{[p;gs] .sync.BENT: .sync.bent[p;10000f]; b: .card.put[net;wide;gs]; c: raze (64*asc raze net[`groups] gs)+\:til 64; .card.relax[b;4711;0.96;0.03];
+  r: (.card.weights b)~.sync.relaxed[wide c;.sync.grain[net`n] c;4711;0.96;0.03]; .card.drop b; .sync.BENT: `long$(); r};
+.t.ok["a bent relaxation is q's too, bit for bit (bends 0.25 to 3)";all raze {bentTest[x] each (0 1 2;enlist 1)} each 0.25 0.5 1 3];
 fd: .sync.relaxed[1000000#1000000i;.sync.grain[100000] til 1000000;777;0.99;0.0075]; .t.ok["... and takes what it should: the mean, and the range";(all fd within 990000 997500)&20>abs 993750-avg fd];
 / many brains, put and dropped
 .t.ok["brains come and go (40 times)";all {b: .card.put[net;w;0 1 2]; r: w[hr]~.card.weights b; .card.drop b; r} each til 40];
