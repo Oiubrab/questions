@@ -75,6 +75,8 @@
 /                         adds (20), what one cell says for or against danger, in log odds (0.5)
 /   --danger-usual N --danger-ahead N --danger-follows F   ... "usual" is over N tenths of a second (300); a hurt within N is to be foreseen (5); how fast it follows how often one comes (0.01)
 /   --flinch P            ... danger on one side pushes the cat, by P units for danger from none to all (60; 0: no push)
+/   --flinch-steep S --flinch-at D   ... grows as the S-th power of the danger, and is as strong as with 1 where a way is D more dangerous than the safest (1; 0.2)
+/   --fear-rise R --fear-fade R   ... the fear that pushes makes up this part of a rise and of a fall in danger each tenth of a second (1, 1: at once)
 /   --turns learned|born  ... which way it pushes: what a small brain found to ease the danger (default), or always straight away
 /   --turn-rows N --turn-gain G --turn-open P --turn-looks N --turn-hebb N --turn-sure S --turn-over N   ... its rows (3), how strongly it is taught (3), how much of a lesson is left when it is
 /                         wholly sure (0.3), how often it is asked (2), what a use adds (20), how sure is sure enough for a full push (0.2), over how many tenths its answers are averaged (20)

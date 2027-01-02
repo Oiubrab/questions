@@ -56,7 +56,7 @@ The numbers are proposals (decision 3).
 | **K3** | **Lessons beat relaxation:** what a right route gains at a use is more than it loses until the next | by half again, in every row of every brain, and for the reward brain's and the feeling brain's lessons too | not measured (A.3) |
 | **K4** | **Use beats relaxation, lessons beat use:** used without any verdict, a route rises well over the minimum; used and punished every time, it sinks to a newborn's share | over 20 times the minimum; a share under 0.25 | 4,800 times; 0.69 |
 | **K5** | **Room:** a good route can stand far enough over the 7 others, and the ceiling isn't what stops it | at least 20 times (0.74 of the choice), better 200 (0.97); under 1% of routes at the ceiling | 840 times |
-| **K6** | **Pain is strong and short:** very near a dog the cat goes away from it whatever the mouse does; further off it behaves as if there were none | within 5 units, one move: −0.5 or lower (−1 is straight away); beyond 15: within 0.05 of a cat that feels nothing | +0.07 to −0.14 within 5; −0.1 still at 20 to 30 (§1.6) |
+| **K6** | **Pain is strong and short:** very near a dog the cat goes away from it whatever the mouse does; further off it behaves as if there were none | within 5 units, one move: −0.5 or lower (−1 is straight away); beyond 15: within 0.05 of a cat that feels nothing | −0.05 to −0.34 within 5; −0.1 still at 20 to 30 (§1.6) |
 | **K7** | **Food is weaker and long:** with no dog near, a mouse pulls from as far as it can be seen, and pain changes nothing about it | aim beyond 15 units from a dog at least 0.9 of that with no dog | not measured |
 | **K8** | **Pain teaches a short way back in time, food a whole hunt** | pain: about 5 moves; food: the hunt | 1 to 10 moves, its own choice; the hunt: **as wanted** |
 
@@ -144,18 +144,19 @@ So today lessons do the unlearning, not relaxation, and by the signal in §1.4 i
 - `--two-timescale` pulls the weights to a slow memory of themselves instead of to the minimum, so it keeps the old.
 
 ### 1.6 Pain today is weak near the dog and reaches too far
-From 16 lives of the finished cat and 16 of one that feels nothing (`fe_pain_turns2`, up to 4 dogs, seeds 1181–1188; [pain_range.py](../../scripts/probes/pain_range.py)). "Towards the dog": 1 straight at it, −1 straight away. "Aim": the same for a mouse in sight.
+From 16 lives of the finished cat and 16 of one that feels nothing (`fe_pain_turns2`, up to 4 dogs, seeds 1181–1188; [pain_range.py](../../scripts/probes/pain_range.py)). "Towards the dog": 1 straight at it, −1 straight away. "Aim": the same for a mouse in sight. *Corrected 2027-01-02: the first version set each direction against the move after the one it belonged to, and near a dog, which has run past by then, that hid most of the running away.*
 
 | Gap to the nearest dog in sight | 0–2 | 2–5 | 5–10 | 10–15 | 15–20 | 20–30 | 30–45 |
 |---|--:|--:|--:|--:|--:|--:|--:|
-| How dangerous it finds things, dogs come | 0.22 | 0.21 | 0.17 | 0.14 | 0.13 | 0.11 | 0.08 |
-| Towards the dog, dogs come | +0.07 | −0.09 | **−0.25** | −0.21 | −0.11 | −0.11 | +0.01 |
-| Towards the dog, more and more dogs | −0.01 | −0.14 | **−0.26** | −0.20 | −0.11 | −0.13 | +0.07 |
-| ... of a cat that feels nothing | −0.07, −0.03 | −0.08, −0.07 | −0.03, −0.03 | −0.02, −0.16 | −0.20, −0.15 | +0.02, −0.12 | −0.01, +0.05 |
-| Aim at the mouse (without feeling: 0.05 to 0.21) | 0.11 | 0.02 | 0.03 to 0.06 | 0.02 to 0.10 | 0.16 | 0.18 | 0.13 to 0.18 |
+| How dangerous it finds things, dogs come | 0.24 | 0.20 | 0.17 | 0.16 | 0.11 | 0.09 | 0.09 |
+| Towards the dog, dogs come | −0.11 | −0.34 | −0.40 | **−0.44** | −0.13 | +0.08 | +0.10 |
+| Towards the dog, more and more dogs | −0.05 | −0.21 | −0.37 | **−0.42** | −0.15 | +0.15 | +0.05 |
+| ... of a cat that feels nothing | +0.17, +0.10 | +0.05, +0.15 | −0.12, −0.04 | −0.09, −0.21 | −0.15, −0.14 | −0.03, −0.10 | 0.00, +0.01 |
+| Aim at the mouse (without feeling: 0.04 to 0.18) | 0.10 | −0.04 to 0.00 | 0.05 to 0.08 | 0.07 | 0.08 to 0.12 | 0.15 to 0.20 | 0.19 to 0.20 |
 
-- **This is nearly the reverse of the strong nuclear force.** Danger rises only threefold from 45 units to touching. The cat turns away most at 5 to 15 units and hardly at all where it counts, and it forgets the mouse as far out as 15.
-- **A likely reason:** the fear brain is taught "does a hurt come within 5 moves?". A dog runs 3 units a move, so 15 units is an honest answer to that question. Asking about 2 moves would make the same brain afraid of near things only, with nobody telling it what near is.
+- **This is nearly the reverse of the strong nuclear force.** Danger rises less than threefold from 45 units to touching. The cat turns away most at 5 to 15 units and least where it counts, and it forgets the mouse as far out as 15.
+- **It isn't that it doesn't know where the dog is:** what it fears points away from the dog well at 2 to 15 units (0.56 to 0.67 of 1) and less well at 0 to 2 (0.38). Near the dog the push is too weak for what else pulls.
+- **The reason I gave first was wrong** ("a hurt within 5 moves" is an honest answer out to 15 units, so ask about 2 moves): see C.1 in the log.
 - At 0 to 2 units it may already be held or cornered, so part of that number isn't choice. Short lives, a sign only.
 
 ### 1.7 The shape of relaxation (the user, 2027-01-02)
@@ -288,8 +289,9 @@ BA1 is the bet of this plan, and the user's. In the first version I predicted th
 - *B.4, the downward pull, is `relearn`'s (its Stage B, 3).*
 
 **Stage C: the two forces**
-- [ ] **C.1 Steeper and shorter pain:** the push as a power of danger (`--flinch-steep`, 1 is today's), and the fear brain asked about 2 or 3 moves ahead, its instincts made anew for it from recorded lives. First on recorded lives, no cats. *Accept:* danger within 5 units at least 5 times that beyond 15; with the old values byte for byte today's brain.
-- [ ] **C.2 One test with dogs:** today's cat against it, 8 cats. *Accept:* fewer bites, and with reversed legs it relearns to run as fast as before; §1.6's table beside it says whether K6 and K7 were the right guides. **Show the user.**
+- [x] **C.1 Steeper and shorter pain:** the push as a power of danger (`--flinch-steep`, 1 is today's), and the fear brain asked about 2 or 3 moves ahead, its instincts made anew for it from recorded lives. First on recorded lives, no cats. *Accept:* danger within 5 units at least 5 times that beyond 15; with the old values byte for byte today's brain. *Done 2027-01-02, not met (§9): neither a shorter question nor a steeper push makes pain shorter; the flags stay, off.*
+- [x] **C.2 One test with dogs:** today's cat against it, 8 cats. *Accept:* fewer bites, and with reversed legs it relearns to run as fast as before; §1.6's table beside it says whether K6 and K7 were the right guides. **Show the user.** *Done 2027-01-02, not met (§9): no setting gives clearly fewer bites; with reversed legs today's cat runs away again within about 400 moves. What stands in the way is walls: C.2a.*
+- [ ] **C.2a Away from a dog and not into a wall:** most bites come at a wall or while running past the dog, hardly any while running away (§9). Find out on finished lives what the push does at a wall, then one change, one test. *Accept:* fewer bites at walls, and running again after the legs are reversed no slower than today.
 - [ ] **C.3 The scorecard** (`scripts/experiments/scorecard.zsh`): S1 to S5 first and then the guides, for one set of constants, today's cat beside it from lives already raised. *Accept:* one page, under 5 minutes; today's cat gets the "today" column of §0.2.
 
 **Stage D: cats**
@@ -459,3 +461,45 @@ Each step takes only what the one before left open: relaxation from K1 and K2, t
 
   Full-size lessons don't carry over to today's brain: two of four cats got stuck at the walls. √*a* is about as good as today's. No change.
 - **2027-01-02, use** (164 s). Relearning, 44 × 32 ring, seeds 1201–1204, won back: 300: 53% (74 56 48 34), **600: 50%** (34 40 48 79), 1,500: 54% (66 63 33 55). Today's brain with 1,500: 106 116 122, 16 30 20, 36 35 26 catches, a little worse with the dog (32 against 45). A flat stretch: 600 stays.
+- **2027-01-02, C.1: a shorter question doesn't make fear shorter; BA9 refuted.** The fear brain learned on three fresh lives and was scored on a fourth (6 walls, 3 mice, 2 dogs, 1,800 moves each; twice, with the lives in both orders; [fear_ahead.py](../../scripts/probes/fear_ahead.py), no cats). Danger with a dog within 2 units over that at 15 to 20, and how straight away from a dog within 15 it points:
+
+  | A hurt within | 5 moves (today) | 3 | 2 | 1 | 5, each move further counting half |
+  |---|---|---|---|---|---|
+  | near ÷ far | 2.3, 3.3 | 2.0, 3.2 | 1.2, 5.0 | 1.3, 3.1 | 1.3, 3.1 |
+  | points away | **0.50, 0.43** | 0.31, 0.10 | −0.05, 0.40 | −0.04, −0.15 | 0.07, 0.30 |
+
+  Asking about nearer hurts makes all fear weaker, no shorter, and it knows less well where the dog is: fewer hurts to learn from. The question stays at 5, and the instincts as they are.
+- **2027-01-02, C.1, a steeper push** (`--flinch-steep S`, `--flinch-at D`: push × (danger ÷ D)^(S−1); 1 by default, byte for byte). **One test, C.2** (8 cats an arm, seeds 1231–1238; 6 walls and 3 mice, after 600 moves 2 dogs for 1,400; `results/bal_c2`; [dog_near.py](../../scripts/probes/dog_near.py)), per 1,000 moves with dogs, against today's cat on the same seeds ± 95%:
+
+  | | Bites | Catches |
+  |---|---|---|
+  | today | 16 | 26 |
+  | third power, as today at 0.2 | 22 (+6 ± 6) | 29 (+4 ± 6) |
+  | third power, as today at 0.1 | 23 (+7 ± 3) | 26 (+1 ± 7) |
+
+  **Worse, and why:** it runs from a near dog no better, though the mean push there is 2 to 7 times as strong. Fear **flickers**: with a dog 2 to 5 units off it is 0.03 on one move in ten and 0.24 on another, and its direction hardly carries over to the next move (0.3 of 1; the dog's own 0.7 to 0.9). On the faint moves the big brain decides, and a steep curve silences those ([run_away_chain.py](../../scripts/probes/run_away_chain.py)).
+  - My first run of this test stopped at once for the two new arms (the flags weren't in the list of known ones); today's cats are from that run, the others from the one after.
+- **2027-01-02, what is missing is time:** a fear that lasts a few moves. On paper each of today's moves was decided again with the logged pulls ([fear_lasts.py](../../scripts/probes/fear_lasts.py)); as it was, that gives back what the cats did to within 0.02. How straight away from the dog, by its gap:
+
+  | | 0–2 | 2–5 | 5–10 | 10–15 | 15–20 | 20–30 |
+  |---|---|---|---|---|---|---|
+  | today | 0.30 | 0.44 | 0.45 | 0.48 | 0.15 | −0.10 |
+  | rises at once, fades slowly | 0.32 | 0.54 | 0.56 | 0.64 | 0.47 | 0.23 |
+  | average over 5 moves, push 120 | 0.40 | 0.60 | 0.61 | 0.68 | 0.53 | 0.30 |
+
+  Built as `--fear-rise R` and `--fear-fade R` (the part of a rise and of a fall that is made up in a tenth of a second; 1 and 1 by default, byte for byte).
+- **2027-01-02, C.2, a fear that lasts: it runs away better and is bitten as often.** Eight cats an arm each time, per 1,000 moves, against today's cat on the same seeds ± 95%. *Fades*: `--fear-fade 0.3`; *steady*: `--fear-rise 0.2 --fear-fade 0.2 --flinch 120`.
+
+  | | Bites | Catches | Into walls | Away from a dog 2 to 5 off |
+  |---|---|---|---|---|
+  | 2 dogs come (1231–1238): today | 16 | 26 | 110 | 0.42 |
+  | ... fades | 14 (−2 ± 3) | 20 (−5 ± 8) | 108 | 0.46 |
+  | ... steady | 12 (−4 ± 4) | 25 (−1 ± 11) | 218 | 0.43 |
+  | 4 dogs from birth, fresh cats (1241–1248), own legs: today | 32 | 16 | 195 | 0.34 |
+  | ... steady | 40 (+8 ± 9) | 16 (0 ± 9) | 291 | 0.55 |
+  | ... **legs reversed**, moves 1 to 400 after: today, steady | 33, 26 (−8 ± 13) | 7, 3 | 206, 647 | −0.06, 0.10 |
+  | ... moves 400 to 1,200 after: today, steady | 25, 27 (+2 ± 9) | 12, 9 | 121, 464 | 0.44, 0.40 |
+
+  The gain of the first test didn't come back on fresh cats. **Both relearn which way to run within about 400 moves.** The default stays as it is.
+- **2027-01-02, how bites come about** ([before_bites.py](../../scripts/probes/before_bites.py)), the last three moves before each, five groups of cats: a wall stopped it 34 to 64%, it ran past the dog 20 to 34%, at the dog 9 to 31%, **it was running away 2 to 7%**. A dog runs 3 units a move and the cat 4 to 7: one that runs away isn't caught. So neither the strength of pain nor its curve is what is short, but which way it sends the cat when a wall is in the way; the steadier fear ran straighter, and into walls 2 to 4 times as often. This is a sign from short lives, and "at" and "past" include the last move, in which the two meet.
+- **2027-01-02, can pain be made short at all?** Not by the push's curve: with a steady fear the proportional push is the best at every distance, and danger itself is only 2 to 3 times as great at touching as at 15 to 20 units. What the fear brain sees of a way (three steps of how much light there is, against what is usual) tells near from far too little. It would take a finer look at how much of the view a thing fills.

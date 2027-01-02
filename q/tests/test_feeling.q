@@ -4,8 +4,8 @@
 \l q/tests/harness.q
 if[0=count .z.x;
   no: {[f;why] r: system "(env q q/programs/cat_mouse.q --senses-from ",.t.WALLS," ",.t.small[f],"--bars 1 --output-dir results/_test_feeling/no/ ",f," < /dev/null 2>&1; echo $?)"; .t.ok[f," is refused, and says why";("1"~first last r)&any r like "*",why,"*"]};
-  no'[("--feeling yes";"--feeling off --feeling-reach 3";"--feeling told --pain weaken";"--feeling told --feeling-reach 0";"--feeling told --bite-hurts much";"--feeling told --danger-range 0";"--feeling told --feeling-brain maybe";"--feeling told --feeling-brain on --feeling-blame way";"--feeling learned --receptors 12 --eye-outputs 24";"--feeling off --born-with x";"--feeling told --danger-gain 1";"--feeling learned --danger-range 5";"--feeling learned --turns maybe";"--born-with nowhere --feeling learned");
-    ("off, learned or told";"need --feeling learned";"takes its place";"from 1 to 99";"0 or positive";"positive number";"on or off";"leaves alone";"multiple of 8";"needs --feeling";"need --feeling learned";"needs --feeling told";"learned or born";"can't be read")];
+  no'[("--feeling yes";"--feeling off --feeling-reach 3";"--feeling told --pain weaken";"--feeling told --feeling-reach 0";"--feeling told --bite-hurts much";"--feeling told --danger-range 0";"--feeling told --feeling-brain maybe";"--feeling told --feeling-brain on --feeling-blame way";"--feeling learned --receptors 12 --eye-outputs 24";"--feeling off --born-with x";"--feeling told --danger-gain 1";"--feeling learned --danger-range 5";"--feeling learned --turns maybe";"--feeling learned --flinch-steep 3 --flinch-at 0";"--feeling learned --fear-fade 0";"--born-with nowhere --feeling learned");
+    ("off, learned or told";"need --feeling learned";"takes its place";"from 1 to 99";"0 or positive";"positive number";"on or off";"leaves alone";"multiple of 8";"needs --feeling";"need --feeling learned";"needs --feeling told";"learned or born";"above 0";"1 at most";"can't be read")];
   go: {[f] said: system "(env q q/tests/test_feeling.q --senses-from ",.t.WALLS," ",.t.small[f],"--output-dir results/_test_feeling/ ",f," < /dev/null 2>&1; echo $?)"; -1 (-1_said); "I"$last said};
   r: go each ("--feeling told";"--feeling told --time-stretch 5";"--feeling told --feeling-brain on";"--feeling learned --born-with none --turns born";"--feeling learned --born-with none --time-stretch 5"); exit max (`int$.t.fails>0i),r];
 {system "l q/modules/brain/",x,".q"} each ("trinary";"directions";"synapses";"modular";"scaling";"brain";"brain_engine";"wire";"watch";"together";"signal";"card";"trace";"home";"feel");
@@ -18,6 +18,10 @@ if[FEELING=`learned;
   if[count turning; dangerWays:: 0.1 0.1 0.6 0.1 0.1 0.1 0.1 0.1; .t.eq["it knows no way out yet: no push";sum flinch[];0f]; turning[`v]: neg cosTurn `float$til 8;
     .t.near["sure that away is good, it pushes north, as hard as --flinch says";(.dirs.heading[flinch[];`float$til 8];sum flinch[]*cosTurn 6-til 8);(6f;FLINCH*0.5);1e-6]];
   if[not count turning; dangerWays:: 0.1 0.1 0.6 0.1 0.1 0.1 0.1 0.1; .t.eq["danger in the south pushes north, as hard as --flinch says";(.dirs.heading[flinch[];`float$til 8];sum flinch[]);(6f;FLINCH*0.5)]];
+  w: FLINCH_STEEP; FLINCH_STEEP:: 3f; .t.near["--flinch-steep 3: an eighth at half the danger of --flinch-at, as much as before there, 8 times as much at twice";pushing[FLINCH_AT*0.5 1 2]%FLINCH_AT;0.125 1 8;1e-9];
+  .t.eq["... and none where a way is no more dangerous than the safest";pushing 0 0f;0 0f]; FLINCH_STEEP:: 1f; .t.ok["1: in proportion, to the last bit";dangerWays~pushing dangerWays]; FLINCH_STEEP:: w;
+  w: (FEAR_RISE;FEAR_FADE;FEAR_LASTS;dangerWays); FEAR_RISE:: 1f; FEAR_FADE:: 0.25; .t.near["--fear-rise 1 --fear-fade 0.25: fear starts at once and goes by a quarter at a time";lasting/[0.1;1 0 0f];0.5625;1e-9];
+  FEAR_LASTS:: 1b; fearWays:: dangerWays; before: flinch[]; dangerWays:: 8#0f; .t.eq["... and it is the fear that lasts that pushes";flinch[];before]; FEAR_RISE:: w 0; FEAR_FADE:: w 1; FEAR_LASTS:: w 2; dangerWays:: w 3;
   dangerWays:: 8#0.3; .t.eq["... danger all round pushes nowhere";sum flinch[];0f];
   south: .t.blank,`left`right!2#enlist `int$@[(RECEPTORS*6)#0;raze (6*3 4)+\:4;:;2];
   .t.eq["the way a light is in is the way it is seen in";where 0<sum each dangerSees south;enlist 2];

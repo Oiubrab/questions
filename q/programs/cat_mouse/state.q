@@ -150,7 +150,7 @@ if[(not hasFlag "--mood-entry")&CENTRAL_ROWS<MOOD_COLS; MOOD_ENTRY: `none]
 if[MOOD_ON&(MOOD_ENTRY=`left)&CENTRAL_ROWS<MOOD_COLS; -2 "--central-rows must be at least ",(string MOOD_COLS),": each output of the feeling's lower part enters a row of its own (--mood-entry none: they don't enter)"; exit 1]
 DANGER_KINDS: (7*DANGER_FROM in `eye`both)+6*DANGER_FROM in `sight`both; DANGER_IN: .feel.DANGER_CELLS*DANGER_KINDS; DANGER_COLS: DANGER_IN+4
 dangerBr: $[FEELING=`learned; .feel.new[DANGER_ROWS;DANGER_COLS;2+til DANGER_IN;DANGER_HEBB;FEEL_LESSON]; ()]
-dangerSaw: (); dangerUsual: dangerMoves: DANGER_KINDS#0.25; dangerSaid: (); dangerBase: 0.1; dangerHurts: `float$(); dangerWays: 8#0f
+dangerSaw: (); dangerUsual: dangerMoves: DANGER_KINDS#0.25; dangerSaid: (); dangerBase: 0.1; dangerHurts: `float$(); dangerWays: fearWays: 8#0f
 dangerCells: (); dangerRound: (();`float$())       / the look round it is in the middle of: what each way looked like when it began, and what it has said so far
 turning: $[(FEELING=`learned)&TURNS=`learned; .feel.turnNew[TURN_ROWS;TURN_HEBB;FEEL_LESSON]; ()]      / which way to turn from it (--turns learned)
 sightSays: (8;6)#0f                       / what the sight brains said in the last bar, of each way and kind of cone

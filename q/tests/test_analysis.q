@@ -36,6 +36,12 @@ bl: ("ISFFFFF";enlist ",") 0: hsym `$D,"blame.csv";
 .t.eq["... two rows for each bite on the recording";count bl;2*sum (read0 hsym `$.t.WALLS) like "*\"bitten\"*"];
 .t.ok["... shares are shares, and nothing but the dog's light is part of the dog's light";all exec (dog within 0 1.000001)&(only<=dog+1e-9)&eyes within 0 1 from bl];
 .t.eq["... and its report ends well";last b "analysis/blame.q report ",D,"blame.csv";enlist "0"];
+/ how long since a crossing was last used, in every brain: all routes of every bar are kept, and the life is the same as without
+L: "--senses-from ",.t.WALLS," --bars 60 "; b "cat_mouse.q ",L,"--output-dir ",D,"use/s7/ --log-use 60 --log-use-of all"; b "cat_mouse.q ",L,"--output-dir ",D,"plain/";
+.t.ok["--log-use-of all only looks";(~/) get each hsym each `$D,/:("use/s7";"plain"),\:"/weights_seed7.bin"];
+u: get hsym `$D,"use/s7/use_all.bin"; .t.eq["... it keeps a bar's routes for each bar";count u`used;60];
+.t.ok["... in rows that belong to a brain";all (raze u`used) within 0,-1+64*u[`cols]*last u`tops];
+r: says["use_gaps";enlist "use"]; .t.eq["use_gaps ends well";r 0;0i]; .t.ok["... with a row for each brain";all {[l;n] any l like "*",n,"*"}[r 1] each string u`names];
 / bites, catches, walls and stillness by quarter of life: the four quarters make the whole life
 r: says["pain_report";("open";"rooms")]; .t.eq["pain_report ends well";r 0;0i];
 q4: {[w] "F"$-4#words first l where (l: (r 1) where (r 1) like w,"*") like "*open*"} each ("catches";"still"); whole: {[f] avg {[f;s] 1000*avg f ticks["open";s]}[f] each enlist each "12"} each ({x`caught};{0f=x`dist});

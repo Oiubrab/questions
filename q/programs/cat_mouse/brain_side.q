@@ -107,7 +107,7 @@ learnedDanger:{[s;part]
   each1: `long$ceiling .feel.WAYS%TIME_STRETCH; if[0=count ways: (each1*part) _ (.feel.WAYS&each1*1+part)#til .feel.WAYS; :danger];
   r: .feel.round[dangerBr;dangerCells ways;DANGER_LOOKS;not noLearning;dangerBase;DANGER_EVIDENCE]; dangerBr:: r 0; dangerRound:: dangerRound,'1_r;
   if[.feel.WAYS>count dangerRound 1; :danger];
-  dangerWays:: dangerRound 1;
+  dangerWays:: dangerRound 1; fearWays:: lasting[fearWays;dangerWays];
   dangerHurts,: hurtBeat; hurtBeat:: 0f; dangerHurts:: (neg DANGER_AHEAD&count dangerHurts)#dangerHurts;
   dangerSaid,: enlist dangerRound;
   if[DANGER_AHEAD<count dangerSaid; was: first dangerSaid; dangerSaid:: 1_dangerSaid;
@@ -121,7 +121,11 @@ turnLearns:{[part]
   went: .dirs.heading[(count a)#1f;a];
   turning:: .feel.turnAsk[.feel.turnTold[turning;TURN_GAIN;TURN_OPEN;dangerWays;went;not noLearning];TURN_LOOKS;not noLearning;TURN_OVER];}
 / Danger on one side pushes the cat to the other: units for each way, from how much more dangerous the way opposite it is than the safest
-flinch:{[] FLINCH*$[count turning; .feel.turnPush[turning`v;dangerWays;TURN_SURE]; (dangerWays-min dangerWays) 4 5 6 7 0 1 2 3]}
+/ The fear that pushes, from what it was and how dangerous each way is found now: it follows a rise and a fall each at its own pace (--fear-rise, --fear-fade)
+lasting:{[f;now] f+(now-f)*?[now>f;FEAR_RISE;FEAR_FADE]}
+/ How much counts for the push: in proportion, or as a power of it (--flinch-steep)
+pushing:{[d] $[FLINCH_STEEP=1f; d; d*(d%FLINCH_AT) xexp FLINCH_STEEP-1]}
+flinch:{[] f: $[FEAR_LASTS; fearWays; dangerWays]; d: pushing f-min f; FLINCH*$[count turning; .feel.turnPush[turning`v;d;TURN_SURE]; d 4 5 6 7 0 1 2 3]}
 / ---- the lower part: what to make of a feeling (--mood; pain plan 2.4 and 2.5) ----
 / The feeling enters by one of its columns: far left great pleasure, far right great pain, against the size it usually has; the greater it is, the more units
 moodThink:{[bar;f]
@@ -670,5 +674,5 @@ BRAIN_NAMES: `TIME_STRETCH`bGoal`fleeNow`bVisible`bestDist`epochCatches`epochTow
   `SPEED_LEN`SPEED_TOP`ROWS`SPEED_LEVELS`speedOut`pace`PACES`SPEED_ON`SPEED_GAIN`SPEED_STEPS`SPEED_TRACE`NET_SIZES`recForce`bSteer`bPace`recSteer`jTaught`jMarked`recFaster`PACE_MAX`PACE_MIN`STEER_LESSON`jTraced`jOn`moveOut`moveAngle`MOVE_SHARE`MOVE_DIRS,
   `PAIN`PAIN_REACH`PAIN_STRENGTH`PAIN_BLAME`USUAL_ON`USUAL_GROW`USUAL_MOST`usualSum`usualNow`usualAll`SYNC_NET,
   `FEELING`FEEL_REACH`FEEL_GAIN`FEEL_BLAME`FEEL_BRAIN`FEEL_PULL`FEEL_HEBB`FEEL_STEPS`FEEL_COLS`FEEL_WAYS`FEEL_PULLS`FEEL_USUAL`FEEL_COST`FEEL_SHAPE`FEEL_USUAL_RATE`EYE3_UNIT`feelBr`usualRound`usualFrom`feelOut`feltUsual`recLed`BITE_HURTS`HIT_HURTS`ACHE_FADES`DANGER_RANGE`GROWTH_BARS`RECEPTOR_COLOURS`looks`danger`hurtSince`ache`feelings`feelLog,
-  `fear`hurtBeat`recBig`FEEL_HALF`FEEL_RELAX`DANGER_FROM`DANGER_LOOKS`DANGER_GAIN`DANGER_USUAL`DANGER_AHEAD`DANGER_FOLLOWS`DANGER_EVIDENCE`FLINCH`TURN_GAIN`TURN_OPEN`TURN_LOOKS`TURN_SURE`TURN_OVER`MOOD_PAIN`turning`dangerWays`dangerCells`dangerRound`dangerBr`dangerSaw`dangerUsual`dangerMoves`dangerSaid`dangerBase`dangerHurts`sightSays,
+  `fear`hurtBeat`recBig`FEEL_HALF`FEEL_RELAX`DANGER_FROM`DANGER_LOOKS`DANGER_GAIN`DANGER_USUAL`DANGER_AHEAD`DANGER_FOLLOWS`DANGER_EVIDENCE`FLINCH`FLINCH_STEEP`FLINCH_AT`FEAR_RISE`FEAR_FADE`FEAR_LASTS`fearWays`TURN_GAIN`TURN_OPEN`TURN_LOOKS`TURN_SURE`TURN_OVER`MOOD_PAIN`turning`dangerWays`dangerCells`dangerRound`dangerBr`dangerSaw`dangerUsual`dangerMoves`dangerSaid`dangerBase`dangerHurts`sightSays,
   `MOOD_ON`MOOD_COLS`MOOD_ENTRY`MOOD_GAIN`MOOD_FAR`MOOD_STRONG`MOOD_USUAL`MOOD_SAYS`moodBr`moodUsual`moodRoutes`moodOut`moodFelt`moodChose`moodLog
