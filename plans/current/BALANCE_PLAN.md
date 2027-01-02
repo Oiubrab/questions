@@ -1,7 +1,7 @@
 # Plan: the balance. The brain's pull back to equilibrium at its proper strength, against what strengthens a route
 > **Tests take 5 minutes at most** (user, 2026-12-28; CLAUDE.md, "The 5-minute limit on tests"): the whole batch. A longer one only at the end of this plan, to gather data on how effective it is (rarely, and on the user's yes), or when the user says yes to that test.
 
-> **Status (2027-01-02): criteria set with the user (§0.2), relearning above all others (§0.1); A.0 and A.1 done; A.1 refuted BA1 and BA2 (§9), and a second short test of use is proposed before A.2.** Branch `balance`. The first version put a *new* shape of fading first. The user's own rule, the constant pull of every weight back to its minimum, is the foundation and stays as it is; what changed over the years is its strength (§1.2), so restoring that comes first. The predictions in §5 were written before any run. Tick a task only when its acceptance check passes, with the date, and add to the progress log (§9). Decisions in §7 belong to the user.
+> **Status (2027-01-02): criteria set with the user (§0.2), relearning above all others (§0.1); A.0 and A.1 done; A.1 refuted BA1 and BA2 (§9); next the shape of relaxation (§1.7, A.2), at the user's word.** Branch `balance`. The first version put a *new* shape of fading first. The user's own rule, the constant pull of every weight back to its minimum, is the foundation and stays as it is; what changed over the years is its strength (§1.2), so restoring that comes first. The predictions in §5 were written before any run. Tick a task only when its acceptance check passes, with the date, and add to the progress log (§9). Decisions in §7 belong to the user.
 
 ## 0. Goal
 
@@ -158,9 +158,36 @@ From 16 lives of the finished cat and 16 of one that feels nothing (`fe_pain_tur
 - **A likely reason:** the fear brain is taught "does a hurt come within 5 moves?". A dog runs 3 units a move, so 15 units is an honest answer to that question. Asking about 2 moves would make the same brain afraid of near things only, with nobody telling it what near is.
 - At 0 to 2 units it may already be held or cornered, so part of that number isn't choice. Short lives, a sign only.
 
+### 1.7 The shape of relaxation (the user, 2027-01-02)
+"We need to consider not just a rate, but an acceleration ... does that change with the size of the weight?" and "not just the coefficients, but the function itself", for every knob.
+
+- **The same share off every weight can't shrink a lead.** Halving 100,000, 10,000 and 100 leaves them 10 to 1 and 100 to 1. Only the minimum ends a lead, and the weak routes get there first. So making it stronger narrows the brain, as A.1 saw.
+- **A share that grows with the weight shrinks every lead, all the time.** In the user's example (half above 5,000, a quarter below) 10,000 to 100 goes from 100 to 1 to 67 to 1 in one step. 100,000 to 10,000 stays 10 to 1, because both are in the same class: a smooth function has no such blind spot.
+- **Rate, acceleration and so on are the terms of a series in the weight:** loss = a·w + b·w² + c·w³ ... Over time, plain decay has all its derivatives too, but they are all fixed by its one rate; what can be chosen freely is how the loss depends on the weight. Today only a is there.
+- **One number covers the family:** share lost = r·(w/10,000)^p. p = 0 is today's shape, 1 the pure acceleration.
+- **The theory says where today stands** (THEORY.md §7.1): a route's strength then settles at use^(1/(1+p)). In slime moulds an exponent over 1 leaves one path and under 1 a mesh; p = 0 is exactly on the border, and lessons, which multiply, push it over. Any p above 0 is on the side of the mesh.
+- **Lessons multiply a weight and today's relaxation divides it,** so between them there is no resting point: a route climbs to the cap of 2,000,000 or sinks to the minimum. With p above 0 there is one, and the brain sets its own ceiling.
+
+**Tried on made-up crossings** ([relax_shape.py](../../scripts/probes/relax_shape.py), seconds, no cats; 150 crossings of 8 routes, use 600). Before: the right route's share of the choice. After: moves until the new right route has half.
+
+| Shape | Share a weight of 10,000 loses | Often used, lessons unclear (60% right): before, after | Seldom used (1 move in 20), lessons clear: before, after |
+|---|--:|--:|--:|
+| same share for all (today) | 0.125% | 0.99, 294 | 0.92, 1,240 |
+| same share for all | 2% | 1.00, 281 | 0.43, never |
+| same share for all (the original's rate) | 5% | 0.97, 269 | 0.16, never |
+| half of it below 5,000 (the user's example) | 2% | 1.00, 355 | 0.80, 641 |
+| p = 0.5 | 0.125% | 0.97, 216 | 0.94, 925 |
+| p = 0.5 | 0.5% | 0.97, 232 | 0.92, 929 |
+| rate and acceleration (a + b·w) | 0.5% | 0.67, 212 | 0.90, 1,142 |
+| rate and the third term (a + c·w²) | 0.5% | 0.33, never | 0.82, 1,087 |
+
+- **More of the same share relearns no faster, and wipes what is seldom used.** That may be what ruined the cats at 40 times.
+- **A gently growing share relearns about a quarter faster here and keeps what is seldom used.** Too steep, and a crossing no longer makes up its mind. A third or fourth term isn't needed by this sketch.
+- **What the sketch can't say:** in it every shape relearns, and use at 111 does as well as 600. The cats did neither. So it leaves out what stops them (many crossings in a row, lessons that fade when the brain is undecided, §1.4), and a better shape may not be enough by itself.
+
 ## 2. The idea
 
-**Relaxation stays exactly the user's rule:** every number loses a share of itself, so large ones lose most, down to a minimum, for ever. Its strength goes back up, and what works against it comes down to match.
+**Relaxation stays the user's rule:** every number loses a share of itself, so large ones lose most, down to a minimum, for ever. **Since 2027-01-02 its shape is open as well as its strength** (§1.7): the share itself may grow with the weight. That use should come down to match was the first version of this plan, and A.1 refuted it.
 
 One equation for a route, in every brain: *what use adds + what lessons add − what is forgotten = 0 where it settles.* From it:
 
@@ -175,10 +202,25 @@ One equation for a route, in every brain: *what use adds + what lessons add − 
 
 **Kept aside, for the user to call for or not (decision 5):** a fading that pulls the 8 routes of a crossing towards their own middle instead of towards the minimum. It would raise weak routes as well as lower strong ones, which is a different rule from the user's.
 
+**Every knob is a function, not only a number** (the user, 2027-01-02). What each is today, and what else it could be:
+
+| Knob | Its function today | What to ask of it |
+|---|---|---|
+| Relaxation | the same share of every weight | a share that grows with the weight (§1.7, first) |
+| How much relaxes at once | everything, every 5 moves | every move; or only some routes at a time, which changes nothing on average unless which ones depends on size or use |
+| Use | the same +600 for a weak route and a strong one | less the stronger it is; counted in multiples of the minimum |
+| A lesson | multiplies the weight, whatever it is | smaller near the top, so that a sure route stays teachable |
+| A lesson far from the output | times *a*, how much a choice there matters | a gentler power of *a* (§1.4, B.3) |
+| The choice of a route | in proportion to the weight | a power of it: below 1 explores, above 1 decides |
+| Pain with distance | the push grows straight with danger | a power of it (C.1) |
+| Food, and how a feeling fades | exponential | a long tail for food, a sharp end for pain |
+
+One function at a time, each first on the sketch or the bench: changed together they would hide each other.
+
 **Restore first, with the flags that are there; then derive, bench, cats.** One short test says whether the direction is right before anything is built. After it the equations rule out most combinations. The bench (a brain that gets lessons for made-up mice, with its legs reversed) takes seconds, so a sweep fits into a minute.
 
 ## 3. Rules this has to keep
-- **Relaxation stays, in every brain, always on** (the user, 2026-12-30; CLAUDE.md). Its strength may change, its form only on the user's word.
+- **Relaxation stays, in every brain, always on** (the user, 2026-12-30; CLAUDE.md). Its strength may change, its form only on the user's word, **given on 2027-01-02** for the share that grows with the weight. Every weight still relaxes, always, towards the minimum.
 - **Use alone goes on strengthening routes** (CLAUDE.md). Its size may change, never to 0.
 - **Constants come from the equations** (user, 2026-11-08), one rule in `.scale` for every brain and size.
 - **Every number is a flag;** with the old values the brain is byte for byte today's.
@@ -206,6 +248,8 @@ One equation for a route, in every brain: *what use adds + what lessons add − 
 | BA7 | With the final constants the cat with its own legs loses less than a tenth of its catches | more |
 | BA8 | It also finds new ways when walls come halfway (31 catches per 1,000 moves today) | no clear gain |
 | BA9 | A steeper push and a fear brain that looks 2 moves ahead meet K6, with no more bites than today | more bites, or still weaker than −0.3 within 5 units |
+| BA11 | On 44 × 32 reversed, p = 0.5 wins back more than today's 10%, and its strongest route leads the second by less than today's 4.9 times | no more won back, or a wider lead |
+| BA12 | The original's recipe (5% a move, use 1,000, same share for all) still ruins the cat with its own legs: what is seldom used is wiped | it keeps three quarters of its catches |
 | BA10 | With several changes in one life, today's brain takes longer for each new one; with stronger relaxation the last takes no longer than the first | no difference between them |
 
 **After A.1 (4 cats an arm, signs only): BA1 refuted** (about 1% won back), **BA2 refuted** (stronger relaxation alone wins back 11%, more than both together), **BA3 as predicted** (129 catches become 14, with its own legs; but use was cut to 111 in that arm too, so the two aren't told apart).
@@ -217,7 +261,9 @@ BA1 is the bet of this plan, and the user's. In the first version I predicted th
 **Stage A: give relaxation its strength back**
 - [x] **A.0 The word.** *(2027-01-02: relaxation in the code, the flags, the living notes and the rules; completed plans keep "decay". All q and Godot tests pass, every golden digest unchanged, so the brain is the same.)*
 - [x] **A.1 One test, with the flags that are there:** 44 × 32, legs reversed halfway, 4 cats an arm: today; 4 times (`--relax-mult 2.2 --hebb 111`); 40 times, the original's 5% a move (`--relax-mult 18 --hebb 111`). Within 5 minutes; fewer moves if it doesn't fit. *Accept:* catches and aim by 500 moves before and after the turn, how sure the crossings are, and where the strongest routes stand against §1.2's table; BA1 and BA3 get a first sign, K1, K4 and K5 a first number. **Show the user.** *Done 2027-01-02, with a fourth arm (4 times, use left at 600); results in §9.*
-- [ ] **A.2 Relaxation every move again** (`--relax-every`, 5 is today's), in q and on the card, and in the small brains. *Accept:* bit for bit the same in both; with 5, today's brain byte for byte; under 0.5 ms a move more at the live game's pace.
+- [ ] **A.2 The shape of relaxation** (`--relax-bend P`, 0 is today's; `--relax-at W`, the weight at which `--relax-mult` holds, 10,000), in q and on the card, for every brain of the big stack. Weights are whole numbers, and with a bend a small one loses less than half of one at a time: it has to be rounded by chance, or it would never fall. *Accept:* q and card bit for bit the same; with 0 today's brain byte for byte; a brain left alone still goes back to the minimum.
+- [ ] **A.2a One test of it:** 44 × 32, legs reversed halfway, A.1's four seeds, 12 lives, about 2 minutes: p = 0.5 at today's rate; p = 0.5 at 4 times; the original's recipe (`--relax-mult 18 --hebb 1000`). Today's cats are there already. *Accept:* BA11 and BA12 get a sign. **Show the user.**
+- [ ] **A.2b Relaxation every move again** (`--relax-every`, 5 is today's), in q and on the card, and in the small brains. *Accept:* bit for bit the same in both; with 5, today's brain byte for byte; under 0.5 ms a move more at the live game's pace.
 - [ ] **A.3 The equation and its calculator** (`q/programs/analysis/balance.q`): for each brain, what use, lessons and relaxation add up to, where a right, a wrong and an unused route settle, and how long each change takes. *Accept:* it gives the levels in §1.3 and the shares in §1.4 within a quarter, for all three shapes, and those of A.1's new arms.
 - [ ] **A.4 How often is a crossing used,** in each of the brains, from recorded lives, and from it a strength for each brain. *Accept:* a table of each brain's memory in moves, today and by the rule. **Show the user.**
 
@@ -256,7 +302,7 @@ Each step takes only what the one before left open: relaxation from K1 and K2, t
 2. **If today's wide brain still can't turn right round (BA6), what gives?** (a) a narrower or deeper central brain, which has the reach, and mixes colours more; (b) a weaker downward pull, which costs steps, and time is short at 50 moves a second; (c) leave it: only `relearn` takes it on. **Recommendation:** (b) on the bench first, because it is a constant like the others.
 3. **The numbers in §0.2,** above all: how long should the cat remember what nothing confirms? Today half is gone in 550 moves (11 seconds in the game, 55 in tests); in your original it was 14 steps. **Recommendation:** decide after A.1 and A.4, which show what each length does. My guess is about 140 moves for the central brain.
 4. **Should each brain have a memory of its own length?** You said on 2026-12-28 that sight should remember longer and the general brain forget faster. **Recommendation:** yes, by the rule of §2, 4, which points that way.
-5. **The other shape of relaxation (towards the middle of the 8)?** **Recommendation:** leave it out unless your rule at full strength turns out not to be enough.
+5. **The shape of relaxation.** *Opened by the user on 2027-01-02:* the share may grow with the weight (§1.7). The other one, towards the middle of the 8 routes, stays out: it would raise weak routes, which is a different rule.
 6. **How far should pleasure reach?** You weren't sure. Today pleasure is pain easing off, and catching a mouse is the reward brain's business. **Recommendation:** keep it as short as pain and somewhat weaker, because it says "that got you out"; the long reach then belongs to food alone, and the two motives stay apart.
 7. **Should the meaning of things change too?** For example, the mouse and the dog swap colours in the middle of a life. Only a cat that learns what things are, and can learn it again, would cope, and no instinct helps. It needs a small addition to the world. **Recommendation:** yes, after D.5; it tests what you call the big thing and the biggest thing at once.
 
@@ -300,3 +346,4 @@ Each step takes only what the one before left open: relaxation from K1 and K2, t
   - **Stronger relaxation makes the brain narrower, not more open:** fewer routes stay in use, and the strongest leads by more. My reading, not tested: the routes that lose go to the minimum, and only use can lift one from there, so what counts is use *against the minimum*. It was 10 to 1 in the original (10 and 1), is 6 to 1 today (600 and 100), and was about 1 to 1 in the arms with 111.
   - **Not told apart:** whether 40 times ruins the cat by itself or because use was 111 there.
   - **Proposed next:** the original's two numbers together, 5% a move and use at 10 times the minimum (`--relax-mult 18 --hebb 1000`), and today's ratio of use to relaxation at 4 times the pace (`--relax-mult 2.2 --hebb 2400`). Same four seeds, 8 lives, about 2 minutes.
+- **2027-01-02, the shape.** After A.1 the user asked whether relaxation needs an acceleration, a share that changes with the size of the weight, and that every knob be thought of as a function and not only a number. Worked out against THEORY.md §6.1 and §7 and tried on made-up crossings (§1.7). A.2 is now the shape; "every move" moved to A.2b; the two arms proposed above became one of A.2a's. Nothing built yet, no cats run.

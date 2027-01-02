@@ -221,6 +221,14 @@ is the ratio of experience-driven weight to innate weight at equilibrium, with $
 
 ---
 
+### 7.1 The shape of relaxation (2027-01-02)
+Let the share lost grow with the weight: $dW/dt = h f - r\,W\,(W/W_0)^p$, with $f$ how often the route is used ($p=0$: every weight the same share, as today).
+- **Where it settles (Derived):** $W^* = W_0\,\big(h f/(r W_0)\big)^{1/(1+p)}$. Use counts to the power $\mu = 1/(1+p)$, the flux exponent of the slime moulds in §6.1: $p=0$ sits exactly on the border between one path and a mesh, every $p>0$ on the side of the mesh.
+- **A lead (Derived):** for two routes nobody uses, $\frac{d}{dt}\ln(W_1/W_2) = -r\,\big((W_1/W_0)^p-(W_2/W_0)^p\big)$. At $p=0$ it is zero, so relaxation by itself never shrinks a lead, whatever its rate; only the floor ends it. At $p>0$ every lead shrinks, large ones fastest.
+- **Lessons (Derived):** a lesson multiplies, $+gW$. Against $p=0$ the sum is $(g-r)W$: no resting point, so a route runs to the cap or the floor. Against $p>0$ it rests at $W_0\,(g/r)^{1/p}$.
+- **On made-up crossings (Consistent,** `scripts/probes/relax_shape.py`**):** a stronger equal share relearns no faster and wipes what is seldom used; $p=0.5$ relearns about a quarter faster and keeps it. Not yet tried on a cat (balance plan, A.2a).
+- **A cat's sign (2027-01-02, 4 cats an arm):** at 4 times the rate with $p=0$, relearning stays at today's tenth, and the strongest route leads by more (12.6 times the second against 4.9). With $h=111$ nothing is relearned, where the small brain of 2026-10 did better with a smaller $h$ (below).
+
 **Tested 2026-10-27 (REVIVAL_PLAN.md §6, G.4).**
 - **The reorganisation timescale matters (consistent).** Re-learning after reversing the legs or eyes is 1.2–2.9× slower than learning fresh at the default h=1000, and old routes interfere.
 - **Refuted: the plan's prediction that a larger unconditional increment $h$ speeds re-learning** (because one use lifts a floor route further). h=250 re-learned as fast or faster than h=1000, and to a higher level. Untested reading: a larger $h$ also entrenches the *old* routes (larger $\mathcal R$), and in this regime that costs more than faster growth of new routes gains.
