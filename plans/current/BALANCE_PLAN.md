@@ -282,7 +282,8 @@ BA1 is the bet of this plan, and the user's. In the first version I predicted th
 - [x] **A.2a One test of it:** 44 × 32, legs reversed halfway, A.1's four seeds, 12 lives, about 2 minutes: p = 0.5 at today's rate; p = 0.5 at 4 times; the original's recipe (`--relax-mult 18 --hebb 1000`). Today's cats are there already. *Accept:* BA11 and BA12 get a sign. **Show the user.** *Done 2027-01-02 (§9): it opens the brain and doesn't relearn better.*
 - [x] **A.5 The central brain as a ring** (`--central-ring`, off until the verdict; §1.8). *Accept:* q, card and the trace of lessons name the same neighbours; relearning on the same four seeds. *Done 2027-01-02.*
 - [x] **A.7 Many small maps** (`--central-maps`, `one` until the verdict; §1.9). *Done 2027-01-02.*
-- [ ] **A.6 What each part adds on the ring,** and lives that change several times. *Accept:* one set of settings to carry to the big brain.
+- [x] **A.6 What each part adds,** and lives that change several times. *Accept:* one set of settings to carry to the big brain. *Done 2027-01-02 (§9): many maps, 5 rows, full-size lessons, relaxation as today. The ring adds nothing clear once there are many maps.*
+- [ ] **A.8 The new brain in the live game** (50 moves a second, the brain view, the start panel), with four dogs, and in lives longer than 6,000 moves. Before it can be the default (decision 8).
 - [ ] **A.2b Relaxation every move again** (`--relax-every`, 5 is today's), in q and on the card, and in the small brains. *Accept:* bit for bit the same in both; with 5, today's brain byte for byte; under 0.5 ms a move more at the live game's pace.
 - [ ] **A.3 The equation and its calculator** (`q/programs/analysis/balance.q`): for each brain, what use, lessons and relaxation add up to, where a right, a wrong and an unused route settle, and how long each change takes. *Accept:* it gives the levels in §1.3 and the shares in §1.4 within a quarter, for all three shapes, and those of A.1's new arms.
 - [ ] **A.4 How often is a crossing used,** in each of the brains, from recorded lives, and from it a strength for each brain. *Accept:* a table of each brain's memory in moves, today and by the rule. **Show the user.**
@@ -324,6 +325,7 @@ Each step takes only what the one before left open: relaxation from K1 and K2, t
 4. **Should each brain have a memory of its own length?** You said on 2026-12-28 that sight should remember longer and the general brain forget faster. **Recommendation:** yes, by the rule of §2, 4, which points that way.
 5. **The shape of relaxation.** *Opened by the user on 2027-01-02:* the share may grow with the weight (§1.7). The other one, towards the middle of the 8 routes, stays out: it would raise weak routes, which is a different rule.
 6. **How far should pleasure reach?** You weren't sure. Today pleasure is pain easing off, and catching a mouse is the reward brain's business. **Recommendation:** keep it as short as pain and somewhat weaker, because it says "that got you out"; the long reach then belongs to food alone, and the two motives stay apart.
+8. **Should the brain of many small maps become the default** (`--central-maps many --central-rows 5 --depth-gamma 0`)? It relearns reversed legs, which today's can't, and is as good with walls and a dog; a newborn is slower in its first 500 moves. **Recommendation:** yes, after A.8.
 7. **Should the meaning of things change too?** For example, the mouse and the dog swap colours in the middle of a life. Only a cat that learns what things are, and can learn it again, would cope, and no instinct helps. It needs a small addition to the world. **Recommendation:** yes, after D.5; it tests what you call the big thing and the biggest thing at once.
 
 ## 8. Risks and overlaps
@@ -407,3 +409,34 @@ Each step takes only what the one before left open: relaxation from K1 and K2, t
   | 204 × 32, many maps | 20 | 3 6 11 40 48 62 | 0.52 |
 
   Deeper is worse here: in 32 rows energy spreads over nearly two maps, so a newborn starts without a direction.
+- **2027-01-02, relaxation and lessons on the brain of many maps** (204 × 5, ring; legs turned every 1,500 moves; seeds 1201–1204, 133 s). Catches per 1,000 moves by 500:
+
+  | Arm | Own | Reversed | Own again | Reversed again |
+  |---|---|---|---|---|
+  | **today's relaxation, full-size lessons** | 58 128 136 | 10 60 100 | 60 124 135 | 12 70 **108** |
+  | 4 times the relaxation | 64 120 136 | 4 53 83 | 64 114 132 | 14 40 98 |
+  | bend 0.5 | 62 113 124 | 2 31 69 | 55 116 130 | 12 59 90 |
+  | lessons times *a*, as today | 32 76 122 | 3 32 62 | 52 110 124 | 13 44 76 |
+
+- **2027-01-02, walls come, then two mice more and a dog** (1,500 moves each; fresh seeds 1211–1214, 155 s). By 500 moves:
+
+  | Arm | | Open | 6 walls | 6 walls, 3 mice, a dog |
+  |---|---|---|---|---|
+  | today's default brain | catches | 94 118 126 | 12 26 24 | 41 50 44 |
+  | | hits | | 230 124 54 | 22 36 30 |
+  | many maps | catches | 56 116 143 | 34 36 36 | 49 44 42 |
+  | | hits | | 114 90 63 | 40 38 46 |
+  | many maps, **no relaxation** | catches | 64 114 141 | 14 20 25 | 25 25 20 |
+  | | hits | | 187 190 230 | 52 40 69 |
+
+  Bites 4 to 12 in all three, no clear difference.
+- **2027-01-02, confirmed on 8 fresh cats an arm** (seeds 1221–1228, legs reversed after 2,000 moves, 178 s):
+
+  | Arm | Last 500 before | By 500 moves after | Won back, mean (each cat) |
+  |---|--:|---|---|
+  | many maps, ring | 138 | 8 56 89 106 118 **124** | **89%** (106 89 86 76 70 82 105 101) |
+  | many maps, no ring | 146 | 8 57 92 104 114 118 | 82% (79 72 74 82 77 116 76 79) |
+  | many maps, ring, no relaxation | 132 | 2 28 58 83 91 97 | 71% (54 68 69 84 92 65 61 71) |
+
+- **What the day taught.** (1) The brain's *shape* was the obstacle, not its balance: each rule of balance hit the same ceiling until every direction could reach every other. (2) **Relaxation earns its place:** without it relearning is slower and the cat doesn't get off the walls. At this shape today's strength does best; neither more of it nor a growing share helped. (3) The suspicion that use and relaxation have to be brought down together (§1.4, K4) is refuted: cutting use stops relearning. (4) Lessons that shrink while the brain is undecided slow relearning; full-size ones are better in every pair.
+  Tests: 1,034 q checks and 505 in Godot pass; with the new settings off the brain is byte for byte as before. No test ran over 3.5 minutes.

@@ -30,6 +30,8 @@ For anyone new to the project. Each word is explained in plain language first; w
 | **Relaxation** | The constant pull back to equilibrium. Every weight in every brain keeps losing a share of itself, the large ones most, down to the minimum. Left alone, a brain returns to rest, where no route is better than another. It is the founding idea of the project. *Until January 2027 it was called decay, and older plans still say so.* |
 | **Relaxation time** | How long the brain takes to fall back. It is how long the brain remembers something that nothing confirms. |
 | **Shape of relaxation** | How the share a weight loses depends on its size. Today every weight loses the same share (a rate). If large ones lose a larger share, relaxation also has an *acceleration*, and a long lead shrinks faster than a short one. |
+| **Map** | Cells side by side that stand for the directions of the world, in order. Today's central brain is one wide map; `--central-maps many` makes it many small ones, a whole set of 8 directions for each colour and detail. |
+| **Ring** | A brain whose left and right sides meet, so that it has no edge (`--central-ring`). Otherwise it is a *strip*. |
 | **Balance** | The point where what *use* and *lessons* add equals what relaxation takes. |
 | **Settle** | A weight settles where those forces are in balance. |
 | **Credit** | Deciding which routes earned a reward. Here each output's own routes are traced back and judged by where that output pulled ([CREDIT_ASSIGNMENT](CREDIT_ASSIGNMENT.md)). |

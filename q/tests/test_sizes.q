@@ -65,4 +65,13 @@ no'[("--sight-rows 1";"--sight-cols 99";"--touch-rows 0";"--speed-rows x";"--rew
 \l q/load.q
 .t.near["the edges for 5 columns are those that were tested";.brain.edgesFor 5;0.5 2 5 10f;1e-9];
 .t.eq["9 columns: 8 edges, rising, from the same lowest to the same highest";(count e;all 0<1_deltas e;`long$1000*(first;last)@\:e: .brain.edgesFor 9);(8;1b;500 10000)];
+/ ---- many small maps in the central brain (--central-maps; balance plan §1.9) ----
+wired:{[flags] f: dir,"maps",(string count flags),".q"; system "mkdir -p ",dir;
+  (hsym `$f) 0: ("{system \"l q/modules/brain/\",x,\".q\"} each (\"trinary\";\"directions\";\"synapses\";\"modular\";\"scaling\";\"brain\";\"brain_engine\";\"wire\";\"watch\";\"together\";\"signal\";\"card\";\"trace\";\"home\";\"feel\";\"steer\");";
+    "{system \"l q/programs/cat_mouse/\",x,\".q\"} each (\"config\";\"params\");";
+    "way: (CENTRAL_LEN#CENTRAL_OUTS)!CENTRAL_EIGHTH; seen: raze {(til count x) div count[x] div 8} each ENTRY; c: raze ENTRY;";
+    "-1 \"CHECK \",raze string (CENTRAL_LEN=count distinct CENTRAL_OUTS;(count c)=count distinct c;all seen=way c;8>max {min abs y-where x=way} ./: (til 8) cross c;all (count each group CENTRAL_EIGHTH WAY_LEN _til CENTRAL_LEN)=PACE_CELLS); exit 0");
+  first r where (r: system "env q ",f," --seed 1 ",flags," < /dev/null 2>&1") like "CHECK*"};
+.t.eq["many maps, the big brain: every cell its own, under its own direction, and an output for every direction less than 8 cells from every entrance";wired["--central-maps many --central-rows 5"] 6 7 8 9 10;"11111"];
+.t.eq["... and the small one";wired["--central-maps many --central-rows 5 --receptors 16 --cone-columns 1"] 6 7 8 9 10;"11111"];
 .t.done[];
