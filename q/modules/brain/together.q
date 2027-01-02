@@ -46,7 +46,7 @@ relaxed:{[w;grain;s;lo;span]
 around:{[nR;nC;wrap;slots;from;W;full;out0]
   cell: raze 8#/:til nR*nC;
   r: (cell div nC)+(8*nR*nC)#`long$.dirs.dr; c: (cell mod nC)+(8*nR*nC)#`long$.dirs.dc;
-  if[wrap; r: r mod nR; c: c mod nC];
+  c: .dirs.ringed[(cell div nC)+from div W;c]; if[wrap; r: r mod nR; c: c mod nC];
   side: (c>=0)&c<nC; o: -1^slots c;
   ?[side&(r>=0)&r<nR; from+c+r*W; ?[side&(r=nR)&o>=0; out0+o; full]]}
 

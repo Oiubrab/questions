@@ -19,6 +19,11 @@ opp: `int$8 7 6 5 4 3 2 1
 / direction_bias(8) = [0.5,0.5,0.5,1.0,1.0,1.5,1.8,1.5]
 vBias: 0.5 0.5 0.5 1.0 1.0 1.5 1.8 1.5
 
+/ RING: a brain whose left and right sides meet: its first row in the stack, its rows and its columns (none: every brain is a strip). What it sees lies
+/ round the animal, so south-east and east are neighbours, and on a strip they are at opposite ends (balance plan, A.5). ringed: column c, for a cell in row r
+RING: `long$()
+ringed:{[r;c] $[count RING; ?[(r>=RING 0)&r<sum RING 0 1; c mod RING 2; c]; c]}
+
 / Move directions in angle order (E SE S SW W NW N NE), as 0-based indices into dr and dc: one place on is 45 degrees
 / (x right, y down = "S"). The vision slices and the move messages count this way
 ANGLE_ORDER: 4 7 6 5 3 0 1 2i

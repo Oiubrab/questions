@@ -19,7 +19,8 @@ lives: (("walls, three mice, a dog";"--senses-from ",.t.WALLS);("rooms, touch, a
   ("bites that weaken what was unusual";"--senses-from ",.t.WALLS," --pain weaken --pain-blame unusual");("bites that scramble";"--senses-from ",.t.WALLS," --pain scramble");
   ("bites that scramble the whole brain";"--senses-from ",.t.WALLS," --pain scramble --pain-blame whole --pain-strength 0.5");
   ("pain and pleasure";"--senses-from ",.t.WALLS," --feeling told");
-  ("a fear learned, and what it makes of it";"--senses-from ",.t.WALLS," --feeling learned"));
+  ("a fear learned, and what it makes of it";"--senses-from ",.t.WALLS," --feeling learned");
+  ("a central brain that is a ring, and a bent relaxation";"--senses-from ",.t.WALLS," --central-ring on --relax-bend 0.5"));
 / (the three homes of a life side by side)
 three:{[names;flags] ds: dir,/:names,\:"/";
   system raze[{"env q q/programs/cat_mouse.q ",.t.small[x],x," --output-dir ",y," < /dev/null > /dev/null 2>&1 & "}'[flags;ds]],"wait";
@@ -56,4 +57,14 @@ s: `int$@[;;:;]'[3#enlist (12*nC)#0;(b;b;b: neg[40]?raze net`groups);(1+40?2;40?
 film:{[groups] system "S 4"; .home.start[net;w;groups]; r: .home.think[s;25;5 6 17 24;`long$()]; if[count groups; .card.drop .home.b]; r}
 r: film each (`long$();enlist 1;0 1 2;1 2;0 1); .t.ok["four pictures of a move are the same, too";(1=count distinct r)&4=count r[0;6]];
 system "rm -rf ",dir;
+/ ---- a central brain whose sides meet (--central-ring; rows 5 to 8 of this stack, 12 wide): thinking and the trace of lessons agree on the neighbours ----
+netOf:{[ring] .dirs.RING: ring; x: (.sync.shape[14;(0 3 14 7;3 2 8 6;5 4 12 7;9 3 14 0);(`int$3 6 9 12 2 5 8 11;`int$2+til 4;`int$2+til 8;`int$til 14);(`int$2 4 6 8;`int$3 5 7 9;`int$3+til 8);2]`T;
+  .trace.shape[14;(0 3;3 2;5 4);(`int$3 6 9 12 2 5 8 11;`int$2+til 4;`int$2+til 8);1;(`int$2 4 6 8;`int$3 5 7 9);7 6 0]`on); .dirs.RING: `long$(); x}
+strip: netOf `long$(); ring: netOf 5 4 12;
+mid: raze (14*5+til 4)+\:til 12; way: {[x;c;d] x[0;(8*c)+d]}; 
+.t.eq["left of its first column is its last, and the other way round";(way[ring;70;3];way[ring;81;4]);81 70];
+.t.ok["(a strip has nothing there)";all 168=(way[strip;70;3];way[strip;81;4])];
+.t.ok["thinking and tracing name the same neighbour, for every way out of every cell";all {[x;s] $[168>c: x[0;s]; c=x[1;s] div 8; 1b]}[ring] each raze (8*mid)+\:til 8];
+.t.ok["... and every cell of the ring has a place on both sides, in every row";all 168>raze way[ring;;]'[mid;] each 3 4];
+.t.ok["nobody else's neighbours change";(strip[0] o)~ring[0] o: (til 8*168) except raze (8*mid)+\:til 8];
 .t.done[];

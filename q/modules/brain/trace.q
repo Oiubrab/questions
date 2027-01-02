@@ -31,7 +31,7 @@ leads:{[g;idx] g[`on] (8*idx div 64)+idx mod 8}
 work:{[g;idx]
   nC: g`nC; b: g`blocks;
   cell: idx div 64; out: idx mod 8; r: cell div nC; c: cell mod nC;
-  tr: r+.dirs.dr out; tc: c+.dirs.dc out;
+  tr: r+.dirs.dr out; tc: .dirs.ringed[r;c+.dirs.dc out];
   k: b[;0] bin r;                                      / which brain
   bottom: tr>=sum each b k; inside: (tr>=b[k;0])&(not bottom)&(tc>=0)&tc<nC;
   final: k=-1+count b;
