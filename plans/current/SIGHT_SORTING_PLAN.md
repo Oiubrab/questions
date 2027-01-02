@@ -27,6 +27,15 @@ Measured in grown brains ([WHY_THESE_RESULTS.md](../../researchNotes/WHY_THESE_R
 - **It doesn't combine:** a whole picture comes out as the sum of its parts. Units of energy hardly ever meet, so each is judged by its own colour, width and direction. "Red with no blue beside it" can't be learned, however large the brain ([THEORY.md](../../researchNotes/THEORY.md) §13.5).
 - **It doesn't condense:** what it hands on leaves within one receptor of where it came in.
 
+### 1.1b How often units meet in the central brain (carried over from the balance plan, 2027-01-02)
+Counted in one grown brain of today's (204 × 100), units entering at random entrances; `scripts/probes/units_meeting.q` on branch `balance` does it in seconds and can be pointed at the sight brains for B.1.
+
+| Units put in | 10 | 50 | 100 | 200 (one at every entrance) | 300 |
+|---|--:|--:|--:|--:|--:|
+| Share of a unit's steps spent with another | 0.25% | 1.1% | 2.1% | 4.0% | 5.6% |
+
+About 6 units a move leave it in the open and 10 among walls; the eyes let go about 25 a move. A newborn's shares are the same. **So sending the central brain less, this plan's goal 3, makes meetings there rarer still,** while the user wants more of them (2027-01-02: neither too sparse for patterns nor flooded). Goal 3 needs the user's word before it is pursued.
+
 ### 1.2 What is there to win? (2026-12-28, no brain, no runs)
 `scripts/probes/joint_reader.py` looks for the best possible reader of what the eyes report, from the recorded senses of 16 cats; fitted on 8, tried on the other 8. How directly it points at a mouse in sight (1: straight at it; with several mice, the one it points to best):
 
@@ -123,3 +132,4 @@ I'm least sure of SS3: a crowded neck may simply lose the mouse too.
 ## 9. Progress log
 
 - **2026-12-28.** Written at the end of the brain-sizes plan, from its task F.11, with §1.2 worked out from recordings made for that plan (`joint_reader.py`; about half a minute a world). No cat was raised and the brain's code wasn't changed.
+- **2027-01-02.** §1.1b carried over from the balance plan: how seldom units meet in the central brain, and the conflict with goal 3. No run was made for this plan itself.
