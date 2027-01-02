@@ -46,8 +46,13 @@ if[OWN_OUTPUTS&PACE_CELLS>=CENTRAL_PER; -2 "--pace-cells must leave a direction 
 WAY_CELLS: $[OWN_OUTPUTS; CENTRAL_PER-PACE_CELLS; CENTRAL_PER]; WAY_LEN: OUT_LEN*WAY_CELLS
 PACE_LEN: $[OWN_OUTPUTS; OUT_LEN*PACE_CELLS; CENTRAL_LEN]
 PACE_AT: (WAY_CELLS div 2)+til PACE_LEN div OUT_LEN; cellsOf:{[at] raze (CENTRAL_PER*til OUT_LEN)+\:at}
-centralCells: $[OWN_OUTPUTS; cellsOf[(til CENTRAL_PER) except PACE_AT],cellsOf PACE_AT; til CENTRAL_LEN]
-CENTRAL_OUTS: spread[CENTRAL_LEN;CENTRAL_W;CENTRAL_OFF] centralCells
+/ With many maps (--central-maps) the cells for the pace are scattered: each direction gives up one in another map, so that no map (no cone) is left without a say in the way
+paceOf: $[CENTRAL_MAPS=`many; {(til[PACE_LEN div OUT_LEN]+3*x) mod CENTRAL_PER}; {[d] PACE_AT}]
+centralCells: $[not OWN_OUTPUTS; til CENTRAL_LEN; CENTRAL_MAPS=`one; cellsOf[(til CENTRAL_PER) except PACE_AT],cellsOf PACE_AT;
+  (raze {(CENTRAL_PER*x)+(til CENTRAL_PER) except paceOf x} each til OUT_LEN),raze {(CENTRAL_PER*x)+paceOf x} each til OUT_LEN]
+/ the place along the edge of cell p (numbered direction after direction, per of them each): there, or in its map
+placeOf: {[per;p] $[CENTRAL_MAPS=`many; (OUT_LEN*p mod per)+p div per; p]}
+CENTRAL_OUTS: spread[CENTRAL_LEN;CENTRAL_W;CENTRAL_OFF] placeOf[CENTRAL_PER] centralCells
 CENTRAL_EIGHTH: `int$centralCells div CENTRAL_PER         / the direction each of them belongs to
 / The direction brain: an output for each cell that enters it, or more or fewer (--direction-outputs). The user, 2026-12-27: "you'd have a larger output vector
 / coming out than the input vector coming in ... or maybe not". The fewer of the two are spread out evenly among the more
@@ -76,7 +81,7 @@ SPEED_TOP: DIR_TOP+DIR_ROWS                    / the speed brain's first row in 
 ROWS: SPEED_TOP+SPEED_ROWS
 SENSE_TOPS: `int$0,-1_sums SENSE_ROWS                        / each sense brain's first row in the stack
 / each sense's columns of the central top row, an output each. An eye with 16 outputs has two cells a direction, one for each half; then come those of touch
-ENTRY: spread[OUT_LEN*SENSES;CENTRAL_W;CENTRAL_OFF] ({[e] j: til EYE_OUTPUTS; (SENSES*j div EYE_PER)+(EYES*j mod EYE_PER)+e} each til EYES),enlist {[j] (SENSES*j div TOUCH_PER)+(EYES*EYE_PER)+j mod TOUCH_PER} til TOUCH_OUTS
+ENTRY: spread[OUT_LEN*SENSES;CENTRAL_W;CENTRAL_OFF] each placeOf[SENSES] each ({[e] j: til EYE_OUTPUTS; (SENSES*j div EYE_PER)+(EYES*j mod EYE_PER)+e} each til EYES),enlist {[j] (SENSES*j div TOUCH_PER)+(EYES*EYE_PER)+j mod TOUCH_PER} til TOUCH_OUTS
 SIGHT_COLS: first ENTRY; TOUCH_COLS: last ENTRY
 SPEED_ENTRY: `int$IN_OFF+til PACE_LEN
 / The columns above each brain's outputs (a sight brain has one below the middle of its share of the receptors), and the

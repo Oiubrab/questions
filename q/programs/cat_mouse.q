@@ -106,6 +106,7 @@
 /   --strategic-gate N    (--catch-reward legacy) strategic reinforcement needs >= N catches in the last 200 bars (default 3)
 /   --floor F             weight floor (default 100; original 25; 1-999). Initial weights stay 25-1000
 /   --central-ring on|off  the central brain's left and right sides meet (off), as the directions of the world do
+/   --central-maps one|many  the order of its cells: all of a direction side by side (one), or many small maps of all 8 directions
 /   --relax-bend P --relax-at W  its shape in the big brain: the share a weight loses is times (weight/W)^P (0, 10,000): above 0 the strong lose a
 /                         larger share (balance plan §1.7)
 /   --sight-relax-mult D  the same for the sight brains alone (default: as the others; in q only: --card central or none)
