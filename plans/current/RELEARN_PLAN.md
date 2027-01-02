@@ -81,6 +81,30 @@ Units of energy inside, grown cats with 6 walls (8 cats, learning stopped, rewar
 
 A newborn in the same place holds 57, and is empty in the end too. Learning takes away what carries on: it carves straight ways out. (The older brains did the same: OBSTACLES_RESULTS §4.4.)
 
+### 1.5 Carried over from the balance plan (2027-01-02)
+Signs from short tests (4 cats an arm unless it says 8), made on 2027-01-02 during the balance plan. The code, off by default, and the full tables are on branch `balance` (its plan §1.8, §1.9 and §9) and come to `main` with it.
+
+Legs reversed after 2,000 moves; catches per 1,000 moves:
+
+| Central brain (columns × rows) | Last 500 before | At the end, after the turn | Moves after the turn |
+|---|--:|--:|--:|
+| 44 × 32, a strip | 129 | 8 | 4,000 |
+| 44 × 32, **a ring** | 125 | **64** | 4,000 |
+| 44 × 32, a ring, lessons at full size (`--depth-gamma 0`) and a bent relaxation | 120 | **86** | 4,000 |
+| 44 × 100, a ring, lessons at full size | 84 | 64 | 3,000 |
+| 108 × 100, a ring, lessons at full size | 134 | 2, its aim rising from −0.42 to −0.12 | 3,000 |
+| 204 × 100 (today's), a ring, lessons at full size | 114 | 0 | 3,000 |
+| 204 × 5, many small maps (branch `cell-network`), 8 cats | 138 | 124 | 3,000 |
+
+- **The strip's edge was a cause of its own.** Relearned 44 × 32 strips were right for a mouse in the west and south (0.4 to 0.85 of the way) and wholly wrong in the east (−0.92 to −0.95): they had learned "everything sideways", and at the edge there is no sideways. The cat is then held there, because fleeing the mouse keeps it in the east ([relearned_ways.py], `scripts/probes/` on `balance`).
+- **Reach and no edge are both needed.** This is why joining the ends failed in §1.2: in 5 rows and one wide map nothing gets across.
+- **The second reversal goes faster than the first** (44 × 32, ring: 76 against 104 catches after 2,500 moves each).
+- **Use:** cutting `--hebb` to 111 stopped relearning on the 44 × 32 strip (1% won back against 11% with 600, both at 4 times the relaxation). That speaks against RL3.
+- **Relaxation:** without it relearning is slower (71% won back against 89%; 204 × 5, 8 cats).
+- **Energy inside when a move ends:** 0.3 units on average in today's brain. Stage C starts from nothing.
+
+**What this leaves open here:** the ring is built and works, but decision 2 (may the edges change?) is the user's and was skipped. The reward brain still enters by the right-hand column, which on a ring is no edge any more; what that does hasn't been looked at. Reach at 100 rows and full width isn't solved. **The central brain stays deep** (the user, 2027-01-02): fewer rows are no way out.
+
 ## 2. The idea
 
 **First find what broke, then change the shape.** The step from a brain that unlearned to one that can't was taken in one evening, and it has few parts: the eyes, the width, five new lessons and constants, the speed brain. They can be put back one at a time, with a test that takes a minute.
@@ -147,7 +171,7 @@ I expect RL1 and RL4 to be the shakiest. All the parts of the shape together gav
 - [ ] **RL.2** Which routes hold the old way up after the change, and what they earn and lose a move. *Accept:* the condition for unlearning, written with this brain's numbers, and right about at least four arms of RL.1.
 - [ ] **RL.3** *(user)* Show both, and decide what of Stage B to build.
 - [ ] **RL.4** Steps and rows from the reach, in `.scale`, with a test. *Accept:* in every shape the tests build, energy from each entry can reach each output within a move.
-- [ ] **RL.5** The ring, the pull and the narrower entry, as settings, in the kernel, the q rule, `.trace` and `.scale`. *Accept:* the kernel and the q rule agree bit for bit with each; energy is conserved; with all of them off the brain is byte for byte today's.
+- [~] **RL.5** *(2027-01-02: the ring is built on `balance` as `--central-ring`, in q, on the card and in `.trace`, tested; the pull and the narrower entry aren't.)* The ring, the pull and the narrower entry, as settings, in the kernel, the q rule, `.trace` and `.scale`. *Accept:* the kernel and the q rule agree bit for bit with each; energy is conserved; with all of them off the brain is byte for byte today's.
 - [ ] **RL.6** Screen them, 8 cats: legs reversed, legs a quarter, normal legs, 6 walls. *Accept:* the best set chosen by what it wins back, with its cost in catches beside it.
 - [ ] **RL.7** Stage C.1 and C.2, by the stage `dark`. *Accept:* §0's fifth, or a clear reason why not.
 - [ ] **RL.8** Is what stays inside of use (C.3)? 16 cats, 6 walls, and `--blink`. *Accept:* reported either way.
@@ -171,3 +195,4 @@ I expect RL1 and RL4 to be the shakiest. All the parts of the shape together gav
 ## 10. Progress log
 
 - **2026-12-26.** Written after an audit of what in the project goes against its idea. The user asked which of three problems could be mended within an hour. The third (the tests don't ask about unlearning) was, on `main` (`ac5406b`): the stages `body` and `dark` of `fundamental.sh`, whose report had been failing since the cat-speed change. The first two are this plan: every quick remedy in §1.2 failed.
+- **2027-01-02.** §1.5 carried over from the balance plan, which had built the ring without this plan's RL.3 and decision 2. No run was made for this plan itself.
