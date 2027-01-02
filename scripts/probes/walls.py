@@ -8,7 +8,7 @@ import numpy as np
 from concurrent.futures import ProcessPoolExecutor
 
 STUCK_TICKS = 20; STUCK_IN = 6.0
-NAMES = ["catches/1000", "bites/1000", "aim, mouse in sight", "hits/1000", "hit again at once", "wall in reach", "visit to a wall, moves",
+NAMES = ["catches/1000", "bites/1000", "hits/1000", "hit again at once", "wall in reach", "visit to a wall, moves",
          "mouse hidden: into the wall", "  along it", "  away", "stuck (<6 units for 2 s)"]
 
 
@@ -16,7 +16,7 @@ def life(job):
     d, a, b = job
     r = list(csv.DictReader(open(d + "/world_ticks.csv")))[a:b]
     f = lambda k: np.array([float(x[k]) if x[k] not in ("", "nan") else np.nan for x in r])
-    x, y, see, hit, went, got, aim = map(f, ("catX", "catY", "vision", "blocked", "dist", "caught", "alignment"))
+    x, y, see, hit, went, got = map(f, ("catX", "catY", "vision", "blocked", "dist", "caught"))
     T = np.array([[int(c) for c in s["touch"]] if len(s["touch"]) == 8 else [0] * 8 for s in r]); touch = T.sum(1) > 0
     way = {int(m["appliedTick"]): float(m["dir"]) for m in csv.DictReader(open(d + "/moves.csv")) if m["dir"] not in ("", "nan")}
     way = np.array([way.get(int(s["tick"]), np.nan) for s in r]) * np.pi / 4
@@ -27,7 +27,7 @@ def life(job):
     for i in range(len(r) - k):
         if cum[i + k] == cum[i] and np.ptp((x[i:i + k] - x[i] + 50) % 100) < STUCK_IN and np.ptp((y[i:i + k] - y[i] + 50) % 100) < STUCK_IN: stuck[i:i + k] = True
     h = np.where(hit[:-1] == 1)[0]; mean = lambda v: float(np.nanmean(v)) if len(v) and np.isfinite(v).any() else np.nan
-    return [1000 * got.mean(), 1000 * f("bitten").mean(), mean(aim[see >= 0]), 1000 * hit.mean(), mean(hit[h + 1]), touch.mean(), mean(visits),
+    return [1000 * got.mean(), 1000 * f("bitten").mean(), 1000 * hit.mean(), mean(hit[h + 1]), touch.mean(), mean(visits),
             mean(c[s] > .5), mean(np.abs(c[s]) <= .5), mean(c[s] < -.5), stuck.mean()]
 
 

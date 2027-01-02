@@ -17,10 +17,10 @@ brainBar:{[bar;s]
 
   / ---- epoch boundary (reporting) ----
   if[(bar>1i)&0i=(`int$bar-1i) mod EPOCH_SIZE;
-    epochCatches,: catchesThisEpoch; epochTowards,: towardsEpoch; epochAway,: awayEpoch; epochPerp,: perpEpoch;
+    epochCatches,: catchesThisEpoch;
     show "Epoch ",(string currentEpoch+1i)," complete: ",(string catchesThisEpoch)," catches";
     currentEpoch+:1i;
-    catchesThisEpoch:: 0i; towardsEpoch:: 0i; awayEpoch:: 0i; perpEpoch:: 0i];
+    catchesThisEpoch:: 0i];
 
   / ---- rate counter (catches in the last RATE_WINDOW bars, from the ate events) ----
   rateCounter:: `int$sum (bar - catchTs[til catchCount]) <= RATE_WINDOW;
@@ -589,11 +589,7 @@ brainDirect:{[j;hurts]
   / adaptThresh becomes a true cone and round(1+3*dotP) gives 1-4 calls.
   dotP: $[cosReward; j`cos; j`dot];
 
-  / Track directionality
   totalMoves+:1i;
-  $[dotP>0.01;  [movesTowards+:1i; towardsEpoch+:1i];
-    dotP<-0.01; [movesAway+:1i;    awayEpoch+:1i];
-                [movesPerp+:1i;    perpEpoch+:1i]];
 
   / Adaptive threshold update
   barsSinceProgress+:1i;
@@ -658,8 +654,8 @@ brainDirect:{[j;hurts]
   }
 
 / Every name the brain side owns (state and settings; test_split.q)
-BRAIN_NAMES: `TIME_STRETCH`bGoal`fleeNow`bVisible`bestDist`epochCatches`epochTowards`epochAway`epochPerp`currentEpoch,
-  `EYES`EYE_OUTPUTS`SIGHT_LEN`SENSE_BRAINS`SENSE_TOPS`CENTRAL_COLS`NET`unitsLost`DRAIN`catchesThisEpoch`towardsEpoch`awayEpoch`perpEpoch`rateCounter`catchTs`catchCount`RATE_WINDOW`satCell`satCells,
+BRAIN_NAMES: `TIME_STRETCH`bGoal`fleeNow`bVisible`bestDist`epochCatches`currentEpoch,
+  `EYES`EYE_OUTPUTS`SIGHT_LEN`SENSE_BRAINS`SENSE_TOPS`CENTRAL_COLS`NET`unitsLost`DRAIN`catchesThisEpoch`rateCounter`catchTs`catchCount`RATE_WINDOW`satCell`satCells,
   `metaBr`META_IN_LEN`DEPTH_ACTIVE`DEPTH_UPDATE`depthA`prim`depthLamR`REWARD_SCALE`DEPTH_GAMMA,
   `depthER`depthLog`CENTRAL_TOP`DIR_TOP`IN_COLS`IN_LEN`TOUCH_OUTS`COLS`ROWS`MOVE_LEN`PACE_LEN`WAY_LEN`CENTRAL_LEN`CENTRAL_EIGHTH`OWN_OUTPUTS`WAY_BRAIN`PACE_BRAIN`IN_OFF`CENTRAL_ROWS`noTouch,
   `META_ENTRY`META_WHEN`sideMetaInp`META_INPUT_OFFSET`brainPressure`STEPS_PER_BAR`LESSON_STEPS,
@@ -669,7 +665,7 @@ BRAIN_NAMES: `TIME_STRETCH`bGoal`fleeNow`bVisible`bestDist`epochCatches`epochTow
   `twoTS`slowM`TAU_FAST`TAU_SLOW`PRIM_RELAX`outAction`heading`NO_DIR`moveDist`brainEnergy`outEnergy`logState`USE_BARS`USE_OF`useLog`LESSON_BARS`lessonLog,
   `stBr`stInc`stVis`wiringAngle`bAte`catchHead`MAX_CATCHES_IN_WINDOW`CATCH_MULT`CATCH_WINDOW,
   `watching`neverLearns`bNow`recAction`recVisible`recGoal`eventLate`eventsLost`jSu`jAction`jVisible`jGoal,
-  `barsSinceProgress`cosReward`totalMoves`movesTowards`movesAway`movesPerp`PROGRESS_INTERVAL`adaptThresh,
+  `barsSinceProgress`cosReward`totalMoves`PROGRESS_INTERVAL`adaptThresh,
   `THRESH_MAX`THRESH_MIN`lastRewDir`momStreak`numEpochs`HIDDEN_REWARD`pgUpdate`rpe`rBar`PG_ETA`RPE_RATE`PUNISH_CALLS`WALL_PUNISH`WALL_PAIN`WALL_CREDIT`PULL_CREDIT`PULL_BASELINE`ROUND`EYE_ADAPT`ADAPT_TURN`RECEPTOR_CELLS`recPulls`bJudged`RELIEF`PULL_AWAY`LACKING`LACK_MIN`PULL_COST`PULL_GAIN`unitsGone`LET_GO`LET_GO_GAIN`recGone`barGone`recAside`barAside`jGone`hurtBar`hurtWall,
   `SPEED_LEN`SPEED_TOP`ROWS`SPEED_LEVELS`speedOut`pace`PACES`SPEED_ON`SPEED_GAIN`SPEED_STEPS`SPEED_TRACE`NET_SIZES`recForce`bSteer`bPace`recSteer`jTaught`jMarked`recFaster`PACE_MAX`PACE_MIN`STEER_LESSON`jTraced`jOn`moveOut`moveAngle`MOVE_SHARE`MOVE_DIRS,
   `PAIN`PAIN_REACH`PAIN_STRENGTH`PAIN_BLAME`USUAL_ON`USUAL_GROW`USUAL_MOST`usualSum`usualNow`usualAll`SYNC_NET,

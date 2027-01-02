@@ -36,15 +36,15 @@ have: key hsym `$dir,"run/s3";
 / the analysis programs read runs of different grain side by side: here 10 moves a second, one a bar
 .t.eq["a run at the old grain ends well";last out["";"--seed 3 --bars 100 --lockstep --tick-rate 10 --even-steps false --mouse-moves jumps --world pillars --output-dir ",dir,"inner/s3"];"exit 0"];
 reads:{[prog] l: system "(env q q/programs/analysis/",prog," ",dir,"inner ",dir,"run < /dev/null 2>&1; echo \"exit $?\")"; ("exit 0"~last l) & all {any x like "*",y,"*"}[l] each ("inner";"run")}
-.t.ok["world_report, compare and target_report read runs of two grains together";all reads each ("world_report.q";"compare.q";"target_report.q")];
+.t.ok["world_report and compare read runs of two grains together";all reads each ("world_report.q";"compare.q")];
 / a bar is 0.1 s in every report, however finely the game cuts it: this run's 500 ticks are 100 bars
 \l q/modules/analysis/arms.q
 .t.eq["a run logs 5 rows a bar, one at the old grain 1";.arm.stretch[;"s3"] each dir,/:("run";"inner");5 1i];
-caught: sum ((@[18#" ";13;:;"B"];enlist ",") 0: hsym `$dir,"run/s3/world_ticks.csv")`caught;
+caught: sum ((@[22#" ";12;:;"B"];enlist ",") 0: hsym `$dir,"run/s3/world_ticks.csv")`caught;
 / a program's figure for the run: the row that starts with its name, under the heading `col`
 figure:{[prog;col]
   l: system "(env q q/programs/analysis/",prog," ",dir,"run < /dev/null 2>&1)";
-  h: first where l like "*",col,"*"; r: h+first where (h _ l) like "run*";
+  h: first where (l like "*| *")&l like "*",col,"*"; r: h+first where (h _ l) like "run*";
   i: first (l h) ss col; {(x?" ")#x} i _ l r}   / read below the heading: a blank cell must not shift the count
-.t.eq["catches per 1,000 bars, in compare and target_report";"F"$figure'[("compare.q";"target_report.q");("per1kBars";"catches1k")];2#10f*caught];
+.t.eq["catches per 1,000 bars, in compare and world_report";"F"$figure'[("compare.q";"world_report.q");("catches ";"catches ")];2#10f*caught];
 .t.done[];

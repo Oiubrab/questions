@@ -6,6 +6,8 @@
 !   lesson: what a call is multiplied by (--reward-scale); gamma: ... times a^gamma, a as measured in cats; usual: how fast the usual lesson is followed, which is taken off each (0: nothing is);
 !   units: of the mouse's light in a move; junk: units that come in anywhere; own, after: moves before and after the legs are turned by `turn` (in eighths); seed;
 !   gap: moves between the two in which nothing comes in, and everything relaxes
+! NOT A MEASURE OF A CAT (2027-01-02): it scores how straight a move points at the mouse, and has no moving mouse, speed, catches, walls or dogs.
+! Don't choose constants by it until it counts catches.
 ! Out: name, aim (1: straight at the mouse) in each tenth of the moves before the turn and each tenth of those after it
 program sheet
   use omp_lib

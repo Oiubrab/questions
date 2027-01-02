@@ -23,7 +23,7 @@ flowchart LR
 
 **Main results so far**
 
-- **Acquisition:** in an open field, 16 of 16 randomly initialised networks learned to pursue the mouse. Mean alignment between movement and the direction to the mouse reached 0.87 (1 is exact, 0 is chance) within 1,000 decisions.
+- **Acquisition:** in an open field, 16 of 16 randomly initialised networks learned to catch the mouse. The mean catch rate rose from 40 per 1,000 decisions in the first 100 decisions to 161 in the tenth 100. An agent that moves at random makes 1.
 - **Adaptation to a changed environment:** when walls or a dog are introduced during a run, performance falls, then settles at the level of networks that were trained in that environment from the start.
 - **Real-time operation:** the full network makes 50 decisions per second on a consumer graphics card (NVIDIA RTX 4060).
 - **Not yet achieved:** the default network does not recover when its motor output is reversed, and it retains no information about a mouse that is out of sight.
@@ -139,7 +139,7 @@ sequenceDiagram
         Note over B: 236 propagation steps
         B->>W: direction and speed
         Note over W: positions updated
-        W-->>B: outcome: alignment, collision, bite, catch
+        W-->>B: outcome: direction to the mouse, collision, bite, catch
         Note over B: weight updates
     end
 ```
@@ -152,15 +152,15 @@ One **decision** is one pass through the loop above and represents 0.1 s of simu
 
 ### Acquisition in an open field
 
-All 16 networks learned to pursue the mouse. Mean alignment rose from 0.55 in the first 100 decisions to 0.87 after 1,000. It is above 0 at the start because sensors and outputs are arranged in the same angular order, which gives a random network a bias in the correct direction.
+All 16 networks learned to catch the mouse. The mean catch rate rose from 40 per 1,000 decisions in the first 100 decisions to 161 in the tenth 100, and remained near 160 afterwards. It is above that of a random agent (1) at the start because sensors and outputs are arranged in the same angular order, which gives a random network a bias in the correct direction.
 
 ```mermaid
 %%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#e07b39"}}}}%%
 xychart-beta
-    title "Alignment of movement with the direction to the mouse (n = 16)"
+    title "Catch rate in an open field (n = 16)"
     x-axis "Decisions since initialisation" [100, 200, 300, 400, 500, 600, 700, 800, 900, 1000]
-    y-axis "Mean cosine (0 = chance, 1 = exact)" 0 --> 1
-    line [0.55, 0.59, 0.68, 0.77, 0.79, 0.82, 0.83, 0.85, 0.87, 0.87]
+    y-axis "Catches per 1,000 decisions" 0 --> 180
+    line [40, 69, 95, 120, 133, 146, 144, 150, 158, 161]
 ```
 
 ### Adaptation to a change in the environment
@@ -178,17 +178,17 @@ xychart-beta
     bar [92, 152, 156, 156, 157, 157, 158, 159, 7, 19, 25, 31, 34, 41, 41, 48]
 ```
 
-The table gives a normalised score, where 0 is an agent that moves at random and 1 is a shortest-path planner in the same environment. The last column is the control: networks trained only in the second environment.
+The table gives catches per 1,000 decisions. The last column is the control: networks trained only in the second environment, measured at the age of 4,000 decisions.
 
 | Change after 4,000 decisions | Before | First 1,000 decisions after | Last 2,000 decisions | Trained only in the second environment |
 |---|--:|--:|--:|--:|
-| Six walls are added | 1.48 | 0.12 | 0.39 | 0.36 |
-| The walls are rearranged | 0.36 | 0.40 | 0.38 | 0.39 |
-| A dog is added | 0.36 | 0.25 | 0.26 | 0.27 |
-| The dog is removed | 0.27 | 0.37 | 0.41 | 0.36 |
-| Three mice are reduced to one | 0.36 | 0.39 | 0.35 | 0.36 |
+| Six walls are added | 158 | 13 | 41 | 38 |
+| The walls are rearranged | 38 | 42 | 40 | 41 |
+| A dog is added | 50 | 36 | 37 | 39 |
+| The dog is removed | 39 | 52 | 57 | 50 |
+| Three mice are reduced to one | 50 | 41 | 37 | 38 |
 
-In all five cases the final score is close to that of the control. No lasting disadvantage from the earlier training is apparent.
+In all five cases the final catch rate is close to that of the control. No lasting disadvantage from the earlier training is apparent.
 
 ### Increasing complexity
 
@@ -215,7 +215,7 @@ The three danger-related brains were added to the default configuration on 29 De
 | Motor output reversed, four dogs present | 50 → **32** (−18 ± 9) | 16 → 11 (−6 ± 8) |
 | 6 walls, 3 mice, 1 dog | 8 → 10 | 10 → 19 |
 
-± denotes a 95% confidence interval over paired networks. In the second condition, movement away from nearby dogs (mean cosine 0.27 before the reversal) disappeared in the first 200 decisions after it (−0.03) and then largely returned (0.20). This is the only part of the default network that has been shown to relearn a reversed mapping. Bites from a single dog were not reduced.
+± denotes a 95% confidence interval over paired networks. In the second condition, 61% of the moves made with a dog within 20 units led away from it before the reversal (50% is chance). The share fell to 44% in the first 200 decisions after the reversal and returned to 58% in the following 500. This is the only part of the default network that has been shown to relearn a reversed mapping. Bites from a single dog were not reduced.
 
 <details>
 <summary><b>Experimental conditions and sources</b></summary>
@@ -223,7 +223,7 @@ The three danger-related brains were added to the default configuration on 29 De
 <br/>
 
 - **Reproducibility:** the world waits for each decision, so a run is determined by its seed and settings. Different configurations are compared on the same seeds.
-- **Alignment** is the cosine of the angle between the movement and the direction to the mouse, over decisions with a mouse in view.
+- **Measures:** catches and bites per 1,000 decisions, the share of moves stopped by a wall, and the share of moves made near a dog that lead away from it. The directness of the path towards the mouse is deliberately not used as a measure, because interception and detours can catch more mice by less direct paths.
 - **Scripted agents** were run in the same environments for 4,000 decisions.
 - **Predictions** for the main experiments were recorded before the runs.
 - **Variation between seeds is large,** so results from single runs are not reported.
@@ -237,7 +237,7 @@ The three danger-related brains were added to the default configuration on 29 De
 
 - **Relearning a changed motor mapping.** When the motor output is rotated by 180° after 4,000 decisions, the default network makes no catches in the remaining 4,000. After a rotation of 90° it recovers 50% of its previous catch rate. Preliminary work identifies the geometry of the central brain as one cause. When it was arranged as 25 small maps side by side, with 5 rows instead of 100, networks made 138 catches per 1,000 decisions in an open field before a full reversal and 124 after 3,000 further decisions (8 networks; [cell-network plan](https://github.com/Oiubrab/questions/blob/cell-network/plans/current/CELL_NETWORK_PLAN.md)). With 32 rows the same arrangement made 20 and 62. The same recovery in a deep central brain, which the project requires, has not been achieved.
 - **No memory.** Without sensory input, no energy remains in the main network after one decision. The position of a mouse that moves behind a wall is therefore lost immediately.
-- **Incomplete use of visual information.** With six walls and a mouse in view, alignment is 0.68. A decoder that weights each visual receptor independently reaches 0.83 from the same input.
+- **Performance among obstacles.** With six walls the network makes 45 catches per 1,000 decisions, compared with 54 for the reactive agent and 103 for the planner. About 10% of its moves are stopped by a wall, compared with 0.3% for the planner.
 - **Limited avoidance of dogs.** Bites decrease when four dogs are present, but not with a single dog. Runs longer than 1,300 decisions have not been measured with the danger-related brains.
 
 ---
@@ -364,7 +364,7 @@ Results are written to `results/`. The options are documented at the top of [cat
 
 | File | Contents |
 |---|---|
-| `summary.csv` | One row: settings, catches, mean alignment |
+| `summary.csv` | One row: settings, catches, bites, moves stopped by walls |
 | `epoch_summary.csv` | Catches and moves per epoch of 2,000 decisions |
 | `simulation_log.csv` | One row per decision: positions, sensory input, output |
 | `world_ticks.csv`, `moves.csv`, `run.json` | State of the world at every tick, all moves, all settings; sufficient to replay the run |

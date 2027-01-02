@@ -1,12 +1,13 @@
 / Re-learning test (.relearn) — REVIVAL_PLAN.md G.4: reading a schedule, and measuring its switches
 / Worlds change one thing about the cat's situation; a schedule flicks between them, and the switch metrics measure how
-/ well and how fast the brain re-learns after each change. The Godot world plays the schedule (godot/game/sim.gd);
+/ much of its catches comes back after each change, and how soon. The Godot world plays the schedule (godot/game/sim.gd);
 / q/programs/godot/logs.q loads this to write relearn_log.csv and switches.csv.
 
+\l q/modules/analysis/tally.q
 \d .relearn
 
 / The worlds: A normal; L180, L90 the cat's legs turned by 180 or 90 degrees; E180 its eyes turned by 180; FLEE its goal
-/ flipped (moving away from the mouse is rewarded)
+/ flipped (moving away from the mouse is rewarded, so there fewer catches are better)
 WORLDS: `A`L180`L90`E180`FLEE
 
 / Parse "A:10000,L180:5000,..." into (worlds; block lengths). Signals on malformed specs.
@@ -18,43 +19,31 @@ parseSchedule:{[spec]
   if[any (null n)|n<=0i; '"relearn schedule: block lengths must be positive integers"];
   (w;n)}
 
-/ Mean over the last w bars of the non-null values in x (null where the window has none)
-rollMean:{[w;x] s: w msum 0f^x; c: w msum `float$not null x; @[s%c; where c=0; :; 0n]}
+/ What one block of a schedule did to the cat (bars s to e of r, 1-based: a row a bar with caught, bitten and blocked; f: ticks a bar); the block before it
+/ ran from ps to pe (null for the first block). Catches and bites in 1,000 bars, walls: % of moves that a wall stopped
+/   before     catches over the last LEVEL bars of the block before: what the cat could do
+/   hit        ... over the first WIN bars of this one
+/   settled    ... over its last LEVEL bars, and bites and walls there
+/   wonBack    settled as a share of before (1: all its catches came back)
+/   half, most bars of this block until, over the last WIN bars, it caught half of `before`, or MOST of it (null: not in this block). WIN is the least it
+/              can be: then it never fell below
+WIN: 500i
+LEVEL: 1000i
+MOST: 0.9
+blockMetrics:{[f;r;s;e;ps;pe]
+  part:{[r;a;b] a: 1|a; b: count[r]&b; r (a-1)+til 0|1+b-a}[r];
+  per:{[f;t] k: .tally.of[1] update still:0b, near:0b, away:0b from t; k[`walls]%:f; `catches`bites`walls#k}[f];
+  before: $[null ps; 0n; per[part[ps|pe+1-LEVEL;pe]]`catches];
+  settled: per part[s|e+1-LEVEL;e];
+  own: part[s;e]`caught;
+  `before`hit`settled`bites`walls`wonBack`half`most!(before;per[part[s;e&s+WIN-1]]`catches;settled`catches;settled`bites;settled`walls;
+    $[0f<before; settled[`catches]%before; 0n];`int$.tally.back[WIN;0.5*before;own];`int$.tally.back[WIN;MOST*before;own])}
 
-/ Mean of the non-null values of x between 1-based bars a..b (inclusive; clipped to x)
-span:{[x;a;b] a: 1|a; b: (count x)&b; $[b<a; 0n; avg x (a-1)+til 1+b-a]}
-
-/ Metrics for one block of goal-alignment series ga (1-based bars). Block k runs from bar s to
-/ bar e; the previous block (null for the first block) ran from ps to pe.
-/   pre        mean over the last 1,000 bars of the previous block (the cat's own competence)
-/   trough     mean over the first 200 bars after the switch, against the new world's goal
-/   drop       pre - trough; smallDrop flags drop < 0.1 (recovery time is then meaningless)
-/   tHalf      bars after the switch until the rolling 100-bar mean first reaches
-/              trough + drop/2 (window must be full, so the resolution floor is 100 bars)
-/   t06        bars until the rolling 500-bar mean reaches 0.6 (window full), as for acquisition
-/   recovered  mean over the last 1,000 bars of the block; recFrac = (recovered-trough)/drop
-/ Times are null when not reached within the block.
-blockMetrics:{[ga;s;e;ps;pe]
-  seg: ga (s-1)+til 1+e-s;
-  pre: $[null ps; 0n; span[ga;pe-999;pe]];
-  trough: span[ga;s;s+199];
-  drop: pre-trough;
-  small: $[null drop; 0b; drop<0.1];
-  r100: rollMean[100;seg]; r500: rollMean[500;seg];
-  i: til count seg;
-  hitHalf: where (i>=99)&r100>=trough+0.5*drop;
-  hit06: where (i>=499)&r500>=0.6;
-  tHalf: $[(null drop)|small|0=count hitHalf; 0Ni; `int$1+first hitHalf];
-  t06: $[0=count hit06; 0Ni; `int$1+first hit06];
-  rec: span[ga;e-999;e];
-  `pre`trough`drop`smallDrop`tHalf`t06`recovered`recFrac!(pre;trough;drop;small;tHalf;t06;rec;$[null drop; 0n; (rec-trough)%drop])}
-
-/ One row per block (row 0 = the first block, i.e. learning from scratch) for schedule (w;n)
-switchTable:{[ga;sched]
+/ One row per block (row 0 = the first block: learning from scratch) for schedule (w;n)
+switchTable:{[f;r;sched]
   w: sched 0; n: sched 1; ends: sums n; starts: 1i+ends-n;
-  rs: {[ga;w;starts;ends;k]
-    m: blockMetrics[ga;starts k;ends k;$[k=0; 0Ni; starts k-1];$[k=0; 0Ni; ends k-1]];
-    (`switch`bar`fromWorld`toWorld!(k;starts k;$[k=0; `; w k-1];w k)),m}[ga;w;starts;ends] each til count w;
-  rs}
+  {[f;r;w;starts;ends;k]
+    m: blockMetrics[f;r;starts k;ends k;$[k=0; 0Ni; starts k-1];$[k=0; 0Ni; ends k-1]];
+    (`switch`bar`fromWorld`toWorld!(k;starts k;$[k=0; `; w k-1];w k)),m}[f;r;w;starts;ends] each til count w}
 
 \d .

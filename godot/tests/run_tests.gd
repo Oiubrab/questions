@@ -203,14 +203,12 @@ func steps() -> void:
 
 
 func scripted() -> void:
-	# a cat that always moves along the seen slice's lower edge is at most 45 degrees off
+	# a cat that always moves along the seen slice's lower edge
 	var w := make({"seed": 3})
-	var total := 0.0
 	for i in 1000:
 		w.advance()
-		total += w.apply(maxi(w.vision, 0), 1)["alignment"]
-	ok("following the seen slice: mean alignment above 0.8 (%.2f)" % (total / 1000), total / 1000 > 0.8)
-	ok("and it eats (%d catches in 1,000 ticks)" % w.catches, w.catches > 50)
+		w.apply(maxi(w.vision, 0), 1)
+	ok("following the seen slice, it eats (%d catches in 1,000 ticks)" % w.catches, w.catches > 50)
 
 
 func settings() -> void:

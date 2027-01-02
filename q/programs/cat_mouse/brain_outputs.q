@@ -5,8 +5,8 @@
 / ================================================================
 / SAVE FINAL EPOCH
 / ================================================================
-/ Always save (previously skipped when the last epoch had 0 catches, losing its move counts)
-epochCatches,: catchesThisEpoch; epochTowards,: towardsEpoch; epochAway,: awayEpoch; epochPerp,: perpEpoch;
+/ Always save (previously skipped when the last epoch had 0 catches)
+epochCatches,: catchesThisEpoch;
 barsRun: `int$count satCells
 
 / ================================================================
@@ -65,5 +65,5 @@ if[count moodLog; saveCsv[outputDir;"mood_log.csv";update `int$bar, `int$entry f
 if[recording; hclose neg tapeH; show "Sense tape written to: ",recordFile]
 saveCsv[outputDir;"brain_log.csv";brainLog]
 show "=== BRAIN RUN COMPLETE ==="
-show "Bars: ",(string barsRun),"; judged moves: ",(string totalMoves),", towards the mouse: ",string movesTowards
+show "Bars: ",(string barsRun),"; judged moves: ",(string totalMoves),", catches: ",string sum epochCatches
 show "Longest delay of an event: ",(string eventLate)," bars; events too old to credit: ",string eventsLost

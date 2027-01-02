@@ -1,5 +1,5 @@
 / Theory module (.theory) — the brain as an absorbing Markov chain (researchNotes/THEORY.md §2–3)
-/ Used by q/programs/analysis/theory_checks.q and q/programs/analysis/policy_ceiling.q; the simulation doesn't load it.
+/ Used by q/programs/analysis/theory_checks.q and structure.q; the simulation doesn't load it.
 / Requires .dirs (load after q/load.q).
 
 \d .theory

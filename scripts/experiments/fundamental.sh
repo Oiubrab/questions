@@ -17,6 +17,7 @@
 #   ARMS: default "today=" (the default brain).  IDS: brain ids = seeds, the same worlds for every arm.
 #   HALF, BACK, STEP, SCRIPT_BARS: lengths in bars. With walls the default brain goes on improving for about 8,000 bars.
 #    JOBS: runs at once (default: all processors).  OUT: another folder for the output.
+#   STRATEGIES=yes: the report also says how varied, settled and planned its moves are (it is judged by catches, bites and walls).
 #   AFTER, SETTLED: the bars the report calls "just after" a change and "settled" (a stretch of life).
 #   WORLD: how the world runs. The default waits for the brain (reproducible) and cuts time as finely as the brain's
 #   constants were found with; WORLD="--speed 4" is the game in real time (then JOBS=6 at most, LATENCY_RESULTS.md).
@@ -107,5 +108,5 @@ if [[ " $STAGES " == *" dark "* ]]; then
   xargs -r -P $JOBS -L 1 zsh -c $one one < $todo || { print -u2 "some of the lives in the dark failed"; exit 1 }
 fi
 [[ ${REPORT:-yes} == yes ]] || exit 0
-q q/programs/analysis/fundamental_report.q $OUT -s 4 < /dev/null > $OUT/report.txt 2>&1 || { tail -5 $OUT/report.txt; exit 1 }
+q q/programs/analysis/fundamental_report.q $OUT ${${STRATEGIES:-no}:/yes/strategies} -s 4 < /dev/null > $OUT/report.txt 2>&1 || { tail -5 $OUT/report.txt; exit 1 }
 cat $OUT/report.txt

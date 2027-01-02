@@ -572,9 +572,9 @@ func senses() -> Dictionary:
 
 ## Move the body: `pace` times move_scale (1: the usual speed; any number above 0) along direction `dir`, through its legs (which a re-learning world may
 ## have turned; a scripted cat's directions are the true ones: own_legs false). Returns what happened:
-##   caught, bitten, blocked, dx, dy (the move made, unwrapped), alignment (of it, to the mouse; NAN if undefined), and
+##   caught, bitten, blocked, dx, dy (the move made, unwrapped), and
 ##   judged: the values the brain's reward rules read, measured before any respawn: mice, the way to every mouse in sight, as
-##   directions of the cat's own legs, none before another; whether a wall stopped the move, and which way it lay; and for the logs
+##   directions of the cat's own legs, none before another; whether a wall stopped the move, and which way it lay;
 ##   cos, sin and dot of the move as ordered to the nearest mouse, and dist to it afterwards.
 func apply(dir: float, pace: float, own_legs := true) -> Dictionary:
 	if own_legs:
@@ -613,8 +613,6 @@ func apply(dir: float, pace: float, own_legs := true) -> Dictionary:
 	blocked_dir = posmod(roundi(dir * touch.size() / 8.0), touch.size()) if blocked else -1
 	dx *= free
 	dy *= free
-	var made := sqrt(dx * dx + dy * dy)
-	var alignment := Geo.cosine(dx, dy, to_x, to_y) if made > TOO_SHORT and to_len > TOO_SHORT else NAN
 	var met: Array[Animal] = mice.filter(func(m: Animal) -> bool: return Geo.path_distance(dx, dy, Geo.delta(cat_x, m.x, field), Geo.delta(cat_y, m.y, field)) < catch_radius)
 	var caught := not met.is_empty()
 	var near: Array[Animal] = dogs.filter(func(d: Animal) -> bool: return d.rest == 0 and Geo.path_distance(dx, dy, Geo.delta(cat_x, d.x, field), Geo.delta(cat_y, d.y, field)) < bite_radius)
@@ -631,7 +629,7 @@ func apply(dir: float, pace: float, own_legs := true) -> Dictionary:
 		_bite(d)
 	var bitten := not near.is_empty()
 	judged["dist"] = distance()
-	return {"caught": caught, "bitten": bitten, "blocked": blocked, "dx": dx, "dy": dy, "alignment": alignment, "judged": judged}
+	return {"caught": caught, "bitten": bitten, "blocked": blocked, "dx": dx, "dy": dy, "judged": judged}
 
 
 ## The way to every mouse the cat can see now, in the order they were born: 0 east, 2 south ... of its own legs, turned by `turn`.

@@ -101,11 +101,11 @@ lessonLog: ()     / --log-lessons: (bar; routes; calls) of the last LESSON_BARS 
 useLog: ()        / --log-use: the routes of the last USE_BARS bars, one list a bar
 / --log-state: the brain state at the end of every bar (I.2)
 if[logState; stBr: (); stInc: (); stVis: `boolean$()]
-movesTowards: 0i; movesAway: 0i; movesPerp: 0i; totalMoves: 0i
+totalMoves: 0i
 numEpochs: 1i|MAX_BARS div EPOCH_SIZE      / at least one: a run shorter than an epoch divided by 0 here, and --punish-calls legacy punished nothing
 / one entry per epoch, appended when it ends (the last, possibly partial, one at the end of the run)
-epochCatches: epochTowards: epochAway: epochPerp: `int$()
-catchesThisEpoch: 0i; towardsEpoch: 0i; awayEpoch: 0i; perpEpoch: 0i
+epochCatches: `int$()
+catchesThisEpoch: 0i
 currentEpoch: 0i    / 0-indexed
 
 / The last HISTORY_SIZE bars, slot for slot with hist: what each did and saw, for a move judged later (brain_side.q)

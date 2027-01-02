@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """How does a cat come to be bitten (balance plan C.2)? The last three moves before each bite, and beside them three moves in a row with a dog within 15 that weren't followed by a bite.
-For each: how far it went, how often a wall stopped it, how straight away from the nearest dog it went, whether a mouse was in sight and how straight at it it went.
+For each: how far it went, how often a wall stopped it, and in how many of them it went away from the nearest dog.
 Then the bites by their first reason: a wall stopped it, it hardly moved (under 1.5 units a move; a dog runs 3), it ran at the dog (over 0.3), it ran and was caught all the same.
 python3 scripts/probes/before_bites.py results/TAG/ARM [FROM-TO]"""
 import csv, glob, math, sys
@@ -12,8 +12,7 @@ for d in sorted(glob.glob(a + "/s*")):
     for z, x in zip(r, r[1:]):
         dx, dy = w(float(x["catX"]) - float(z["catX"])), w(float(x["catY"]) - float(z["catY"])); l = math.hypot(dx, dy); g = x["dogGap"] not in ("", "-1")
         q = float(x["dogWay"]) * math.pi / 4 if g else 0
-        aim = float(x["alignment"]) if x["visible"] == "1" and x["alignment"] not in ("", "nan") else None
-        m.append((l, x["blocked"] == "1", -(dx * math.cos(q) + dy * math.sin(q)) / l if g and l > .1 else None, aim, float(x["dogGap"]) if g else 99, x["bitten"] not in ("", "0")))
+        m.append((l, x["blocked"] == "1", -(dx * math.cos(q) + dy * math.sin(q)) / l if g and l > .1 else None, None, float(x["dogGap"]) if g else 99, x["bitten"] not in ("", "0")))
     for i in range(max(4, lo), min(hi, len(m))):
         t = m[i - 2:i + 1]
         if any(y[5] for y in t[:-1]) or t[0][4] > 15: continue
@@ -21,7 +20,7 @@ for d in sorted(glob.glob(a + "/s*")):
 mean = lambda s: sum(s) / max(1, len(s))
 def line(n, T):
     f = lambda k: [y[k] for t in T for y in t if y[k] is not None]
-    print(f"{n:12} {len(T):6}  units a move {mean(f(0)):.1f}  stopped by a wall {mean(f(1)):.2f}  away from the dog {mean(f(2)):+.2f}  at the mouse {mean(f(3)):+.2f}")
+    print(f"{n:12} {len(T):6}  units a move {mean(f(0)):.1f}  stopped by a wall {mean(f(1)):.2f}  away from the dog in {100 * mean([v > 0 for v in f(2)]):.0f}% of them")
 print(a); line("bitten", B); line("not bitten", O)
 for t in B:
     away = mean([y[2] for y in t if y[2] is not None])

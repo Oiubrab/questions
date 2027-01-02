@@ -37,12 +37,14 @@ The user (2027-01-02):
 
 The numbers are proposals (decision 3).
 
+**Measured by what matters** (the user, 2027-01-02): catches, bites, moves away from a near dog, moves into walls, and after a change how much of that comes back and how soon ([tally.q](../../q/modules/analysis/tally.q)). How straight the cat heads at the mouse counts for nothing here any more; where a passage below still gives an "aim", it is history.
+
 **What decides**
 
 | | Criterion | Number | Today |
 |---|---|---|---|
 | **S1** | **It relearns on the fly:** after a change it finds its way again, soon, and as well the third time as the first | reversed legs, 44 × 32 and 44 × 100: half the catches back in 4,000 moves; today's brain, a quarter turn: 0.7; walls or dogs that come: level with a cat raised there. Several changes in one life: the last is relearned as fast as the first | 11%, 2%; 50%; several changes not measured with this brain |
-| **S2** | **It tells things apart and treats each as it needs:** towards the mouse, away from the dog, along the wall, all in the same life | by distance, as in §1.6, for all three: the right sign for each; and it changes its mind when a thing's meaning changes (decision 7) | mouse yes, dog weakly, wall not measured |
+| **S2** | **It tells things apart and treats each as it needs:** towards the mouse, away from the dog, along the wall, all in the same life | in one life with walls, mice and dogs: more catches, fewer bites and fewer moves into walls than the random cat, all three at once; and it changes its mind when a thing's meaning changes (decision 7) | grown, hardest world: catches 29 against 2, bites 24 against 34, **walls 27% against 11%** (before it felt pain) |
 | **S3** | **It catches mice** | at least 0.9 of today's catches in the open | 163 per 1,000 moves grown, 85 in the first 1,300 |
 | **S4** | **It runs from dogs** | at most half the bites of a cat that feels nothing | 37 against 49 |
 | **S5** | **It gets round walls** | with 6 walls: no fewer catches and no more hits than today | 45 grown, 10 young |
@@ -56,8 +58,8 @@ The numbers are proposals (decision 3).
 | **K3** | **Lessons beat relaxation:** what a right route gains at a use is more than it loses until the next | by half again, in every row of every brain, and for the reward brain's and the feeling brain's lessons too | not measured (A.3) |
 | **K4** | **Use beats relaxation, lessons beat use:** used without any verdict, a route rises well over the minimum; used and punished every time, it sinks to a newborn's share | over 20 times the minimum; a share under 0.25 | 4,800 times; 0.69 |
 | **K5** | **Room:** a good route can stand far enough over the 7 others, and the ceiling isn't what stops it | at least 20 times (0.74 of the choice), better 200 (0.97); under 1% of routes at the ceiling | 840 times |
-| **K6** | **Pain is strong and short:** very near a dog the cat goes away from it whatever the mouse does; further off it behaves as if there were none | within 5 units, one move: −0.5 or lower (−1 is straight away); beyond 15: within 0.05 of a cat that feels nothing | −0.05 to −0.34 within 5; −0.1 still at 20 to 30 (§1.6) |
-| **K7** | **Food is weaker and long:** with no dog near, a mouse pulls from as far as it can be seen, and pain changes nothing about it | aim beyond 15 units from a dog at least 0.9 of that with no dog | not measured |
+| **K6** | **Pain is strong and short:** very near a dog the cat goes away from it whatever the mouse does; further off it behaves as if there were none | within 5 units at least 75% of its moves go away from the dog (50 is chance); beyond 15 within 5 points of a cat that feels nothing | 43% within 2, 73% at 2 to 5 (`bal_c2`) |
+| **K7** | **Food is weaker and long:** with no dog near, a mouse pulls from as far as it can be seen, and pain changes nothing about it | catches while no dog is within 15 units: at least 0.9 of a cat's that feels nothing, in the same moments | not measured |
 | **K8** | **Pain teaches a short way back in time, food a whole hunt** | pain: about 5 moves; food: the hunt | 1 to 10 moves, its own choice; the hunt: **as wanted** |
 
 - **One set of constants for all of S1 to S5,** never one for each test. Where they disagree, S1 weighs most.
@@ -144,7 +146,7 @@ So today lessons do the unlearning, not relaxation, and by the signal in §1.4 i
 - `--two-timescale` pulls the weights to a slow memory of themselves instead of to the minimum, so it keeps the old.
 
 ### 1.6 Pain today is weak near the dog and reaches too far
-From 16 lives of the finished cat and 16 of one that feels nothing (`fe_pain_turns2`, up to 4 dogs, seeds 1181–1188; [pain_range.py](../../scripts/probes/pain_range.py)). "Towards the dog": 1 straight at it, −1 straight away. "Aim": the same for a mouse in sight. *Corrected 2027-01-02: the first version set each direction against the move after the one it belonged to, and near a dog, which has run past by then, that hid most of the running away.*
+From 16 lives of the finished cat and 16 of one that feels nothing (`fe_pain_turns2`, up to 4 dogs, seeds 1181–1188; a probe since removed). **Read it as the reason C.1 was tried, not as a measure:** headings no longer count (§0.2). "Towards the dog": 1 straight at it, −1 straight away. "Aim": the same for a mouse in sight. *Corrected 2027-01-02: the first version set each direction against the move after the one it belonged to, and near a dog, which has run past by then, that hid most of the running away.*
 
 | Gap to the nearest dog in sight | 0–2 | 2–5 | 5–10 | 10–15 | 15–20 | 20–30 | 30–45 |
 |---|--:|--:|--:|--:|--:|--:|--:|
@@ -243,7 +245,7 @@ One function at a time, each first on the sketch or the bench: changed together 
 - **The first test needs no new code:** `--relax-mult` and `--hebb` are flags.
 - **Then on paper and on saved brains:** a calculator for §2's equation that has to give §1's measured levels before it may choose anything.
 - **Then the bench,** then cats: 44 × 32 first, because it relearns a little and is quick, then 44 × 100, then today's brain.
-- **Cats:** legs reversed or turned a quarter in the open field, 8 cats, lockstep at 10 moves a second; catches and aim by 500 moves after the turn. 8 of today's cats live 1,500 moves in about 65 seconds together, so about 4,000 moves for each of two arms fill 5 minutes. Seeds 1201 to 1248.
+- **Cats:** legs reversed or turned a quarter in the open field, 8 cats, lockstep at 10 moves a second; catches by 500 moves after the turn, and how soon half of them are back. 8 of today's cats live 1,500 moves in about 65 seconds together, so about 4,000 moves for each of two arms fill 5 minutes. Seeds 1201 to 1248.
 - **The measures of §1** with each: how sure the crossings are, how strong the signal is, where the energy goes.
 - **Both fundamental experiments** at the end, changing conditions first, cut to 5 minutes.
 
@@ -259,7 +261,7 @@ One function at a time, each first on the sketch or the bench: changed together 
 | BA6 | Today's brain wins back nothing after a half turn, whatever the relaxation, as long as the downward pull stays | over 5% |
 | BA7 | With the final constants the cat with its own legs loses less than a tenth of its catches | more |
 | BA8 | It also finds new ways when walls come halfway (31 catches per 1,000 moves today) | no clear gain |
-| BA9 | A steeper push and a fear brain that looks 2 moves ahead meet K6, with no more bites than today | more bites, or still weaker than −0.3 within 5 units |
+| BA9 | A steeper push and a fear brain that looks 2 moves ahead meet K6, with no more bites than today | more bites, or under 60% of the moves within 5 units go away from the dog |
 | BA11 | On 44 × 32 reversed, p = 0.5 wins back more than today's 10%, and its strongest route leads the second by less than today's 4.9 times | no more won back, or a wider lead |
 | BA12 | The original's recipe (5% a move, use 1,000, same share for all) still ruins the cat with its own legs: what is seldom used is wiped | it keeps three quarters of its catches |
 | BA10 | With several changes in one life, today's brain takes longer for each new one; with stronger relaxation the last takes no longer than the first | no difference between them |
@@ -292,7 +294,7 @@ BA1 is the bet of this plan, and the user's. In the first version I predicted th
 - [x] **C.1 Steeper and shorter pain:** the push as a power of danger (`--flinch-steep`, 1 is today's), and the fear brain asked about 2 or 3 moves ahead, its instincts made anew for it from recorded lives. First on recorded lives, no cats. *Accept:* danger within 5 units at least 5 times that beyond 15; with the old values byte for byte today's brain. *Done 2027-01-02, not met (§9): neither a shorter question nor a steeper push makes pain shorter; the flags stay, off.*
 - [x] **C.2 One test with dogs:** today's cat against it, 8 cats. *Accept:* fewer bites, and with reversed legs it relearns to run as fast as before; §1.6's table beside it says whether K6 and K7 were the right guides. **Show the user.** *Done 2027-01-02, not met (§9): no setting gives clearly fewer bites; with reversed legs today's cat runs away again within about 400 moves. What stands in the way is walls: C.2a.*
 - [ ] **C.2a Away from a dog and not into a wall:** most bites come at a wall or while running past the dog, hardly any while running away (§9). Find out on finished lives what the push does at a wall, then one change, one test. *Accept:* fewer bites at walls, and running again after the legs are reversed no slower than today.
-- [ ] **C.3 The scorecard** (`scripts/experiments/scorecard.zsh`): S1 to S5 first and then the guides, for one set of constants, today's cat beside it from lives already raised. *Accept:* one page, under 5 minutes; today's cat gets the "today" column of §0.2.
+- [ ] **C.3 The scorecard** (`scripts/experiments/scorecard.zsh`, over `.tally`, which has the measures since 2027-01-02): S1 to S5 first and then the guides, for one set of constants, today's cat beside it from lives already raised. *Accept:* one page, under 5 minutes; today's cat gets the "today" column of §0.2.
 
 **Stage D: cats**
 - [ ] **D.1** 44 × 32, reversed: today's constants against the best, 8 fresh cats. *Accept:* BA1, BA2.
@@ -538,4 +540,9 @@ Each step takes only what the one before left open: relaxation from K1 and K2, t
   | both, bend 0.5 | 22 (−2 ± 23), 15 (+2 ± 6) | 12, 20 (+2 ± 8) | 14 (−2 ± 9), 19 (+5 ± 12) |
 
   **No gain there, and larger lessons bring more bites.** Aim at the mouse is 0.10 to 0.18 in every arm: something other than these coefficients holds it down among walls. The default stays. `--reward-scale` makes every lesson larger, the walls' and pain's too; `--pull-gain` would do it for the mouse's alone, which is the next thing to ask.
-
+- **2027-01-02, the measures (the user: "the only metrics we should be analyzing on is the metrics that matter … that's something that has to happen right now").** Every report now takes catches, bites, moves away from a near dog, moves into walls and standing still from one place ([tally.q](../../q/modules/analysis/tally.q), [tally.py](../../scripts/experiments/tally.py)); after a change, the share of its catches that comes back and the bars until half and nine tenths are. Aim is out of the logs, the reports and the game's screen; `target_report.q`, `policy_ceiling.q` and four probes that measured only headings are removed (last in `c05a338`). The brain is byte for byte the same: it still *learns* from how well a move pointed at the mouse, which is another question (below). Old runs still replay.
+  - **What in this plan rested on aim:** the search over 760 mixes, and the model it used ([sheet.f90](../../scripts/theory/sheet.f90)), which has no moving mouse, no speed and no catches. Both are open again. "Nothing lost before the turn" was wrong: over the 1,000 moves before it the mixes caught 110 to 124 per 1,000, today's cat 128.
+  - **What holds in the new measures:** in the open field, lessons × 3 win back 37 to 48% of a cat's catches within 900 moves of a quarter turn, all three changes together 41 to 49%, today's constants 20 to 29% (4 cats each, the last 500 of those moves, `bal_d2`). Among walls and dogs they don't help, and the cat moves away from a near dog less: 56% against 65% (−9 ± 18), bites 22 against 15 (+7 ± 6).
+  - **Pain's shape again** (`bal_c2`, `bal_c3`, 8 cats each): no setting beats today's, as before. A steeper push +6 ± 2 bites; a question about nearer hurts +5 ± 5, and away from the dog in 57% of moves against 67 (−10 ± 6); a lasting push, on fresh cats once their legs are reversed: bites 26 against 28, but 39% of moves away against 64 (−24 ± 15) and 53% into walls against 15 (+38 ± 22).
+  - **The cat of the pain plan does relearn to run** (`fe_pain_turns2`, 8 cats, legs reversed): 61% of its moves near a dog go away from it before, 44% in the 200 moves after, 58% in the 500 after that. The cat that feels nothing: 37% before the turn, so it goes *for* dogs as it does for mice.
+  - **Not decided, the user's:** the brain's main lesson and its lesson for speed both reward pointing straight at the mouse, now. A cat rewarded less for that and more for the catch might learn to head where the mouse will be.

@@ -4,16 +4,16 @@
 \l q/tests/harness.q
 D: "results/_test_fundamental"
 system "rm -rf ",D
-settings: "IDS='1 2' LEVELS='b0m1d0 b3m1d0' CHANGES='walls_come:b0m1d0:b3m1d0' BODIES='legs_reversed:L180' SCRIPTS='random planner' HALF=80 BACK=40 STEP=40 SCRIPT_BARS=80 AFTER=20 SETTLED=40 LIT=40 DARK=12 JOBS=4 ARMS='today=--central-rows 5 --receptors 16 --cone-columns 1 --pull-baseline off;other=--central-rows 5 --hebb 60 --receptors 32 --cone-columns 1'"
+settings: "STRATEGIES=yes IDS='1 2' LEVELS='b0m1d0 b3m1d0' CHANGES='walls_come:b0m1d0:b3m1d0' BODIES='legs_reversed:L180' SCRIPTS='random planner' HALF=80 BACK=40 STEP=40 SCRIPT_BARS=80 AFTER=20 SETTLED=40 LIT=40 DARK=12 JOBS=4 ARMS='today=--central-rows 5 --receptors 16 --cone-columns 1 --pull-baseline off;other=--central-rows 5 --hebb 60 --receptors 32 --cone-columns 1'"
 r: system "env OUT=",D," ",settings," zsh scripts/experiments/fundamental.sh x > ",D,".txt 2>&1; echo $?"
 .t.eq["the experiment ends well";last r;enlist "0"];
 rep: read0 hsym `$D,"/report.txt"
 has:{[s] any rep like "*",s,"*"}
-.t.ok["every section is there";all has each ("## 1. Rising";"### Strategies";"## 1b. One cat climbs";"## 2. The conditions change";"## 2b. Its body changes";"## 3. Each arm less";"## 4. Activity in the brain")];
+.t.ok["every section is there";all has each ("## 1. Rising";"away from dog";"### Strategies";"## 1b. One cat climbs";"## 2. The conditions change";"## 2b. Its body changes";"## 3. Each arm less";"## 4. Activity in the brain")];
 .t.ok["no error in it";not any rep like "'20*"];
-b: ("SSJ",9#"F";enlist ",") 0: hsym `$D,"/bodies.csv"
+b: ("SSJ",5#"F";enlist ",") 0: hsym `$D,"/bodies.csv"
 .t.eq["a row for each cat and arm whose legs were turned";count b;4];
-.t.ok["turned legs take it the wrong way at first";all 0.3<(b`aimBefore)-b`aimHit];
+.t.ok["catches are counted in every phase of a turned life";all all each not null b`before`hit`settled`born`back];
 / the tape that goes dark: the same moves, then nothing seen or felt
 senses:{[f] .j.k each {x where x like "*\"senses\"*"} read0 hsym `$D,"/dark/tapes/b3m1d0_receptors16.",f}
 a: senses "tape"; k: senses "dark"

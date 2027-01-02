@@ -4,7 +4,6 @@ extends Control
 
 signal command(what: String)
 
-const TOWARDS := 0.6            # a move's cosine to the mouse above this is described as towards it, below minus this as away
 const FieldCamera := preload("res://game/field_camera.gd")
 const Geo := preload("res://game/geometry.gd")
 const Eyes := preload("res://game/eyes.gd")
@@ -185,7 +184,7 @@ func _strip(r: Rect2, name := "") -> void:
 			who += ", and the brain is %s" % ({"steering": "learning from you", "watching": "watching, not learning", "paused": "paused"}[v["takeover"]])
 	_text(who, r.position + Vector2(30, 42), 16, TEXT)
 	var tiles := [["catches", str(v["catches"]), _this_run()], ["catch rate", str(v["rate"]), "in the last %d s" % int(v["rateS"])],
-		["alignment", _num2(v["align"]), "last %d s" % int(v["alignS"])], ["thinking time", _num2(v["brainMs"]) + " ms", "per move"], ["stood still", "%d%%" % roundi(100 * v["idle"]), "of the time"]]
+		["moves into walls", str(v["hits"]), "in the last %d s" % int(v["rateS"])], ["thinking time", _num2(v["brainMs"]) + " ms", "per move"], ["stood still", "%d%%" % roundi(100 * v["idle"]), "of the time"]]
 	var w := (r.size.x - 32 - 8 * (tiles.size() - 1)) / tiles.size()
 	for i in tiles.size():
 		var o := r.position + Vector2(16 + i * (w + 8), 72)
@@ -220,7 +219,7 @@ func _cat_card(o: Vector2) -> void:
 	var tiles := [
 		["catches", str(v["catches"]), _this_run()],
 		["catch rate", str(v["rate"]), "in the last %d s of its time" % int(v["rateS"])],
-		["alignment", _num2(v["align"]), "last %d s  (1 straight at the mouse, −1 away)" % int(v["alignS"])],
+		["moves into walls", str(v["hits"]), "in the last %d s of its time" % int(v["rateS"])],
 	]
 	for i in tiles.size():
 		var ty := y + 112 + i * 86
@@ -317,9 +316,7 @@ func _move_card(o: Vector2) -> void:
 		_text(row[1], Vector2(x + 32, y), 13, MUTED)
 		y += 22
 	if going.length() > 0.001 and to.length() > 0.001:
-		var cosine := going.normalized().dot(to.normalized())
-		_text("heading %s, %s the mouse (cos %.2f)" % [Geo.DIR_NAMES[posmod(roundi(going.angle() / (TAU / 8)), 8)],
-			"towards" if cosine > TOWARDS else "away from" if cosine < -TOWARDS else "sideways to", cosine], Vector2(x, y + 10), 12, TEXT)
+		_text("heading %s, the mouse is %.0f away" % [Geo.DIR_NAMES[posmod(roundi(going.angle() / (TAU / 8)), 8)], to.length()], Vector2(x, y + 10), 12, TEXT)
 
 
 func _this_run() -> String:

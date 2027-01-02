@@ -54,16 +54,14 @@
 │   │   │   ├── blame.q          # Who gets the blame for a bite: lives a recorded life again and follows the dog's light (pain plan A.2)
 │   │   │   ├── pain_report.q    # Bites, catches, walls and stillness by quarter of life, and each arm against the first
 │   │   │   ├── compare.q        # Paired multi-seed comparison of experiment arms
-│   │   │   ├── fundamental_report.q # The two fundamental experiments: levels, strategies, climb, changes (world and body), arms compared, activity (fundamental.sh)
+│   │   │   ├── fundamental_report.q # The two fundamental experiments: levels, climb, changes (world and body), arms compared, activity (fundamental.sh)
 │   │   │   ├── dark_tape.q      # A tape of senses that go silent: what a brain still holds then (fundamental.sh, stage dark)
 │   │   │   ├── latency_report.q # How fast can the world go before the brain hunts worse? (latency_experiment.sh)
-│   │   │   ├── target_report.q  # §0 target: last-epoch alignment per seed, seeds ≥ 0.7, paired CIs (catch-rate plan)
-│   │   │   ├── world_report.q   # Obstacle-world report: catches, visibility, behaviour while the mouse is hidden
-│   │   │   ├── relearn_report.q # Re-learning speed report: every switch metric, ratios, savings (G.4)
+│   │   │   ├── world_report.q   # One world: each arm's catches, bites, walls, beside the scripted cats
+│   │   │   ├── relearn_report.q # How much of its catches comes back after each change, and how soon (G.4)
 │   │   │   ├── lessons.q        # How clear the lessons of each route are: signal against luck (--log-lessons N)
 │   │   │   ├── use_gaps.q       # How long since each crossing was last used, in each brain (--log-use N --log-use-of all)
 │   │   │   ├── room_report.q    # Is a brain's room used? Traffic, carry, ways apart (scripts/probes/room.sh)
-│   │   │   ├── policy_ceiling.q # Weights-only predicted alignment vs measured, per arm (G.R0; brains from before the two eyes)
 │   │   │   ├── structure.q      # I.1/I.3: carry-over and dominant-route loops from saved weights (brains from before the two eyes)
 │   │   │   ├── decode.q         # I.2: decode the last-seen slice from logged brain states (--log-state)
 │   │   │   ├── trace.q          # Energy-lineage probe: replays a brain, follows every unit to its exit slot (CREDIT_ASSIGNMENT.md; brains from before the two eyes)
@@ -121,7 +119,8 @@
 │   │   ├── relearn_experiment.sh   # G.4 re-learning experiment (schedule + fresh controls + report)
 │   │   ├── world_experiment.sh     # Obstacle worlds: brain arms vs scripted baselines, per world
 │   │   ├── latency_experiment.sh   # The brain at world speeds 1 to 64 against lockstep (viewer plan G7)
-│   │   ├── change_report.py        # Catches, hits and aim in each quarter after a change (over fundamental.sh's runs)
+│   │   ├── tally.py                # What a cat is judged by, for the Python reports (as q/modules/analysis/tally.q)
+│   │   ├── change_report.py        # Catches, bites, away and walls in each 1,000 moves after a change (over fundamental.sh's runs)
 │   │   └── META_EXPERIMENT_README.md
 │   ├── probes/
 │   │   ├── walls.py, corners.py # What the cat does at walls and beside corners, from finished runs

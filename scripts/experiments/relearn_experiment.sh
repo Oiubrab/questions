@@ -4,7 +4,7 @@
 # REVIVAL_PLAN.md G.4: how well and how fast does the brain re-learn when its world changes?
 #
 # For each configuration:
-#   schedule arm: A:10000, L180, A, E180, A, FLEE, A, L90, A (5000 bars each) = 50,000 bars
+#   schedule arm: A:10000, L180, A, E180, A, L90, A (5000 bars each) = 40,000 bars
 #   fresh controls: each world learned from scratch for 5000 bars (same length as a block)
 # then q/programs/analysis/relearn_report.q (every switch metric, fresh times, re-learning ratio,
 # savings across returns to A, paired comparisons against the first configuration).
@@ -21,9 +21,9 @@ cd "$(dirname "$0")/../.." || exit 2
 K=${1:-16}; TAG=${2:-$(date +%Y%m%d)}
 IDS=$(seq -s ' ' 1 "$K"); ALL=${ALL:-}
 CONFIGS=${CONFIGS:-"today="}
-SCHED=${SCHED:-"A:10000,L180:5000,A:5000,E180:5000,A:5000,FLEE:5000,A:5000,L90:5000,A:5000"}
+SCHED=${SCHED:-"A:10000,L180:5000,A:5000,E180:5000,A:5000,L90:5000,A:5000"}
 FRESH_BARS=${FRESH_BARS:-5000}      # length of each fresh-learning control; SCHED and FRESH_BARS can be shrunk for a smoke test
-WORLDS="A L180 E180 FLEE L90"
+WORLDS="A L180 E180 L90"
 
 REPORT_ARGS=()
 IFS=';' read -ra CFGS <<< "$CONFIGS"

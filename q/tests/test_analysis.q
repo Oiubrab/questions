@@ -18,15 +18,24 @@ ticks:{[a;s] f: hsym `$D,a,"/s",s,"/world_ticks.csv"; h: `$"," vs first read0 f;
 r: says["world_report";("open";"rooms")];
 .t.eq["world_report ends well";r 0;0i];
 moved: avg {avg 0f<(ticks["open";x])`dist} each enlist each "12";
-.t.near["it says how often the cat moved, at any pace";under[r 1;"moveRateVisible";"open"];moved;0.01];
+.t.near["it says how often the cat stood still, at any pace";under[r 1;"still";"open"];100*1-moved;0.01];
+/ the measures themselves (.tally), in q and in Python, on a cat among walls with two dogs
+\l q/modules/analysis/tally.q
+g: D,"dogs/s1"; system "mkdir -p ",g,"; env q q/programs/cat_mouse.q --seed 5 --bars 300 --lockstep --tick-rate 10 --conditions b6m3d2:300 ",.t.SMALL," --output-dir ",g,"/ < /dev/null > ",g,"/stdout.txt 2>&1";
+k: .tally.of[1] .tally.read g; y: " " vs first system "python3 scripts/experiments/tally.py ",g;
+.t.eq["q and Python measure the same things";`$y 2*til 5;key k];
+.t.near["... and find the same";"F"$y 1+2*til 5;value k;0.001];
+.t.ok["... with a dog near often enough to tell";0<sum (.tally.read g)`near];
+sg: {[f] h: `$"," vs first f; h!"," vs last f} read0 hsym `$g,"/summary.csv"; ds: .tally.read g;
+.t.eq["... as does the run's own summary";"J"$sg `catches`bites`walls`still`dogNear`dogAway;"j"$sum each ds `caught`bitten`blocked`still`near`away];
 sm: {[a;s] f: hsym `$D,a,"/s",s,"/summary.csv"; "F"$("," vs last l) (`$"," vs first l: read0 f)?`catchTimeMed}
 gap: {t: exec tick from ticks[x;y] where caught; $[count t; `float$med t-0,-1_t; 0n]}
 .t.eq["the median time between catches is that of the gaps alone";sm["open"] each enlist each "12";gap["open"] each enlist each "12"];
 r: says["decode";enlist "rooms"];
 .t.eq["decode ends well";r 0;0i];
 .t.ok["it finds bars with a mouse in sight, and says how well they read";0<first {x[;2]} "F"$words each enlist first (r 1) where (r 1) like "0 *"];
-{[p] .t.eq[p," ends well";first says[p;("open";"rooms")];0i]} each ("compare";"target_report");
-{[p] .t.eq[p," refuses a brain it can't read";first says[p;enlist "open"];1i]} each ("policy_ceiling";"structure");
+{[p] .t.eq[p," ends well";first says[p;("open";"rooms")];0i]} each enlist "compare";
+{[p] .t.eq[p," refuses a brain it can't read";first says[p;enlist "open"];1i]} each enlist "structure";
 / who gets the blame for a bite: the recorded life is lived again to the same brain, and its bites are counted
 B: "--senses-from ",.t.WALLS," ",.t.SMALL; b: {system "(env q q/programs/",x," < /dev/null 2>&1; echo $?)"}
 r: b "analysis/blame.q ",D,"blame.csv ",B,"--pain weaken --pain-blame unusual --output-dir ",D,"blame/"; b "cat_mouse.q ",B,"--output-dir ",D,"lived/";

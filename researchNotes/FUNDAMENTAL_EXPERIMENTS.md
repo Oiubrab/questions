@@ -57,20 +57,24 @@ Halfway through a life in the open field the cat's legs are turned, so that ever
 
 ## 3. What to record
 
+**Changed on 2027-01-02 at the user's word:** "the only metrics we should be analyzing on is the metrics that matter". A cat is judged by its catches, its bites, how often it moves away from a dog that is near and how often it stays off the walls; after a change, by how much of that comes back and how soon. All reports take them from one place, [tally.q](../q/modules/analysis/tally.q).
+
 | Question | Measure |
 |---|---|
-| Does it cope? | Catches, time between meals, bites, moves into walls, by level |
-| How well, for a world like this? | Where it lies between the random cat (0) and the planning cat (1) in the same world. More mice make catching easier for anyone, so raw catches can't be compared across levels |
-| Does it find strategies? | The strategy measures of `CREDIT_TRACE_PLAN.md` §0: plan, settling, own ways, variety, activity in the brain; by level |
-| How hard does a change hit it? | Catches just after the change against just before |
-| How fast does it adapt? | Time until it does as well as cats raised in the new world |
-| Did it change its strategy? | How far its habits moved across the change, against how far an unchanged cat's drift in the same time |
-| Can it unlearn? | Catches and aim after its legs are turned, against before, and against cats born so (§2b) |
-| Does activity live in the brain? | The energy it still holds 1, 2, 5 and 10 moves after its senses go silent, learning stopped and the reward brain not heard |
+| Does it catch mice? | Catches per 1,000 bars, by level, beside the random, reactive and planning cats in the same world. More mice make catching easier for anyone, so compare within a level |
+| Does it keep clear of dogs? | Bites per 1,000 bars, and of the moves with a dog within 20 units the % that took it further away (50 by chance) |
+| Does it keep off walls? | % of moves that a wall stopped |
+| How hard does a change hit it? | The same, just after the change against just before |
+| How fast does it adapt? | Bars until it catches nine tenths of what cats raised in the new world do |
+| Can it unlearn? | The share of its catches that comes back after its legs are turned, how many bars until half are back, and what cats born so catch (§2b) |
 | Did it learn something general? | Whether it adapts faster than a new cat learns, and faster at a later change than at an earlier one |
 | Does it remember? | How fast it is itself again when the old conditions return |
 
-**How to run them:** at least 16 fresh paired seeds, the brain before the change beside the brain after it, and the scripted cats (random, reactive, planner) in the same worlds. The predictions are written before the runs. Show the catches and the strategy measures together. The planning cat pays no heed to dogs, so at levels 4 to 6 it is a mark for catching only, not for keeping clear of bites.
+These explain a result and don't decide it; the report prints the first with `STRATEGIES=yes`: how planned, varied and settled its moves are, how far its habits moved (`CREDIT_TRACE_PLAN.md` §0); and how much energy stays in the brain when its senses go silent (stage `dark`).
+
+**The results below were written before this.** Leave out their aim; their score is where the catches lie between the random cat's (0) and the planning cat's (1). `fundamental_report.q` gives any finished experiment again in the measures above.
+
+**How to run them:** at least 16 fresh paired seeds, the brain before the change beside the brain after it, and the scripted cats (random, reactive, planner) in the same worlds. The predictions are written before the runs. The planning cat pays no heed to dogs, so at levels 4 to 6 it is a mark for catching only, not for keeping clear of bites.
 
 ## 4. How to run them
 

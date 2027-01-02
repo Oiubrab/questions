@@ -90,8 +90,10 @@ For anyone new to the project. Each word is explained in plain language first; w
 
 | Word | Meaning |
 |---|---|
-| **Aim** | How directly the cat heads for a mouse it sees: 1 is straight at it, 0 is no better than chance, −1 is straight away. Also called **alignment**. |
 | **Catches, bites, hits** | Mice caught, times the dog bit, moves that ran into a wall. Mostly per 1,000 moves. |
+| **Away** | Of the moves with a dog near (within 20 units), the share that took the cat further from it. 50% is chance. |
+| **Won back** | After a change: the cat's catches once it has settled, as a share of what it caught before. |
+| **Aim, alignment** | In older notes only: how directly the cat heads for a mouse it sees. No longer measured (2027-01-02): a cat that heads for where the mouse will be catches more and scores less. |
 | **Seed** | The number that decides everything random about a cat and its world. A new seed is a new cat. Cats differ a great deal, so one cat proves nothing. |
 | **Arm** | One version of the brain in an experiment. |
 | **Pair** | The same seed in two arms. The differences within pairs are compared, which takes out much of the luck. |

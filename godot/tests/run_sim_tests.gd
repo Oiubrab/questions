@@ -140,7 +140,7 @@ func taught() -> void:
 		var s := start("taught%d" % i, lesson)
 		var v := await end(s)
 		ok("taught: a clean end (%s)" % v["why"], v["status"] == "over")
-		runs.append(rows(s, "moves.csv").map(func(r: PackedStringArray) -> Array: return [r[0], r[2], r[3], r[4], r[5], r[7]]))      # without the timings
+		runs.append(rows(s, "moves.csv").map(func(r: PackedStringArray) -> Array: return [r[0], r[2], r[3], r[4], r[5], r[6]]))      # without the timings
 		var drivers := rows(s, "world_ticks.csv").map(func(r: PackedStringArray) -> Array: return [r[0].to_int(), r[8]])
 		var mine := drivers.filter(func(r: Array) -> bool: return r[1] == "person")
 		ok("taught: the log marks the lesson's ticks, and only those (%d)" % mine.size(), mine.size() == 60 and mine.all(func(r: Array) -> bool: return r[0] >= 20 and r[0] < 80))
@@ -371,6 +371,24 @@ func the_tapes() -> void:
 	for f: String in ["world_ticks.csv", "moves.csv", "simulation_log.csv", "world_log.csv", "epoch_summary.csv"]:
 		var a := FileAccess.get_file_as_string(s.out_dir.path_join(f))
 		ok("replayed from the world tape: the same %s" % f, a != "" and a == FileAccess.get_file_as_string(again.out_dir.path_join(f)))
+	# a run of before 2027-01-02, whose moves.csv had two columns more, is played again too
+	var old := OS.get_cache_dir().path_join("run_sim_tests_old_%d" % OS.get_process_id())
+	DirAccess.make_dir_recursive_absolute(old)
+	DirAccess.copy_absolute(s.out_dir.path_join("run.json"), old.path_join("run.json"))
+	DirAccess.copy_absolute(s.out_dir.path_join("world_ticks.csv"), old.path_join("world_ticks.csv"))
+	var wide := FileAccess.open(old.path_join("moves.csv"), FileAccess.WRITE)
+	for line in FileAccess.get_file_as_string(s.out_dir.path_join("moves.csv")).strip_edges().split("\n"):
+		var c := Array(line.split(","))
+		c.insert(6, "alignment" if c[0] == "bar" else "0.5")
+		c.append("cosine" if c[0] == "bar" else "0.5")
+		wide.store_line(",".join(c))
+	wide.close()
+	var older := start("replayed_old", {"replay": old, "speed": 0.0, "logs": false})
+	ok("a run with the older columns is replayed", (await end(older))["status"] == "over"
+		and FileAccess.get_file_as_string(s.out_dir.path_join("world_ticks.csv")) == FileAccess.get_file_as_string(older.out_dir.path_join("world_ticks.csv")))
+	for f in DirAccess.get_files_at(old):
+		DirAccess.remove_absolute(old.path_join(f))
+	DirAccess.remove_absolute(old)
 	var out := again.out_dir.path_join("brain_again/")
 	DirAccess.make_dir_recursive_absolute(out)
 	var code := again._run_q(["q/programs/cat_mouse.q", "--senses-from", tape, "--central-rows", str(s.cfg["central-rows"]), "--cone-columns", str(s.cfg["cone-columns"]), "--pull-baseline", s.cfg["pull-baseline"], "--feeling", s.cfg["feeling"], "--seed", str(s.cfg["seed"]), "--time-stretch", str(s.stretch), "--output-dir", out], out + "log")
@@ -414,7 +432,7 @@ func going_back() -> void:
 	for t: int in [899, 120, 610, 333, 899, 334, 120]:
 		jumps.post("seek", t)
 		var v := await until_tick(jumps, t)
-		for key: String in ["cat", "mouse", "trailCat", "trailMice", "vision", "touch", "dog", "satiety", "catches", "bites", "history", "align", "rate", "others"]:
+		for key: String in ["cat", "mouse", "trailCat", "trailMice", "vision", "touch", "dog", "satiety", "catches", "bites", "history", "hits", "rate", "others"]:
 			if str(v[key]) != str(straight[t][key]):
 				differ.append([t, key])
 		if v["states"].back() != kept[t] or v["states"].size() != Sim.SEEK_FRAMES:
@@ -424,7 +442,7 @@ func going_back() -> void:
 	ok("a jump to a tick shows the run as it was there, and the brain's message of that move %s" % [differ], differ.is_empty())
 	var log := rows(s, "world_ticks.csv")
 	var ev: Dictionary = jumps.view()["replay"]["events"]
-	ok("the timeline has every catch and bite", ev["caught"].size() == log.filter(func(r: PackedStringArray) -> bool: return r[13] == "1").size() and ev["bitten"].size() == log.filter(func(r: PackedStringArray) -> bool: return r[14] == "1").size())
+	ok("the timeline has every catch and bite", ev["caught"].size() == log.filter(func(r: PackedStringArray) -> bool: return r[12] == "1").size() and ev["bitten"].size() == log.filter(func(r: PackedStringArray) -> bool: return r[13] == "1").size())
 	var hidden := []              # by the log: from which tick, when it lasted half a second
 	var since := 0
 	for i in log.size():
@@ -495,7 +513,7 @@ func hunted() -> void:
 		return v["bites"] >= 2)
 	s.post("stop")
 	var last := await end(s)
-	var bites := rows(s, "world_ticks.csv").filter(func(r: PackedStringArray) -> bool: return r[14] == "1").size()
+	var bites := rows(s, "world_ticks.csv").filter(func(r: PackedStringArray) -> bool: return r[13] == "1").size()
 	ok("a cat that stands still is hunted and bitten (%d, %s)" % [bites, moods.keys()], bites >= 2 and last["bites"] == bites and moods.has("chases") and moods.has("rests"))
 	ok("the bite is drawn where the cat is", Vector2(last["bite"]["x"], last["bite"]["y"]) == last["cat"])
 	var again := start("hunted again", {"replay": s.out_dir, "speed": 0.0, "logs": false})
@@ -508,7 +526,7 @@ func mortal() -> void:
 	var s := start("mortal", {"seed": 7, "dogs": 4, "bites-to-die": 2, "lockstep": true, "tick-rate": 10.0, "speed": 0.0, "run-for": 3000, "logs": false})
 	var last := await end(s)
 	var log := rows(s, "world_ticks.csv")
-	var bitten := range(log.size()).filter(func(i: int) -> bool: return log[i][14] == "1")
+	var bitten := range(log.size()).filter(func(i: int) -> bool: return log[i][13] == "1")
 	ok("the second bite is the end of it: bites at %s of %d ticks, %s" % [bitten, log.size(), last["why"]],
 		last["status"] == "over" and last["why"].begins_with("the cat died of 2 bites") and bitten.size() == 2 and bitten[1] == log.size() - 1 and log.size() < 3000)
 	var said: Variant = JSON.parse_string(FileAccess.get_file_as_string(s.out_dir.path_join("run.json")))
@@ -525,7 +543,7 @@ func changed() -> void:
 	var log := rows(s, "world_ticks.csv")
 	var names := {}
 	for r in log:
-		names[r[17]] = names.get(r[17], 0) + 1
+		names[r[16]] = names.get(r[16], 0) + 1
 	ok("each lasts as long as it should %s" % names, names == {"b0m1d0": 150, "b6m3d2": 150, "b6m1d0w1": 150} and last["status"] == "over")
 	var again := start("changed again", {"replay": s.out_dir, "speed": 0.0, "logs": false})
 	await end(again)
@@ -552,7 +570,7 @@ func changed_by_hand() -> void:
 	var info: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(s.out_dir.path_join("run.json")))
 	var log := rows(s, "world_ticks.csv")
 	ok("the run says what was changed and when %s" % [info["changes"]], info["changes"].size() >= 2 and info["changes"].size() <= 3 and info["changes"].back()[1] == "roomsm2d1"
-		and info["changes"].all(func(c: Array) -> bool: return log[int(c[0]) - 1][17] == c[1] and log[int(c[0]) - 2][17] != c[1]))
+		and info["changes"].all(func(c: Array) -> bool: return log[int(c[0]) - 1][16] == c[1] and log[int(c[0]) - 2][16] != c[1]))
 	ok("so does its summary", FileAccess.get_file_as_string(s.out_dir.path_join("summary.csv")).contains(":roomsm2d1"))
 	var again := start("by hand again", {"replay": s.out_dir, "speed": 0.0, "logs": false})
 	again.post("change", {"mice": 5})
@@ -588,7 +606,7 @@ func what_is_drawn() -> void:
 		for c: Array in [["vision", int(now[5]) == v["vision"]], ["visible", (now[6] == "1") == v["visible"]],
 			["ticks since seen", is_equal_approx(v["sinceSeenS"] * v["tickRate"], int(now[7]))],
 			["cat", absf(v["cat"].x - before[3].to_float()) < 1e-3 and absf(v["cat"].y - before[4].to_float()) < 1e-3],
-			["mouse", now[13] == "1" or (absf(v["mouse"].x - now[1].to_float()) < 1e-3 and absf(v["mouse"].y - now[2].to_float()) < 1e-3)],
+			["mouse", now[12] == "1" or (absf(v["mouse"].x - now[1].to_float()) < 1e-3 and absf(v["mouse"].y - now[2].to_float()) < 1e-3)],
 			["last seen", not v["visible"] or v["seenAt"] == v["mouse"]]]:
 			if not c[1]:
 				wrong[c[0]] = wrong.get(c[0], 0) + 1

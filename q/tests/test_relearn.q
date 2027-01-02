@@ -13,27 +13,30 @@ bad:{@[.relearn.parseSchedule;x;{`bad}]};
 .t.eq["missing length is rejected";bad "A:100,L180";`bad];
 .t.eq["non-positive length is rejected";bad "A:0";`bad];
 
-/ Metrics on a synthetic series: block 1 = 1000 bars at 0.7; block 2 = 300 bars at -0.5 then 0.7
-ga: (1000#0.7),(300#-0.5),1700#0.7;
-m: .relearn.blockMetrics[ga;1001;3000;1;1000];
-.t.near["pre-switch level";m`pre;0.7;1e-9];
-.t.near["trough (first 200 bars after the switch)";m`trough;-0.5;1e-9];
-.t.near["drop";m`drop;1.2;1e-9];
-.t.eq["half-recovery time: rolling-100 reaches 0.1 after 50 good bars";m`tHalf;350i];
-.t.eq["time to 0.6: rolling-500 has at most 41 bad bars";m`t06;759i];
-.t.near["recovered level and fraction";(m`recovered;m`recFrac);(0.7;1f);1e-9];
-/ never recovers within the block -> censored (null)
-m2: .relearn.blockMetrics[(1000#0.7),2000#-0.5;1001;3000;1;1000];
-.t.ok["no recovery gives null tHalf and t06";(null m2`tHalf)&null m2`t06];
-/ a switch that doesn't hurt is flagged, with no recovery time
-m3: .relearn.blockMetrics[3000#0.7;1001;3000;1;1000];
-.t.ok["small drop is flagged and tHalf is null";(m3`smallDrop)&null m3`tHalf];
-/ nulls (non-move bars) are ignored by the rolling means
-.t.near["rollMean ignores nulls";last .relearn.rollMean[4;1 0n 3 0n 5f];4f;1e-9];
-/ first-block row (learning from scratch) has no pre-switch level
-st: .relearn.switchTable[ga;(`A`L180;1000 2000i)];
+/ One cat through a change: 1,000 bars with a catch every 10; then 1,000 with none, and a bite and two pushed walls every 20; then 2,000 as before
+every:{[n;k;on] `int$on&0=(til n) mod k}
+bars:{[n;c;b] ([] bar:1+til n; caught:every[n;10;c]; bitten:every[n;20;b]; blocked:2i*every[n;20;b])}
+r: bars[1000;1b;0b],bars[1000;0b;1b],bars[2000;1b;0b];
+m: .relearn.blockMetrics[5;r;1001;4000;1;1000];
+.t.near["catches before, in 1,000 bars";m`before;100f;1e-9];
+.t.near["just after the change";m`hit;0f;1e-9];
+.t.near["once settled, and the share of its catches that came back";m`settled`wonBack;100 1f;1e-9];
+.t.eq["half its catches are back with the 25th in 500 bars, nine tenths with the 45th";m`half`most;1241 1441i];
+m2: .relearn.blockMetrics[5;2000#r;1001;2000;1;1000];
+.t.ok["nothing came back: null";(null m2`half)&(null m2`most)&0f=m2`wonBack];
+.t.near["bites in 1,000 bars, and the % of moves, 5 a bar, that a wall stopped";m2`bites`walls;50 2f;1e-9];
+m3: .relearn.blockMetrics[5;bars[3000;1b;0b];1001;3000;1;1000];
+.t.eq["a change that took nothing away: as soon as can be told";m3`half;500i];
+st: .relearn.switchTable[5;r;(`A`L180;1000 3000i)];
 .t.eq["switch table has one row per block";count st;2];
-.t.ok["block 0 row: no from-world, no pre level";(null first st`fromWorld)&null first st`pre];
-.t.eq["block 1 row records the transition";(st[1]`fromWorld;st[1]`toWorld;st[1]`bar);(`A;`L180;1001i)];
+.t.ok["block 0 row: no from-world, nothing before";(null first st`fromWorld)&(null first st`before)&null first st`half];
+.t.eq["block 1 row records the change";(st[1]`fromWorld;st[1]`toWorld;st[1]`bar);(`A;`L180;1001i)];
+
+/ What a cat is judged by, on a made-up walk: a dog to the east, 10 away; a move west, one into a wall, one east, one across it, one west with the dog far off
+w: ([] tick:1+til 6; catX:50 49 49 51 51 50f; catY:50 50 50 50 49 49f; dist:1 1 1 2 1 1f; blocked:001000b; caught:000010b; bitten:000100b; dogGap:10 10 10 10 10 40f; dogWay:6#0f);
+k: .tally.of[1] .tally.judge[100f;w];
+.t.eq["with a dog near, only the move away from it counts as one";sum each (.tally.judge[100f;w])`near`away;4 1i];
+.t.near["catches, bites, walls, away, still";value k;((1000%6);(1000%6);(100%6);25f;0f);1e-9];
+.t.eq["over the edge of the world is a short way";(.tally.judge[100f;([] tick:1 2; catX:0.5 99.5; catY:2#50f; dist:1 1f; blocked:00b; caught:00b; bitten:00b; dogGap:5 5f; dogWay:0 0f)])`away;01b];
 
 .t.done[];

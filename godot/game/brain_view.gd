@@ -954,7 +954,7 @@ func _draw_felt(r: Rect2, felt: Dictionary) -> void:
 	_text(("pleasure" if f > 0 else "pain") + " × %.1f" % float(felt["strength"]) if float(felt["strength"]) > 0.0 else "nothing much", r.position + Vector2(60, 43), 12, Hud.TEXT if float(felt["strength"]) > 0.0 else Hud.MUTED)
 
 
-## Catch rate, alignment and satiety over the last two minutes of the world's time, each on its own scale.
+## Catch rate, moves into walls and satiety over the last two minutes of the world's time, each on its own scale.
 func _draw_history(r: Rect2) -> void:
 	var h: Array = v["history"]
 	var step := 1.0 / HISTORY_S
@@ -969,7 +969,7 @@ func _draw_history(r: Rect2) -> void:
 			_text(key[1], Vector2(x + 16, r.end.y - 1), 12, Hud.MUTED)
 			x += 40 + font.get_string_size(key[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
 	r.size.y -= 18
-	var charts := [["catches in the last %d s" % int(v["rateS"]), 0, Hud.CAT, "%d"], ["alignment (1 = straight at the mouse)", 1, Hud.CENTRAL, "%.2f"], ["meals in the stomach", 2, Hud.REWARD, "%.1f"]]
+	var charts := [["catches in the last %d s" % int(v["rateS"]), 0, Hud.CAT, "%d"], ["moves into walls in the last %d s" % int(v["rateS"]), 1, Hud.TOUCH, "%d"], ["meals in the stomach", 2, Hud.REWARD, "%.1f"]]
 	var w := (r.size.x - 2 * 12) / 3
 	for i in charts.size():
 		var c: Array = charts[i]

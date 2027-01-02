@@ -1,4 +1,4 @@
-"""Report of teaching_experiment.sh: catches and aim once the cat is left alone, each arm paired with its untaught twin.
+"""Report of teaching_experiment.sh: catches, bites and walls once the cat is left alone, each arm paired with its untaught twin.
 
 Usage: teaching_report.py results/teach_TAG LESSON_TICKS
 """
@@ -13,10 +13,9 @@ def run(d):
     ticks = [r for r in csv.DictReader(open(d / "world_ticks.csv"))]
     taught = [r for r in ticks if r["driver"] == "person"]
     after = [r for r in ticks if int(r["tick"]) > lesson]
-    aims = [float(r["alignment"]) for r in after if r["alignment"] and r["visible"] == "1"]
     k = 1000 / max(1, len(after))
     moves = [r for r in csv.DictReader(open(d / "moves.csv")) if r["driver"] == "person" and r["dist"] not in ("", "0")]
-    return {"catches": k * sum(int(r["caught"]) for r in after), "aim": sum(aims) / len(aims) if aims else 0.0,
+    return {"catches": k * sum(int(r["caught"]) for r in after), "bites": k * sum(int(r["bitten"] or 0) for r in after), "walls": k * sum(int(r["blocked"]) for r in after),
             "still": k * sum(float(r["dist"]) == 0 for r in after),
             "lesson": 1000 * sum(int(r["caught"]) for r in taught) / len(taught) if taught else float("nan"),
             "led": sum(r["bar"] != "" for r in moves) / len(moves) if moves else float("nan")}
@@ -35,9 +34,9 @@ res = {}
 for f in root.glob("*/*/s*/summary.csv"):
     d = f.parent
     res.setdefault(d.parent.name, {}).setdefault(d.parent.parent.name, {})[d.name] = run(d)
-print("Measured after the lesson, the cat alone. Catches and still: per 1,000 moves. In brackets: against the untaught twin, 95% interval.")
+print("Measured after the lesson, the cat alone. Catches, bites, walls (moves that one stopped) and still: per 1,000 moves. In brackets: against the untaught twin, 95% interval.")
 for level, arms in sorted(res.items()):
-    print(f"\n{level}\n{'arm':16}{'n':>3}{'catches':>9}  {'difference':26}{'aim':>6}  {'difference':26}{'still':>6}{'lesson catches':>16}{'led':>6}")
+    print(f"\n{level}\n{'arm':16}{'n':>3}{'catches':>9}  {'difference':26}{'bites':>6}{'walls':>6}  {'difference':26}{'still':>6}{'lesson catches':>16}{'led':>6}")
     for arm, runs in sorted(arms.items()):
         twin = arms.get("bare_alone" if arm.startswith("bare_") else "alone", {})
         ids = sorted(set(runs) & set(twin))
@@ -47,4 +46,4 @@ for level, arms in sorted(res.items()):
             lo, hi = interval(d)
             return f"{mean(d):+.{p}f} ({lo:+.{p}f} to {hi:+.{p}f})"
         a = {k: mean([r[k] for r in runs.values()]) for k in next(iter(runs.values()))}
-        print(f"{arm:16}{len(runs):3}{a['catches']:9.1f}  {diff('catches', 1):26}{a['aim']:6.2f}  {diff('aim', 2):26}{a['still']:6.0f}{a['lesson']:16.1f}{a['led']:6.2f}")
+        print(f"{arm:16}{len(runs):3}{a['catches']:9.1f}  {diff('catches', 1):26}{a['bites']:6.1f}{a['walls']:6.0f}  {diff('walls', 0):26}{a['still']:6.0f}{a['lesson']:16.1f}{a['led']:6.2f}")
