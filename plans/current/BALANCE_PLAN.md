@@ -1,7 +1,7 @@
 # Plan: the balance. The brain's pull back to equilibrium at its proper strength, against what strengthens a route
 > **Tests take 5 minutes at most** (user, 2026-12-28; CLAUDE.md, "The 5-minute limit on tests"): the whole batch. A longer one only at the end of this plan, to gather data on how effective it is (rarely, and on the user's yes), or when the user says yes to that test.
 
-> **Status (2027-01-02): criteria set with the user (§0.2), relearning above all others (§0.1); A.0 and A.1 done; A.1 refuted BA1 and BA2 (§9); next the shape of relaxation (§1.7, A.2), at the user's word.** Branch `balance`. The first version put a *new* shape of fading first. The user's own rule, the constant pull of every weight back to its minimum, is the foundation and stays as it is; what changed over the years is its strength (§1.2), so restoring that comes first. The predictions in §5 were written before any run. Tick a task only when its acceptance check passes, with the date, and add to the progress log (§9). Decisions in §7 belong to the user.
+> **Status (2027-01-02): criteria set with the user (§0.2), relearning above all others (§0.1); A.0 and A.1 done; A.1 refuted BA1 and BA2 (§9); the shape of relaxation is built and opens the brain, but what stopped relearning was the edge of the central brain (§1.8): as a ring it wins back half to two thirds.** Branch `balance`. The first version put a *new* shape of fading first. The user's own rule, the constant pull of every weight back to its minimum, is the foundation and stays as it is; what changed over the years is its strength (§1.2), so restoring that comes first. The predictions in §5 were written before any run. Tick a task only when its acceptance check passes, with the date, and add to the progress log (§9). Decisions in §7 belong to the user.
 
 ## 0. Goal
 
@@ -185,6 +185,18 @@ From 16 lives of the finished cat and 16 of one that feels nothing (`fe_pain_tur
 - **A gently growing share relearns about a quarter faster here and keeps what is seldom used.** Too steep, and a crossing no longer makes up its mind. A third or fourth term isn't needed by this sketch.
 - **What the sketch can't say:** in it every shape relearns, and use at 111 does as well as 600. The cats did neither. So it leaves out what stops them (many crossings in a row, lessons that fade when the brain is undecided, §1.4), and a better shape may not be enough by itself.
 
+### 1.8 What stopped relearning was the edge of the brain (2027-01-02)
+Relaxation of every strength and shape, and lessons of every size, all stopped at the same place: aim about 0.1, a tenth of the catches. Cats born with reversed legs stop there too. So it was neither the old knowledge nor the balance. A map of what the relearned brains do with a mouse in each direction ([relearned_ways.py](../../scripts/probes/relearned_ways.py); 4 cats an arm; 1: wholly right, −1: wholly wrong):
+
+| Mouse seen in the | E | NE | N | NW | W | SW | S | SE |
+|---|--:|--:|--:|--:|--:|--:|--:|--:|
+| today's constants | **−0.95** | **−0.57** | 0.14 | 0.38 | 0.21 | 0.44 | 0.48 | 0.68 |
+| growing relaxation, full-size lessons | **−0.92** | **−0.63** | 0.00 | 0.53 | 0.73 | 0.69 | 0.84 | 0.73 |
+
+- **They did relearn, everywhere but at one end.** The central brain is a strip: east lies at its left end and south-east at its right, though they are neighbours in the world. What the cats learn is "everything sideways", and at the edge there is no sideways. Worse, a mouse in the east then drives the cat away from it, so the mouse stays in the east: the cat is held in the one direction it can't do.
+- **As a ring** (`--central-ring on`: its left and right sides meet, as the directions of the world do) the same sideways shift is right for all directions. Nothing is told to the brain; its shape now fits what it senses.
+- **The `relearn` plan had tried joined ends** in a brain of 5 rows, where no energy gets across anyway (THEORY.md §13.2), and had named the seam. Both conditions are needed: reach, and no edge.
+
 ## 2. The idea
 
 **Relaxation stays the user's rule:** every number loses a share of itself, so large ones lose most, down to a minimum, for ever. **Since 2027-01-02 its shape is open as well as its strength** (§1.7): the share itself may grow with the weight. That use should come down to match was the first version of this plan, and A.1 refuted it.
@@ -261,8 +273,10 @@ BA1 is the bet of this plan, and the user's. In the first version I predicted th
 **Stage A: give relaxation its strength back**
 - [x] **A.0 The word.** *(2027-01-02: relaxation in the code, the flags, the living notes and the rules; completed plans keep "decay". All q and Godot tests pass, every golden digest unchanged, so the brain is the same.)*
 - [x] **A.1 One test, with the flags that are there:** 44 × 32, legs reversed halfway, 4 cats an arm: today; 4 times (`--relax-mult 2.2 --hebb 111`); 40 times, the original's 5% a move (`--relax-mult 18 --hebb 111`). Within 5 minutes; fewer moves if it doesn't fit. *Accept:* catches and aim by 500 moves before and after the turn, how sure the crossings are, and where the strongest routes stand against §1.2's table; BA1 and BA3 get a first sign, K1, K4 and K5 a first number. **Show the user.** *Done 2027-01-02, with a fourth arm (4 times, use left at 600); results in §9.*
-- [ ] **A.2 The shape of relaxation** (`--relax-bend P`, 0 is today's; `--relax-at W`, the weight at which `--relax-mult` holds, 10,000), in q and on the card, for every brain of the big stack. Weights are whole numbers, and with a bend a small one loses less than half of one at a time: it has to be rounded by chance, or it would never fall. *Accept:* q and card bit for bit the same; with 0 today's brain byte for byte; a brain left alone still goes back to the minimum.
-- [ ] **A.2a One test of it:** 44 × 32, legs reversed halfway, A.1's four seeds, 12 lives, about 2 minutes: p = 0.5 at today's rate; p = 0.5 at 4 times; the original's recipe (`--relax-mult 18 --hebb 1000`). Today's cats are there already. *Accept:* BA11 and BA12 get a sign. **Show the user.**
+- [x] **A.2 The shape of relaxation** (`--relax-bend P`, 0 is today's; `--relax-at W`, the weight at which `--relax-mult` holds, 10,000), in q and on the card, for every brain of the big stack. Weights are whole numbers, and with a bend a small one loses less than half of one at a time: it has to be rounded by chance, or it would never fall. *Accept:* q and card bit for bit the same; with 0 today's brain byte for byte; a brain left alone still goes back to the minimum. *Done 2027-01-02: 1,025 q checks pass, golden digests unchanged.*
+- [x] **A.2a One test of it:** 44 × 32, legs reversed halfway, A.1's four seeds, 12 lives, about 2 minutes: p = 0.5 at today's rate; p = 0.5 at 4 times; the original's recipe (`--relax-mult 18 --hebb 1000`). Today's cats are there already. *Accept:* BA11 and BA12 get a sign. **Show the user.** *Done 2027-01-02 (§9): it opens the brain and doesn't relearn better.*
+- [x] **A.5 The central brain as a ring** (`--central-ring`, off until the verdict; §1.8). *Accept:* q, card and the trace of lessons name the same neighbours; relearning on the same four seeds. *Done 2027-01-02.*
+- [ ] **A.6 What each part adds on the ring,** and lives that change several times. *Accept:* one set of settings to carry to the big brain.
 - [ ] **A.2b Relaxation every move again** (`--relax-every`, 5 is today's), in q and on the card, and in the small brains. *Accept:* bit for bit the same in both; with 5, today's brain byte for byte; under 0.5 ms a move more at the live game's pace.
 - [ ] **A.3 The equation and its calculator** (`q/programs/analysis/balance.q`): for each brain, what use, lessons and relaxation add up to, where a right, a wrong and an unused route settle, and how long each change takes. *Accept:* it gives the levels in §1.3 and the shares in §1.4 within a quarter, for all three shapes, and those of A.1's new arms.
 - [ ] **A.4 How often is a crossing used,** in each of the brains, from recorded lives, and from it a strength for each brain. *Accept:* a table of each brain's memory in moves, today and by the rule. **Show the user.**
@@ -347,3 +361,22 @@ Each step takes only what the one before left open: relaxation from K1 and K2, t
   - **Not told apart:** whether 40 times ruins the cat by itself or because use was 111 there.
   - **Proposed next:** the original's two numbers together, 5% a move and use at 10 times the minimum (`--relax-mult 18 --hebb 1000`), and today's ratio of use to relaxation at 4 times the pace (`--relax-mult 2.2 --hebb 2400`). Same four seeds, 8 lives, about 2 minutes.
 - **2027-01-02, the shape.** After A.1 the user asked whether relaxation needs an acceleration, a share that changes with the size of the weight, and that every knob be thought of as a function and not only a number. Worked out against THEORY.md §6.1 and §7 and tried on made-up crossings (§1.7). A.2 is now the shape; "every move" moved to A.2b; the two arms proposed above became one of A.2a's. Nothing built yet, no cats run.
+- **2027-01-02, carried on at the user's word** ("just carry on through and get to a point that we agree on is the destination"). Four batches of under 2.5 minutes each, 44 × 32, seeds 1201–1204, legs reversed after 2,000 moves. Signs only, 4 cats an arm.
+
+  | Arm | Last 500 before | By 500 moves after | Won back, each cat | Strongest over second |
+  |---|--:|---|---|--:|
+  | today (strip) | 129 | 1 4 10 14 14 14 16 8 | 13, 9, 13, 4% | 4.9 |
+  | bend 0.5 | 132 | 0 0 2 4 7 12 8 14 | 10, 9, 11, 5% | 2.0 |
+  | bend 0.5, 4 times | 134 | 3 2 6 6 8 11 9 13 | 14, 7, 3, 8% | 2.6 |
+  | the original's recipe (5% a move, use 1,000) | 92 | all 0 | 0% | 12.8 |
+  | full-size lessons (`--depth-gamma 0`) | 136 | 0 10 14 10 15 12 13 16 | 8, 4, 19, 12% | 14.6 |
+  | bend 0.5, full-size lessons | 124 | 0 4 5 11 16 12 19 13 | 14, 14, 12, 11% | 3.5 |
+  | bend 0.5, lessons times √a | 126 | 0 2 5 9 8 13 16 12 | 23, 9, 6, 7% | 2.5 |
+  | born reversed, bend 0.5 | | 0 0 2 6 6 6 18 12 | | 1.9 |
+  | **ring** | 125 | 1 1 16 30 44 51 57 **64** | 34, 40, 48, 79% | 8.8 |
+  | **ring, bend 0.5** | 132 | 0 0 4 10 25 35 43 **52** | 20, 38, 33, 54% | 2.1 |
+  | **ring, bend 0.5, full-size lessons** | 120 | 0 4 20 42 65 67 65 **86** | 63, 65, 75, 48% | 4.0 |
+
+  - **BA11 half right:** the bend keeps leads small and two to three times as many choices open, at no cost; it wins back no more. **BA12 as predicted:** the original's strength costs a quarter of the catches here and nothing is relearned (a brain that sees far more things than the original's did).
+  - **Predicted before the ring ran:** at least half won back, and wrong if under 20%. Half for the ring alone, 63% with full-size lessons and the bend.
+  - **On the ring, the bend by itself looks slower than none** (36% against 50%; 4 cats, so not sure). What it is worth is A.6's question.
