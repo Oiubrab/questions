@@ -97,6 +97,7 @@ speedOut: `int$SPEED_STEPS#0i                   / the units that left the speed 
 pace: 1f                                      / what the speed brain last said
 bGoal: 1f; bVisible: 1b; bAte: 0b
 satCells: `int$()
+lessonLog: ()     / --log-lessons: (bar; routes; calls) of the last LESSON_BARS lessons
 useLog: ()        / --log-use: the routes of the last USE_BARS bars, one list a bar
 / --log-state: the brain state at the end of every bar (I.2)
 if[logState; stBr: (); stInc: (); stVis: `boolean$()]

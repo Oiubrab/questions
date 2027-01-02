@@ -60,6 +60,7 @@
 │   │   │   ├── target_report.q  # §0 target: last-epoch alignment per seed, seeds ≥ 0.7, paired CIs (catch-rate plan)
 │   │   │   ├── world_report.q   # Obstacle-world report: catches, visibility, behaviour while the mouse is hidden
 │   │   │   ├── relearn_report.q # Re-learning speed report: every switch metric, ratios, savings (G.4)
+│   │   │   ├── lessons.q        # How clear the lessons of each route are: signal against luck (--log-lessons N)
 │   │   │   ├── use_gaps.q       # How long since each crossing was last used, in each brain (--log-use N --log-use-of all)
 │   │   │   ├── room_report.q    # Is a brain's room used? Traffic, carry, ways apart (scripts/probes/room.sh)
 │   │   │   ├── policy_ceiling.q # Weights-only predicted alignment vs measured, per arm (G.R0; brains from before the two eyes)

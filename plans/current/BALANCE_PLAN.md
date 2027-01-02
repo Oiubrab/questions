@@ -279,7 +279,7 @@ BA1 is the bet of this plan, and the user's. In the first version I predicted th
 - [x] *(moved to `cell-network`)* **A.7 Many small maps** (`--central-maps`). *Done 2027-01-02.*
 - [x] **A.6 What each part adds,** and lives that change several times. *Accept:* one set of settings to carry to the big brain. *Done 2027-01-02 (§9): many maps, 5 rows, full-size lessons, relaxation as today. The ring adds nothing clear once there are many maps.*
 - [ ] **A.2b Relaxation every move again** (`--relax-every`, 5 is today's), in q and on the card, and in the small brains. *Accept:* bit for bit the same in both; with 5, today's brain byte for byte; under 0.5 ms a move more at the live game's pace.
-- [ ] **A.3 The equation and its calculator** (`q/programs/analysis/balance.q`): for each brain, what use, lessons and relaxation add up to, where a right, a wrong and an unused route settle, and how long each change takes. *Accept:* it gives the levels in §1.3 and the shares in §1.4 within a quarter, for all three shapes, and those of A.1's new arms.
+- [~] **A.3 The equation and its calculator** (`q/programs/analysis/balance.q`): for each brain, what use, lessons and relaxation add up to, where a right, a wrong and an unused route settle, and how long each change takes. *Accept:* it gives the levels in §1.3 and the shares in §1.4 within a quarter, for all three shapes, and those of A.1's new arms. *(2027-01-02, §9: the equation is THEORY.md §7.2; in place of the calculator a model of the whole central brain, `scripts/theory/sheet.f90`, which foretold lessons and the limits right and use wrong. Open: the levels of §1.3 and §1.4 from it, and the other brains.)*
 - [x] **A.4 How often is a crossing used,** in each of the brains, from recorded lives, and from it a strength for each brain. *Accept:* a table of each brain's memory in moves, today and by the rule. **Show the user.** *Done 2027-01-02 (§9): one strength for all is about right.*
 
 **Stage B: the bench**
@@ -503,3 +503,39 @@ Each step takes only what the one before left open: relaxation from K1 and K2, t
   The gain of the first test didn't come back on fresh cats. **Both relearn which way to run within about 400 moves.** The default stays as it is.
 - **2027-01-02, how bites come about** ([before_bites.py](../../scripts/probes/before_bites.py)), the last three moves before each, five groups of cats: a wall stopped it 34 to 64%, it ran past the dog 20 to 34%, at the dog 9 to 31%, **it was running away 2 to 7%**. A dog runs 3 units a move and the cat 4 to 7: one that runs away isn't caught. So neither the strength of pain nor its curve is what is short, but which way it sends the cat when a wall is in the way; the steadier fear ran straighter, and into walls 2 to 4 times as often. This is a sign from short lives, and "at" and "past" include the last move, in which the two meet.
 - **2027-01-02, can pain be made short at all?** Not by the push's curve: with a steady fear the proportional push is the best at every distance, and danger itself is only 2 to 3 times as great at touching as at 15 to 20 units. What the fear brain sees of a way (three steps of how much light there is, against what is usual) tells near from far too little. It would take a finer look at how much of the view a thing fills.
+- **2027-01-02, the equation first (A.3), at the user's word:** "use the mathematical model … to plan out and construct a system of coefficients", and try them together, on a large and mature brain. Until here settings were mostly tried one at a time and explained afterwards, and mixes only on the 44-wide test brains.
+  - **Measured: how clear a lesson is** (`--log-lessons`, [lessons.q](../../q/programs/analysis/lessons.q); four cats of today's brain in the open and four with 6 walls, 3 mice and 2 dogs, seeds 1251–1254, a quarter turn after 2,400 moves, 136 s; `results/bal_d1`). In calls (one is half a step of the logarithm today), open field, moves 1,400 to 2,400 and the 500 after the turn:
+
+    | | A route's lessons vary by | The routes of a crossing differ by, before | after the turn |
+    |---|---|---|---|
+    | central brain, top tenth | 2.0 | 0.45 | 0.29 |
+    | ... middle | 2.2 | 0.25 to 0.29 | 0 to 0.08 |
+    | ... bottom tenth | 2.2 | 0.21 | 0 |
+    | direction brain | 2.3 | 0.34 | 0.05 |
+
+    So a right route is told from a wrong one after some 20 to 200 uses, and a used crossing is used about twice in 100 moves. The brain's own number for this, *a*, says 0.7 to 0.9 in the same rows: it is measured against the last row, whose choices hardly count either where a direction is 25 columns wide.
+  - **A model of it** ([sheet.f90](../../scripts/theory/sheet.f90), [search.py](../../scripts/theory/search.py)): the central brain by itself, with its rules and sizes, units one at a time; a life in about a second. Not fitted, it gives what cats did: aim after a quarter turn 0.2 to 0.3, 0.45, 0.6 (cats 0.31, 0.40, 0.45), nothing relearned after a half turn at 204 × 100, next to nothing at 44 × 32, and nothing there with use at 111. Without other light in view it aims too well before the turn (0.98; cats 0.72); with 28 stray units 0.78. It has no walls, dogs or eyes.
+  - **Searched** (340 random mixes for a quarter turn, 420 for a half; 184 and 143 s, longer than they should have been). Relearning a quarter turn: the size of a lesson counts most (mean aim 0.09 at a tenth of today's, 0.45 at three times), use helps large lessons (0.42 to 0.56 from under the minimum to over 100 times it), relaxation's strength hardly counts over a factor of 300, a bend up to 0.5 does no harm, 1 and 2 do. **A half turn: the best of 420 mixes ends at −0.2, from −0.95;** 0 is no direction at all. No mix of these coefficients turns this brain right round.
+  - **Predicted for cats before they ran** (`bal_d2`; today's brain, open field, a quarter turn after 1,600 moves; aim over the 1,000 after): today 0.35, use 3,600 0.45, lessons × 3 0.51, both 0.52, both and bend 0.5 0.55. *Wrong if* the mixes don't beat today by at least 0.08.
+  - **The cats** (seeds 1261–1264, 216 s), means of 4:
+
+    | | Aim before | Aim over 1,000 after: model, cats | Catches per 1,000: first 500 after, next 500 | against its twin with today's, each cat |
+    |---|---|---|---|---|
+    | today | 0.73 | 0.35, 0.39 | 12, 33 | |
+    | use 3,600 | 0.69 | 0.45, 0.38 | 20, 32 | 0 −4 16 1 |
+    | **lessons × 3** (`--reward-scale 1.5`) | 0.77 | 0.51, **0.49** | 28, 52 | 14 19 23 13 |
+    | both | 0.76 | 0.52, 0.44 | 24, 42 | −1 16 16 11 |
+    | **both, bend 0.5** | 0.76 | 0.55, **0.50** | 38, 50 | 14 27 28 16 |
+
+    Nothing lost before the turn. The model was right about lessons, wrong about use.
+- **2027-01-02, the same mixes among 6 walls, 3 mice and 2 dogs** (`bal_d3`; fresh seeds 1271–1276, a quarter turn after 1,000 moves, 201 s), per 1,000 moves, against today's ± 95%:
+
+  | | Moves 500–1,000: catches, bites | 400 after the turn | the next 400 |
+  |---|---|---|---|
+  | today | 24, 12 | 15, 18 | 17, 14 |
+  | lessons × 3 | 16 (−8 ± 21), 22 (+10 ± 9) | 11, 25 (+8 ± 8) | 21 (+5 ± 8), 19 (+5 ± 7) |
+  | lessons × 3, bend 0.5 | 19 (−5 ± 23), 21 (+9 ± 5) | 16, 21 (+3 ± 7) | 18 (+1 ± 7), 21 (+7 ± 8) |
+  | both, bend 0.5 | 22 (−2 ± 23), 15 (+2 ± 6) | 12, 20 (+2 ± 8) | 14 (−2 ± 9), 19 (+5 ± 12) |
+
+  **No gain there, and larger lessons bring more bites.** Aim at the mouse is 0.10 to 0.18 in every arm: something other than these coefficients holds it down among walls. The default stays. `--reward-scale` makes every lesson larger, the walls' and pain's too; `--pull-gain` would do it for the mouse's alone, which is the next thing to ask.
+

@@ -50,6 +50,7 @@ if[logState;
   (hsym `$outputDir,"state_log.bin") set `bar`visible`sinceSeen`br`inc0!(1i+til barsRun;stVis;{$[y;0i;x+1i]}\[0i;stVis];stBr;stInc)]
 
 / --log-use: routes numbered within the central brain (.syn.indexOf with its own columns)
+if[LESSON_BARS>0; (hsym `$outputDir,"lessons.bin") set `cols`tops`names`bar`routes`calls!(COLS;(`long$SENSE_TOPS),CENTRAL_TOP,DIR_TOP,SPEED_TOP,ROWS;((EYES#`$("left eye";"right eye")),`touch`central`direction`speed);`long$lessonLog[;0];lessonLog[;1];lessonLog[;2])]
 if[(USE_BARS>0)&USE_OF=`all; (hsym `$outputDir,"use_all.bin") set `bar`cols`tops`names`used!((1+barsRun-count useLog)+til count useLog;COLS;(`long$SENSE_TOPS),CENTRAL_TOP,DIR_TOP,SPEED_TOP,ROWS;((EYES#`$("left eye";"right eye")),`touch`central`direction`speed);`int$/:useLog)]
 if[(USE_BARS>0)&USE_OF=`central;
   (hsym `$outputDir,"use_log.bin") set `bar`rows`cols`used!((1+barsRun-count useLog)+til count useLog;CENTRAL_ROWS;CENTRAL_COLS;

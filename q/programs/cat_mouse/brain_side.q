@@ -521,7 +521,7 @@ teach:{[idx;c;rows]
 / part as wide as that many calls' would be. With more than 8 ways (--move-directions) the outputs of one eighth speak as one. Pull after pull, a deep brain's 20,000 routes were gone through once for each direction
 / (ns: ... and last that of the energy that went aside, if any did)
 pullLessons:{[ns]
-  if[PULL_CREDIT=`lean; k: where (jOn 1)<>.trace.GONE; w: ((jOn 2) k)*`float$1i|unitsBy[first boostSlots bJudged;(jOn 1) k]; :teach[jOn 0;(sum w*ns)%1e-9|sum w;1b]];
+  if[PULL_CREDIT=`lean; k: where (jOn 1)<>.trace.GONE; w: ((jOn 2) k)*`float$1i|unitsBy[first boostSlots bJudged;(jOn 1) k]; c: (sum w*ns)%1e-9|sum w; if[LESSON_BARS>0; lessonLog,: enlist (bJudged;`int$jOn 0;`real$c); if[LESSON_BARS<count lessonLog; lessonLog:: 1_lessonLog]]; :teach[jOn 0;c;1b]];
   k: where (jOn 1)<>.trace.GONE; on: (jOn 2) k; up: log .syn.REINF_MULT%.syn.STEP_MULT xexp LESSON_STEPS; down: neg log .syn.PUNISH_MULT*.syn.STEP_MULT xexp LESSON_STEPS;
   if[MOVE_DIRS>8i; e: ((jOn 1) k) div MOVE_DIRS div 8i; on: on%1|(sum each on group e) e];     / outputs of one eighth: their mean, or a route above them all would learn five times as fast as with 8 ways
   calls: sum abs[ns]*on; i: where calls>0; if[0=count i; :()];
@@ -666,7 +666,7 @@ BRAIN_NAMES: `TIME_STRETCH`bGoal`fleeNow`bVisible`bestDist`epochCatches`epochTow
   `META_OUT_LEN`META_SCHED`ablateMeta`META_INPUT_MAP_LEN,
   `temporalScope`magnitude`CATCH_REWARD`HUNT_SHARE`HUNT_USES`HUNT_MAX`hunt`huntAt`huntSums`huntNow`huntNew`HUNT_BLOCK`recReach`recMag`recHeading`CREDIT`TRACE_SHAPE`MOVE_REWARD`STRAT_SCOPE_MIN`STRAT_SCOPE_MAX`STRAT_SCOPE_PER_OUT`STRAT_MAG_MIN,
   `noLearning`noDirectRewards`STRAT_GATE`noMetaRewards`HISTORY_SIZE`STRAT_MULT`histIdx`hist`META_REWARD_STEPS,
-  `twoTS`slowM`TAU_FAST`TAU_SLOW`PRIM_RELAX`outAction`heading`NO_DIR`moveDist`brainEnergy`outEnergy`logState`USE_BARS`USE_OF`useLog,
+  `twoTS`slowM`TAU_FAST`TAU_SLOW`PRIM_RELAX`outAction`heading`NO_DIR`moveDist`brainEnergy`outEnergy`logState`USE_BARS`USE_OF`useLog`LESSON_BARS`lessonLog,
   `stBr`stInc`stVis`wiringAngle`bAte`catchHead`MAX_CATCHES_IN_WINDOW`CATCH_MULT`CATCH_WINDOW,
   `watching`neverLearns`bNow`recAction`recVisible`recGoal`eventLate`eventsLost`jSu`jAction`jVisible`jGoal,
   `barsSinceProgress`cosReward`totalMoves`movesTowards`movesAway`movesPerp`PROGRESS_INTERVAL`adaptThresh,

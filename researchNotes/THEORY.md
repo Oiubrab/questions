@@ -229,6 +229,25 @@ Let the share lost grow with the weight: $dW/dt = h f - r\,W\,(W/W_0)^p$, with $
 - **On made-up crossings (Consistent,** `scripts/probes/relax_shape.py`**):** a stronger equal share relearns no faster and wipes what is seldom used; $p=0.5$ relearns about a quarter faster and keeps it. Not yet tried on a cat (balance plan, A.2a).
 - **A cat's sign (2027-01-02, 4 cats an arm):** at 4 times the rate with $p=0$, relearning stays at today's tenth, and the strongest route leads by more (12.6 times the second against 4.9). With $h=111$ nothing is relearned, where the small brain of 2026-10 did better with a smaller $h$ (below).
 
+### 7.2 Use, lessons and relaxation together (2027-01-02, balance plan A.3)
+One crossing (a cell and the way in), used $q$ times a move. Route $k$ has weight $W_k$, share $s_k = W_k/S$; a use adds $h$; a lesson of $c_k$ calls multiplies by $e^{\Lambda c_k}$; relaxation takes $r(W/W_0)^p$ of a weight a move, down to the floor $m$. The lessons of a route have mean $\mu + \delta_k$ ($\mu$: what all routes of the crossing share; $\delta_k$: the **signal**) and standard deviation $\sigma$ (the **luck**). The lead of route 1 over route 2, $L = \ln(W_1/W_2)$, goes on average as
+
+$$\frac{dL}{dt} = \underbrace{q\,\tfrac hS - q\,\tfrac hS}_{\text{use: }0} \;+\; \underbrace{q\Lambda\big[s_1(\mu+\delta_1) - s_2(\mu+\delta_2)\big]}_{\text{lessons}} \;-\; \underbrace{r\,\frac{W_1^p-W_2^p}{W_0^p}}_{\text{relaxation: 0 for }p=0}$$
+
+- **Use cancels (Derived):** it adds in proportion to the share, so all routes of a crossing grow by the same percentage. Use sets how high the weights stand over the floor, $L_{\max} \approx \ln\big(qh/(rm)\big)$, not who leads. So does relaxation with the same share for all.
+- **Only lessons, the floor and a growing share change a lead (Derived).** What all routes have in common counts as well: while lessons are good on average ($\mu>0$) the leader gains by leading; after a change ($\mu<0$) it loses by it.
+- **The law of large luck (Derived):** where luck decides, turning a lead round takes $T \approx 2L_{\max}/(q\Lambda\delta)$ and is right with odds $e^{2\delta L_{\max}/(\Lambda\sigma^2)}$. For given odds $\Lambda$ falls out: $T \propto \sigma^2/(q\delta^2)$. **Today's brain isn't there yet (Refuted for it, 2027-01-02):** lessons up to three times as large relearn faster in the model and in cats, with no loss of aim in the open. It is held up by the size of its steps. One crossing in many needn't be right for the cat to be.
+- **Measured in a mature 204 × 100 brain, open field (4 cats):** $\sigma \approx 2.0$ to $2.3$ calls, $\delta \approx 0.2$ to $0.45$, $\mu \approx +0.6$, $q \approx 0.02$. In the 500 moves after a quarter turn $\mu \approx -0.2$ and $\delta$ is 0.29 in the top tenth and 0 to 0.09 below: what a choice is worth is lost along with the ways below it.
+- **The whole sheet,** [sheet.f90](../scripts/theory/sheet.f90): the central brain with these rules and its real size, units one at a time, a life in about a second. Nothing in it is fitted to how cats relearn. **Consistent** with cats for a quarter turn at 204 × 100, for a half turn there (never) and at 44 × 32 (next to nothing, and nothing with $h=111$). Its predictions for five mixes, written down before the cats ran, against 4 cats each (mean aim over the 1,000 moves after a quarter turn; before it all were alike):
+
+  | | today | use × 6 | lessons × 3 | both | both, $p = 0.5$ |
+  |---|---|---|---|---|---|
+  | model | 0.35 | 0.45 | 0.51 | 0.52 | 0.55 |
+  | cats | 0.39 | 0.38 | 0.49 | 0.44 | 0.50 |
+
+  It is right about lessons and wrong about use. It has no walls, dogs or eyes.
+- **No mix of $h$, $r$, $p$, $\Lambda$ and a baseline turns a 204 × 100 strip right round (model only):** the best of 420 ends at an aim of $-0.2$, from $-0.95$. That is §13.2's limit.
+
 **Tested 2026-10-27 (REVIVAL_PLAN.md §6, G.4).**
 - **The reorganisation timescale matters (consistent).** Re-learning after reversing the legs or eyes is 1.2–2.9× slower than learning fresh at the default h=1000, and old routes interfere.
 - **Refuted: the plan's prediction that a larger unconditional increment $h$ speeds re-learning** (because one use lifts a floor route further). h=250 re-learned as fast or faster than h=1000, and to a higher level. Untested reading: a larger $h$ also entrenches the *old* routes (larger $\mathcal R$), and in this regime that costs more than faster growth of new routes gains.

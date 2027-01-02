@@ -42,6 +42,10 @@ L: "--senses-from ",.t.WALLS," --bars 60 "; b "cat_mouse.q ",L,"--output-dir ",D
 u: get hsym `$D,"use/s7/use_all.bin"; .t.eq["... it keeps a bar's routes for each bar";count u`used;60];
 .t.ok["... in rows that belong to a brain";all (raze u`used) within 0,-1+64*u[`cols]*last u`tops];
 r: says["use_gaps";enlist "use"]; .t.eq["use_gaps ends well";r 0;0i]; .t.ok["... with a row for each brain";all {[l;n] any l like "*",n,"*"}[r 1] each string u`names];
+/ what each route is taught: kept for as many lessons as asked, and the life is the same as without
+b "cat_mouse.q ",L,"--output-dir ",D,"les/s7/ --log-lessons 20"; .t.ok["--log-lessons only looks";(~/) get each hsym each `$D,/:("les/s7";"plain"),\:"/weights_seed7.bin"];
+u: get hsym `$D,"les/s7/lessons.bin"; .t.ok["... and keeps at most so many lessons, one number for each route";(count[u`bar] within 1 20)&(count each u`routes)~count each u`calls];
+r: system "(env q q/programs/analysis/lessons.q ",D,"les 1 60 2 < /dev/null 2>&1; echo $?)"; .t.eq["lessons ends well";last r;enlist "0"];
 / bites, catches, walls and stillness by quarter of life: the four quarters make the whole life
 r: says["pain_report";("open";"rooms")]; .t.eq["pain_report ends well";r 0;0i];
 q4: {[w] "F"$-4#words first l where (l: (r 1) where (r 1) like w,"*") like "*open*"} each ("catches";"still"); whole: {[f] avg {[f;s] 1000*avg f ticks["open";s]}[f] each enlist each "12"} each ({x`caught};{0f=x`dist});
