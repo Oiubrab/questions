@@ -38,6 +38,23 @@ The brain is then a **network of many such cells**, about a hundred to start wit
 - **Cost.** At today's default a bar costs about 1.2 ms: primary propagation 0.35 ms for 12 steps of three brains, so roughly 10 µs a brain-step, and mostly per-step overhead because so few cells are active (revival plan P.7). Inside a busy grid it is about 21 µs per active neuron per step (OPTIMIZATION_NOTES). The machine has 16 cores and 31 GB of memory. A naive estimate: 100 cells × 12 steps × 10 µs ≈ 12 ms a bar, so a 10,000-bar run is about 2 minutes and a 16-seed experiment fits in a few minutes on all cores. That ignores longer bars (signals cross several cells, so more steps per bar), the reward passes and the history buffer (100 bars × every synapse in the network). N2 measures it.
 - **Stacking already exists.** `.mod.stack` keeps three brains as one tall array between bars, so every reward, history, decay and save rule works on them unchanged. The same trick scales: all cells stacked into one array, with a link table on the side. That keeps today's reward code usable, and it makes a vectorised step over all cells at once possible (the 3D plan carries P.5c, the synchronous vectorised step).
 
+### Carried over from the balance plan (2027-01-02): many small maps
+Signs from short tests (4 cats an arm unless it says 8), made on 2027-01-02 during the balance plan. The code, off by default, and the full tables are on branch `balance` (its plan §1.8, §1.9 and §9) and come to `main` with it.
+
+**What was built:** the central brain's 25 cells for each direction laid out as 25 small maps side by side, each 8 cells wide with a cell for each direction (`--central-maps many`), instead of one map 200 cells wide. It is this plan's idea in its simplest form, many small networks in place of one large one (the user saw that). It lacks the rest: the maps share one grid, so energy can drift into the next one; there are no links between them, nothing that learns to link, and no loops.
+
+| 204 columns, lessons at full size | Last 500 before the legs are reversed | 3,000 moves after |
+|---|--:|--:|
+| one map, 100 rows | 114 | 0 |
+| **many maps, 5 rows** (8 cats) | 138 | **124** |
+| many maps, 12 rows | 100 | 102 |
+| many maps, 32 rows | 20 | 62 |
+
+- **For the idea:** small units relearn what one wide brain can't, because every way out is near every way in.
+- **A unit has a natural depth.** Energy drifts 1.35 × √rows columns sideways (THEORY.md §13.2). In a map 8 wide that blurs all directions by 32 rows. So a cell's width and depth go together: N1 can work out which shapes keep a direction and still reach every way out.
+- **Depth belongs to the chain, not to the cell.** The user wants a deep brain, where patterns have room. Shallow cells linked one behind the other would be one. Whether lessons reach back along such a chain is §4's second risk, and the maps say nothing about it.
+- **Today's brain is starved** (N4's "flooded or starved"). 6 to 10 units a move leave a central brain of 20,400 cells. With 10 units inside, a unit spends 0.25% of its steps with another; with one at every entrance, 4% (`scripts/probes/units_meeting.q` on `balance`). **The user's intent (2027-01-02):** units should meet often enough for patterns to form, and not so often that it is chaos. Small cells that links feed together, and loops that keep energy, are two ways there. Measure how often units meet in N4.
+
 ## 2. Design
 
 ### 2.1 The cell
@@ -144,3 +161,6 @@ None yet.
 - The user proposed treating today's grid (input, probabilistic matrix, output) as a single cell, and building the brain from about a hundred such cells, linked output to input by connections that start random and learn by their own Hebbian process. They asked for a plan only, and said cell size will be set by research and by this machine's speed.
 - Written: the cell and link design (§2), with two routing options and the four-cell control that must match the golden digest; tasks N0–N8 in stage order (analysis note, cost and feasibility, engine, link learning in the lab, open world, hidden mouse, sizes, adoption); risks; seven decisions.
 - Nothing built or run. Waiting on §5.
+
+### 2027-01-02: findings carried over
+- The balance plan had built the simplest form of this plan's idea and measured how seldom units meet; both are in §1. Nothing was built or run for this plan itself. The decisions in §5 are still open.
