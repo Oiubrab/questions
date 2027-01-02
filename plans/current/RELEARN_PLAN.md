@@ -96,7 +96,7 @@ Legs reversed after 2,000 moves; catches per 1,000 moves:
 | 204 × 100 (today's), a ring, lessons at full size | 114 | 0 | 3,000 |
 | 204 × 5, many small maps (branch `cell-network`), 8 cats | 138 | 124 | 3,000 |
 
-- **The strip's edge was a cause of its own.** Relearned 44 × 32 strips were right for a mouse in the west and south (0.4 to 0.85 of the way) and wholly wrong in the east (−0.92 to −0.95): they had learned "everything sideways", and at the edge there is no sideways. The cat is then held there, because fleeing the mouse keeps it in the east ([relearned_ways.py], `scripts/probes/` on `balance`).
+- **The strip's edge was a cause of its own.** Relearned 44 × 32 strips were right for a mouse in the west and south (0.2 to 0.85; 1 is wholly right) and wholly wrong in the east (−0.92 to −0.95): they had learned "everything sideways", and at the edge there is no sideways. The cat is then held there, because fleeing the mouse keeps it in the east ([relearned_ways.py], `scripts/probes/` on `balance`).
 - **Reach and no edge are both needed.** This is why joining the ends failed in §1.2: in 5 rows and one wide map nothing gets across.
 - **The second reversal goes faster than the first** (44 × 32, ring: 76 against 104 catches after 2,500 moves each).
 - **Use:** cutting `--hebb` to 111 stopped relearning on the 44 × 32 strip (1% won back against 11% with 600, both at 4 times the relaxation). That speaks against RL3.
