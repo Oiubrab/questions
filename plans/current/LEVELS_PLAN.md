@@ -46,6 +46,8 @@ With N = 2 the brain must stay **identical** to today's, bit for bit.
    The good half: the cat follows what it has learned more reliably. The bad half: a reward spreads over up to seven times as many exits, and the cat tries fewer odd moves. Its exploring today comes from one unit's luck.
 7. **Constants tied to 2:** pressure (energy ÷ cells × 2), the transfer between brains, touch's strong signal, the reward brain's outputs (scope and magnitude), the satiety input, the overflow, the brain view's colours.
 
+8. **Cells are almost never full today** (carried over from the balance plan, 2027-01-02; one grown brain of 204 × 100). With the 10 units or so of a real move, a unit spends 0.25% of its steps in a cell with another; with a unit at every one of the 200 entrances, 4%. So room for more than 2 changes nothing by itself: N only matters where more energy comes in or is brought together. The user's intent: units meet often enough for patterns, not so often that it is chaos. `scripts/probes/units_meeting.q` on branch `balance` counts it.
+
 ## 2. Design, in steps that can be tested one at a time
 
 1. **Capacity N.** A cell keeps an ordered list of the sides its units came from. It chooses with the average of their weights, and the last in leaves first. At N = 2 that is exactly today's rule. `--levels N`, default 2 until adoption.
@@ -116,3 +118,6 @@ None yet.
 ### 2026-12-25 — plan written
 - From the user's idea. Read the propagation rule, the usage and reward rules, the transfers and the move rule for everything that assumes 2 units (§1). The table in §1 point 6 is a calculation, not a run of the brain.
 - Nothing was built and no experiment was run: analysis and plan first, as the user's stage order asks.
+
+### 2027-01-02 — a finding carried over
+- How seldom units meet in today's central brain (§1 point 8), from the balance plan. Nothing was built or run for this plan itself.
