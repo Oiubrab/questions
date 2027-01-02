@@ -25,6 +25,8 @@ Done when:
 - **Extra energy is dangerous.** Random activity cost 62–93% of catches, and feeding the cat's last move back in cost 66%. Memory has to speak quietly.
 - **Extra energy can also flatter.** A cat that is merely kept moving when blind catches more. So every memory is compared with a false one that speaks just as often.
 
+- **Still true of today's brain** (carried over from the balance plan, 2027-01-02; lives of 4,500 moves, 4 cats): 0.3 units are left inside all its brains when a move ends, and in 99 of 100 moves no more than 3. Nothing of the last sight can be in there.
+
 ## 2. The idea
 
 **Memory speaks the brain's own language: energy, arriving at an input.** The brain never looks anything up. It senses its memory the way it senses the world.
@@ -133,3 +135,4 @@ None yet.
 ## 11. Progress log
 
 - **2026-12-26.** Written at the user's request, from the earlier results on memory and a reading of the brain's code. Nothing was run and no code was changed.
+- **2027-01-02.** One number carried over from the balance plan: how little energy is left when a move ends (§1). Nothing was run for this plan itself.
